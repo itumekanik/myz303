@@ -68,7 +68,7 @@ const INTRO = {
       [
         { tr: "Eğitim", en: "Training" },
         { tr: "tarayıcıda, dakikalar", en: "in the browser, minutes" },
-        { tr: "ekran kartında, 78 dakika", en: "on a graphics card, 78 minutes" },
+        { tr: "ekran kartında, 81 dakika", en: "on a graphics card, 81 minutes" },
       ],
     ] as Text[][],
   },
@@ -150,13 +150,13 @@ const S: Record<string, Section> = {
         en: R`[[nms|NMS]] (non-maximum suppression) cleans up these copies: the candidates are sorted by score; the highest one is kept; those of the same class that overlap it by more than the IoU threshold (here 0.7) are removed; the same step repeats with what is left. You can play the steps one by one in the demo.`,
       },
       {
-        tr: R`NMS'in bedeli var: ayrı bir adımdır, aday sayısıyla yavaşlar ve bitişik iki gerçek nesneyi tek nesneye indirebilir. YOLOv10 ve YOLO26 eğitimde ikinci bir "bire bir" baş kullanır; bu baş her nesne için tek aday seçmeyi öğrenir ve NMS gerekmez. Bizim modelde ölçtük: NMS'siz baş maske mAP50'de 0,47, NMS'li çıktı 0,50 verdi (mAP 7. kısımda). Bu sayfada NMS'li çıktı çalışıyor.`,
-        en: R`NMS has a price: it is a separate step, it slows down with the number of candidates, and it can merge two real objects that touch into one. YOLOv10 and YOLO26 train a second, "one-to-one" head that learns to pick a single candidate per object, so NMS is not needed. We measured it on our model: the head without NMS gave a mask mAP50 of 0.47, the output with NMS 0.50 (mAP is section 7). This page runs the output with NMS.`,
+        tr: R`NMS'in bedeli var: ayrı bir adımdır, aday sayısıyla yavaşlar ve bitişik iki gerçek nesneyi tek nesneye indirebilir. YOLOv10 ve YOLO26 eğitimde ikinci bir "bire bir" baş kullanır; bu baş her nesne için tek aday seçmeyi öğrenir ve NMS gerekmez. Bizim modelde ölçtük: NMS'siz baş maske mAP50'de 0,486, NMS'li çıktı 0,492 verdi; fark çok küçük (mAP 7. kısımda). Bu sayfada NMS'li çıktı çalışıyor.`,
+        en: R`NMS has a price: it is a separate step, it slows down with the number of candidates, and it can merge two real objects that touch into one. YOLOv10 and YOLO26 train a second, "one-to-one" head that learns to pick a single candidate per object, so NMS is not needed. We measured it on our model: the head without NMS gave a mask mAP50 of 0.486, the output with NMS 0.492, a very small gap (mAP is section 7). This page runs the output with NMS.`,
       },
     ],
     model: {
-      tr: R`Şanghay karesinde: skoru 0,25'i geçen 107 adaydan NMS sonunda 15 nesne kalır (11 bina, 4 spor sahası). Python'daki ONNX Runtime da aynı sayıları verir.`,
-      en: R`On the Shanghai tile: of the 107 candidates scoring above 0.25, 15 objects are left after NMS (11 buildings, 4 sports fields). ONNX Runtime in Python gives the same numbers.`,
+      tr: R`Şanghay karesinde: skoru 0,25'i geçen 103 adaydan NMS sonunda 16 nesne kalır (12 bina, 4 spor sahası). Python'daki ONNX Runtime da aynı sayıları verir.`,
+      en: R`On the Shanghai tile: of the 103 candidates scoring above 0.25, 16 objects are left after NMS (12 buildings, 4 sports fields). ONNX Runtime in Python gives the same numbers.`,
     },
   },
   masks: {
@@ -192,13 +192,13 @@ const S: Record<string, Section> = {
         en: R`For the assigned candidates three [[loss|losses]] are computed: <b>box</b> (the IoU-based CIoU, plus L1 on the four distances), <b>class</b> (a separate yes/no for every class: [[cross-entropy|binary cross-entropy]]; not softmax, because a candidate may belong to no class at all) and <b>mask</b> (binary cross-entropy for every pixel). The total is their weighted sum; [[optimizer|optimization]] works as in chapter 3. In our training Ultralytics chose AdamW.`,
       },
       {
-        tr: R`Modeller COCO'da (günlük fotoğraflardan 80 sınıf) eğitilmiş ağırlıklarla başladı. COCO'da "bina" yoktur, ama kenar, köşe ve doku bilgisi her görüntüde işe yarar: [[transfer-learning|aktarım öğrenmesi]]. Ölçtük: 100 epoch sonunda sıfırdan başlayan model maske mAP50 0,32, önceden eğitilmiş model 0,50 verdi. [[data-augmentation|Veri artırma]]: kuş bakışında "yukarı" yoktur; kareler rastgele döndürüldü (±90°), yatay ve dikey çevrildi, dördü bir mozaikte birleştirildi. Eğitim ve doğrulama ayrımı Bölüm 2'deki gibidir: 528 karede eğitildi, 131 karede ölçüldü.`,
-        en: R`The models started from weights trained on COCO (80 classes of everyday photos). COCO has no "building", but edges, corners and textures help in every image: [[transfer-learning|transfer learning]]. We measured it: after 100 epochs the model that started from scratch gave a mask mAP50 of 0.32, the pretrained one 0.50. [[data-augmentation|Data augmentation]]: a view from above has no "up"; tiles were rotated at random (±90°), flipped both ways and joined four at a time in a mosaic. The split into training and validation is as in chapter 2: trained on 528 tiles, measured on 131.`,
+        tr: R`Modeller COCO'da (günlük fotoğraflardan 80 sınıf) eğitilmiş ağırlıklarla başladı. COCO'da "bina" yoktur, ama kenar, köşe ve doku bilgisi her görüntüde işe yarar: [[transfer-learning|aktarım öğrenmesi]]. Ölçtük: 100 epoch sonunda sıfırdan başlayan model maske mAP50 0,32, önceden eğitilmiş model 0,49 verdi. [[data-augmentation|Veri artırma]]: kuş bakışında "yukarı" yoktur; kareler rastgele döndürüldü (±90°), yatay ve dikey çevrildi, dördü bir mozaikte birleştirildi. Eğitim ve doğrulama ayrımı Bölüm 2'deki gibidir: 528 karede eğitildi, 131 karede ölçüldü.`,
+        en: R`The models started from weights trained on COCO (80 classes of everyday photos). COCO has no "building", but edges, corners and textures help in every image: [[transfer-learning|transfer learning]]. We measured it: after 100 epochs the model that started from scratch gave a mask mAP50 of 0.32, the pretrained one 0.49. [[data-augmentation|Data augmentation]]: a view from above has no "up"; tiles were rotated at random (±90°), flipped both ways and joined four at a time in a mosaic. The split into training and validation is as in chapter 2: trained on 528 tiles, measured on 131.`,
       },
     ],
     model: {
-      tr: R`100 epoch, batch 4: RTX 2060 ekran kartında 78 dakika. Eğitim sekmesinde bütün eğriler ve bu karenin her kaydedilen epoch'taki tahmini var.`,
-      en: R`100 epochs, batch 4: 78 minutes on an RTX 2060 graphics card. The Training tab has all the curves and this tile's prediction at every saved epoch.`,
+      tr: R`100 epoch, batch 4: RTX 2060 ekran kartında 81 dakika. Eğitim sekmesinde bütün eğriler ve bu karenin her kaydedilen epoch'taki tahmini var.`,
+      en: R`100 epochs, batch 4: 81 minutes on an RTX 2060 graphics card. The Training tab has all the curves and this tile's prediction at every saved epoch.`,
     },
   },
   metrics: {
@@ -213,8 +213,8 @@ const S: Record<string, Section> = {
         en: R`The confidence threshold trades one against the other: a lower threshold finds more buildings (recall goes up) but also more mistakes (precision goes down). The (R, P) points of all thresholds draw the PR curve; the area under it is the [[average-precision|AP]] (Ultralytics reads it at 101 recall levels, like COCO). mAP is the mean of the classes' APs: mAP50 uses an IoU threshold of 0.5, mAP50-95 the mean over ten thresholds from 0.50 to 0.95, so it also rewards outlines that fit exactly.`,
       },
       {
-        tr: R`Bizim modelin doğrulamadaki sayıları: bina maske AP50 0,69, spor sahası 0,30, ortalaması (mAP50) 0,50; mAP50-95 ise 0,25. Yani bir binayı bulmak, sınırını tam tutturmaktan kolaydır. Spor sahası zayıftır: eğitimde yalnızca 529 saha vardı ve etiketleri OpenStreetMap'ten geliyor; bazı sahalar haritada hiç yok, bazılarında pistin içi ile tamamı karışmış.`,
-        en: R`Our model's scores on the validation set: building mask AP50 0.69, sports field 0.30, their mean (mAP50) 0.50; mAP50-95 is 0.25. So finding a building is easier than fitting its outline exactly. Sports fields are weak: there were only 529 of them in training and their labels come from OpenStreetMap; some fields are missing from the map, and for some the inner pitch and the whole track are mixed up.`,
+        tr: R`Bizim modelin doğrulamadaki sayıları: bina maske AP50 0,68, spor sahası 0,31, ortalaması (mAP50) 0,49; mAP50-95 ise 0,25. Yani bir binayı bulmak, sınırını tam tutturmaktan kolaydır. Spor sahası zayıftır: eğitimde yalnızca 533 saha vardı ve etiketleri OpenStreetMap'ten geliyor; bazı sahalar haritada hiç yok, bazılarında pistin içi ile tamamı karışmış.`,
+        en: R`Our model's scores on the validation set: building mask AP50 0.68, sports field 0.31, their mean (mAP50) 0.49; mAP50-95 is 0.25. So finding a building is easier than fitting its outline exactly. Sports fields are weak: there were only 533 of them in training and their labels come from OpenStreetMap; some fields are missing from the map, and for some the inner pitch and the whole track are mixed up.`,
       },
     ],
     model: {
@@ -261,8 +261,8 @@ const RECAP = {
     en: R`<b>Test yourself:</b> (1) How many candidates does a 512-pixel input give instead of 640? (2) In a model with 3 classes, how many numbers does each candidate give? (3) If the confidence threshold drops from 0.25 to 0.05, how do precision and recall change? (4) If the mask resolves in steps of 1.2 m, is the area of small houses or of large warehouses more reliable, and why? Answer first, then check below.`,
   },
   a: {
-    tr: R`(1) \(64^2 + 32^2 + 16^2 = 4096 + 1024 + 256 = 5376\) (512'nin 8, 16 ve 32'ye bölümü). Yalnızca en ince ızgarayı sayıp 4096 demek tipik bir hatadır. (2) \(4 + 3 + 32 = 39\): kutunun dört uzaklığı, her sınıfa bir skor, 32 maske katsayısı. (3) Duyarlılık artar ya da aynı kalır, kesinlik genellikle düşer: Şanghay karesinde eşiği geçen aday 107'den 281'e, NMS sonrası nesne 15'ten 47'ye çıkar. (4) Büyük depoların: sınırdaki hata çevreyle, yani kenar uzunluğuyla orantılıdır; alan ise kenarın karesiyle büyür. 10 m'lik bir evde 1,2 m'lik kayma alanı yarı yarıya değiştirebilir, 100 m'lik bir depoda yalnızca birkaç yüzde.`,
-    en: R`(1) \(64^2 + 32^2 + 16^2 = 4096 + 1024 + 256 = 5376\) (512 divided by 8, 16 and 32). Counting only the finest grid and saying 4096 is a typical mistake. (2) \(4 + 3 + 32 = 39\): the four distances of the box, one score per class, 32 mask coefficients. (3) Recall goes up or stays, precision usually goes down: on the Shanghai tile the candidates above the threshold go from 107 to 281, the objects after NMS from 15 to 47. (4) The warehouses': the error at the outline grows with the perimeter, that is with the side length, while the area grows with its square. On a 10 m house a 1.2 m shift can change the area by half, on a 100 m warehouse only by a few per cent.`,
+    tr: R`(1) \(64^2 + 32^2 + 16^2 = 4096 + 1024 + 256 = 5376\) (512'nin 8, 16 ve 32'ye bölümü). Yalnızca en ince ızgarayı sayıp 4096 demek tipik bir hatadır. (2) \(4 + 3 + 32 = 39\): kutunun dört uzaklığı, her sınıfa bir skor, 32 maske katsayısı. (3) Duyarlılık artar ya da aynı kalır, kesinlik genellikle düşer: Şanghay karesinde eşiği geçen aday 103'ten 302'ye, NMS sonrası nesne 16'dan 49'a çıkar. (4) Büyük depoların: sınırdaki hata çevreyle, yani kenar uzunluğuyla orantılıdır; alan ise kenarın karesiyle büyür. 10 m'lik bir evde 1,2 m'lik kayma alanı yarı yarıya değiştirebilir, 100 m'lik bir depoda yalnızca birkaç yüzde.`,
+    en: R`(1) \(64^2 + 32^2 + 16^2 = 4096 + 1024 + 256 = 5376\) (512 divided by 8, 16 and 32). Counting only the finest grid and saying 4096 is a typical mistake. (2) \(4 + 3 + 32 = 39\): the four distances of the box, one score per class, 32 mask coefficients. (3) Recall goes up or stays, precision usually goes down: on the Shanghai tile the candidates above the threshold go from 103 to 302, the objects after NMS from 16 to 49. (4) The warehouses': the error at the outline grows with the perimeter, that is with the side length, while the area grows with its square. On a 10 m house a 1.2 m shift can change the area by half, on a 100 m warehouse only by a few per cent.`,
   },
 };
 

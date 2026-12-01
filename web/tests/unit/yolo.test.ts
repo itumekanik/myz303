@@ -214,9 +214,14 @@ describe("YOLO26n models in ONNX Runtime (engines/yolo/model.ts)", () => {
       const want = m.detections[i];
       assert.equal(o.cls, want.cls, `object ${i}: class`);
       assert.ok(Math.abs(o.score - want.score) < 1e-3, `object ${i}: score ${o.score} vs ${want.score}`);
-      // float16 inside the model: between 512 and 1024 its step is 0.5 px, and the two runtimes may round differently
-      o.box.forEach((v, k) => assert.ok(Math.abs(v - want.box[k]) <= 0.5, `object ${i}: box ${o.box} vs ${want.box}`));
-      const tolerance = Math.max(5, 0.002 * want.maskArea); // pixels where the logit is ~0 may flip
+      // float16 inside the model: between 512 and 1024 its step is 0.5 px, and the two runtimes may round differently;
+      // the fixture keeps 3 decimals (565.9375 is written 565.938), hence the extra 0.001
+      o.box.forEach((v, k) => assert.ok(Math.abs(v - want.box[k]) <= 0.501, `object ${i}: box ${o.box} vs ${want.box}`));
+      // pixels where the logit is ~0 may flip; and the mask is cropped by the box, so a box edge that moved by the
+      // float16 half pixel above moves the crop too: up to that shift times the box's width plus height
+      const shift = Math.max(...o.box.map((v, k) => Math.abs(v - want.box[k])));
+      const [x1, y1, x2, y2] = want.box;
+      const tolerance = Math.max(5, 0.002 * want.maskArea) + shift * (x2 - x1 + (y2 - y1));
       assert.ok(Math.abs(o.mask.area - want.maskArea) <= tolerance, `object ${i}: mask ${o.mask.area} vs ${want.maskArea}`);
     });
   });

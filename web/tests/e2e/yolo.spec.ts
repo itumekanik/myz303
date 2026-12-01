@@ -3,7 +3,7 @@ import { expect, open, overflows, test } from "./fixtures";
 
 /**
  * Chapter 4, YOLO. The first tile is Shanghai_img209; the numbers below are what ONNX Runtime gives in
- * Python on the same tile with the same post-processing (107 candidates above 0.25, then 11 buildings
+ * Python on the same tile with the same post-processing (103 candidates above 0.25, then 12 buildings
  * and 4 sports fields), so these tests also check that every browser finds what Python finds.
  */
 test.describe("chapter 4: yolo", () => {
@@ -32,16 +32,16 @@ test.describe("chapter 4: yolo", () => {
     await open(page, "yolo.html");
     await page.locator("#y-nms .yo-gate button").click();
     const nms = page.locator("#y-nms .yo-big");
-    await expect(nms).toContainText("107 aday", { timeout: 90_000 });
-    await expect(nms).toContainText("15 nesne");
+    await expect(nms).toContainText("103 aday", { timeout: 90_000 });
+    await expect(nms).toContainText("16 nesne");
     await page.getByRole("button", { name: "Bir adım" }).click();
-    await expect(nms).toContainText("Adım 1/15");
+    await expect(nms).toContainText("Adım 1/16");
     await page.getByRole("button", { name: "Sona git" }).click();
-    await expect(nms).toContainText("Adım 15/15");
+    await expect(nms).toContainText("Adım 16/16");
     // the other demos started by themselves
-    await expect(page.locator("#y-grid .yo-caption")).toContainText("40×40: 64 bina, 6 saha", { timeout: 60_000 });
+    await expect(page.locator("#y-grid .yo-caption")).toContainText("40×40: 59 bina, 3 saha", { timeout: 60_000 });
     await expect(page.locator("#y-masks .yo-proto")).toHaveCount(32);
-    await expect(page.locator("#y-metrics .yo-big")).toContainText("51 tespit", { timeout: 60_000 });
+    await expect(page.locator("#y-metrics .yo-big")).toContainText("52 tespit", { timeout: 60_000 });
     await expect(page.locator("#y-metrics .yo-big")).toContainText("AP50");
     await page.locator("#y-read .yo-slider input").fill("1");
     await expect(page.locator("#y-read .yo-big")).toContainText("dışarı");
@@ -55,10 +55,10 @@ test.describe("chapter 4: yolo", () => {
     await expect(page.locator("#tab-detect")).toHaveAttribute("aria-selected", "true");
     const pipeline = page.locator("#yd-pipeline");
     await expect(pipeline).toContainText("8.400 aday", { timeout: 90_000 });
-    await expect(pipeline).toContainText("107 güven eşiğini");
-    await expect(pipeline).toContainText("15 nesne");
+    await expect(pipeline).toContainText("103 güven eşiğini");
+    await expect(pipeline).toContainText("16 nesne");
     const found = page.locator("#yd-results tbody tr").first();
-    await expect(found).toHaveText(/bulunan\s*11\s*4/);
+    await expect(found).toHaveText(/bulunan\s*12\s*4/);
 
     // a lower threshold keeps more candidates; NMS removes the duplicates
     await page.locator("#yd-root .yo-slider input").first().fill("0.05");
@@ -97,7 +97,7 @@ test.describe("chapter 4: yolo", () => {
     const charts = page.locator("#yt-root .chart svg");
     await expect(charts).toHaveCount(4);
     for (let k = 0; k < 4; k++) expect(await charts.nth(k).locator("path.series-line").count()).toBeGreaterThan(0);
-    await expect(page.locator("#yt-root .yo-table").first()).toContainText("0,69"); // building mask AP50, pretrained
+    await expect(page.locator("#yt-root .yo-table").first()).toContainText("0,68"); // building mask AP50, pretrained
     const note = page.locator(".yo-training .yo-big").first();
     await expect(note).toContainText("100. epoch");
     await page.locator("#yt-root").getByRole("button", { name: "1", exact: true }).click();
@@ -158,18 +158,18 @@ test.describe("chapter 4: yolo", () => {
     await expect(toy.locator(".yr-toy-list li")).toHaveCount(3);
     // 3. our matrix: at 0.001 as confusion_matrix.png, then at 0.25
     const real = page.locator("#yr-cm-real");
-    await expect(real.locator(".yr-cell").nth(2)).toHaveText("24.461", { timeout: 60_000 });
+    await expect(real.locator(".yr-cell").nth(2)).toHaveText("27.007", { timeout: 60_000 });
     await real.locator(".yo-slider input").fill("25");
-    await expect(real.locator(".yr-cell").nth(0)).toHaveText("1.520");
-    await expect(real.locator(".yr-cell").nth(2)).toHaveText("687");
+    await expect(real.locator(".yr-cell").nth(0)).toHaveText("1.463");
+    await expect(real.locator(".yr-cell").nth(2)).toHaveText("647");
     await expect(real.locator(".yr-ex")).toHaveCount(6);
     await real.locator(".yr-cell").nth(6).click();
-    await expect(real.locator("p.yo-caption").first()).toContainText("807 örnek");
+    await expect(real.locator("p.yo-caption").first()).toContainText("864 örnek");
     // 4. land cover: one class against the rest has a TN
     await expect(page.locator("#yr-cm-sem .yr-four")).toContainText("TN");
     // the console, results.csv and the curves come from the run's own files
     await expect(page.locator("#yr-console .yr-term").first()).toContainText("100/100");
-    await expect(page.locator("#yr-results .yo-caption").first()).toContainText("epoch 88");
+    await expect(page.locator("#yr-results .yo-caption").first()).toContainText("epoch 96");
     await expect(page.locator("#yr-curves .chart svg path.series-line")).toHaveCount(3);
     // a file of the folder leads to its section
     await page.locator("#yr-folder").getByRole("link", { name: "10. kısım →" }).click();

@@ -364,7 +364,8 @@ def console_lines(log: Path) -> dict | None:
     find = lambda pattern, start=0: next(i for i in range(start, len(lines)) if re.search(pattern, lines[i]))  # noqa: E731
     head = find(r"^\s+Epoch\s+GPU_mem")
     out = {
-        "start": [clean(lines[find(p)].strip()) for p in (r"^train: Scanning", r"^val: Scanning", r"^optimizer: AdamW")],
+        # the first scan of a folder redraws its line as it goes (12%, 61%, …): keep the finished one
+        "start": [clean(lines[find(p)].strip()) for p in (r"^train: Scanning .* 100% ", r"^val: Scanning .* 100% ", r"^optimizer: AdamW")],
         "header": lines[head],
         "progress": clean(lines[find(r"^\s+1/\d+ .* 10/\d+ ")]),
         "epochs": [],

@@ -86,10 +86,10 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
 
   /** A cell, its anchor point and four distances → the box. */
   decode(state) {
-    const s = (state.decode ??= { l: 2.992, t: 4.945, r: 2.555, b: 3.789 });
+    const s = (state.decode ??= { l: 2.879, t: 5.586, r: 2.504, b: 2.805 });
     const out = h("div", { class: "m-widget-out" });
     const stride = 16;
-    const [gx, gy] = [37, 24];
+    const [gx, gy] = [37, 25];
     const draw = () => {
       const ax = (gx + 0.5) * stride;
       const ay = (gy + 0.5) * stride;
@@ -611,8 +611,8 @@ const MATH = [
       { eq: R`x_1 = a_x - l\,s, \qquad y_1 = a_y - t\,s, \qquad x_2 = a_x + r\,s, \qquad y_2 = a_y + b\,s` },
       {
         p: {
-          tr: R`Merkez yazılışına geçmek kolaydır: \(c_x = (x_1 + x_2)/2\), \(w = x_2 - x_1 = (l + r)\,s\). Gerçek bir örnek, Şanghay karesinin 40 × 40 ızgarasında en yüksek skorlu aday (hücre (37, 24), bina skoru 0,81): uzaklıklar \(l = 2{,}99,\ t = 4{,}95,\ r = 2{,}56,\ b = 3{,}79\).`,
-          en: R`Getting to the centre form is easy: \(c_x = (x_1 + x_2)/2\), \(w = x_2 - x_1 = (l + r)\,s\). A real example, the highest-scoring candidate on the 40 × 40 grid of the Shanghai tile (cell (37, 24), building score 0.81): distances \(l = 2.99,\ t = 4.95,\ r = 2.56,\ b = 3.79\).`,
+          tr: R`Merkez yazılışına geçmek kolaydır: \(c_x = (x_1 + x_2)/2\), \(w = x_2 - x_1 = (l + r)\,s\). Gerçek bir örnek, Şanghay karesinin 40 × 40 ızgarasında en yüksek skorlu aday (hücre (37, 25), bina skoru 0,67): uzaklıklar \(l = 2{,}88,\ t = 5{,}59,\ r = 2{,}50,\ b = 2{,}81\).`,
+          en: R`Getting to the centre form is easy: \(c_x = (x_1 + x_2)/2\), \(w = x_2 - x_1 = (l + r)\,s\). A real example, the highest-scoring candidate on the 40 × 40 grid of the Shanghai tile (cell (37, 25), building score 0.67): distances \(l = 2.88,\ t = 5.59,\ r = 2.50,\ b = 2.81\).`,
         },
       },
       { widget: "decode" },
@@ -797,8 +797,8 @@ const MATH = [
       },
       {
         p: {
-          tr: R`\(\tau_{\text{IoU}}\) bir denge kurar: küçük bir eşik birbirine dokunan iki gerçek binayı tek binaya indirebilir, büyük bir eşik aynı binanın kopyalarını bırakır. Şanghay karesinde (güven eşiği 0,25, 107 aday) ölçtük:`,
-          en: R`\(\tau_{\text{IoU}}\) strikes a balance: a small threshold can merge two real buildings that touch into one, a large one leaves copies of the same building. Measured on the Shanghai tile (confidence threshold 0.25, 107 candidates):`,
+          tr: R`\(\tau_{\text{IoU}}\) bir denge kurar: küçük bir eşik birbirine dokunan iki gerçek binayı tek binaya indirebilir, büyük bir eşik aynı binanın kopyalarını bırakır. Şanghay karesinde (güven eşiği 0,25, 103 aday) ölçtük:`,
+          en: R`\(\tau_{\text{IoU}}\) strikes a balance: a small threshold can merge two real buildings that touch into one, a large one leaves copies of the same building. Measured on the Shanghai tile (confidence threshold 0.25, 103 candidates):`,
         },
       },
       {
@@ -810,17 +810,17 @@ const MATH = [
             { tr: "spor sahası", en: "sports fields" },
           ],
           rows: [
-            ["0,3", "14", "10", "4"],
-            ["0,5", "14", "10", "4"],
-            ["0,7", "15", "11", "4"],
-            ["0,9", "19", "15", "4"],
+            ["0,3", "15", "12", "3"],
+            ["0,5", "15", "12", "3"],
+            ["0,7", "16", "12", "4"],
+            ["0,9", "27", "22", "5"],
           ].map((r) => r.map((c) => ({ tr: c, en: c.replace(",", ".") }))),
         },
       },
       {
         p: {
-          tr: R`NMS'siz tahminin fikri: eğitimde bir nesneye yalnızca tek aday atanırsa (bire bir atama), ağ öteki adaylara düşük skor vermeyi öğrenir; çıkarımda en yüksek skorlu \(k\) aday doğrudan alınır, karşılaştırma gerekmez. YOLO26 bu başı bire-çok başla birlikte eğitir; bizim modelde NMS'siz baş maske mAP50'de 0,47, NMS'li çıktı 0,50 verdi.`,
-          en: R`The idea of prediction without NMS: if training assigns a single candidate to each object (one-to-one assignment), the network learns to give the other candidates low scores; at inference the top \(k\) candidates are taken directly, with no comparisons. YOLO26 trains this head together with a one-to-many head; on our model the head without NMS gave a mask mAP50 of 0.47, the output with NMS 0.50.`,
+          tr: R`NMS'siz tahminin fikri: eğitimde bir nesneye yalnızca tek aday atanırsa (bire bir atama), ağ öteki adaylara düşük skor vermeyi öğrenir; çıkarımda en yüksek skorlu \(k\) aday doğrudan alınır, karşılaştırma gerekmez. YOLO26 bu başı bire-çok başla birlikte eğitir; bizim modelde NMS'siz baş maske mAP50'de 0,486, NMS'li çıktı 0,492 verdi: neredeyse aynı.`,
+          en: R`The idea of prediction without NMS: if training assigns a single candidate to each object (one-to-one assignment), the network learns to give the other candidates low scores; at inference the top \(k\) candidates are taken directly, with no comparisons. YOLO26 trains this head together with a one-to-many head; on our model the head without NMS gave a mask mAP50 of 0.486, the output with NMS 0.492: almost the same.`,
         },
       },
       { links: [{ tab: "theory", section: "y-nms" }, { tab: "detect" }] },
@@ -847,8 +847,8 @@ const MATH = [
       { widget: "pr" },
       {
         p: {
-          tr: R`mAP, sınıfların AP'lerinin ortalamasıdır. mAP50'de doğru sayılmak için IoU ≥ 0,5 yeter; mAP50-95 aynı hesabı \(\tau = 0{,}50, 0{,}55, \dots, 0{,}95\) için tekrarlayıp ortalar. Bizim modelde bina maske AP50 0,69, AP50-95 0,35; spor sahası 0,30 ve 0,15. İki sayı arasındaki büyük fark, sınırların yaklaşık ama tam değil oturduğunu söyler.`,
-          en: R`mAP is the mean of the classes' APs. For mAP50 an IoU ≥ 0.5 is enough to count as correct; mAP50-95 repeats the computation for \(\tau = 0.50, 0.55, \dots, 0.95\) and averages. On our model the building mask AP50 is 0.69 and AP50-95 0.35; for sports fields 0.30 and 0.15. The large gap between the two says the outlines fit roughly but not exactly.`,
+          tr: R`mAP, sınıfların AP'lerinin ortalamasıdır. mAP50'de doğru sayılmak için IoU ≥ 0,5 yeter; mAP50-95 aynı hesabı \(\tau = 0{,}50, 0{,}55, \dots, 0{,}95\) için tekrarlayıp ortalar. Bizim modelde bina maske AP50 0,68, AP50-95 0,35; spor sahası 0,31 ve 0,15. İki sayı arasındaki büyük fark, sınırların yaklaşık ama tam değil oturduğunu söyler.`,
+          en: R`mAP is the mean of the classes' APs. For mAP50 an IoU ≥ 0.5 is enough to count as correct; mAP50-95 repeats the computation for \(\tau = 0.50, 0.55, \dots, 0.95\) and averages. On our model the building mask AP50 is 0.68 and AP50-95 0.35; for sports fields 0.31 and 0.15. The large gap between the two says the outlines fit roughly but not exactly.`,
         },
       },
       { links: [{ tab: "theory", section: "y-metrics" }, { tab: "outputs", section: "yr-ap" }, { tab: "train" }] },
@@ -898,8 +898,8 @@ const MATH = [
       { widget: "area" },
       {
         p: {
-          tr: R`Maskeyi 160'tan 640'a nasıl büyüttüğümüz de ölçülebilir: doğrulama setindeki 1.571 bina tespitinde, gerçek sınırla ortalama maske IoU'su prototip piksellerini olduğu gibi büyütünce (en yakın komşu) 0,742, logitleri bilinear büyütünce (Ultralytics'in ve bu sayfanın yaptığı) 0,751 çıktı. Kazanç küçüktür; ayrıntının asıl sınırı prototiplerin 160 × 160 çözünürlüğüdür.`,
-          en: R`How the mask is enlarged from 160 to 640 can be measured too: over the 1,571 building detections of the validation set, the mean mask IoU with the true outline was 0.742 when the prototype pixels were simply enlarged (nearest neighbour) and 0.751 when the logits were enlarged bilinearly (what Ultralytics and this page do). The gain is small; the real limit to the detail is the 160 × 160 resolution of the prototypes.`,
+          tr: R`Maskeyi 160'tan 640'a nasıl büyüttüğümüz de ölçülebilir: doğrulama setindeki yaklaşık 1.550 bina tespitinde, gerçek sınırla ortalama maske IoU'su prototip piksellerini olduğu gibi büyütünce (en yakın komşu) 0,742, logitleri bilinear büyütünce (Ultralytics'in ve bu sayfanın yaptığı) 0,753 çıktı. Kazanç küçüktür; ayrıntının asıl sınırı prototiplerin 160 × 160 çözünürlüğüdür.`,
+          en: R`How the mask is enlarged from 160 to 640 can be measured too: over about 1,550 building detections of the validation set, the mean mask IoU with the true outline was 0.742 when the prototype pixels were simply enlarged (nearest neighbour) and 0.753 when the logits were enlarged bilinearly (what Ultralytics and this page do). The gain is small; the real limit to the detail is the 160 × 160 resolution of the prototypes.`,
         },
       },
       { links: [{ tab: "theory", section: "y-read" }, { tab: "detect" }] },

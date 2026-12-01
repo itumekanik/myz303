@@ -475,8 +475,8 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           ],
           answer: 0,
           explain: {
-            tr: "Bire bir atamada her nesnenin tek bir \"sorumlu\" adayı vardır. Bizim modelde bu baş maske mAP50'de 0,47, NMS'li bire-çok çıktı 0,50 verdi.",
-            en: 'With one-to-one assignment every object has a single "responsible" candidate. On our model this head gave a mask mAP50 of 0.47, the one-to-many output with NMS 0.50.',
+            tr: "Bire bir atamada her nesnenin tek bir \"sorumlu\" adayı vardır. Bizim modelde bu baş maske mAP50'de 0,486, NMS'li bire-çok çıktı 0,492 verdi.",
+            en: 'With one-to-one assignment every object has a single "responsible" candidate. On our model this head gave a mask mAP50 of 0.486, the one-to-many output with NMS 0.492.',
           },
         },
       ],
@@ -752,8 +752,8 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           ],
           answer: 1,
           explain: {
-            tr: "Şanghay karesinde eşiği geçen aday 107'den 281'e, NMS sonrası nesne 15'ten 47'ye çıkar: yeni tespitlerin çoğu yanlıştır.",
-            en: "On the Shanghai tile the candidates above the threshold go from 107 to 281, the objects after NMS from 15 to 47: most of the new detections are wrong.",
+            tr: "Şanghay karesinde eşiği geçen aday 103'ten 302'ye, NMS sonrası nesne 16'dan 49'a çıkar: yeni tespitlerin çoğu yanlıştır.",
+            en: "On the Shanghai tile the candidates above the threshold go from 103 to 302, the objects after NMS from 16 to 49: most of the new detections are wrong.",
           },
         },
       ],
@@ -1081,70 +1081,70 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           id: "o-real-precision",
           kind: "number",
           q: {
-            tr: 'Bizim modelin matrisinde, eşik 0,25\'te "bina" satırı: 1520 (gerçek bina), 8 (gerçek saha), 687 (arka plan). Binaların kesinliği kaçtır?',
-            en: "In our model's matrix at threshold 0.25, the \"building\" row is: 1520 (true building), 8 (true field), 687 (background). What is the buildings' precision?",
+            tr: 'Bizim modelin matrisinde, eşik 0,25\'te "bina" satırı: 1463 (gerçek bina), 7 (gerçek saha), 647 (arka plan). Binaların kesinliği kaçtır?',
+            en: "In our model's matrix at threshold 0.25, the \"building\" row is: 1463 (true building), 7 (true field), 647 (background). What is the buildings' precision?",
           },
           label: { tr: R`\(P =\)`, en: R`\(P =\)` },
-          answer: 0.686,
+          answer: 0.691,
           tolerance: 0.005,
-          compute: () => 1520 / (1520 + 8 + 687),
+          compute: () => 1463 / (1463 + 7 + 647),
           hint: {
             tr: 'Satır, modelin "bina" dediği her şeydir. Doğru olanı (köşegen) satırın toplamına bölün.',
             en: "The row is everything the model called a building. Divide the correct part (the diagonal) by the row's total.",
           },
           mistakes: [
             {
-              value: 0.653,
+              value: 0.628,
               why: {
-                tr: "Bu duyarlılık: 1520'yi 2329 gerçek binaya böldünüz. Kesinlik satıra, duyarlılık sütuna bakar.",
-                en: "That is the recall: you divided 1520 by the 2329 true buildings. Precision reads the row, recall the column.",
+                tr: "Bu duyarlılık: 1463'ü 2329 gerçek binaya böldünüz. Kesinlik satıra, duyarlılık sütuna bakar.",
+                en: "That is the recall: you divided 1463 by the 2329 true buildings. Precision reads the row, recall the column.",
               },
             },
           ],
           explain: {
-            tr: R`\(1520/(1520 + 8 + 687) = 1520/2215 \approx 0{,}686\). Ultralytics'in tablosundaki 0,72 biraz farklıdır: o, eşik 0,26'da ve sınıfa göre eşleştirmeyle ölçülür.`,
-            en: R`\(1520/(1520 + 8 + 687) = 1520/2215 \approx 0.686\). The 0.72 in Ultralytics' table differs a little: it is measured at threshold 0.26 with class-aware matching.`,
+            tr: R`\(1463/(1463 + 7 + 647) = 1463/2117 \approx 0{,}691\). Ultralytics'in tablosundaki 0,73 biraz farklıdır: o, eşik 0,27'de ve sınıfa göre eşleştirmeyle ölçülür.`,
+            en: R`\(1463/(1463 + 7 + 647) = 1463/2117 \approx 0.691\). The 0.73 in Ultralytics' table differs a little: it is measured at threshold 0.27 with class-aware matching.`,
           },
         },
         {
           id: "o-real-recall",
           kind: "number",
           q: {
-            tr: 'Aynı matriste "bina" sütunu: 1520 (bina dendi), 2 (saha dendi), 807 (arka plan: bulunamadı). Binaların duyarlılığı kaçtır?',
-            en: 'In the same matrix the "building" column is: 1520 (called building), 2 (called field), 807 (background: not found). What is the buildings\' recall?',
+            tr: 'Aynı matriste "bina" sütunu: 1463 (bina dendi), 2 (saha dendi), 864 (arka plan: bulunamadı). Binaların duyarlılığı kaçtır?',
+            en: 'In the same matrix the "building" column is: 1463 (called building), 2 (called field), 864 (background: not found). What is the buildings\' recall?',
           },
           label: { tr: R`\(R =\)`, en: R`\(R =\)` },
-          answer: 0.653,
+          answer: 0.628,
           tolerance: 0.005,
-          compute: () => 1520 / (1520 + 2 + 807),
+          compute: () => 1463 / (1463 + 2 + 864),
           hint: {
             tr: "Sütun, gerçekte bina olan her şeydir. Doğru bulunanı sütunun toplamına bölün.",
             en: "The column is everything that really is a building. Divide the part found correctly by the column's total.",
           },
           mistakes: [
             {
-              value: 0.686,
+              value: 0.691,
               why: { tr: "Bu kesinlik (satır). Duyarlılık sütuna bakar.", en: "That is the precision (the row). Recall reads the column." },
             },
           ],
           explain: {
-            tr: R`\(1520/(1520 + 2 + 807) = 1520/2329 \approx 0{,}653\): her üç binadan ikisi bulundu. Sütunun toplamı doğrulamadaki bina sayısıdır (2329).`,
-            en: R`\(1520/(1520 + 2 + 807) = 1520/2329 \approx 0.653\): two in three buildings were found. The column's total is the number of buildings in validation (2329).`,
+            tr: R`\(1463/(1463 + 2 + 864) = 1463/2329 \approx 0{,}628\): binaların yaklaşık %63'ü bulundu. Sütunun toplamı doğrulamadaki bina sayısıdır (2329).`,
+            en: R`\(1463/(1463 + 2 + 864) = 1463/2329 \approx 0.628\): about 63% of the buildings were found. The column's total is the number of buildings in validation (2329).`,
           },
         },
         {
           id: "o-thousands",
           kind: "choice",
           q: {
-            tr: "Eğitim bitince yazılan confusion_matrix.png'de bina satırının arka plan hücresinde 24.000'den fazla FP var. En olası açıklama?",
-            en: "The confusion_matrix.png written at the end of training has more than 24,000 FPs in the building row's background cell. The most likely reason?",
+            tr: "Eğitim bitince yazılan confusion_matrix.png'de bina satırının arka plan hücresinde yaklaşık 27.000 FP var. En olası açıklama?",
+            en: "The confusion_matrix.png written at the end of training has about 27,000 FPs in the building row's background cell. The most likely reason?",
           },
           options: [
             {
               text: { tr: "Model çok kötü; yeniden eğitilmeli", en: "The model is very bad; retrain it" },
               why: {
-                tr: "Aynı modelin mAP50'si 0,50 ve eşik 0,25'te yalnızca 687 FP'si var. Sayı modelden değil eşikten geliyor.",
-                en: "The same model has a mAP50 of 0.50 and only 687 FPs at threshold 0.25. The number comes from the threshold, not the model.",
+                tr: "Aynı modelin mAP50'si 0,49 ve eşik 0,25'te yalnızca 647 FP'si var. Sayı modelden değil eşikten geliyor.",
+                en: "The same model has a mAP50 of 0.49 and only 647 FPs at threshold 0.25. The number comes from the threshold, not the model.",
               },
             },
             {
@@ -1254,27 +1254,27 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           id: "o-sem-iou",
           kind: "number",
           q: {
-            tr: 'Arazi örtüsü matrisinde "yol" sınıfı (milyon piksel): TP = 3,33, satırın geri kalanı (FP) = 1,92, sütunun geri kalanı (FN) = 2,57. Yolun IoU\'su kaçtır?',
-            en: 'In the land-cover matrix, the class "road" (million pixels): TP = 3.33, the rest of its row (FP) = 1.92, the rest of its column (FN) = 2.57. What is the road\'s IoU?',
+            tr: 'Arazi örtüsü matrisinde "yol" sınıfı (milyon piksel): TP = 4,14, satırın geri kalanı (FP) = 2,06, sütunun geri kalanı (FN) = 2,39. Yolun IoU\'su kaçtır?',
+            en: 'In the land-cover matrix, the class "road" (million pixels): TP = 4.14, the rest of its row (FP) = 2.06, the rest of its column (FN) = 2.39. What is the road\'s IoU?',
           },
           label: { tr: "IoU =", en: "IoU =" },
-          answer: 0.426,
+          answer: 0.482,
           tolerance: 0.005,
-          compute: () => 3.33 / (3.33 + 1.92 + 2.57),
+          compute: () => 4.14 / (4.14 + 2.06 + 2.39),
           hint: { tr: R`\(\text{IoU} = TP/(TP + FP + FN)\).`, en: R`\(\text{IoU} = TP/(TP + FP + FN)\).` },
           mistakes: [
             {
-              value: 3.33 / (3.33 + 1.92),
+              value: 4.14 / (4.14 + 2.06),
               why: { tr: "Bu kesinlik: FN'yi unuttunuz.", en: "That is the precision: you left out FN." },
             },
             {
-              value: 3.33 / (3.33 + 2.57),
+              value: 4.14 / (4.14 + 2.39),
               why: { tr: "Bu duyarlılık: FP'yi unuttunuz.", en: "That is the recall: you left out FP." },
             },
           ],
           explain: {
-            tr: R`\(3{,}33/(3{,}33 + 1{,}92 + 2{,}57) = 3{,}33/7{,}82 \approx 0{,}426\). Kesişim TP'dir; birleşim, \"yol\" denen ve gerçekte yol olan piksellerin hepsidir (TP + FP + FN). Bu, Eğitim sekmesindeki yol IoU'sudur.`,
-            en: R`\(3.33/(3.33 + 1.92 + 2.57) = 3.33/7.82 \approx 0.426\). The intersection is TP; the union is every pixel called road or really road (TP + FP + FN). This is the road IoU of the Training tab.`,
+            tr: R`\(4{,}14/(4{,}14 + 2{,}06 + 2{,}39) = 4{,}14/8{,}59 \approx 0{,}482\). Kesişim TP'dir; birleşim, \"yol\" denen ve gerçekte yol olan piksellerin hepsidir (TP + FP + FN). Bu, Eğitim sekmesindeki yol IoU'sudur.`,
+            en: R`\(4.14/(4.14 + 2.06 + 2.39) = 4.14/8.59 \approx 0.482\). The intersection is TP; the union is every pixel called road or really road (TP + FP + FN). This is the road IoU of the Training tab.`,
           },
         },
       ],
@@ -1469,8 +1469,8 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           id: "e-conf",
           kind: "model",
           q: {
-            tr: "Güven eşiği 0,25'ken model bu karede 11 bina buluyor. Eşiği 0,6'ya çıkarırsak kaç bina kalır?",
-            en: "At a confidence threshold of 0.25 the model finds 11 buildings on this tile. How many are left at 0.6?",
+            tr: "Güven eşiği 0,25'ken model bu karede 12 bina buluyor. Eşiği 0,6'ya çıkarırsak kaç bina kalır?",
+            en: "At a confidence threshold of 0.25 the model finds 12 buildings on this tile. How many are left at 0.6?",
           },
           options: [
             { tr: "Hepsi kalır", en: "All of them" },

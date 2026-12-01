@@ -244,8 +244,8 @@ function pretraining(r: RunRecord): HTMLElement {
     h("p", {
       class: "sub",
       text: T({
-        tr: "Spor sahaları binalardan çok daha zayıf: örnek az (eğitimde 529 saha, 10.974 bina) ve etiketleri OpenStreetMap'ten geliyor, yani gürültülü.",
-        en: "Sports fields are much weaker than buildings: there are few of them (529 fields against 10,974 buildings in training) and their labels come from OpenStreetMap, so they are noisy.",
+        tr: "Spor sahaları binalardan çok daha zayıf: örnek az (eğitimde 533 saha, 10.974 bina) ve etiketleri OpenStreetMap'ten geliyor, yani gürültülü.",
+        en: "Sports fields are much weaker than buildings: there are few of them (533 fields against 10,974 buildings in training) and their labels come from OpenStreetMap, so they are noisy.",
       }),
     }),
   );
@@ -377,8 +377,8 @@ function landCover(r: RunRecord): HTMLElement {
     h("p", {
       class: "sub",
       text: T({
-        tr: "Bina en iyisi: sınırları SpaceNet'te elle çizildi. Otopark en zayıfı: OpenStreetMap'te çoğu eksik ya da bir parkın içinde kalmış. Etiketin kalitesi modelin tavanıdır.",
-        en: "Buildings do best: their outlines were drawn by hand in SpaceNet. Parking does worst: in OpenStreetMap many are missing or sit inside a park. The quality of the labels is the model's ceiling.",
+        tr: "Yeşil alan ile bina en iyileri: yeşil alanlar geniş ve renkleri belirgin, binaların sınırları SpaceNet'te elle çizildi. Otopark en zayıfı: OpenStreetMap'te çoğu eksik ya da bir parkın içinde kalmış. Etiketin kalitesi modelin tavanıdır.",
+        en: "Green areas and buildings do best: green areas are large and their colour stands out, and the buildings' outlines were drawn by hand in SpaceNet. Parking does worst: in OpenStreetMap many are missing or sit inside a park. The quality of the labels is the model's ceiling.",
       }),
     }),
   );

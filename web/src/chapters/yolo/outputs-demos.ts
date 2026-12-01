@@ -279,8 +279,8 @@ const TRAIN_COLUMNS: [string, Text][] = [
   [
     "GPU_mem",
     {
-      tr: "Ekran kartında kullanılan bellek. 6 GB'lık kartta 3–5 GB: batch'i büyütmeye fazla yer yok.",
-      en: "Memory used on the graphics card. 3–5 GB on a 6 GB card: not much room for a larger batch.",
+      tr: "Ekran kartında kullanılan bellek. 6 GB'lık kartta 3–5,6 GB: batch'i büyütmeye fazla yer yok.",
+      en: "Memory used on the graphics card. 3–5.6 GB on a 6 GB card: not much room for a larger batch.",
     },
   ],
   [
@@ -353,8 +353,8 @@ const VAL_COLUMNS: [string, Text][] = [
   [
     "Box P",
     {
-      tr: "Kutuların kesinliği. Dikkat: Ultralytics P ile R'yi, ortalama F1'in en yüksek olduğu güven eşiğinde yazar (bizde ≈ 0,26), 0,25'te değil.",
-      en: "Precision of the boxes. Note: Ultralytics writes P and R at the confidence threshold where the mean F1 is highest (≈ 0.26 for us), not at 0.25.",
+      tr: "Kutuların kesinliği. Dikkat: Ultralytics P ile R'yi, ortalama F1'in en yüksek olduğu güven eşiğinde yazar (bizde ≈ 0,27), 0,25'te değil.",
+      en: "Precision of the boxes. Note: Ultralytics writes P and R at the confidence threshold where the mean F1 is highest (≈ 0.27 for us), not at 0.25.",
     },
   ],
   ["Box R", { tr: "Kutuların duyarlılığı, aynı eşikte.", en: "Recall of the boxes, at the same threshold." }],
@@ -383,8 +383,8 @@ const VAL_COLUMNS: [string, Text][] = [
   [
     "Mask mAP50",
     {
-      tr: "Maske mAP50: bölümde bina 0,69, spor sahası 0,30, ortalama 0,50.",
-      en: "Mask mAP50: building 0.69, sports field 0.30, mean 0.50 in this chapter.",
+      tr: "Maske mAP50: bölümde bina 0,68, spor sahası 0,31, ortalama 0,49.",
+      en: "Mask mAP50: building 0.68, sports field 0.31, mean 0.49 in this chapter.",
     },
   ],
   [
@@ -1389,7 +1389,7 @@ export function realMatrixDemo(): HTMLElement {
           const share = normalized ? ratio(v, colSum(c)) : 0;
           const empty = r === 2 && c === 2;
           b.replaceChildren(h("strong", { text: empty ? "–" : normalized ? (c === 2 ? "–" : nf(share)) : int(v) }));
-          heat(b, empty ? 0 : normalized ? (c === 2 ? 0 : share) : Math.log10(1 + v) / Math.log10(1 + 25000));
+          heat(b, empty ? 0 : normalized ? (c === 2 ? 0 : share) : Math.log10(1 + v) / Math.log10(1 + 30000));
           b.disabled = empty;
           b.setAttribute("aria-pressed", String(picked[0] === r && picked[1] === c));
         }),

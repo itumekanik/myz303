@@ -64,8 +64,8 @@ const CODE = [
       },
       {
         p: {
-          tr: R`Süreler: bütün veriyi indirmek (746 kare, yaklaşık 1,9 GB) bağlantıya göre 15–30 dakika; denemek için <code>--per-city 20</code> ile 80 kare birkaç dakikada iner. Bir model GPU'da yaklaşık bir saatte eğitilir (bizim RTX 2060'ta 78 dakika).`,
-          en: R`Times: downloading all the data (746 tiles, about 1.9 GB) takes 15–30 minutes depending on the connection; to try things, <code>--per-city 20</code> fetches 80 tiles in a few minutes. A model trains in about an hour on a GPU (78 minutes on our RTX 2060).`,
+          tr: R`Süreler: bütün veriyi indirmek (746 kare, yaklaşık 1,9 GB) bağlantıya göre 15–30 dakika; denemek için <code>--per-city 20</code> ile 80 kare birkaç dakikada iner. Bir model GPU'da yaklaşık bir saatte eğitilir (bizim RTX 2060'ta 81 dakika).`,
+          en: R`Times: downloading all the data (746 tiles, about 1.9 GB) takes 15–30 minutes depending on the connection; to try things, <code>--per-city 20</code> fetches 80 tiles in a few minutes. A model trains in about an hour on a GPU (81 minutes on our RTX 2060).`,
         },
       },
       {
@@ -403,7 +403,7 @@ const CODE = [
           "OpenStreetMap: 3 tiles of AOI_5_Khartoum",
           "…",
           "val: images 4, building 111, green 7, sports_field 2, road 22, water 8, parking 16",
-          "train: images 8, building 198, road 83, sports_field 23, green 11, water 7, parking 9",
+          "train: images 8, building 198, road 84, sports_field 23, green 13, water 7, parking 9",
         ],
       },
     ],
@@ -498,11 +498,11 @@ const CODE = [
         lines: [
           `$ .venv\\Scripts\\python.exe ${M} curves seg`,
           "epoch  train box_loss    val box_loss  train seg_loss    val seg_loss        mAP50(M)     mAP50-95(M)",
-          "    1          2.0276          1.8343          3.4553          3.0293          0.2034          0.0810",
-          "   10          1.9189          1.9354          2.9190          2.6599          0.3748          0.1764",
-          "   50          1.8747          1.8416          2.6938          2.6165          0.4363          0.2149",
-          "  100          1.7043          1.7074          2.5164          2.4136          0.4684          0.2369",
-          "lowest val/seg_loss: epoch 99; no clear sign of overfitting",
+          "    1          2.0269          1.8328          3.4558          3.0165          0.2039          0.0812",
+          "   10          1.9327          1.8982          2.9221          2.6614          0.3431          0.1583",
+          "   50          1.8696          1.8367          2.6919          2.5573          0.4555          0.2207",
+          "  100          1.7046          1.6851          2.5184          2.4207          0.4823          0.2477",
+          "lowest val/seg_loss: epoch 100; no clear sign of overfitting",
         ],
       },
       { links: [{ tab: "train" }] },
@@ -517,9 +517,9 @@ const CODE = [
         term: "PowerShell",
         lines: [
           `$ .venv\\Scripts\\python.exe ${M} val seg`,
-          "building       mask AP50 0.693   AP50-95 0.353   box AP50 0.706",
-          "sports_field   mask AP50 0.301   AP50-95 0.146   box AP50 0.370",
-          "mean           mask mAP50 0.497   mAP50-95 0.250",
+          "building       mask AP50 0.676   AP50-95 0.346   box AP50 0.694",
+          "sports_field   mask AP50 0.308   AP50-95 0.152   box AP50 0.367",
+          "mean           mask mAP50 0.492   mAP50-95 0.249",
         ],
       },
       {
@@ -551,11 +551,11 @@ const CODE = [
         term: "PowerShell",
         lines: [
           `$ .venv\\Scripts\\python.exe ${M} predict data/yolo/seg/images/val/Paris_img637.jpg`,
-          "  1  building     score 0.85  area     88.5 m²",
-          "  2  building     score 0.85  area    117.3 m²",
+          "  1  building     score 0.84  area     83.8 m²",
+          "  2  building     score 0.82  area     78.4 m²",
           "…",
-          " 46  building     score 0.26  area     10.0 m²",
-          "one pixel = 0.197 m × 0.301 m; building footprint 5111 m² of 25048 m²: built-up ratio 20.4%",
+          " 47  building     score 0.26  area     67.5 m²",
+          "one pixel = 0.197 m × 0.301 m; building footprint 4659 m² of 25048 m²: built-up ratio 18.6%",
         ],
       },
       { links: [{ tab: "detect" }, { tab: "math", section: "ym-area" }] },
@@ -604,8 +604,8 @@ const CODE = [
       {
         list: [
           {
-            tr: R`<b>★ Sıfırdan eğitim.</b> <code>train seg --scratch</code> ile aynı eğitimi rastgele ağırlıklarla yapın ve <code>curves</code> çıktılarını karşılaştırın. Bizim sonucumuz Eğitim sekmesinde: 0,32'ye karşı 0,50.`,
-            en: R`<b>★ From scratch.</b> Run the same training with random weights (<code>train seg --scratch</code>) and compare the <code>curves</code> outputs. Our result is in the Training tab: 0.32 against 0.50.`,
+            tr: R`<b>★ Sıfırdan eğitim.</b> <code>train seg --scratch</code> ile aynı eğitimi rastgele ağırlıklarla yapın ve <code>curves</code> çıktılarını karşılaştırın. Bizim sonucumuz Eğitim sekmesinde: 0,32'ye karşı 0,49.`,
+            en: R`<b>★ From scratch.</b> Run the same training with random weights (<code>train seg --scratch</code>) and compare the <code>curves</code> outputs. Our result is in the Training tab: 0.32 against 0.49.`,
           },
           {
             tr: R`<b>★ Daha küçük giriş.</b> <code>IMGSZ = 320</code> ile eğitin. Aday sayısı kaça iner (Matematik 1)? Hangi binalar artık bulunamıyor, neden?`,
@@ -616,8 +616,8 @@ const CODE = [
             en: R`<b>★★ Moving to another city.</b> Train on the Las Vegas tiles only and measure on Khartoum's validation tiles. How far does AP fall? The difference in roof material, colour and layout is the "domain shift" of Theory 8.`,
           },
           {
-            tr: R`<b>★★ Daha uzun eğitim.</b> Bizim eğitimde maske mAP50 75. epoch'ta 0,468'e ulaştı ve 100. epoch'a kadar neredeyse hiç artmadı. 200 epoch eğitin: bir şey kazandırıyor mu, <code>curves</code> aşırı uyum belirtisi gösteriyor mu?`,
-            en: R`<b>★★ Longer training.</b> In our training the mask mAP50 reached 0.468 at epoch 75 and hardly rose until epoch 100. Train for 200 epochs: does it gain anything, and does <code>curves</code> show signs of overfitting?`,
+            tr: R`<b>★★ Daha uzun eğitim.</b> Bizim eğitimde maske mAP50 75. epoch'ta 0,484'e ulaştı ve 100. epoch'a kadar artmadı (0,482). 200 epoch eğitin: bir şey kazandırıyor mu, <code>curves</code> aşırı uyum belirtisi gösteriyor mu?`,
+            en: R`<b>★★ Longer training.</b> In our training the mask mAP50 reached 0.484 at epoch 75 and did not rise until epoch 100 (0.482). Train for 200 epochs: does it gain anything, and does <code>curves</code> show signs of overfitting?`,
           },
           {
             tr: R`<b>★★★ Yeni bir sınıf.</b> <code>OSM_FILTERS</code>'a yüzme havuzlarını (<code>leisure=swimming_pool</code>) ayrı bir sınıf olarak ekleyin; etiketleri <code>--check</code> ile kontrol edin. Bu dört şehirde havuz neden az?`,
