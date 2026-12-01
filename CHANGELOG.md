@@ -10,6 +10,22 @@ The site shows the newest version here at the bottom of the start page and of th
 page title, top left). To release one, add a section below with the version and the date, set the
 same version in `web/package.json`, and push to `main`. The build fails if the two differ.
 
+## [1.4.2] - 2026-12-01
+
+### Fixed
+
+- **YOLO chapter, models:** the three models are trained again on labels made with the fixed
+  `YOLO_SpaceNet_data.py` (the known issue of 1.4.0). In the land-cover labels 6.7% of the pixels
+  changed, mostly woods, parks and roads that had been "background".
+  - **Land cover:** measured on the same corrected labels, mIoU rose from 0.47 to 0.51 and pixel
+    accuracy from 70% to 75%. Green areas gained the most (IoU 0.50 → 0.68).
+  - **Buildings and sports fields:** four more fields in training; the mask mAP50 stays about the
+    same (0.49).
+
+  Every number the chapter measured on the models is updated: the examples in Theory and Math, the
+  training record, the Outputs tab's matrices and curves, the sample outputs in Coding, the practice
+  answers and the glossary.
+
 ## [1.4.1] - 2026-11-27
 
 ### Added
@@ -80,7 +96,7 @@ still to come (RNN, attention, Transformer) move to 5, 6 and 7.
 
 - **YOLO labels:** the chapter's models were trained before two bugs in the label script were found
   (holes where two land-cover polygons overlap, and OpenStreetMap areas made of several pieces).
-  `YOLO_SpaceNet_data.py` is fixed; the models will be retrained in a later release.
+  `YOLO_SpaceNet_data.py` is fixed; the models will be retrained in a later release. (Done in 1.4.2.)
 
 ## [1.3.0] - 2026-11-22
 
