@@ -10,8 +10,9 @@ import { eigenvalueOf, eigenvalues, nrmse, percentile, periodDamping, residual, 
 import { DT, ELASTIC, Rand, sample, YIELDING, type Building } from "../../engines/rnn/quake.ts";
 import { runSliced, Trainer } from "../../engines/rnn/train.ts";
 import { MODEL_NAMES, SeriesPlot, T, legend, loadModels, nf, slider, unitCircle, type Loaded } from "./page.ts";
+import { alarmErrors, discreteBuilding, MAIN_RECORD, sameInputMoments, TOY, toySteps, WINDOWS } from "./lessons.ts";
 
-export const MAIN_RECORD = 17;
+export { MAIN_RECORD };
 
 const demo = (...children: (Node | null)[]): HTMLElement => h("div", { class: "t-demo rq-demo" }, ...children);
 const caption = (): HTMLElement => h("p", { class: "sub rq-caption", "aria-live": "polite" });
@@ -41,26 +42,6 @@ function withModels(host: HTMLElement, use: (L: Loaded) => void): void {
 // ---------------------------------------------------------------------
 // 1. Sequences: the same ground acceleration, a different displacement; an MLP with a window
 // ---------------------------------------------------------------------
-
-/** Two moments of a record with almost the same ground acceleration and very different displacements. */
-export function sameInputMoments(x: ArrayLike<number>, y: ArrayLike<number>): [number, number] {
-  let best: [number, number] = [0, 1];
-  let gap = -1;
-  for (let i = 0; i < x.length; i++) {
-    if (Math.abs(x[i]) < 0.08) continue;
-    for (let j = i + 25; j < x.length; j++) {
-      if (Math.abs(x[i] - x[j]) > 0.004) continue;
-      const d = Math.abs(y[i] - y[j]);
-      if (d > gap) {
-        gap = d;
-        best = [i, j];
-      }
-    }
-  }
-  return best;
-}
-
-export const WINDOWS = [1, 10, 25, 50, 100, 150, 250];
 
 export function seqDemo(): HTMLElement {
   const s = sample("test", MAIN_RECORD, ELASTIC);
@@ -146,29 +127,6 @@ export function seqDemo(): HTMLElement {
 // 2. The recurrent cell, step by step
 // ---------------------------------------------------------------------
 
-/** A small RNN with three hidden neurons and hand-picked weights, for the step-by-step demo. */
-export const TOY = {
-  W: [
-    [0.5, -0.3, 0.2],
-    [0.4, 0.6, 0],
-    [-0.2, 0.1, 0.7],
-  ],
-  U: [1.0, -0.8, 0.5],
-  b: [0, 0.1, -0.1],
-  V: [1.2, -0.7, 0.9],
-  x: [0, 1, 0.5, -0.5, 0, 0, 0, 0],
-};
-
-/** h_t of the toy RNN for every step (h_0 = 0). */
-export function toySteps(): number[][] {
-  const hs = [[0, 0, 0]];
-  for (const xt of TOY.x) {
-    const prev = hs[hs.length - 1];
-    hs.push(TOY.W.map((row, i) => Math.tanh(row.reduce((s, w, k) => s + w * prev[k], 0) + TOY.U[i] * xt + TOY.b[i])));
-  }
-  return hs;
-}
-
 export function cellDemo(): HTMLElement {
   const hs = toySteps();
   let t = 1;
@@ -242,27 +200,6 @@ export function cellDemo(): HTMLElement {
 // ---------------------------------------------------------------------
 // 3. The building is an RNN: the exact discrete equation of motion
 // ---------------------------------------------------------------------
-
-/** A_d = e^{AΔt} and B_d = A⁻¹(A_d − I)B for u'' + 2ζωu' + ω²u = −a (state [u, u']), exactly (ζ < 1). */
-export function discreteBuilding(T0: number, zeta: number, dt = DT): { Ad: number[][]; Bd: number[] } {
-  const w = (2 * Math.PI) / T0;
-  const wd = w * Math.sqrt(1 - zeta * zeta);
-  const e = Math.exp(-zeta * w * dt);
-  const c = Math.cos(wd * dt);
-  const s = Math.sin(wd * dt);
-  const Ad = [
-    [e * (c + ((zeta * w) / wd) * s), (e * s) / wd],
-    [(-e * w * w * s) / wd, e * (c - ((zeta * w) / wd) * s)],
-  ];
-  // A⁻¹ = [[−2ζ/ω, −1/ω²], [1, 0]], B = [0, −1]
-  const M = [
-    [Ad[0][0] - 1, Ad[0][1]],
-    [Ad[1][0], Ad[1][1] - 1],
-  ];
-  const MB = [-M[0][1], -M[1][1]];
-  const Bd = [((-2 * zeta) / w) * MB[0] - MB[1] / (w * w), MB[0]];
-  return { Ad, Bd };
-}
 
 export function physicsDemo(): HTMLElement {
   let T0 = 0.6;
@@ -689,26 +626,6 @@ function bestCell(m: Model, c: Float64Array, y: ArrayLike<number>): Float64Array
 // ---------------------------------------------------------------------
 // 8. The engineer's reading: a damage alarm, and noise
 // ---------------------------------------------------------------------
-
-/** A record with measurement noise on both sensors: level × the record's RMS, from a seeded generator. */
-export function noisy(v: ArrayLike<number>, level: number, seed: number): Float64Array {
-  if (!level) return Float64Array.from(v);
-  let s = 0;
-  for (let i = 0; i < v.length; i++) s += v[i] * v[i];
-  const rms = Math.sqrt(s / v.length);
-  const r = new Rand(seed);
-  return Float64Array.from(v, (x) => x + level * rms * r.gauss());
-}
-
-/** The errors of a model on n records of a building, with noise: the alarm's raw material. */
-export function alarmErrors(m: Model, split: "val" | "test", n: number, b: Building, noise: number): number[] {
-  return Array.from({ length: n }, (_, i) => {
-    const s = sample(split, i, b);
-    const x = noisy(s.x, noise, 10_000 + i);
-    const y = noisy(s.y, noise, 20_000 + i);
-    return nrmse(predict(m, x), y);
-  });
-}
 
 export function readDemo(): HTMLElement {
   let damage = 0.01;

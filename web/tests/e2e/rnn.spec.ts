@@ -43,6 +43,22 @@ test.describe("chapter 5: rnn", () => {
     void errors;
   });
 
+  test("math: eight sections; the widgets compute with the engine and the trained models", async ({ page, errors }) => {
+    await open(page, "rnn.html#matematik");
+    await expect(page.locator("#rm-toc li")).toHaveCount(8);
+    await expect(page.locator("#rm-notation")).toContainText("1216 + 17 = 1233");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await open(page, "rnn.html#matematik/rm-eigen");
+    await expect(page.locator("#rm-eigen .m-widget")).toContainText("0,6004", { timeout: 30_000 });
+    await expect(page.locator("#rm-eigen .m-widget")).toContainText("0,0492");
+    await open(page, "rnn.html#matematik/rm-bptt");
+    await expect(page.locator("#rm-bptt .m-widget")).toContainText("0,06363");
+    await open(page, "rnn.html#matematik/rm-lstm");
+    await expect(page.locator("#rm-lstm .m-widget")).toContainText("0,9996", { timeout: 30_000 });
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    void errors;
+  });
+
   test("earthquake: four trained networks on a record, the building, the memory and the damage alarm", async ({ page, errors }) => {
     await open(page, "rnn.html#deprem");
     await expect(page).toHaveTitle("RNN · Bölüm 5");
