@@ -1,7 +1,7 @@
 # 5. bölüm planı: "Tekrarlayan ağlar (RNN ve LSTM)"
 
 - **Tarih:** 2026-12-02
-- **Durum:** taslak, öğretim üyesinin onayını bekliyor. Verilen karar aşağıda; açık sorular §11'de.
+- **Durum:** onaylandı (2026-12-02). 0. aşama (ön deneme) sürüyor. Kararlar aşağıda.
 - **Öğretim üyesinin isteği (2026-12-02):** sıradaki bölüm RNN ve LSTM olsun. Ana örnek deprem: bir yapının
   zemin hareketine tepkisi.
 - **Dayanak:**
@@ -13,11 +13,21 @@
     - laboratuvar: "yapı sağlığı izleme: titreşim kayıtlarından hasar tespiti";
     - veri adayı: "sentetik kesme çerçevesi".
 
-## Kararlar (öğretim üyesi)
+## Kararlar
 
-1. **Ana örnek (2026-12-02):** deprem. Bir yapının zemin ivmesine tepkisi; veriyi bölümün kendi kodu üretir.
+1. **Ana örnek (öğretim üyesi, 2026-12-02):** deprem. Bir yapının zemin ivmesine tepkisi; veriyi bölümün
+   kendi kodu üretir.
+2. **Bina:** ana örnek tek katlı bina. 3 katlı kesme çerçevesi Kodlama'da ★★★ alıştırma.
+3. **Doğrusal olmayan davranış:** elastik–tam plastik. Ön denemede LSTM'in farkını göstermezse Bouc–Wen
+   denenir.
+4. **1B-CNN:** Teori'de kısa bir kart ve Kodlama'da bir alıştırma. Eğitim sekmesi RNN ailesiyle sınırlı.
+5. **Gerçek kayıtlar:** sitede yok. Kodlama sekmesi, öğrencinin kendi indirdiği kaydı modele vermesini
+   anlatır. AFAD'dan izin şimdilik istenmiyor.
+6. **Ders haftası:** bölüm 10. haftanın etkileşimli sayfası; hasar tespiti kısmı laboratuvara bağlanır.
+7. **Python dosyası:** tek dosya, `RNN_Earthquake.py`.
 
-Öteki kararlar §11'deki sorular cevaplanınca buraya yazılır.
+2–7. kararları öğretim üyesi bana bıraktı ("Uygun kararları sen ver", 2026-12-02); §11'deki önerilerim
+karar olarak yazıldı. Ön denemenin sonucu bir kararı değiştirirse burada yazılır ve öğretim üyesine söylenir.
 
 ## Özet: öğretim üyesine
 
@@ -136,8 +146,8 @@ Bölümün sonunda öğrenci şunları yapabilir:
 - **Uzun periyot, az sönüm:** T = 1,2 s'lik binada hata daha büyük (NRMSE 0,246). Eğitim kısa tutuldu
   (400 adım); NRMSE'nin daha uzun eğitimle düşmesi beklenir ⟨ölçülecek⟩.
 - **3 gizli nöron:** aynı çift yine bulunuyor (0,6 s'lik binada 0,594 s ve %4,82; 1,2 s'lik binada 1,179 s
-  ve %2,72) ✓. Üçüncü özdeğer gerçel (0,89 ve 0,78) ve binada karşılığı yok. "Fazla nöron, olmayan bir
-  mod uydurur" diye öğretilebilir.
+  ve %2,72; 0,3 s'lik binada 0,299 s ve %7,77) ✓. Üçüncü özdeğer gerçel (0,89, 0,78 ve 0,83) ve binada
+  karşılığı yok. "Fazla nöron, olmayan bir mod uydurur" diye öğretilebilir.
 
 ## 3. Sekmeler ve sayfa yapısı
 
@@ -427,6 +437,9 @@ dakikalar sürdüğü için ön deneme YOLO'dakinden kısa.
 | TypeScript ve Python üreteçleri yuvarlamada ayrışır. | İki taraf da float64 ile hesaplar; test bir toleransla karşılaştırır. Tohum aynı olduğu için kayıtlar aynı kalır. |
 
 ## 11. Açık sorular
+
+Kapandı (2026-12-02): öğretim üyesi kararları bana bıraktı. Önerilerin hepsi karar oldu (yukarıdaki
+"Kararlar", 2–7). Sorular kayıt için duruyor.
 
 1. **Bina:** ana örnek tek katlı bina mı olsun, 3 katlı kesme çerçevesi mi?
    - Öneri: tek katlı. Özdeğer dersi böyle temiz: 2 nöron, 1 mod.
