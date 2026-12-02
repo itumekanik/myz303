@@ -1,0 +1,57 @@
+<!-- Theory: theory.ts builds the eight sections and their demos (theory-demos.ts) -->
+<section class="panel" id="panel-theory" role="tabpanel" aria-labelledby="tab-theory">
+  <p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p>
+</section>
+
+<!-- Earthquake: earthquake.ts runs the trained models on a record, next to the building's true response -->
+<section class="panel" id="panel-quake" role="tabpanel" aria-labelledby="tab-quake" hidden>
+  <div id="rq-root"><p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p></div>
+</section>
+
+<!-- Training: training.ts trains a model in this browser -->
+<section class="panel" id="panel-train" role="tabpanel" aria-labelledby="tab-train" hidden>
+  <div id="rt-root"><p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p></div>
+</section>
+
+<!-- Math: shared/lesson.js renders mathtab.ts -->
+<section class="panel" id="panel-math" role="tabpanel" aria-labelledby="tab-math" hidden>
+  <div class="tut">
+    <nav class="tut-toc" aria-label="Matematik kısımları" data-i18n-attr="aria-label=a.mtoc">
+      <div class="tut-toc-head">
+        <span class="tb-label" data-i18n="math.kicker">Formüllerle</span>
+        <strong data-i18n data-en="The math of recurrent networks">Tekrarlayan ağların matematiği</strong>
+      </div>
+      <ol id="rm-toc"></ol>
+    </nav>
+    <div class="tut-main" id="rm-main"><p class="placeholder" data-i18n="math.loading">Yükleniyor…</p></div>
+  </div>
+</section>
+
+<!-- Coding: shared/lesson.js renders codetab.ts (RNN_Earthquake.py) -->
+<section class="panel" id="panel-code" role="tabpanel" aria-labelledby="tab-code" hidden>
+  <div class="tut">
+    <nav class="tut-toc" aria-label="Rehber adımları" data-i18n-attr="aria-label=a.toc">
+      <div class="tut-toc-head">
+        <span class="tb-label" data-i18n="code.step">Adım adım</span>
+        <strong data-i18n data-en="An RNN for the earthquake">Deprem için bir RNN</strong>
+      </div>
+      <ol id="rc-toc"></ol>
+    </nav>
+    <div class="tut-main" id="rc-main"><p class="placeholder" data-i18n="code.loading">Rehber yükleniyor…</p></div>
+  </div>
+</section>
+
+<!-- Practice: shared/practice-view.js renders questions.ts -->
+<section class="panel" id="panel-practice" role="tabpanel" aria-labelledby="tab-practice" hidden>
+  <div class="card px-summary" id="px-summary"></div>
+  <div class="tut">
+    <nav class="tut-toc" aria-label="Alıştırma kısımları" data-i18n-attr="aria-label=a.ptoc">
+      <div class="tut-toc-head">
+        <span class="tb-label" data-i18n="practice.kicker">Soru soru</span>
+        <strong data-i18n data-en="RNN practice">RNN alıştırmaları</strong>
+      </div>
+      <ol id="px-toc"></ol>
+    </nav>
+    <div class="tut-main" id="px-main"><p class="placeholder" data-i18n="math.loading">Yükleniyor…</p></div>
+  </div>
+</section>

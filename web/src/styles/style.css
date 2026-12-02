@@ -1963,3 +1963,47 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
   .yr-ap-row { grid-template-columns: minmax(0, 1fr); }
 }
 .yr-class-table tbody th { white-space: normal; min-width: 90px; }
+
+/* =====================================================================
+   Chapter 5, recurrent networks (chapters/rnn): Earthquake and Training tabs, Theory demos
+   ===================================================================== */
+.rq-tab { display: grid; gap: 16px; }
+.rq-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 16px; align-items: start; }
+.rq-side { display: grid; gap: 16px; }
+.rq-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.rq-play { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rq-plot-title { margin: 12px 0 4px; color: var(--text-2); font-size: 13px; font-weight: 600; }
+.rq-plot-wrap { width: 100%; }
+.rq-plot { display: block; width: 100%; }
+.rq-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 4px; color: var(--text-2); font-size: 13px; }
+.rq-key { display: inline-flex; align-items: center; gap: 6px; }
+.rq-swatch { width: 28px; height: 6px; }
+.rq-alert { display: grid; gap: 6px; margin-top: 8px; color: var(--text-2); font-size: 13.5px; line-height: 1.5; }
+.rq-alert:empty { display: none; }
+.rq-alert p { margin: 0; }
+.rq-alarm-line { padding: 6px 10px; border-radius: 8px; background: var(--surface-2); }
+.rq-alarm-line.on { color: var(--critical-text); font-weight: 600; }
+.rq-controls { display: grid; gap: 12px; }
+.rq-controls h2 { margin: 0; }
+.rq-controls .seg { flex-wrap: wrap; }
+.rq-slider { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; font-size: 13.5px; color: var(--text); }
+.rq-slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+.rq-slider output { grid-row: 1; grid-column: 2; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.rq-models { display: grid; gap: 6px; margin: 0; padding: 8px 10px; border: 1px solid var(--grid); border-radius: 8px; }
+.rq-models legend { padding: 0 4px; color: var(--text-2); font-size: 13px; }
+.rq-building { display: block; width: 100%; height: 200px; }
+.rq-heat { display: block; width: 100%; image-rendering: pixelated; border-radius: 6px; margin-top: 8px; }
+.rq-status { margin: 0 0 6px; color: var(--text-2); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.rq-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.rq-eig-row { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: center; }
+.rq-eig-text { display: grid; gap: 6px; font-size: 13.5px; color: var(--text-2); line-height: 1.5; }
+.rq-eig-text p { margin: 0; }
+@media (max-width: 1100px) {
+  .rq-main { grid-template-columns: minmax(0, 1fr); }
+  .rq-side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rq-pair { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .rq-side { grid-template-columns: minmax(0, 1fr); }
+  .rq-eig-row { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+}

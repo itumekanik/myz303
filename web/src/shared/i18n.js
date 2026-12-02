@@ -100,6 +100,7 @@ Object.assign(STATIC_EN, {
   "tab.infer": "Inference",
   "tab.detect": "Detection",
   "tab.outputs": "Outputs",
+  "tab.quake": "Earthquake",
   "tab.theory": "Theory",
   "tab.math": "Math",
   "tab.code": "Coding",

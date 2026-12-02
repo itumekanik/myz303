@@ -27,6 +27,7 @@ const TAB_LABELS = {
   infer: "Çıkarım",
   detect: "Tespit",
   outputs: "Çıktılar",
+  quake: "Deprem",
   theory: "Teori",
   play: 'Deneme<span class="tab-long"> alanı</span>', // phones show the short name
   math: "Matematik",

@@ -27,14 +27,14 @@ const CHAPTERS = [
 test.describe("start page", () => {
   test("lists the learning path and links every chapter", async ({ page, errors }) => {
     await open(page, "index.html");
-    await expect(page.locator("a.lp-chapter")).toHaveCount(4);
+    await expect(page.locator("a.lp-chapter")).toHaveCount(5);
     await expect(page.locator("a.lp-chapter").first()).toHaveAttribute("href", "perceptron.html");
-    await expect(page.locator("a.lp-chapter").last()).toHaveAttribute("href", "yolo.html");
+    await expect(page.locator("a.lp-chapter").last()).toHaveAttribute("href", "rnn.html");
     const planned = page.locator(".lp-chapter.soon");
-    await expect(planned).toHaveCount(3);
-    await expect(planned.first()).toContainText("RNN");
+    await expect(planned).toHaveCount(2);
+    await expect(planned.first()).toContainText("Attention");
     await expect(planned.last()).toContainText("Transformer");
-    for (const k of [0, 1, 2]) await expect(planned.nth(k)).toContainText("yakında");
+    for (const k of [0, 1]) await expect(planned.nth(k)).toContainText("yakında");
     await expect(page.locator("div.lp-chapter a, .lp-chapter.soon[href]")).toHaveCount(0); // not links
     await page.locator("a.lp-chapter").first().click();
     await expect(page).toHaveTitle("Perceptron · Bölüm 1");
@@ -137,7 +137,7 @@ for (const c of CHAPTERS) {
       const menu = page.locator("#chapter-menu");
       await expect(menu).toBeVisible();
       await expect(menu.locator(".chm-item")).toHaveCount(7);
-      await expect(menu.locator(".chm-item.soon")).toHaveCount(3);
+      await expect(menu.locator(".chm-item.soon")).toHaveCount(2);
       await expect(menu.locator(".chm-item.soon").first()).toContainText("coming soon");
       const other = CHAPTERS.find((o) => o.id !== c.id)!;
       await expect(menu.getByRole("link", { name: "Home page" })).toHaveAttribute("href", "index.html");
