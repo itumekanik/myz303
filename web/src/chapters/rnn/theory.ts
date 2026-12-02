@@ -184,8 +184,8 @@ const S: Record<string, Section> = {
         en: R`The error of an instant travels backwards, from hidden state to hidden state: the effect of the error at second 10 on how W was used at second 3 is carried by the product of the derivatives of the 350 steps in between ([[chain-rule|chain rule]]). A record of 1000 steps is like a network of 1000 layers: every intermediate result of the forward pass is kept in memory for the backward pass.`,
       },
       {
-        tr: R`Uzun kayıtlar için [[truncated-bptt|kesilmiş BPTT]] kullanılır: kayıt pencerelere bölünür (burada 200 adım, 4 s), gizli durum pencereden pencereye taşınır ama gradyan pencere sınırında kesilir ve her pencereden sonra ağırlıklar güncellenir. Akan binada 16 nöronlu LSTM bütün kayıtla eğitilince NRMSE 0,25'te kaldı, 200 adımlık pencerelerle 0,12'ye indi. Bu bölümün akan bina modelleri bu yüzden pencerelerle eğitildi.`,
-        en: R`Long records use [[truncated-bptt|truncated BPTT]]: the record is cut into windows (here 200 steps, 4 s); the hidden state is carried from window to window, but the gradient stops at the window's edge, and the weights are updated after every window. On the yielding building, a 16-neuron LSTM trained on whole records stayed at an NRMSE of 0.25; with windows of 200 steps it reached 0.12. That is why this chapter's yielding-building models were trained with windows.`,
+        tr: R`Uzun kayıtlar için [[truncated-bptt|kesilmiş BPTT]] kullanılır: kayıt pencerelere bölünür (burada 200 adım, 4 s), gizli durum pencereden pencereye taşınır ama gradyan pencere sınırında kesilir ve her pencereden sonra ağırlıklar güncellenir. Akan binada 16 nöronlu LSTM bütün kayıtla eğitilince NRMSE 0,25'te kaldı, 200 adımlık pencerelerle 0,12'ye indi. Akan binanın tanh RNN'i, GRU'su ve LSTM'i bu yüzden pencerelerle eğitildi.`,
+        en: R`Long records use [[truncated-bptt|truncated BPTT]]: the record is cut into windows (here 200 steps, 4 s); the hidden state is carried from window to window, but the gradient stops at the window's edge, and the weights are updated after every window. On the yielding building, a 16-neuron LSTM trained on whole records stayed at an NRMSE of 0.25; with windows of 200 steps it reached 0.12. That is why the yielding building's tanh RNN, GRU and LSTM were trained with windows.`,
       },
     ],
     model: {
@@ -231,8 +231,8 @@ const S: Record<string, Section> = {
       },
     ],
     model: {
-      tr: R`Akan bina modelleri 32 gizli nöronlu; 200 adımlık pencerelerle ve kosinüsle azalan öğrenme oranıyla 400 epoch eğitildi (ekran kartında model başına yaklaşık 1,5 dakika). Bina ağırlığının %20'si kadar kuvvette akar, sonra rijitliğinin %10'u kalır (iki doğrulu yay); eğitim kayıtlarının %78'inde akar.`,
-      en: R`The yielding-building models have 32 hidden neurons; they were trained for 400 epochs with windows of 200 steps and a learning rate falling along a cosine (about 1.5 minutes per model on a graphics card). The building yields at a force of 20% of its weight and then keeps 10% of its stiffness (a bilinear spring); it yields in 78% of the training records.`,
+      tr: R`Akan binanın tanh RNN'i, GRU'su ve LSTM'i 32 gizli nöronlu; 200 adımlık pencerelerle ve kosinüsle azalan öğrenme oranıyla 400 epoch eğitildi (ekran kartında model başına yaklaşık 1,5 dakika). Bina ağırlığının %20'si kadar kuvvette akar, sonra rijitliğinin %10'u kalır (iki doğrulu yay); eğitim kayıtlarının %78'inde akar.`,
+      en: R`The yielding building's tanh RNN, GRU and LSTM have 32 hidden neurons; they were trained for 400 epochs with windows of 200 steps and a learning rate falling along a cosine (about 1.5 minutes per model on a graphics card). The building yields at a force of 20% of its weight and then keeps 10% of its stiffness (a bilinear spring); it yields in 78% of the training records.`,
     },
   },
   read: {
@@ -247,8 +247,8 @@ const S: Record<string, Section> = {
         en: R`[[extrapolation|Extrapolation]]: the models were trained on earthquakes of at most 0.4 g. On earthquakes of 0.6–0.8 g, the linear building's linear RNN is still right (NRMSE 0.0022), because the physics really is linear; the networks with tanh saturate: GRU 0.19, LSTM 0.20, tanh RNN 0.24. Outside the range it has seen, a network does not replace physics. Another building, another soil or a real record call for the same care.`,
       },
       {
-        tr: R`[[damage-detection|Hasar tespiti]]: sağlam binanın kayıtlarıyla eğitilmiş model, hasar gören binayı tahmin edemez. Hata bir eşiği aşınca alarm verilir; eşik, sağlam binanın kayıtlarındaki hataların %99'luk dilimi. Gürültüsüz ölçümde rijitliğinin %0,5'ini yitiren bina 50 kaydın hepsinde yakalanıyor; ölçüm gürültüsü %5 olunca %1'lik, %10 olunca %2'lik kayıp hepsinde yakalanıyor (%10 gürültüde %1'lik kayıp kayıtların %76'sında). Alarmlar 4. bölümdeki gibi [[true-positive|TP]], [[false-positive|FP]] ve [[false-negative|FN]] ile sayılır. Gerçek binada ivmeölçerler ivme ölçer, yer değiştirme türetilir; bu da bir gürültü kaynağıdır. Ölçümlerle sürekli güncellenen böyle bir modele dijital ikiz denir.`,
-        en: R`[[damage-detection|Damage detection]]: a model trained on the undamaged building's records cannot predict the building once it is damaged. When the error passes a threshold, an alarm goes off; the threshold is the 99th percentile of the errors on the undamaged building's records. With noise-free measurements, a building that lost 0.5% of its stiffness is caught on all 50 records; with 5% measurement noise a loss of 1% is caught on all of them, with 10% noise a loss of 2% (with 10% noise, a loss of 1% on 76% of the records). As in chapter 4, the alarms are counted as [[true-positive|TP]], [[false-positive|FP]] and [[false-negative|FN]]. In a real building, accelerometers measure accelerations and the displacement is derived from them; one more source of noise. Such a model, updated continually with measurements, is called a digital twin.`,
+        tr: R`[[damage-detection|Hasar tespiti]]: sağlam binanın kayıtlarıyla eğitilmiş model, hasar gören binayı tahmin edemez. Hata bir eşiği aşınca alarm verilir; eşik, sağlam binanın kayıtlarındaki hataların %99'luk dilimi. Gürültüsüz ölçümde rijitliğinin %0,5'ini yitiren bina 50 kaydın hepsinde yakalanıyor; ölçüm gürültüsü %5 olunca %1'lik, %10 olunca %2'lik kayıp hepsinde yakalanıyor. %10 gürültüde %1'lik kayıp sınırdadır: demoda 50 kaydın 18'inde yakalanıyor, Python dosyasının başka bir gürültü çekilişinde 38'inde. Sınırdaki bir hasarın yakalanıp yakalanmaması gürültünün kendisine bağlıdır. Alarmlar 4. bölümdeki gibi [[true-positive|TP]], [[false-positive|FP]] ve [[false-negative|FN]] ile sayılır. Gerçek binada ivmeölçerler ivme ölçer, yer değiştirme türetilir; bu da bir gürültü kaynağıdır. Ölçümlerle sürekli güncellenen böyle bir modele dijital ikiz denir.`,
+        en: R`[[damage-detection|Damage detection]]: a model trained on the undamaged building's records cannot predict the building once it is damaged. When the error passes a threshold, an alarm goes off; the threshold is the 99th percentile of the errors on the undamaged building's records. With noise-free measurements, a building that lost 0.5% of its stiffness is caught on all 50 records; with 5% measurement noise a loss of 1% is caught on all of them, with 10% noise a loss of 2%. With 10% noise a loss of 1% is at the limit: the demo catches it on 18 of 50 records, another draw of the noise in the Python file on 38. Whether a damage at the limit is caught depends on the noise itself. As in chapter 4, the alarms are counted as [[true-positive|TP]], [[false-positive|FP]] and [[false-negative|FN]]. In a real building, accelerometers measure accelerations and the displacement is derived from them; one more source of noise. Such a model, updated continually with measurements, is called a digital twin.`,
       },
     ],
     model: {
@@ -287,8 +287,8 @@ const ORDER: [string, Section, Record<number, string | Text>, () => HTMLElement]
     "r-physics",
     S.physics,
     {
-      0: R`m\,\ddot u + c\,\dot u + k\,u = -m\,a_g \quad\Longleftrightarrow\quad \ddot u + 2\zeta\omega\,\dot u + \omega^2 u = -a_g, \qquad \omega = \frac{2\pi}{T}`,
-      1: R`s_{k+1} = A_d\, s_k + B_d\, a_k, \qquad A_d = e^{A\Delta t}, \qquad A = \begin{bmatrix} 0 & 1 \\ -\omega^2 & -2\zeta\omega \end{bmatrix}`,
+      0: R`\begin{aligned} m\,\ddot u + c\,\dot u + k\,u &= -m\,a_g \\ \Longleftrightarrow\quad \ddot u + 2\zeta\omega\,\dot u + \omega^2 u &= -a_g, \qquad \omega = \frac{2\pi}{T} \end{aligned}`,
+      1: R`\begin{aligned} s_{k+1} &= A_d\, s_k + B_d\, a_k, \qquad A_d = e^{A\Delta t} \\ A &= \begin{bmatrix} 0 & 1 \\ -\omega^2 & -2\zeta\omega \end{bmatrix} \end{aligned}`,
     },
     physicsDemo,
   ],
@@ -311,8 +311,8 @@ const ORDER: [string, Section, Record<number, string | Text>, () => HTMLElement]
     S.vanish,
     {
       0: {
-        tr: R`\frac{\partial h_t}{\partial h_k} = \prod_{j=k+1}^{t} \operatorname{diag}\big(1 - h_j^2\big)\, W \qquad \text{(aktivasyonsuz RNN: } W^{\,t-k}\text{)}`,
-        en: R`\frac{\partial h_t}{\partial h_k} = \prod_{j=k+1}^{t} \operatorname{diag}\big(1 - h_j^2\big)\, W \qquad \text{(linear RNN: } W^{\,t-k}\text{)}`,
+        tr: R`\begin{gathered} \frac{\partial h_t}{\partial h_k} = \prod_{j=k+1}^{t} \operatorname{diag}\big(1 - h_j^2\big)\, W \\ \text{(aktivasyonsuz RNN: } W^{\,t-k}\text{)} \end{gathered}`,
+        en: R`\begin{gathered} \frac{\partial h_t}{\partial h_k} = \prod_{j=k+1}^{t} \operatorname{diag}\big(1 - h_j^2\big)\, W \\ \text{(linear RNN: } W^{\,t-k}\text{)} \end{gathered}`,
       },
     },
     vanishDemo,

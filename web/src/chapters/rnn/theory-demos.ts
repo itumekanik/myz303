@@ -291,12 +291,12 @@ export function eigenDemo(): HTMLElement {
     class: "btn small primary",
     text: T({ tr: "Ağı eğit (birkaç saniye)", en: "Train the network (a few seconds)" }),
   });
-  const truthOf = () => eigenvalueOf(0.6 / Math.sqrt(1 - damage), 0.05);
-  const show = (path: Complex[][], epoch: number) => {
-    const truth = truthOf();
+  // d: the damage of the building the network trains on (the buttons may have moved on since)
+  const show = (path: Complex[][], epoch: number, d = damage) => {
+    const Texp = 0.6 / Math.sqrt(1 - d);
+    const truth = eigenvalueOf(Texp, 0.05);
     const last = path[path.length - 1];
     const pd = last ? last.map((l) => (l.im > 0 ? periodDamping(l) : null)).find((v) => v) : null;
-    const Texp = 0.6 / Math.sqrt(1 - damage);
     circleBox.replaceChildren(
       unitCircle(truth, path, T({ tr: "Birim çember ve özdeğerler", en: "The unit circle and the eigenvalues" }), 220),
     );
@@ -330,7 +330,8 @@ export function eigenDemo(): HTMLElement {
     running = true;
     stop = false;
     start.textContent = T({ tr: "Durdur", en: "Stop" });
-    const b: Building = { ...ELASTIC, damage };
+    const d = damage;
+    const b: Building = { ...ELASTIC, damage: d };
     const trainer = new Trainer({
       kind: "linear",
       H: 2,
@@ -340,12 +341,14 @@ export function eigenDemo(): HTMLElement {
       seed: 3,
     });
     const path: Complex[][] = [];
-    for (let e = 0; e < 40 && !stop; e++) {
+    // a language switch builds the tab again: this demo is then off the page and its training stops
+    const halt = () => stop || !host.isConnected;
+    for (let e = 0; e < 40 && !halt(); e++) {
       trainer.cosine(e, 40);
-      const r = await runSliced(trainer.epochSteps(), () => stop);
-      if (!r) break;
+      const r = await runSliced(trainer.epochSteps(), halt);
+      if (!r || halt()) break;
       path.push(eigenvalues(trainer.model.p.whh, 2));
-      show(path, r.epoch);
+      show(path, r.epoch, d);
     }
     running = false;
     start.textContent = T({ tr: "Yeniden eğit", en: "Train again" });
@@ -363,7 +366,9 @@ export function eigenDemo(): HTMLElement {
       T({ tr: "Bina", en: "Building" }),
       (v) => {
         damage = v;
-        if (!running) show([], 0);
+        // a network training on the other building would be read against this one's ring: stop it
+        if (running) stop = true;
+        show([], 0);
       },
     ),
     h("div", { class: "rq-eig-row" }, circleBox, read),

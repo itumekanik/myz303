@@ -156,10 +156,10 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
         out.replaceChildren(
           eq(R`W = \begin{bmatrix} ${tx(W[0], 4)} & ${tx(W[1], 4)} \\ ${tx(W[2], 4)} & ${tx(W[3], 4)} \end{bmatrix}`),
           eq(
-            R`\operatorname{${T({ tr: "iz", en: "tr" })}} W = ${tx(tr, 4)}, \quad \det W = ${tx(det, 4)} \;\Rightarrow\; \lambda = \tfrac{${tx(tr, 4)}}{2} \pm i\sqrt{${tx(det, 4)} - \big(\tfrac{${tx(tr, 4)}}{2}\big)^2} = ${tx(lam.re, 4)} \pm ${tx(Math.abs(lam.im), 4)}\,i`,
+            R`\begin{aligned} \operatorname{${T({ tr: "iz", en: "tr" })}} W &= ${tx(tr, 4)}, \quad \det W = ${tx(det, 4)} \\ \Rightarrow\; \lambda &= \tfrac{${tx(tr, 4)}}{2} \pm i\sqrt{${tx(det, 4)} - \big(\tfrac{${tx(tr, 4)}}{2}\big)^2} = ${tx(lam.re, 4)} \pm ${tx(Math.abs(lam.im), 4)}\,i \end{aligned}`,
           ),
           eq(
-            R`|\lambda| = \sqrt{\det W} = ${tx(r, 5)}, \quad \theta = ${tx(th, 5)}\ \text{rad} \;\Rightarrow\; \omega = \frac{\sqrt{\ln^2|\lambda| + \theta^2}}{\Delta t} = ${tx(w, 3)}\ \text{rad/s}`,
+            R`\begin{aligned} |\lambda| &= \sqrt{\det W} = ${tx(r, 5)}, \quad \theta = ${tx(th, 5)}\ \text{rad} \\ \Rightarrow\; \omega &= \frac{\sqrt{\ln^2|\lambda| + \theta^2}}{\Delta t} = ${tx(w, 3)}\ \text{rad/s} \end{aligned}`,
           ),
           eq(
             R`T = \frac{2\pi}{\omega} = ${tx(pd.T, 4)}\ \text{s}, \qquad \zeta = \frac{-\ln|\lambda|}{\sqrt{\ln^2|\lambda| + \theta^2}} = ${tx(pd.zeta, 4)}`,

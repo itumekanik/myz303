@@ -140,6 +140,15 @@ describe("rnn: the cells", () => {
     }
   });
 
+  it("starts an LSTM with its forget gate open, as RNN_Earthquake.py does", () => {
+    const H = 4;
+    const m = createModel("lstm", H, 1);
+    assert.deepEqual([...m.p.bih.subarray(H, 2 * H)], [1, 1, 1, 1]);
+    assert.deepEqual([...m.p.bhh.subarray(H, 2 * H)], [0, 0, 0, 0]);
+    // the other gates keep PyTorch's uniform start
+    for (const v of [...m.p.bih.subarray(0, H), ...m.p.bih.subarray(2 * H)]) assert.ok(Math.abs(v) <= 1 / Math.sqrt(H));
+  });
+
   it("gives PyTorch's predictions and gradients with the trained weights", () => {
     const rec = fixture.records[0];
     for (const key of ["elastic", "yielding"] as const) {

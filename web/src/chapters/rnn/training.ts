@@ -208,7 +208,8 @@ function controls(): HTMLElement {
       (v) => {
         settings.kind = v;
         settings.H = v === "linear" ? 2 : 16;
-        settings.lr = v === "linear" ? 0.01 : 0.01;
+        // one default for every model: the page trains fewer epochs on fewer records than Python, so a larger step
+        settings.lr = DEFAULTS.lr;
         reset(true);
       },
       lock,
@@ -279,8 +280,8 @@ function render(): void {
               h("p", {
                 class: "sub",
                 text: T({
-                  tr: "Deprem kayıtları burada üretilir; ağ, RNN_Earthquake.py'deki tarifle (Adam, kosinüsle azalan öğrenme oranı, ortalama kare hata, gradyan kırpma) burada eğitilir. Sunucu yok, ekran kartı gerekmez. Aktivasyonsuz RNN saniyeler içinde eğitilir; GRU ve LSTM bir iki dakika sürer.",
-                  en: "The earthquake records are made here and the network is trained here, with the recipe of RNN_Earthquake.py (Adam, a learning rate that falls along a cosine, mean squared error, gradient clipping). No server, no graphics card. The linear RNN trains in seconds; a GRU or an LSTM takes a minute or two.",
+                  tr: `Deprem kayıtları burada üretilir; ağ, RNN_Earthquake.py'deki tarifle (Adam, kosinüsle azalan öğrenme oranı, ortalama kare hata, gradyan kırpma) burada eğitilir. Sunucu yok, ekran kartı gerekmez. Aktivasyonsuz RNN saniyeler içinde eğitilir; GRU ve LSTM bir iki dakika sürer. Sayfa son epoch'un ağırlıklarını gösterir; "Eğitime devam et" kosinüsü baştan başlatır, bu yüzden hata önce biraz yükselebilir.`,
+                  en: `The earthquake records are made here and the network is trained here, with the recipe of RNN_Earthquake.py (Adam, a learning rate that falls along a cosine, mean squared error, gradient clipping). No server, no graphics card. The linear RNN trains in seconds; a GRU or an LSTM takes a minute or two. The page shows the last epoch's weights; "Continue training" starts the cosine again, so the error may rise a little at first.`,
                 }),
               }),
             ),
@@ -468,6 +469,11 @@ async function train(): Promise<void> {
     if (settings.kind === "linear") eigPath.push(eigenvalues(trainer.model.p.whh, trainer.model.H));
     drawAll();
     estimate();
+  }
+  // stopped before the first epoch ended: a half-trained network with no history would read as untrained
+  if (trainer.epoch === 0) {
+    trainer = null;
+    eigPath = [];
   }
   running = false;
   stopAsked = false;

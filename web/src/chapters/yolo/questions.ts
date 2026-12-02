@@ -523,12 +523,13 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           id: "m-metres",
           kind: "number",
           q: {
-            tr: "0,3 m/piksel çözünürlüklü 650 × 650 bir kare 640 × 640'a küçültülüp modele veriliyor. Bir prototip pikseli zeminde kaç metredir?",
-            en: "A 650 × 650 tile at 0.3 m per pixel is shrunk to 640 × 640 for the model. How many metres on the ground is one prototype pixel?",
+            tr: "0,3 m/piksel çözünürlüklü 650 × 650 bir kare 640 × 640'a küçültülüp modele veriliyor. Bir prototip pikseli zeminde kaç metredir (iki ondalıkla)?",
+            en: "A 650 × 650 tile at 0.3 m per pixel is shrunk to 640 × 640 for the model. How many metres on the ground is one prototype pixel (to two decimals)?",
           },
           label: { tr: "metre =", en: "metres =" },
           answer: 1.21875,
           tolerance: 0.01,
+          decimals: 2,
           compute: () => ((4 * 650) / 640) * 0.3,
           hint: {
             tr: "Bir prototip pikseli 4 model pikselidir; bir model pikseli de 650/640 kare pikselidir.",

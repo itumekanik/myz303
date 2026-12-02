@@ -207,8 +207,8 @@ const CODE = [
     blocks: [
       {
         p: {
-          tr: R`Dosyanın başındaki sayılar binayı ve eğitimi belirler. Akan bina daha zor bir görev olduğu için onun modelleri iki kat nöronla, daha uzun ve pencerelerle eğitilir.`,
-          en: R`The numbers at the top of the file set the building and the training. The yielding building is a harder task, so its models are trained with twice the neurons, for longer and with windows.`,
+          tr: R`Dosyanın başındaki sayılar binayı ve eğitimi belirler. Akan bina daha zor bir görev olduğu için onun tanh RNN'i, GRU'su ve LSTM'i iki kat nöronla, daha uzun ve pencerelerle eğitilir. Aktivasyonsuz RNN her iki binada da 2 nöronludur ve kaydı hep bütün olarak görür: onu dosya bir kerede, evrişimle hesaplar.`,
+          en: R`The numbers at the top of the file set the building and the training. The yielding building is a harder task, so its tanh RNN, GRU and LSTM are trained with twice the neurons, for longer and with windows. The linear RNN has 2 neurons for both buildings and always sees whole records: the file computes it at once, by convolution.`,
         },
       },
       {

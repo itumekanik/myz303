@@ -332,7 +332,8 @@ def train(kind, hidden, yielding, epochs, lr, batch, window, device, damage=0.0)
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save(model.state_dict(), path.with_suffix(".pt"))
     info = {"kind": kind, "hidden": hidden, "building": b, "epochs": epochs, "lr": lr, "batch": batch,
-            "window": window, "best_val": round(best, 5), "seconds": round(time.time() - started, 1), "history": history}
+            "window": 0 if kind == "linear" else window,         # the linear RNN always sees whole records
+            "best_val": round(best, 5), "seconds": round(time.time() - started, 1), "history": history}
     json.dump(info, open(path.with_suffix(".json"), "w"), indent=1, default=str)
     print(f"best validation NRMSE {best:.4f}; saved {path.with_suffix('.pt')}")
     return model

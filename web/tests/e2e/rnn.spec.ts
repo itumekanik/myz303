@@ -157,4 +157,28 @@ test.describe("chapter 5: rnn", () => {
     expect(await overflows(page)).toBe(false);
     void errors;
   });
+
+  test("training: stopped before its first epoch ends, the network counts as untrained", async ({ page, errors }) => {
+    await open(page, "rnn.html#egitim");
+    await page.getByRole("group", { name: "Model" }).getByRole("button", { name: "GRU" }).click();
+    await page.locator("#rt-start").click();
+    await expect(page.locator("#rt-start")).toHaveText("Durdur");
+    await page.locator("#rt-start").click();
+    await expect(page.locator("#rt-start")).toHaveText("Eğitimi başlat");
+    await expect(page.locator("#rt-reset")).toBeDisabled();
+    await expect(page.locator("#rt-status")).toContainText("Hazır");
+    void errors;
+  });
+
+  test("theory 4: another building while the network trains stops it, and the ring is the new building's", async ({ page, errors }) => {
+    await open(page, "rnn.html#teori/r-eigen");
+    const demo = page.locator("#r-eigen");
+    await demo.getByRole("button", { name: "Ağı eğit (birkaç saniye)" }).click();
+    await expect(demo.getByRole("button", { name: "Durdur" })).toBeVisible();
+    await demo.getByRole("group", { name: "Bina" }).getByRole("button", { name: "−%30" }).click();
+    await expect(demo.getByRole("button", { name: "Yeniden eğit" })).toBeVisible();
+    await expect(demo.locator(".rq-readout")).toContainText("T = 0,7171 s");
+    await expect(demo.locator(".rq-readout")).toContainText("henüz eğitilmedi");
+    void errors;
+  });
 });

@@ -797,12 +797,13 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           id: "r-percentile",
           kind: "number",
           q: {
-            tr: R`Sağlam bir binanın beş kayıttaki hataları: 0,010; 0,012; 0,011; 0,015; 0,013. Alarm eşiği bu hataların %80'lik dilimi (numpy'ın yöntemiyle). Eşik kaçtır?`,
-            en: R`An undamaged building's errors on five records: 0.010, 0.012, 0.011, 0.015, 0.013. The alarm threshold is their 80th percentile (numpy's way). What is the threshold?`,
+            tr: R`Sağlam bir binanın beş kayıttaki hataları: 0,010; 0,012; 0,011; 0,015; 0,013. Alarm eşiği bu hataların %80'lik dilimi (numpy'ın yöntemiyle). Eşik kaçtır (dört ondalıkla)?`,
+            en: R`An undamaged building's errors on five records: 0.010, 0.012, 0.011, 0.015, 0.013. The alarm threshold is their 80th percentile (numpy's way). What is the threshold (to four decimals)?`,
           },
           label: { tr: "eşik =", en: "threshold =" },
           answer: 0.0134,
           tolerance: 0.00005,
+          decimals: 4,
           compute: () => percentile([0.01, 0.012, 0.011, 0.015, 0.013], 80),
           hint: {
             tr: R`Sıralayın; yer \(p = 0{,}8\cdot(5 - 1) = 3{,}2\): 3. ve 4. sıra (0'dan sayarak) arasında doğrusal.`,
@@ -835,16 +836,17 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           },
           label: { tr: "kesinlik =", en: "precision =" },
           answer: 0.9375,
-          tolerance: 0.0006,
+          // 0.94, the answer to two decimals, counts too
+          tolerance: 0.003,
           compute: () => 45 / (45 + 3),
           hint: { tr: "TP / (TP + FP), 4. bölümdeki gibi.", en: "TP / (TP + FP), as in chapter 4." },
           mistakes: [
             { value: 0.9, why: { tr: "Bu duyarlılık: TP / (TP + FN).", en: "That is the recall: TP / (TP + FN)." } },
             {
-              value: 0.94,
+              value: 0.92,
               why: {
-                tr: "Doğruluk (TP + TN) / 100 gibi bir sayı: kesinlik yalnızca çalan alarmlara bakar.",
-                en: "Something like the accuracy (TP + TN) / 100: precision looks only at the alarms that went off.",
+                tr: "Bu doğruluk: (TP + TN) / 100 = (45 + 47) / 100. Kesinlik yalnızca çalan alarmlara bakar.",
+                en: "That is the accuracy: (TP + TN) / 100 = (45 + 47) / 100. Precision looks only at the alarms that went off.",
               },
             },
           ],
@@ -966,7 +968,7 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           },
           options: [
             { tr: "Hiçbirinde", en: "None" },
-            { tr: "Yarısından azında", en: "Fewer than half" },
+            { tr: "Birkaçında, en çok yarısında", en: "A few, at most half" },
             { tr: "Yarısından çoğunda", en: "More than half" },
             { tr: "Hepsinde", en: "All of them" },
           ],
@@ -976,7 +978,7 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
             const m = L.models.elastic.linear;
             const thr = percentile(alarmErrors(m, "val", 50, ELASTIC, 0.05), 99);
             const hits = alarmErrors(m, "test", 50, { ...ELASTIC, damage: 0.01 }, 0.05).filter((e) => e > thr).length;
-            return { answer: hits === 0 ? 0 : hits < 25 ? 1 : hits < 50 ? 2 : 3, values: [hits, thr] };
+            return { answer: hits === 0 ? 0 : hits <= 25 ? 1 : hits < 50 ? 2 : 3, values: [hits, thr] };
           },
           describe: ([hits, thr]) => ({
             tr: `Eşik ${f(thr, 3)}; alarm 50 kaydın ${hits} tanesinde çaldı.`,

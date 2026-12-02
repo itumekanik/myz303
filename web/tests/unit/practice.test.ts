@@ -360,6 +360,18 @@ for (const bank of BANKS) {
             assert.ok(!matches(m.value, q.answer, q.tolerance), `the mistake ${m.value} is the answer`);
             assert.equal(mistakeOf(q, [m.value]), m, `the mistake ${m.value} is taken for another`);
           }
+          // a student who rounds the right answer is not told about a mistake they did not make: rounded to the
+          // decimals the question asks for, it counts; asked for none, two or three significant digits are no mistake
+          const answer: number = q.answer;
+          if (q.decimals !== undefined) {
+            const rounded = Number(answer.toFixed(q.decimals));
+            assert.ok(matches(rounded, answer, q.tolerance), `${rounded}, the answer to ${q.decimals} decimals, is not taken`);
+          } else
+            for (const digits of [2, 3]) {
+              const rounded = Number(answer.toPrecision(digits));
+              const mistake = mistakeOf(q, [rounded]);
+              assert.equal(mistake, null, `the answer rounded to ${rounded} reads as the mistake ${mistake?.value}`);
+            }
         } else if (q.kind === "model") {
           const run = await q.run();
           const text = q.describe(run.values);

@@ -126,6 +126,24 @@ export interface PlotOptions {
 
 const colorOf = (name: string): string => cssVar(name) || "#888";
 
+const themeDraws = new WeakMap<object, () => void>();
+
+/**
+ * Calls `draw` on every theme change for as long as `owner` lives. The listener holds `owner` only weakly and the
+ * drawing is kept with it, so a plot that has left the page (the Training tab draws a new eigenvalue plot every
+ * epoch) can be collected with its canvas; its listener then removes itself.
+ */
+export function onThemeChange(owner: object, draw: () => void): void {
+  themeDraws.set(owner, draw);
+  const ref = new WeakRef(owner);
+  const listener = () => {
+    const o = ref.deref();
+    if (o) themeDraws.get(o)?.();
+    else document.removeEventListener("theme-change", listener);
+  };
+  document.addEventListener("theme-change", listener);
+}
+
 /** Several time series on one canvas, with a vertical cursor; redrawn when its size or the theme changes. */
 export class SeriesPlot {
   readonly canvas: HTMLCanvasElement;
@@ -141,7 +159,7 @@ export class SeriesPlot {
     this.canvas.style.height = `${o.height ?? 180}px`;
     this.wrap = h("div", { class: "rq-plot-wrap" }, this.canvas);
     watchSize(this.canvas, () => this.draw());
-    document.addEventListener("theme-change", () => this.draw());
+    onThemeChange(this, () => this.draw());
   }
 
   set(lines: Line[], range?: [number, number]): void {
@@ -290,22 +308,25 @@ export function unitCircle(truth: Complex, path: Complex[][], label: string, siz
     canvas.style.height = `${size}px`;
     const ctx = canvas.getContext("2d")!;
     ctx.scale(dpr, dpr);
-    // real part 0.55 … 1.05, imaginary part −0.5 … 0.5
-    const X = (re: number) => 20 + ((re - 0.55) / 0.5) * (size - 30);
-    const Y = (im: number) => size / 2 - (im / 0.5) * (size / 2 - 10);
+    // real part 0.55 … 1.05, imaginary part −0.5 … 0.5; wider when the building's eigenvalue lies outside
+    // (a short period: T = 0.2 s gives 0.785 ± 0.569i)
+    const lo = Math.min(0.55, truth.re - 0.08);
+    const R = Math.max(0.5, Math.abs(truth.im) + 0.08);
+    const X = (re: number) => 20 + ((re - lo) / (1.05 - lo)) * (size - 30);
+    const Y = (im: number) => size / 2 - (im / R) * (size / 2 - 10);
     ctx.strokeStyle = colorOf("--grid");
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(X(0.55), Y(0));
+    ctx.moveTo(X(lo), Y(0));
     ctx.lineTo(X(1.05), Y(0));
     ctx.stroke();
     ctx.strokeStyle = colorOf("--axis");
     ctx.beginPath();
-    for (let a = -Math.PI / 2; a <= Math.PI / 2; a += 0.01) if (Math.cos(a) >= 0.55) ctx.lineTo(X(Math.cos(a)), Y(Math.sin(a)));
+    for (let a = -Math.PI / 2; a <= Math.PI / 2; a += 0.01) if (Math.cos(a) >= lo) ctx.lineTo(X(Math.cos(a)), Y(Math.sin(a)));
     ctx.stroke();
     ctx.fillStyle = colorOf("--muted");
     ctx.font = "11px system-ui, sans-serif";
-    ctx.fillText("|λ| = 1", X(0.62), Y(0.42));
+    ctx.fillText("|λ| = 1", X(lo + 0.07), Y(0.84 * R));
     const mark = (l: Complex, color: string, r: number, ring = false) => {
       ctx.beginPath();
       ctx.arc(X(l.re), Y(l.im), r, 0, 2 * Math.PI);
@@ -334,7 +355,7 @@ export function unitCircle(truth: Complex, path: Complex[][], label: string, siz
     for (const l of path[path.length - 1] ?? []) mark(l, colorOf("--series-1"), 4.5);
   };
   draw();
-  document.addEventListener("theme-change", draw);
+  onThemeChange(canvas, draw);
   return canvas;
 }
 
@@ -358,7 +379,7 @@ export function legend(items: { style: keyof typeof STYLE; text: string }[]): HT
         ctx.stroke();
       };
       paint();
-      document.addEventListener("theme-change", paint);
+      onThemeChange(swatch, paint);
       return h("span", { class: "rq-key" }, swatch, h("span", { text: it.text }));
     }),
   );

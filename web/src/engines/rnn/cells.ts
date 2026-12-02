@@ -63,7 +63,10 @@ export interface Model {
   p: Parts;
 }
 
-/** PyTorch's default start: every weight and bias uniform in ±1/√H; the linear model starts near W = 0.9 I. */
+/**
+ * PyTorch's default start: every weight and bias uniform in ±1/√H, and, as in RNN_Earthquake.py, the LSTM's forget
+ * gate open (its input bias 1, its recurrent bias 0). The linear model starts near W = 0.9 I.
+ */
 export function createModel(kind: Kind, H: number, seed = 0): Model {
   const params = new Float64Array(paramCount(kind, H));
   const p = partsOf(params, kind, H);
@@ -75,6 +78,13 @@ export function createModel(kind: Kind, H: number, seed = 0): Model {
   } else {
     const bound = 1 / Math.sqrt(H);
     for (let i = 0; i < params.length; i++) params[i] = r.between(-bound, bound);
+    if (kind === "lstm") {
+      // the gates are stacked i, f, g, o: the forget gate's biases are the second block of H
+      for (let i = H; i < 2 * H; i++) {
+        p.bih[i] = 1;
+        p.bhh[i] = 0;
+      }
+    }
   }
   return { kind, H, params, p };
 }

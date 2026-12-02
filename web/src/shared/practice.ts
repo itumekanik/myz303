@@ -33,6 +33,11 @@ export interface NumberQuestion extends QuestionBase {
   answer: number;
   /** How far a typed value may be from `answer`, for a rounded result (default: exact). */
   tolerance?: number;
+  /**
+   * The decimals the question asks for, in its text, when a coarser rounding of the answer would read as one of
+   * the `mistakes` (1,2 for 1,22). Checked by the tests; without it, two or three significant digits must do.
+   */
+  decimals?: number;
   hint: Text;
   /**
    * Typical wrong results: a typed value that matches one gets its own feedback instead of the hint,

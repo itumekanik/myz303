@@ -467,6 +467,17 @@ test("cnn → yolo: the next-chapter card opens the YOLO theory", async ({ page,
   void errors;
 });
 
+test("yolo → rnn: the next-chapter card opens the RNN theory", async ({ page, errors }) => {
+  await open(page, "yolo.html#teori/y-recap");
+  await expect(page.locator("#y-recap a.pc-next")).toContainText("5 · Tekrarlayan ağlar (RNN ve LSTM)");
+  await page.locator('#lang-switch [data-lang="en"]').click();
+  await expect(page.locator("#y-recap a.pc-next")).toContainText("Recurrent networks (RNN and LSTM)");
+  await page.locator("#y-recap a.pc-next").click();
+  await expect(page).toHaveURL(/rnn\.html#teori$/);
+  await expect(page.locator("#r-intro")).toBeVisible();
+  void errors;
+});
+
 test("mlp: a See also link opens the CNN Math tab at that section", async ({ page, errors }) => {
   await open(page, "mlp.html#matematik");
   await expect(page.locator("#mm-main .m-link-soon")).toHaveCount(0);

@@ -10,7 +10,20 @@ import { forward, KINDS, predict, X_SCALE, type Kind, type Model } from "../../e
 import { nrmse, percentile, residual } from "../../engines/rnn/metrics.ts";
 import { DT, sample, type Building, type Split } from "../../engines/rnn/quake.ts";
 import { runSliced } from "../../engines/rnn/train.ts";
-import { BUILDINGS, MODEL_NAMES, SeriesPlot, STYLE, T, legend, loadModels, nf, slider, type BuildingKey, type Loaded } from "./page.ts";
+import {
+  BUILDINGS,
+  MODEL_NAMES,
+  SeriesPlot,
+  STYLE,
+  T,
+  legend,
+  loadModels,
+  nf,
+  onThemeChange,
+  slider,
+  type BuildingKey,
+  type Loaded,
+} from "./page.ts";
 
 type Show = "test" | "strong";
 
@@ -26,7 +39,8 @@ const state = {
 
 let loaded: Loaded | null = null;
 let started = false;
-let current: {
+/** The record shown, the building's response to it and every model's prediction. */
+interface Shown {
   x: Float64Array;
   y: Float64Array;
   pga: number;
@@ -34,7 +48,8 @@ let current: {
   t1: number;
   t2: number;
   preds: Record<Kind, Float64Array>;
-} | null = null;
+}
+let current: Shown | null = null;
 let ground: SeriesPlot;
 let roof: SeriesPlot;
 let frame = 0;
@@ -86,7 +101,7 @@ class BuildingView {
   private scale = 1;
 
   constructor() {
-    document.addEventListener("theme-change", () => this.draw());
+    onThemeChange(this, () => this.draw());
   }
 
   set(truth: number, model: number, kind: Kind, scale: number): void {
@@ -532,12 +547,22 @@ function start(): void {
   if (!current) return;
   const button = document.getElementById("rq-play")!;
   button.textContent = T({ tr: "Durdur", en: "Stop" });
-  const c = current;
-  const peak = Math.max(...Array.from(c.y, Math.abs)) || 1;
-  const scale = 45 / peak;
-  const t0 = performance.now();
+  // Every frame reads the record shown now, so a new record, damage or model plays on from the same moment; the
+  // position grows by the time since the last frame, so a new speed applies from then on.
+  let pos = 0;
+  let last = -1;
+  let shown: Shown | null = null;
+  let scale = 1;
   const step = (now: number) => {
-    const i = Math.min(c.y.length - 1, Math.floor(((now - t0) / 1000 / DT) * state.speed));
+    const c = current;
+    if (!c) return stop();
+    if (c !== shown) {
+      shown = c;
+      scale = 45 / (Math.max(...Array.from(c.y, Math.abs)) || 1);
+    }
+    pos += last < 0 ? 0 : ((now - last) / 1000 / DT) * state.speed;
+    last = now;
+    const i = Math.min(c.y.length - 1, Math.floor(pos));
     ground.setCursor(i);
     roof.setCursor(i);
     view.set(c.y[i], c.preds[state.memory][i], state.memory, scale);

@@ -92,7 +92,8 @@ def main():
             models[kind] = {
                 "H": info["hidden"],
                 "epochs": info["epochs"],
-                "window": info.get("window", 0),
+                # the linear RNN always sees whole records (runs written before this was recorded say 200)
+                "window": 0 if kind == "linear" else info.get("window", 0),
                 "seconds": info["seconds"],
                 "params": sum(p.numel() for p in model.parameters()),
                 "state": {k: [f32(v) for v in t.reshape(-1).tolist()] for k, t in model.state_dict().items()},

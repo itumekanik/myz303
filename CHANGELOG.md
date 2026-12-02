@@ -31,6 +31,14 @@ same version in `web/package.json`, and push to `main`. The build fails if the t
     gradient through time and, for the linear RNN, its eigenvalues on the unit circle.
   - **Math, Coding and Practice:** eight sections whose widgets compute with the trained models;
     fourteen steps through `RNN_Earthquake.py`; 27 questions and four experiments on the models.
+- **YOLO chapter, end of the Theory tab:** the "Next chapter" card now leads to chapter 5.
+
+### Fixed
+
+- **YOLO chapter, Practice:** the question on the size of a prototype pixel now asks for two
+  decimals. 1.2, the right answer (1.22 m) rounded too far, was taken for the typical mistake of
+  leaving out the shrink from 650 to 640. A new test checks every chapter's questions for this: the
+  right answer, rounded, never reads as a typical mistake.
 
 ## [1.4.2] - 2026-12-01
 
