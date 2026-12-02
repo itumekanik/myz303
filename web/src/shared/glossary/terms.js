@@ -24,6 +24,7 @@ export const GLOSSARY_GROUPS = [
   { key: "layers", title: { tr: "Model ve katmanlar", en: "The model and its layers" } },
   { key: "run", title: { tr: "Modeli çalıştırmak", en: "Running the model" } },
   { key: "detect", title: { tr: "Nesne tespiti ve segmentasyon", en: "Object detection and segmentation" } },
+  { key: "sequence", title: { tr: "Diziler ve tekrarlayan ağlar", en: "Sequences and recurrent networks" } },
 ];
 
 /*
@@ -243,10 +244,14 @@ export const GLOSSARY = {
       en: "In a deep network, the error signal is multiplied by an activation derivative and weights at every layer on its way back and keeps shrinking; the first layers barely learn. The [[sigmoid|sigmoid]]'s derivative is at most 0.25, so over 10 layers the product of the derivative factors is at most a millionth; unless the weights are large, the signal shrinks as much. [[relu|ReLU]], carefully chosen initial weights and [[batchnorm|batch normalization]] reduce the problem. The opposite, a signal that grows layer by layer, is the exploding gradient.",
     },
     model: {
-      tr: "SimpleCNN bu yüzden ReLU ve BatchNorm kullanır.",
-      en: "That is why SimpleCNN uses ReLU and BatchNorm.",
+      tr: "SimpleCNN bu yüzden ReLU ve BatchNorm kullanır. Tekrarlayan ağlarda aynı sorun zamanda çıkar: 5. bölüm.",
+      en: "That is why SimpleCNN uses ReLU and BatchNorm. In recurrent networks the same trouble appears in time: chapter 5.",
     },
-    link: { chapter: "mlp", tab: "math", section: "mm-act" },
+    see: ["exploding-gradient", "lstm"],
+    link: [
+      { chapter: "mlp", tab: "math", section: "mm-act" },
+      { chapter: "rnn", tab: "theory", section: "r-vanish" },
+    ],
   },
   "local-minimum": {
     group: "mlp",
@@ -1194,6 +1199,285 @@ export const GLOSSARY = {
       en: "Three ways to bring a multi-class model's per-class scores down to one number. Macro: each class's [[precision|precision]], [[recall|recall]] or [[f1-score|F1]] is computed separately, then averaged with equal weight; a rare class's poor result stays visible. Weighted: the classes are weighted by their number of examples. Micro: every class's TP, FP and FN are added up and computed once; when every example has one label it equals the [[accuracy|accuracy]]. mAP is a macro average.",
     },
     link: { chapter: "yolo", tab: "outputs", section: "yr-cm-multi" },
+  },
+  // ------------------------------------------------------------------ sequences and recurrent networks (chapter 5)
+  "sequence-data": {
+    group: "sequence",
+    name: { tr: "Sıralı veri", en: "Sequential data" },
+    aka: ["sequence", "dizi", "zaman serisi", "time series", "sıralı", "kayıt", "record"],
+    def: {
+      tr: "Örneklerinin sırası anlam taşıyan veri: bir deprem kaydı, bir sensörün zaman serisi, bir kavşağın saatlik trafiği, bir cümle. Sıra karışınca veri başka bir şey söyler; uzunluk kayıttan kayda değişebilir ve şu anki değer geçmişe bağlıdır. [[mlp|MLP]] sırayı görmez; [[rnn|RNN]] geçmişi [[hidden-state|gizli durumunda]] taşır.",
+      en: "Data whose order carries meaning: an earthquake record, a sensor's time series, the hourly traffic at a junction, a sentence. Shuffle it and it says something else; the length can change from record to record, and the value now depends on the past. An [[mlp|MLP]] does not see the order; an [[rnn|RNN]] carries the past in its [[hidden-state|hidden state]].",
+    },
+    model: {
+      tr: "Her deprem kaydı 20 s boyunca her 0,02 s'de bir sayı: 1000 adım.",
+      en: "Every earthquake record is one number every 0.02 s for 20 s: 1000 steps.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    link: { chapter: "rnn", tab: "theory", section: "r-seq" },
+  },
+  rnn: {
+    group: "sequence",
+    name: { tr: "Tekrarlayan ağ (RNN)", en: "Recurrent neural network (RNN)" },
+    aka: ["rnn", "recurrent", "tekrarlayan sinir ağı", "elman", "tanh rnn", "yinelemeli ağ"],
+    def: {
+      tr: "Her an, o anın girdisini ve bir önceki anın [[hidden-state|gizli durumunu]] alıp yeni gizli durumu hesaplayan ağ: h_t = tanh(W h_{t−1} + U x_t + b). Aynı ağırlıklar her anda kullanılır (zamanda ağırlık paylaşımı); bu yüzden her uzunlukta kayıtla çalışır. Eğitimi [[bptt|zamanda geri yayılımdır]]. Basit RNN uzun belleği zor öğrenir ([[vanishing-gradient|kaybolan gradyan]]); [[lstm|LSTM]] ve [[gru|GRU]] bunun için geliştirildi.",
+      en: "A network that, at every instant, takes that instant's input and the previous instant's [[hidden-state|hidden state]] and computes the new hidden state: h_t = tanh(W h_{t−1} + U x_t + b). The same weights are used at every instant (weight sharing in time), so it works on records of any length. It is trained by [[bptt|backpropagation through time]]. A plain RNN learns long memory poorly ([[vanishing-gradient|vanishing gradient]]); [[lstm|LSTM]] and [[gru|GRU]] were made for that.",
+    },
+    model: {
+      tr: "16 gizli nöronlu tanh RNN, doğrusal binada NRMSE 0,127; akan binada (32 nöron) 0,48.",
+      en: "A tanh RNN with 16 hidden neurons: NRMSE 0.127 on the linear building; 0.48 on the yielding one (32 neurons).",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["sequence-data", "unrolling"],
+    link: [{ chapter: "rnn", tab: "theory", section: "r-cell" }, { chapter: "rnn", tab: "math", section: "rm-notation" }],
+  },
+  "hidden-state": {
+    group: "sequence",
+    name: { tr: "Gizli durum", en: "Hidden state" },
+    aka: ["hidden state", "h", "bellek", "memory", "state", "durum"],
+    def: {
+      tr: "Bir [[rnn|RNN]]'in bir andan ötekine taşıdığı sayılar: ağın belleği. Geçmişten şimdiyi tahmin etmek için gerekeni özetler. Doğrusal bir binada bu, yer değiştirme ve hız gibi iki sayıdır; ağ bunların herhangi bir karışımını da öğrenebilir.",
+      en: "The numbers an [[rnn|RNN]] carries from one instant to the next: the network's memory. It sums up what is needed from the past to predict the present. For a linear building it is two numbers such as the displacement and the velocity; the network may also learn any mixture of them.",
+    },
+    link: { chapter: "rnn", tab: "theory", section: "r-cell" },
+  },
+  unrolling: {
+    group: "sequence",
+    name: { tr: "Zamanda açma", en: "Unrolling in time" },
+    aka: ["unroll", "unrolled", "açılmış ağ", "zamanda açılmış"],
+    def: {
+      tr: "Bir [[rnn|RNN]]'i her an için bir kopya olacak biçimde yan yana çizmek: T anlık bir kayıt, katmanları aynı ağırlıkları paylaşan T katmanlı bir ağ olur. [[bptt|BPTT]], bu açılmış ağda sıradan [[backprop|geri yayılımdır]].",
+      en: "Drawing an [[rnn|RNN]] side by side with one copy per instant: a record of T instants becomes a network of T layers that share the same weights. [[bptt|BPTT]] is ordinary [[backprop|backpropagation]] on this unrolled network.",
+    },
+    link: { chapter: "rnn", tab: "theory", section: "r-cell" },
+  },
+  bptt: {
+    group: "sequence",
+    name: { tr: "Zamanda geri yayılım (BPTT)", en: "Backpropagation through time (BPTT)" },
+    aka: ["bptt", "backpropagation through time", "zamanda geri yayılım"],
+    def: {
+      tr: "[[unrolling|Zamanda açılmış]] RNN'de [[backprop|geri yayılım]]: kayıp her anın hatalarının ortalaması, ağırlıkların gradyanı her andan gelen katkıların toplamıdır. Hata gizli durumdan gizli duruma geriye yayılır ve her adımda o adımın türeviyle çarpılır; bu yüzden uzak geçmişte [[vanishing-gradient|kaybolabilir]] ya da [[exploding-gradient|patlayabilir]]. Uzun kayıtlar için [[truncated-bptt|kesilmiş BPTT]] kullanılır. Adını Werbos (1990) koydu.",
+      en: "[[backprop|Backpropagation]] on an RNN [[unrolling|unrolled in time]]: the loss is the mean of every instant's errors, a weight's gradient the sum of the contributions of every instant. The error travels back from hidden state to hidden state and is multiplied by each step's derivative, so over the distant past it can [[vanishing-gradient|vanish]] or [[exploding-gradient|explode]]. Long records use [[truncated-bptt|truncated BPTT]]. Werbos (1990) gave it its name.",
+    },
+    link: [{ chapter: "rnn", tab: "theory", section: "r-bptt" }, { chapter: "rnn", tab: "math", section: "rm-bptt" }],
+  },
+  "truncated-bptt": {
+    group: "sequence",
+    name: { tr: "Kesilmiş BPTT (pencereler)", en: "Truncated BPTT (windows)" },
+    aka: ["truncated bptt", "windows", "pencere", "pencereleme", "windowing", "kesilmiş"],
+    def: {
+      tr: "Uzun bir kaydı pencerelere bölerek eğitmek: gizli durum bir pencereden ötekine taşınır, gradyan pencere sınırında kesilir ve her pencereden sonra ağırlıklar güncellenir. Bellek ve süre azalır, güncelleme sayısı artar; ama ağ pencereden uzun bağımlılıkları gradyanla öğrenemez.",
+      en: "Training on a long record cut into windows: the hidden state is carried from one window to the next, the gradient stops at the window's edge, and the weights are updated after every window. Memory and time go down and the number of updates goes up; but the network cannot learn dependencies longer than a window from the gradient.",
+    },
+    model: {
+      tr: "Akan binada 16 nöronlu LSTM bütün kayıtla NRMSE 0,30'da kaldı, 200 adımlık (4 s) pencerelerle 0,084'e indi.",
+      en: "On the yielding building a 16-neuron LSTM stayed at an NRMSE of 0.30 on whole records and reached 0.084 with windows of 200 steps (4 s).",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    link: { chapter: "rnn", tab: "theory", section: "r-bptt" },
+  },
+  "exploding-gradient": {
+    group: "sequence",
+    name: { tr: "Patlayan gradyan", en: "Exploding gradient" },
+    aka: ["exploding gradient", "patlama", "nan", "gradient explosion"],
+    def: {
+      tr: "Hata sinyalinin geriye giderken her adımda büyümesi: bir RNN'de yineleme matrisinin özdeğerlerinin büyüklüğü 1'i geçince sinyal k adımda |λ|^k kadar büyür. Ağırlıklar dev adımlar atar, kayıp NaN olur. Çaresi [[gradient-clipping|gradyan kırpma]]. Tersi [[vanishing-gradient|kaybolan gradyan]].",
+      en: "The error signal growing at every step on its way back: in an RNN, when the eigenvalues of the recurrent matrix exceed 1 in size, the signal grows by |λ|^k over k steps. The weights take huge steps and the loss becomes NaN. The remedy is [[gradient-clipping|gradient clipping]]. The opposite is the [[vanishing-gradient|vanishing gradient]].",
+    },
+    link: { chapter: "rnn", tab: "theory", section: "r-vanish" },
+  },
+  "gradient-clipping": {
+    group: "sequence",
+    name: { tr: "Gradyan kırpma", en: "Gradient clipping" },
+    aka: ["gradient clipping", "clip_grad_norm", "kırpma", "clipping"],
+    def: {
+      tr: "Gradyanın normu bir eşiği aşınca bütün gradyanı aynı oranla küçültmek: yönü korunur, adımın boyu sınırlanır. [[exploding-gradient|Patlayan gradyana]] karşı basit bir çaredir (Pascanu ve arkadaşları 2013). PyTorch'ta torch.nn.utils.clip_grad_norm_.",
+      en: "Scaling the whole gradient down by one factor when its norm passes a threshold: its direction is kept, the size of the step is capped. A simple remedy for the [[exploding-gradient|exploding gradient]] (Pascanu and colleagues 2013). In PyTorch, torch.nn.utils.clip_grad_norm_.",
+    },
+    model: { tr: "Bu bölümün bütün modelleri en büyük norm 1 ile kırpılarak eğitildi.", en: "All of this chapter's models were trained with the norm clipped at 1." },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    link: { chapter: "rnn", tab: "theory", section: "r-vanish" },
+  },
+  lstm: {
+    group: "sequence",
+    name: { tr: "LSTM", en: "LSTM" },
+    aka: ["long short-term memory", "uzun kısa süreli bellek", "lstm"],
+    def: {
+      tr: "Long Short-Term Memory (Hochreiter ve Schmidhuber 1997): gizli durumun yanında bir [[cell-state|hücre durumu]] taşıyan, onu [[gate|kapılarla]] toplayarak güncelleyen RNN hücresi. Unutma kapısı 1'e yakınken gradyan hücre durumunda yüzlerce adım kaybolmadan geçer; bu yüzden uzun süreli bağımlılıkları öğrenebilir. Aynı boydaki basit RNN'in yaklaşık dört katı parametresi var.",
+      en: "Long Short-Term Memory (Hochreiter and Schmidhuber 1997): an RNN cell that carries a [[cell-state|cell state]] next to the hidden state and updates it by adding, through [[gate|gates]]. While the forget gate is near 1 the gradient passes hundreds of steps through the cell state without fading, so it can learn long dependencies. It has about four times the parameters of a plain RNN of the same size.",
+    },
+    model: {
+      tr: "Akan binada LSTM'in NRMSE'si 0,095, basit tanh RNN'inki 0,48.",
+      en: "On the yielding building the LSTM's NRMSE is 0.095, the plain tanh RNN's 0.48.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["gru"],
+    link: [{ chapter: "rnn", tab: "theory", section: "r-lstm" }, { chapter: "rnn", tab: "math", section: "rm-lstm" }],
+  },
+  gate: {
+    group: "sequence",
+    name: { tr: "Kapı", en: "Gate" },
+    aka: ["gate", "forget gate", "input gate", "output gate", "unutma kapısı", "girdi kapısı", "çıktı kapısı", "update gate", "reset gate"],
+    def: {
+      tr: "Bir LSTM ya da GRU'da [[sigmoid|sigmoid]]'den geçmiş, 0 ile 1 arasında bir sayı vektörü: bir bilginin ne kadarının geçeceğini belirleyen bir musluk. LSTM'de unutma, girdi ve çıktı kapısı; GRU'da güncelleme ve sıfırlama kapısı var. Kapıların ağırlıkları da öğrenilir.",
+      en: "In an LSTM or a GRU, a vector of numbers between 0 and 1 from a [[sigmoid|sigmoid]]: a tap that decides how much of some information passes. An LSTM has forget, input and output gates; a GRU update and reset gates. The gates' weights are learned too.",
+    },
+    link: { chapter: "rnn", tab: "theory", section: "r-lstm" },
+  },
+  "cell-state": {
+    group: "sequence",
+    name: { tr: "Hücre durumu", en: "Cell state" },
+    aka: ["cell state", "c", "hücre", "memory cell"],
+    def: {
+      tr: "LSTM'in uzun süreli belleği: c_t = f ⊙ c_{t−1} + i ⊙ g. Çarpılarak değil toplanarak güncellendiği için gradyan onun üzerinden geriye kolay akar (∂c_t/∂c_{t−1} = f). Gizli durum h, hücre durumunun çıktı kapısından geçen kısmıdır.",
+      en: "The LSTM's long-term memory: c_t = f ⊙ c_{t−1} + i ⊙ g. It is updated by adding, not by multiplying, so the gradient flows back through it easily (∂c_t/∂c_{t−1} = f). The hidden state h is the part of the cell state that passes the output gate.",
+    },
+    link: { chapter: "rnn", tab: "theory", section: "r-lstm" },
+  },
+  gru: {
+    group: "sequence",
+    name: { tr: "GRU", en: "GRU" },
+    aka: ["gated recurrent unit", "kapılı tekrarlayan birim", "gru"],
+    def: {
+      tr: "Gated Recurrent Unit (Cho ve arkadaşları 2014): iki kapılı (güncelleme ve sıfırlama) bir RNN hücresi; LSTM'in hücre durumuyla gizli durumunu birleştirir. Aynı boyda bir LSTM'den dörtte bir az parametresi var; birçok görevde LSTM kadar iyidir.",
+      en: "Gated Recurrent Unit (Cho and colleagues 2014): an RNN cell with two gates (update and reset) that merges the LSTM's cell state and hidden state. It has a quarter fewer parameters than an LSTM of the same size and does as well on many tasks.",
+    },
+    model: {
+      tr: "Bu bölümde en iyi sonucu GRU verdi: doğrusal binada NRMSE 0,020, akan binada 0,083.",
+      en: "In this chapter the GRU did best: NRMSE 0.020 on the linear building, 0.083 on the yielding one.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["lstm"],
+    link: [{ chapter: "rnn", tab: "theory", section: "r-lstm" }, { chapter: "rnn", tab: "math", section: "rm-gru" }],
+  },
+  sdof: {
+    group: "sequence",
+    name: { tr: "Tek serbestlik dereceli sistem", en: "Single-degree-of-freedom system" },
+    aka: ["sdof", "tek katlı bina", "one-storey", "oscillator", "osilatör", "hareket denklemi", "equation of motion"],
+    def: {
+      tr: "Hareketi tek bir sayıyla (burada tepenin zemine göre yer değiştirmesi u) anlatılan yapı modeli. Hareket denklemi m ü + c u̇ + k u = −m a_g; doğal periyodu T = 2π√(m/k). Tek katlı bir binanın en basit modelidir.",
+      en: "A structural model whose motion is described by one number (here the roof's displacement u relative to the ground). Its equation of motion is m ü + c u̇ + k u = −m a_g; its natural period T = 2π√(m/k). The simplest model of a one-storey building.",
+    },
+    model: { tr: "Bölümün binası: T = 0,6 s, sönüm oranı %5.", en: "The chapter's building: T = 0.6 s, damping ratio 5%." },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    link: [{ chapter: "rnn", tab: "theory", section: "r-physics" }, { chapter: "rnn", tab: "math", section: "rm-motion" }],
+  },
+  "state-space": {
+    group: "sequence",
+    name: { tr: "Durum-uzay gösterimi", en: "State-space form" },
+    aka: ["state space", "durum uzayı", "durum vektörü", "state vector"],
+    def: {
+      tr: "Bir dinamik sistemi birinci mertebeden denklemlerle yazmak: durum vektörü s (burada yer değiştirme ve hız) için ṡ = A s + B a. Adım adım çözülünce s_{k+1} = A_d s_k + B_d a_k çıkar: aktivasyonsuz bir [[rnn|RNN]]'in ta kendisi.",
+      en: "Writing a dynamic system as first-order equations: for a state vector s (here the displacement and the velocity), ṡ = A s + B a. Solved step by step it becomes s_{k+1} = A_d s_k + B_d a_k: exactly a linear [[rnn|RNN]].",
+    },
+    link: [{ chapter: "rnn", tab: "theory", section: "r-physics" }, { chapter: "rnn", tab: "math", section: "rm-motion" }],
+  },
+  eigenvalue: {
+    group: "sequence",
+    name: { tr: "Özdeğer", en: "Eigenvalue" },
+    aka: ["eigenvalue", "özdeğer", "spektral yarıçap", "spectral radius", "lambda"],
+    def: {
+      tr: "Bir kare matris W için W v = λ v sağlayan sayı λ. Bir yineleme matrisinin özdeğerleri sistemin bir adımda nasıl büyüdüğünü ya da söndüğünü ve nasıl döndüğünü (salındığını) söyler: |λ| < 1 sönme, |λ| > 1 büyüme; karmaşık bir çiftin açısı salınımın frekansı. Taban değişiminden etkilenmez.",
+      en: "A number λ with W v = λ v for a square matrix W. The eigenvalues of a recurrent matrix tell how the system grows or fades and how it turns (oscillates) in one step: |λ| < 1 fades, |λ| > 1 grows; the angle of a complex pair is the frequency of the oscillation. A change of basis does not change them.",
+    },
+    model: {
+      tr: "Aktivasyonsuz RNN'in W'sinin özdeğerleri 0,9682 ± 0,2054i: T = 0,6004 s, ζ = %4,92.",
+      en: "The eigenvalues of the linear RNN's W are 0.9682 ± 0.2054i: T = 0.6004 s, ζ = 4.92%.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    link: [{ chapter: "rnn", tab: "theory", section: "r-eigen" }, { chapter: "rnn", tab: "math", section: "rm-eigen" }],
+  },
+  "damping-ratio": {
+    group: "sequence",
+    name: { tr: "Sönüm oranı", en: "Damping ratio" },
+    aka: ["damping ratio", "zeta", "ζ", "sönüm", "damping"],
+    def: {
+      tr: "Bir salınımın ne çabuk söndüğünü anlatan oran: ζ = c / (2√(km)). ζ = 0 sönümsüz, ζ = 1 salınımsız (kritik sönüm). Betonarme binalarda genellikle %5 alınır; her periyotta genlik yaklaşık e^(−2πζ) oranında küçülür.",
+      en: "The ratio that says how fast an oscillation fades: ζ = c / (2√(km)). ζ = 0 is undamped, ζ = 1 does not oscillate (critical damping). For reinforced-concrete buildings 5% is usual; in each period the amplitude shrinks by about e^(−2πζ).",
+    },
+    link: { chapter: "rnn", tab: "theory", section: "r-eigen" },
+  },
+  "natural-period": {
+    group: "sequence",
+    name: { tr: "Doğal periyot", en: "Natural period" },
+    aka: ["period", "periyot", "doğal frekans", "natural frequency", "T"],
+    def: {
+      tr: "Serbest bırakılan bir yapının bir tam salınımı için geçen süre: T = 2π/ω = 2π√(m/k). Rijitlik azalınca (hasar) periyot uzar: T' = T/√(1 − kayıp).",
+      en: "The time a structure left to itself takes for one full oscillation: T = 2π/ω = 2π√(m/k). When the stiffness drops (damage), the period grows: T' = T/√(1 − loss).",
+    },
+    link: { chapter: "rnn", tab: "theory", section: "r-eigen" },
+  },
+  pga: {
+    group: "sequence",
+    name: { tr: "En büyük yer ivmesi (PGA)", en: "Peak ground acceleration (PGA)" },
+    aka: ["pga", "peak ground acceleration", "yer ivmesi", "ground acceleration", "deprem şiddeti"],
+    def: {
+      tr: "Bir deprem kaydında zemin ivmesinin en büyük mutlak değeri, g cinsinden. Depremin şiddetinin en basit ölçüsüdür.",
+      en: "The largest absolute value of the ground acceleration in an earthquake record, in g. The simplest measure of how strong an earthquake is.",
+    },
+    model: {
+      tr: "Eğitim kayıtları 0,05–0,4 g; güçlü test kayıtları 0,6–0,8 g.",
+      en: "The training records are 0.05–0.4 g; the strong test records 0.6–0.8 g.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    link: { chapter: "rnn", tab: "quake" },
+  },
+  extrapolation: {
+    group: "sequence",
+    name: { tr: "Dışkestirim", en: "Extrapolation" },
+    aka: ["extrapolation", "dış kestirim", "eğitim aralığı", "out of distribution", "dağılım dışı"],
+    def: {
+      tr: "Bir modeli eğitim verisinin aralığı dışında kullanmak: eğitimde görülmemiş büyüklükte bir girdi, başka bir yapı, başka bir zemin. Veriden öğrenen modeller burada genellikle kötüleşir; [[tanh|tanh]] ve [[sigmoid|sigmoid]] doyar. Fizikten gelen bir model (doğrusal bir binanın hareket denklemi gibi) dışkestirimde de doğru kalır.",
+      en: "Using a model outside the range of its training data: an input larger than any seen in training, another structure, another soil. Models that learn from data usually do worse there; [[tanh|tanh]] and [[sigmoid|sigmoid]] saturate. A model from physics (such as a linear building's equation of motion) stays right when extrapolating.",
+    },
+    model: {
+      tr: "0,6–0,8 g'lik depremlerde GRU'nun NRMSE'si 0,020'den 0,16'ya çıkıyor; aktivasyonsuz RNN 0,012'de kalıyor.",
+      en: "On 0.6–0.8 g earthquakes the GRU's NRMSE goes from 0.020 to 0.16; the linear RNN stays at 0.012.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["generalization"],
+    link: { chapter: "rnn", tab: "theory", section: "r-read" },
+  },
+  "damage-detection": {
+    group: "sequence",
+    name: { tr: "Hasar tespiti", en: "Damage detection" },
+    aka: ["damage detection", "yapı sağlığı izleme", "structural health monitoring", "shm", "anomali tespiti", "anomaly detection", "alarm"],
+    def: {
+      tr: "Bir yapının hasar görüp görmediğini ölçümlerden çıkarmak (yapı sağlığı izleme). Bir yol: sağlam yapının modelini kurup tahmin hatasına bakmak; hata bir eşiği aşınca alarm. Öteki yol: kayıtlardan periyodu yeniden bulmak; rijitlik azalınca periyot uzar. Alarmlar [[true-positive|TP]], [[false-positive|FP]] ve [[false-negative|FN]] ile değerlendirilir; ölçüm gürültüsü algılanabilen en küçük hasarı belirler.",
+      en: "Telling from measurements whether a structure is damaged (structural health monitoring). One way: build a model of the undamaged structure and watch its prediction error; an alarm when the error passes a threshold. Another: find the period again from the records; it grows when the stiffness drops. Alarms are judged with [[true-positive|TP]], [[false-positive|FP]] and [[false-negative|FN]]; measurement noise sets the smallest damage that can be found.",
+    },
+    model: {
+      tr: "Gürültüsüz ölçümde %0,5'lik rijitlik kaybı bile 50 depremin hepsinde alarm verdiriyor; %10 gürültüde sınır %2.",
+      en: "With noise-free measurements even a 0.5% stiffness loss sets the alarm off on all 50 earthquakes; with 10% noise the limit is 2%.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    link: { chapter: "rnn", tab: "theory", section: "r-read" },
+  },
+  nrmse: {
+    group: "sequence",
+    name: { tr: "NRMSE", en: "NRMSE" },
+    aka: ["normalized rmse", "rmse", "karekök ortalama hata", "root mean square error", "hata"],
+    def: {
+      tr: "Normalleştirilmiş karekök ortalama hata: hatanın karekök ortalaması bölü gerçek sinyalinki. 0 kusursuz, 1 her an sıfır demek kadar kötü. Birimden bağımsız olduğu için farklı depremlerin sonuçları karşılaştırılabilir.",
+      en: "Normalised root-mean-square error: the root mean square of the error divided by that of the true signal. 0 is perfect, 1 as bad as always saying zero. It has no unit, so the results of different earthquakes can be compared.",
+    },
+    model: {
+      tr: "Bu bölümün tablolarındaki NRMSE, 50 test kaydının her birinin NRMSE'sinin ortalamasıdır.",
+      en: "The NRMSE in this chapter's tables is the mean of the NRMSE of each of the 50 test records.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    link: [{ chapter: "rnn", tab: "theory", section: "r-seq" }, { chapter: "rnn", tab: "math", section: "rm-metrics" }],
+  },
+  "system-identification": {
+    group: "sequence",
+    name: { tr: "Sistem tanımlama", en: "System identification" },
+    aka: ["system identification", "modal tanımlama", "modal identification", "operasyonel modal analiz", "oma"],
+    def: {
+      tr: "Bir sistemin modelini girdi ve çıktı kayıtlarından kurmak. Yapılarda deprem ya da çevresel titreşim kayıtlarından periyot, sönüm ve mod biçimleri bulunur (modal tanımlama); yapı sağlığı izlemenin temelidir.",
+      en: "Building a model of a system from records of its input and output. For structures, the periods, damping and mode shapes are found from earthquake or ambient vibration records (modal identification); it is the basis of structural health monitoring.",
+    },
+    link: { chapter: "rnn", tab: "theory", section: "r-eigen" },
   },
 };
 

@@ -195,7 +195,7 @@ export class SeriesPlot {
     // grid, axes and tick labels
     ctx.font = "11px system-ui, sans-serif";
     ctx.lineWidth = 1;
-    const step = niceStep(hi - lo, Math.max(3, Math.floor(ih / 32)));
+    const step = niceStep(hi - lo, Math.max(5, Math.floor(ih / 24)));
     for (const t of linearTicks(lo, hi, step, (v: number) => nf(v, step < 0.1 ? 2 : step < 1 ? 1 : 0))) {
       ctx.strokeStyle = colorOf(t.v === 0 ? "--axis" : "--grid");
       ctx.beginPath();

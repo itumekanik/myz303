@@ -1,0 +1,859 @@
+/**
+ * The live demos of the RNN Theory tab, one per section. They compute everything here: the records with
+ * engines/rnn/quake.ts, the networks with engines/rnn/cells.ts and the trained weights of data/rnn-models.js
+ * (about 0.3 MB, loaded when the tab opens). The main record is test record 17 (PGA 0.32 g), as on the
+ * Earthquake tab.
+ */
+import { h } from "../../shared/core.js";
+import { forward, gradientThroughTime, predict, X_SCALE, type Kind, type Model } from "../../engines/rnn/cells.ts";
+import { eigenvalueOf, eigenvalues, nrmse, percentile, periodDamping, residual, type Complex } from "../../engines/rnn/metrics.ts";
+import { DT, ELASTIC, Rand, sample, YIELDING, type Building } from "../../engines/rnn/quake.ts";
+import { runSliced, Trainer } from "../../engines/rnn/train.ts";
+import { MODEL_NAMES, SeriesPlot, T, legend, loadModels, nf, slider, unitCircle, type Loaded } from "./page.ts";
+
+export const MAIN_RECORD = 17;
+
+const demo = (...children: (Node | null)[]): HTMLElement => h("div", { class: "t-demo rq-demo" }, ...children);
+const caption = (): HTMLElement => h("p", { class: "sub rq-caption", "aria-live": "polite" });
+const big = (): HTMLElement => h("div", { class: "rq-readout", "aria-live": "polite" });
+const pct = (v: number, d = 0): string => T({ tr: `%${nf(v * 100, d)}`, en: `${nf(v * 100, d)}%` });
+/** A number inside TeX (the Turkish decimal comma needs braces). */
+const tex = (v: number, d = 1) => nf(v, d).replace(/,/g, "{,}");
+
+function seg<V extends string | number>(options: [V, string][], value: V, label: string, pick: (v: V) => void): HTMLElement {
+  const box = h("div", { class: "seg", role: "group", "aria-label": label });
+  for (const [v, text] of options) {
+    const b = h("button", { type: "button", "aria-pressed": String(v === value), text });
+    b.addEventListener("click", () => {
+      for (const o of box.children) o.setAttribute("aria-pressed", String(o === b));
+      pick(v);
+    });
+    box.append(b);
+  }
+  return box;
+}
+
+/** Runs once the trained models are loaded; shows an error in the demo if the file cannot be read. */
+function withModels(host: HTMLElement, use: (L: Loaded) => void): void {
+  loadModels().then(use, (e: Error) => host.append(h("p", { class: "banner", role: "alert", text: e.message })));
+}
+
+// ---------------------------------------------------------------------
+// 1. Sequences: the same ground acceleration, a different displacement; an MLP with a window
+// ---------------------------------------------------------------------
+
+/** Two moments of a record with almost the same ground acceleration and very different displacements. */
+export function sameInputMoments(x: ArrayLike<number>, y: ArrayLike<number>): [number, number] {
+  let best: [number, number] = [0, 1];
+  let gap = -1;
+  for (let i = 0; i < x.length; i++) {
+    if (Math.abs(x[i]) < 0.08) continue;
+    for (let j = i + 25; j < x.length; j++) {
+      if (Math.abs(x[i] - x[j]) > 0.004) continue;
+      const d = Math.abs(y[i] - y[j]);
+      if (d > gap) {
+        gap = d;
+        best = [i, j];
+      }
+    }
+  }
+  return best;
+}
+
+export const WINDOWS = [1, 10, 25, 50, 100, 150, 250];
+
+export function seqDemo(): HTMLElement {
+  const s = sample("test", MAIN_RECORD, ELASTIC);
+  const [a, b] = sameInputMoments(s.x, s.y);
+  const ground = new SeriesPlot({
+    label: T({ tr: "Kayıt 17'nin zemin ivmesi", en: "Ground acceleration of record 17" }),
+    unit: "g",
+    height: 110,
+  });
+  const roof = new SeriesPlot({
+    label: T({ tr: "Binanın tepe yer değiştirmesi", en: "The building's roof displacement" }),
+    unit: "cm",
+    height: 140,
+  });
+  ground.set([{ values: s.x, style: "ground" }]);
+  ground.setMarks([
+    { at: a, label: "A" },
+    { at: b, label: "B" },
+  ]);
+  const note = caption();
+  note.textContent = T({
+    tr: `A anında (${nf(a * DT, 2)} s) zemin ivmesi ${nf(s.x[a], 3)} g, tepe ${nf(s.y[a], 2)} cm; B anında (${nf(b * DT, 2)} s) ivme yine ${nf(s.x[b], 3)} g, ama tepe ${nf(s.y[b], 2)} cm. Aynı girdi, çok farklı çıktı: bina geçmişini taşıyor.`,
+    en: `At A (${nf(a * DT, 2)} s) the ground acceleration is ${nf(s.x[a], 3)} g and the roof is at ${nf(s.y[a], 2)} cm; at B (${nf(b * DT, 2)} s) the acceleration is again ${nf(s.x[b], 3)} g, but the roof is at ${nf(s.y[b], 2)} cm. The same input, a very different output: the building carries its past.`,
+  });
+  const result = big();
+  const host = demo(
+    ground.wrap,
+    roof.wrap,
+    note,
+    h("div", { class: "rq-demo-head", text: T({ tr: "Bir MLP'ye son n örneği gösterelim:", en: "Let an MLP see the last n samples:" }) }),
+  );
+  let windowSize = 50;
+  const draw = (L: Loaded) => {
+    const w = L.set.window[String(windowSize)];
+    const lin = L.set.buildings.elastic.models.linear;
+    const gru = L.set.buildings.elastic.models.gru;
+    roof.set([
+      { values: w.record17, style: "rnn" },
+      { values: s.y, style: "truth" },
+    ]);
+    roof.setMarks([
+      { at: a, label: "A" },
+      { at: b, label: "B" },
+    ]);
+    result.replaceChildren(
+      h("p", {
+        text: T({
+          tr: `Pencere ${windowSize} örnek (${nf(w.seconds, 2)} s): ${nf(w.params, 0)} parametre, 50 test kaydında NRMSE ${nf(w.nrmse, 3)}.`,
+          en: `Window of ${windowSize} samples (${nf(w.seconds, 2)} s): ${nf(w.params, 0)} parameters, NRMSE ${nf(w.nrmse, 3)} on 50 test records.`,
+        }),
+      }),
+      h("p", {
+        text: T({
+          tr: `Karşılaştırma: aktivasyonsuz RNN ${nf(lin.params, 0)} parametreyle ${nf(lin.test.nrmse, 3)}, GRU ${nf(gru.params, 0)} parametreyle ${nf(gru.test.nrmse, 3)}.`,
+          en: `Compare: the linear RNN gets ${nf(lin.test.nrmse, 3)} with ${nf(lin.params, 0)} parameters, the GRU ${nf(gru.test.nrmse, 3)} with ${nf(gru.params, 0)}.`,
+        }),
+      }),
+    );
+  };
+  withModels(host, (L) => {
+    host.append(
+      seg(
+        WINDOWS.map((n) => [n, `${nf(n * DT, n < 50 ? 2 : 0)} s`] as [number, string]),
+        windowSize,
+        T({ tr: "Pencere uzunluğu", en: "Window length" }),
+        (v) => {
+          windowSize = v;
+          draw(L);
+        },
+      ),
+      legend([
+        { style: "truth", text: T({ tr: "gerçek", en: "true" }) },
+        { style: "rnn", text: T({ tr: "pencereli MLP", en: "MLP with a window" }) },
+      ]),
+      result,
+    );
+    draw(L);
+  });
+  return host;
+}
+
+// ---------------------------------------------------------------------
+// 2. The recurrent cell, step by step
+// ---------------------------------------------------------------------
+
+/** A small RNN with three hidden neurons and hand-picked weights, for the step-by-step demo. */
+export const TOY = {
+  W: [
+    [0.5, -0.3, 0.2],
+    [0.4, 0.6, 0],
+    [-0.2, 0.1, 0.7],
+  ],
+  U: [1.0, -0.8, 0.5],
+  b: [0, 0.1, -0.1],
+  V: [1.2, -0.7, 0.9],
+  x: [0, 1, 0.5, -0.5, 0, 0, 0, 0],
+};
+
+/** h_t of the toy RNN for every step (h_0 = 0). */
+export function toySteps(): number[][] {
+  const hs = [[0, 0, 0]];
+  for (const xt of TOY.x) {
+    const prev = hs[hs.length - 1];
+    hs.push(TOY.W.map((row, i) => Math.tanh(row.reduce((s, w, k) => s + w * prev[k], 0) + TOY.U[i] * xt + TOY.b[i])));
+  }
+  return hs;
+}
+
+export function cellDemo(): HTMLElement {
+  const hs = toySteps();
+  let t = 1;
+  const table = h("div", { class: "yo-table-wrap" });
+  const formulaBox = h("div", { class: "rq-formula" });
+  const draw = () => {
+    const head = ["t", "x", "h₁", "h₂", "h₃", "y"];
+    const rows = TOY.x.map((xt, k) => {
+      const hh = hs[k + 1];
+      const y = TOY.V.reduce((s, v, i) => s + v * hh[i], 0);
+      const shown = k + 1 <= t;
+      return h(
+        "tr",
+        { class: k + 1 === t ? "rq-now" : null },
+        h("th", { scope: "row", text: String(k + 1) }),
+        h("td", { text: nf(xt, 1) }),
+        ...hh.map((v) => h("td", { text: shown ? nf(v, 3) : "·" })),
+        h("td", { text: shown ? nf(y, 3) : "·" }),
+      );
+    });
+    table.replaceChildren(
+      h(
+        "table",
+        { class: "yo-table rq-steps" },
+        h("thead", {}, h("tr", {}, ...head.map((c) => h("th", { scope: "col", text: c })))),
+        h("tbody", {}, ...rows),
+      ),
+    );
+    const prev = hs[t - 1];
+    const z = TOY.W[0].reduce((s, w, k) => s + w * prev[k], 0) + TOY.U[0] * TOY.x[t - 1] + TOY.b[0];
+    const n = (v: number) => nf(v, 3).replace(/,/g, "{,}");
+    formulaBox.replaceChildren(
+      h("div", {
+        class: "formula small",
+        text: `\\(h_1^{(${t})} = \\tanh\\big(${n(TOY.W[0][0])}\\cdot${n(prev[0])} ${TOY.W[0][1] < 0 ? "-" : "+"} ${n(Math.abs(TOY.W[0][1]))}\\cdot${n(prev[1])} + ${n(TOY.W[0][2])}\\cdot${n(prev[2])} + ${n(TOY.U[0])}\\cdot${n(TOY.x[t - 1])} + ${n(TOY.b[0])}\\big) = \\tanh(${n(z)}) = ${n(hs[t][0])}\\)`,
+      }),
+    );
+  };
+  const step = h("button", { type: "button", class: "btn small primary", text: T({ tr: "Bir adım", en: "One step" }) });
+  const reset = h("button", { type: "button", class: "btn small", text: T({ tr: "Baştan", en: "Start over" }) });
+  step.addEventListener("click", () => {
+    t = Math.min(TOY.x.length, t + 1);
+    draw();
+  });
+  reset.addEventListener("click", () => {
+    t = 1;
+    draw();
+  });
+  draw();
+  return demo(
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "3 gizli nöronlu küçük bir RNN; girdi kısa bir sarsıntı (t = 2'de 1, sonra 0,5 ve −0,5). Her adımda aynı W, U ve b kullanılır; h önceki adımdan gelir.",
+        en: "A small RNN with 3 hidden neurons; the input is a short jolt (1 at t = 2, then 0.5 and −0.5). Every step uses the same W, U and b; h comes from the step before.",
+      }),
+    }),
+    table,
+    formulaBox,
+    h("div", { class: "rq-buttons" }, step, reset),
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Girdi t = 5'ten sonra sıfır, ama h sıfıra hemen dönmez: ağ sarsıntıyı birkaç adım hatırlar. Bina da böyledir.",
+        en: "After t = 5 the input is zero, but h does not go back to zero at once: the network remembers the jolt for a few steps. So does the building.",
+      }),
+    }),
+  );
+}
+
+// ---------------------------------------------------------------------
+// 3. The building is an RNN: the exact discrete equation of motion
+// ---------------------------------------------------------------------
+
+/** A_d = e^{AΔt} and B_d = A⁻¹(A_d − I)B for u'' + 2ζωu' + ω²u = −a (state [u, u']), exactly (ζ < 1). */
+export function discreteBuilding(T0: number, zeta: number, dt = DT): { Ad: number[][]; Bd: number[] } {
+  const w = (2 * Math.PI) / T0;
+  const wd = w * Math.sqrt(1 - zeta * zeta);
+  const e = Math.exp(-zeta * w * dt);
+  const c = Math.cos(wd * dt);
+  const s = Math.sin(wd * dt);
+  const Ad = [
+    [e * (c + ((zeta * w) / wd) * s), (e * s) / wd],
+    [(-e * w * w * s) / wd, e * (c - ((zeta * w) / wd) * s)],
+  ];
+  // A⁻¹ = [[−2ζ/ω, −1/ω²], [1, 0]], B = [0, −1]
+  const M = [
+    [Ad[0][0] - 1, Ad[0][1]],
+    [Ad[1][0], Ad[1][1] - 1],
+  ];
+  const MB = [-M[0][1], -M[1][1]];
+  const Bd = [((-2 * zeta) / w) * MB[0] - MB[1] / (w * w), MB[0]];
+  return { Ad, Bd };
+}
+
+export function physicsDemo(): HTMLElement {
+  let T0 = 0.6;
+  let zeta = 0.05;
+  const plot = new SeriesPlot({ label: T({ tr: "Serbest titreşim", en: "Free vibration" }), unit: "cm", height: 150, range: [-1.1, 1.1] });
+  const mats = h("div", { class: "rq-formula" });
+  const note = caption();
+  const draw = () => {
+    const { Ad, Bd } = discreteBuilding(T0, zeta);
+    // the RNN with W = A_d from h_0 = [1 cm, 0]: h_k = W^k h_0
+    const steps = 250;
+    const rnn = new Float64Array(steps);
+    const exact = new Float64Array(steps);
+    let h0 = [1, 0];
+    const w = (2 * Math.PI) / T0;
+    const wd = w * Math.sqrt(1 - zeta * zeta);
+    let worst = 0;
+    for (let k = 0; k < steps; k++) {
+      rnn[k] = h0[0];
+      const t = k * DT;
+      exact[k] = Math.exp(-zeta * w * t) * (Math.cos(wd * t) + ((zeta * w) / wd) * Math.sin(wd * t));
+      worst = Math.max(worst, Math.abs(rnn[k] - exact[k]));
+      h0 = [Ad[0][0] * h0[0] + Ad[0][1] * h0[1], Ad[1][0] * h0[0] + Ad[1][1] * h0[1]];
+    }
+    plot.set([
+      { values: exact, style: "truth" },
+      { values: rnn, style: "lstm" },
+    ]);
+    const n = (v: number, d = 4) => nf(v, d).replace(/,/g, "{,}");
+    mats.replaceChildren(
+      h("div", {
+        class: "formula small",
+        text: `\\(W = A_d = \\begin{bmatrix} ${n(Ad[0][0])} & ${n(Ad[0][1], 5)} \\\\ ${n(Ad[1][0], 3)} & ${n(Ad[1][1])} \\end{bmatrix}, \\quad U = B_d = \\begin{bmatrix} ${n(Bd[0] * 1e4, 3)}\\cdot 10^{-4} \\\\ ${n(Bd[1], 4)} \\end{bmatrix}\\)`,
+      }),
+    );
+    note.textContent = T({
+      tr: `T = ${nf(T0, 2)} s, ζ = %${nf(zeta * 100, 0)}: binanın 0,02 s'lik adımı, aktivasyonsuz ve 2 gizli nöronlu bir RNN'dir (h = [u, u̇]). Tepe 1 cm itilip bırakılınca RNN'in adımları ile analitik serbest titreşim arasındaki en büyük fark ${fmtSci(Math.max(worst, 1e-16))} cm: yuvarlama kadar.`,
+      en: `T = ${nf(T0, 2)} s, ζ = ${nf(zeta * 100, 0)}%: the building's step of 0.02 s is a linear RNN with 2 hidden neurons (h = [u, u̇]). Pushed 1 cm at the roof and let go, the RNN's steps and the analytic free vibration differ by at most ${fmtSci(Math.max(worst, 1e-16))} cm: rounding.`,
+    });
+  };
+  const sT = slider(T({ tr: "Periyot T", en: "Period T" }), {
+    min: 0.2,
+    max: 2,
+    step: 0.05,
+    value: T0,
+    format: (v) => `${nf(v, 2)} s`,
+    onInput: (v) => {
+      T0 = v;
+      draw();
+    },
+  });
+  const sZ = slider(T({ tr: "Sönüm oranı ζ", en: "Damping ratio ζ" }), {
+    min: 0,
+    max: 0.2,
+    step: 0.01,
+    value: zeta,
+    format: (v) => pct(v),
+    onInput: (v) => {
+      zeta = v;
+      draw();
+    },
+  });
+  draw();
+  return demo(
+    h("div", { class: "rq-slider-grid" }, sT, sZ),
+    mats,
+    plot.wrap,
+    legend([
+      { style: "truth", text: T({ tr: "analitik serbest titreşim", en: "analytic free vibration" }) },
+      { style: "lstm", text: T({ tr: "RNN: h ← W h", en: "RNN: h ← W h" }) },
+    ]),
+    note,
+  );
+}
+
+// ---------------------------------------------------------------------
+// 4. Has the network recognised the building? Eigenvalues, trained here
+// ---------------------------------------------------------------------
+
+export function eigenDemo(): HTMLElement {
+  let damage = 0;
+  let running = false;
+  let stop = false;
+  const host = demo();
+  const circleBox = h("div", { class: "rq-eig-box" });
+  const read = big();
+  const start = h("button", {
+    type: "button",
+    class: "btn small primary",
+    text: T({ tr: "Ağı eğit (birkaç saniye)", en: "Train the network (a few seconds)" }),
+  });
+  const truthOf = () => eigenvalueOf(0.6 / Math.sqrt(1 - damage), 0.05);
+  const show = (path: Complex[][], epoch: number) => {
+    const truth = truthOf();
+    const last = path[path.length - 1];
+    const pd = last ? last.map((l) => (l.im > 0 ? periodDamping(l) : null)).find((v) => v) : null;
+    const Texp = 0.6 / Math.sqrt(1 - damage);
+    circleBox.replaceChildren(
+      unitCircle(truth, path, T({ tr: "Birim çember ve özdeğerler", en: "The unit circle and the eigenvalues" }), 220),
+    );
+    read.replaceChildren(
+      h("p", {
+        text: T({
+          tr: `Binanın özdeğeri (halka): ${nf(truth.re, 4)} ± ${nf(truth.im, 4)}i → T = ${nf(Texp, 4)} s, ζ = %5.`,
+          en: `The building's eigenvalue (ring): ${nf(truth.re, 4)} ± ${nf(truth.im, 4)}i → T = ${nf(Texp, 4)} s, ζ = 5%.`,
+        }),
+      }),
+      h("p", {
+        text: pd
+          ? T({
+              tr: `Epoch ${epoch}: ağın W'sinden T = ${nf(pd.T, 4)} s, ζ = %${nf(pd.zeta * 100, 2)}.`,
+              en: `Epoch ${epoch}: from the network's W, T = ${nf(pd.T, 4)} s, ζ = ${nf(pd.zeta * 100, 2)}%.`,
+            })
+          : last
+            ? T({ tr: `Epoch ${epoch}: W'nin özdeğerleri henüz gerçel.`, en: `Epoch ${epoch}: W's eigenvalues are still real.` })
+            : T({
+                tr: "Ağ henüz eğitilmedi: mavi noktalar eğitimde görünür.",
+                en: "The network is not trained yet: the blue dots appear while it trains.",
+              }),
+      }),
+    );
+  };
+  const train = async () => {
+    if (running) {
+      stop = true;
+      return;
+    }
+    running = true;
+    stop = false;
+    start.textContent = T({ tr: "Durdur", en: "Stop" });
+    const b: Building = { ...ELASTIC, damage };
+    const trainer = new Trainer({
+      kind: "linear",
+      H: 2,
+      building: b,
+      records: 60,
+      options: { lr: 0.01, batch: 8, clip: 1, window: 0 },
+      seed: 3,
+    });
+    const path: Complex[][] = [];
+    for (let e = 0; e < 40 && !stop; e++) {
+      const r = await runSliced(trainer.epochSteps(), () => stop);
+      if (!r) break;
+      path.push(eigenvalues(trainer.model.p.whh, 2));
+      show(path, r.epoch);
+    }
+    running = false;
+    start.textContent = T({ tr: "Yeniden eğit", en: "Train again" });
+  };
+  start.addEventListener("click", () => void train());
+  host.append(
+    seg(
+      [
+        [0, T({ tr: "Sağlam bina", en: "Undamaged" })],
+        [0.1, T({ tr: "Rijitlik −%10", en: "Stiffness −10%" })],
+        [0.2, T({ tr: "−%20", en: "−20%" })],
+        [0.3, T({ tr: "−%30", en: "−30%" })],
+      ],
+      damage,
+      T({ tr: "Bina", en: "Building" }),
+      (v) => {
+        damage = v;
+        if (!running) show([], 0);
+      },
+    ),
+    h("div", { class: "rq-eig-row" }, circleBox, read),
+    h("div", { class: "rq-buttons" }, start),
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Ağ bu sayfada, 60 deprem kaydıyla eğitilir; yalnızca zemin ivmesini ve tepe yer değiştirmesini görür. Hasarlı binada periyot uzar ve ağ yeni periyodu bulur.",
+        en: "The network is trained on this page, with 60 earthquake records; it sees only the ground acceleration and the roof displacement. In a damaged building the period grows, and the network finds the new one.",
+      }),
+    }),
+  );
+  show([], 0);
+  return host;
+}
+
+// ---------------------------------------------------------------------
+// 5. Backpropagation through time: how far back does the error reach?
+// ---------------------------------------------------------------------
+
+export function bpttDemo(): HTMLElement {
+  const s = sample("test", MAIN_RECORD, ELASTIC);
+  const plot = new SeriesPlot({
+    label: T({ tr: "Gradyanın zamanda geriye ulaşması", en: "How far back the gradient reaches" }),
+    unit: "log₁₀",
+    height: 170,
+    range: [-8, 0.5],
+    x0: -10,
+  });
+  const read = big();
+  const host = demo(
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Kayıt 17'de 10. saniyedeki çıktının, önceki her andaki gizli duruma göre türevinin büyüklüğü (10. saniyedekine göre, log ölçekte). x ekseni: kaç saniye geride.",
+        en: "Record 17: the size of the derivative of the output at second 10 with respect to the hidden state at every earlier instant (relative to second 10, log scale). The x axis: how many seconds back.",
+      }),
+    }),
+    plot.wrap,
+  );
+  withModels(host, (L) => {
+    const at = 500;
+    const curves: { values: Float64Array; style: Kind }[] = [];
+    const rows: HTMLElement[] = [];
+    for (const k of ["linear", "rnn", "gru", "lstm"] as Kind[]) {
+      const g = gradientThroughTime(L.models.elastic[k], s.x, at).h;
+      const ref = g[at] || 1e-300;
+      const logs = Float64Array.from(g, (v) => Math.max(-8, Math.log10(Math.max(v, 1e-300) / ref)));
+      curves.push({ values: logs, style: k });
+      const back = (sec: number) => logs[at - Math.round(sec / DT)];
+      rows.push(
+        h("p", {
+          text: T({
+            tr: `${T(MODEL_NAMES[k])}: 1 s geriye \\(10^{${tex(back(1))}}\\), 5 s geriye \\(10^{${tex(back(5))}}\\).`,
+            en: `${T(MODEL_NAMES[k])}: 1 s back \\(10^{${tex(back(1))}}\\), 5 s back \\(10^{${tex(back(5))}}\\).`,
+          }),
+        }),
+      );
+    }
+    plot.set(curves, [-8, 0.5]);
+    read.replaceChildren(...rows);
+    host.append(legend(curves.map((c) => ({ style: c.style, text: T(MODEL_NAMES[c.style]) }))), read);
+  });
+  return host;
+}
+
+// ---------------------------------------------------------------------
+// 6. Vanishing and exploding: |λ|^k
+// ---------------------------------------------------------------------
+
+export function vanishDemo(): HTMLElement {
+  const building = Math.exp(-0.05 * ((2 * Math.PI) / 0.6) * DT);
+  let lam = building;
+  const plot = new SeriesPlot({
+    label: T({ tr: "|λ|^k, log ölçekte", en: "|λ|^k on a log scale" }),
+    unit: "log₁₀",
+    height: 170,
+    range: [-10, 3],
+  });
+  const read = big();
+  const draw = () => {
+    const v = Float64Array.from({ length: 501 }, (_, k) => Math.max(-10, Math.min(3, k * Math.log10(lam))));
+    plot.set([{ values: v, style: lam > 1 ? "damaged" : "lstm" }], [-10, 3]);
+    const at = (k: number) => lam ** k;
+    read.replaceChildren(
+      h("p", {
+        text: T({
+          tr: `|λ| = ${nf(lam, 4)}: 1 s (50 adım) sonra ${fmtSci(at(50))}, 10 s (500 adım) sonra ${fmtSci(at(500))}.`,
+          en: `|λ| = ${nf(lam, 4)}: after 1 s (50 steps) ${fmtSci(at(50))}, after 10 s (500 steps) ${fmtSci(at(500))}.`,
+        }),
+      }),
+      h("p", {
+        text:
+          lam > 1
+            ? T({
+                tr: "|λ| > 1: etki her adımda büyür, gradyan patlar. Gradyan kırpma bunu sınırlar.",
+                en: "|λ| > 1: the effect grows at every step, the gradient explodes. Gradient clipping caps it.",
+              })
+            : T({
+                tr: "|λ| < 1: etki her adımda küçülür; uzak geçmiş unutulur, gradyan kaybolur.",
+                en: "|λ| < 1: the effect shrinks at every step; the distant past is forgotten, the gradient vanishes.",
+              }),
+      }),
+    );
+  };
+  const s = slider("|λ|", {
+    min: 0.9,
+    max: 1.02,
+    step: 0.0005,
+    value: Number(lam.toFixed(4)),
+    format: (v) => nf(v, 4),
+    onInput: (v) => {
+      lam = v;
+      draw();
+    },
+  });
+  const presets = seg(
+    [
+      [building, T({ tr: "Bina: 0,9896", en: "Building: 0.9896" })],
+      [0.95, "0,95"],
+      [0.9, "0,9"],
+      [1.01, "1,01"],
+    ].map(
+      ([v, l]) =>
+        [v as number, T({ tr: l as string, en: (l as string).replace(",", ".").replace("Bina", "Building") })] as [number, string],
+    ),
+    lam,
+    T({ tr: "Hazır değerler", en: "Presets" }),
+    (v) => {
+      lam = v;
+      s.set(Number(v.toFixed(4)));
+      draw();
+    },
+  );
+  draw();
+  return demo(presets, s, plot.wrap, read);
+}
+
+function fmtSci(v: number): string {
+  if (v >= 0.01 && v < 1000) return nf(v, v < 1 ? 3 : 1);
+  const e = Math.floor(Math.log10(v));
+  return `\\(${tex(v / 10 ** e)}\\cdot 10^{${e}}\\)`;
+}
+
+// ---------------------------------------------------------------------
+// 7. LSTM and GRU on the yielding building
+// ---------------------------------------------------------------------
+
+export function lstmDemo(): HTMLElement {
+  const s = sample("test", MAIN_RECORD, YIELDING);
+  const plot = new SeriesPlot({
+    label: T({ tr: "Akan bina: gerçek ve tahminler", en: "Yielding building: truth and predictions" }),
+    unit: "cm",
+    height: 170,
+  });
+  const gates = new SeriesPlot({
+    label: T({ tr: "LSTM'in unutma kapısı ve hücre durumu", en: "The LSTM's forget gate and cell state" }),
+    unit: "",
+    height: 120,
+    range: [-1.05, 1.05],
+  });
+  const read = big();
+  const host = demo(plot.wrap);
+  withModels(host, (L) => {
+    const kinds: Kind[] = ["rnn", "gru", "lstm"];
+    const preds = kinds.map((k) => predict(L.models.yielding[k], s.x));
+    plot.set([...kinds.map((k, i) => ({ values: preds[i], style: k })), { values: s.y, style: "truth" as const }]);
+    // the LSTM inside: the mean forget gate, and the cell whose last value follows the permanent drift best
+    const m = L.models.yielding.lstm;
+    const tr = forward(
+      m,
+      Float64Array.from(s.x, (v) => v / X_SCALE),
+    );
+    const H = m.H;
+    const forget = new Float64Array(tr.steps);
+    for (let t = 0; t < tr.steps; t++) {
+      let sum = 0;
+      for (let i = 0; i < H; i++) sum += tr.gates[t * 4 * H + H + i];
+      forget[t] = sum / H;
+    }
+    const cell = bestCell(m, tr.c, s.y);
+    gates.set(
+      [
+        { values: forget, style: "gru" },
+        { values: cell, style: "lstm" },
+      ],
+      [-1.05, 1.05],
+    );
+    const res = residual(s.y);
+    read.replaceChildren(
+      h("p", {
+        text: T({
+          tr: `Kalıcı ötelenme: gerçek ${nf(res, 2)} cm; tanh RNN ${nf(residual(preds[0]), 2)}, GRU ${nf(residual(preds[1]), 2)}, LSTM ${nf(residual(preds[2]), 2)} cm. Bu kayıtta NRMSE: tanh RNN ${nf(nrmse(preds[0], s.y), 3)}, GRU ${nf(nrmse(preds[1], s.y), 3)}, LSTM ${nf(nrmse(preds[2], s.y), 3)}.`,
+          en: `Permanent drift: true ${nf(res, 2)} cm; tanh RNN ${nf(residual(preds[0]), 2)}, GRU ${nf(residual(preds[1]), 2)}, LSTM ${nf(residual(preds[2]), 2)} cm. NRMSE on this record: tanh RNN ${nf(nrmse(preds[0], s.y), 3)}, GRU ${nf(nrmse(preds[1], s.y), 3)}, LSTM ${nf(nrmse(preds[2], s.y), 3)}.`,
+        }),
+      }),
+    );
+    host.append(
+      legend([{ style: "truth", text: T({ tr: "gerçek", en: "true" }) }, ...kinds.map((k) => ({ style: k, text: T(MODEL_NAMES[k]) }))]),
+      read,
+      h("div", { class: "rq-demo-head", text: T({ tr: "LSTM'in içi:", en: "Inside the LSTM:" }) }),
+      gates.wrap,
+      legend([
+        { style: "gru", text: T({ tr: "unutma kapısı (32 nöronun ortalaması, 0–1)", en: "forget gate (mean of the 32 neurons, 0–1)" }) },
+        { style: "lstm", text: T({ tr: "bir hücre durumu (ölçekli)", en: "one cell state (scaled)" }) },
+      ]),
+      h("p", {
+        class: "sub",
+        text: T({
+          tr: "Unutma kapısı 1'e yakın kaldıkça hücre durumu taşınır. Gösterilen hücre, son değeri kalıcı ötelenmeyle en çok örtüşen hücre: binanın akmasını hatırlayan bir sayı.",
+          en: "As long as the forget gate stays near 1, the cell state is carried on. The cell shown is the one whose final value matches the permanent drift best: a number that remembers the building's yielding.",
+        }),
+      }),
+    );
+  });
+  return host;
+}
+
+/** The LSTM cell (scaled to ±1) whose value over the record follows the true displacement's slow part best. */
+function bestCell(m: Model, c: Float64Array, y: ArrayLike<number>): Float64Array {
+  const H = m.H;
+  const steps = c.length / H - 1;
+  // the slow part of the displacement: a 2 s moving average
+  const slow = new Float64Array(steps);
+  let acc = 0;
+  for (let t = 0; t < steps; t++) {
+    acc += y[t];
+    if (t >= 100) acc -= y[t - 100];
+    slow[t] = acc / Math.min(t + 1, 100);
+  }
+  let best = 0;
+  let bestCorr = -1;
+  for (let i = 0; i < H; i++) {
+    let sx = 0;
+    let sy = 0;
+    let sxx = 0;
+    let syy = 0;
+    let sxy = 0;
+    for (let t = 0; t < steps; t++) {
+      const a = c[(t + 1) * H + i];
+      const b = slow[t];
+      sx += a;
+      sy += b;
+      sxx += a * a;
+      syy += b * b;
+      sxy += a * b;
+    }
+    const corr = Math.abs((sxy - (sx * sy) / steps) / Math.sqrt((sxx - (sx * sx) / steps) * (syy - (sy * sy) / steps) || 1));
+    if (corr > bestCorr) {
+      bestCorr = corr;
+      best = i;
+    }
+  }
+  const out = new Float64Array(steps);
+  let peak = 1e-12;
+  for (let t = 0; t < steps; t++) peak = Math.max(peak, Math.abs(c[(t + 1) * H + best]));
+  for (let t = 0; t < steps; t++) out[t] = c[(t + 1) * H + best] / peak;
+  return out;
+}
+
+// ---------------------------------------------------------------------
+// 8. The engineer's reading: a damage alarm, and noise
+// ---------------------------------------------------------------------
+
+/** A record with measurement noise on both sensors: level × the record's RMS, from a seeded generator. */
+export function noisy(v: ArrayLike<number>, level: number, seed: number): Float64Array {
+  if (!level) return Float64Array.from(v);
+  let s = 0;
+  for (let i = 0; i < v.length; i++) s += v[i] * v[i];
+  const rms = Math.sqrt(s / v.length);
+  const r = new Rand(seed);
+  return Float64Array.from(v, (x) => x + level * rms * r.gauss());
+}
+
+/** The errors of a model on n records of a building, with noise: the alarm's raw material. */
+export function alarmErrors(m: Model, split: "val" | "test", n: number, b: Building, noise: number): number[] {
+  return Array.from({ length: n }, (_, i) => {
+    const s = sample(split, i, b);
+    const x = noisy(s.x, noise, 10_000 + i);
+    const y = noisy(s.y, noise, 20_000 + i);
+    return nrmse(predict(m, x), y);
+  });
+}
+
+export function readDemo(): HTMLElement {
+  let damage = 0.01;
+  let noise = 0.05;
+  const strip = h("canvas", { class: "rq-strip", role: "img" }) as HTMLCanvasElement;
+  const read = big();
+  const host = demo();
+  let run = 0;
+  const draw = async (L: Loaded) => {
+    const mine = ++run;
+    read.replaceChildren(h("p", { text: T({ tr: "Hesaplanıyor…", en: "Computing…" }) }));
+    await new Promise((r) => setTimeout(r, 0));
+    if (mine !== run) return;
+    const m = L.models.elastic.linear;
+    const thr = percentile(alarmErrors(m, "val", 50, ELASTIC, noise), 99);
+    const healthy = alarmErrors(m, "test", 50, ELASTIC, noise);
+    const damaged = alarmErrors(m, "test", 50, { ...ELASTIC, damage }, noise);
+    if (mine !== run) return;
+    const fa = healthy.filter((e) => e > thr).length;
+    const det = damaged.filter((e) => e > thr).length;
+    paintStrip(strip, healthy, damaged, thr);
+    strip.setAttribute(
+      "aria-label",
+      T({
+        tr: `Sağlam ve hasarlı binanın hataları; eşik ${nf(thr, 3)}`,
+        en: `Errors of the undamaged and the damaged building; threshold ${nf(thr, 3)}`,
+      }),
+    );
+    read.replaceChildren(
+      h("p", {
+        text: T({
+          tr: `Eşik: ${nf(thr, 3)} (sağlam binanın 50 doğrulama kaydındaki hataların %99'luk dilimi).`,
+          en: `Threshold: ${nf(thr, 3)} (the 99th percentile of the errors on the undamaged building's 50 validation records).`,
+        }),
+      }),
+      h("p", {
+        text: T({
+          tr: `Hasarlı bina (rijitlik −${pct(damage, damage < 0.01 ? 1 : 0)}): 50 kaydın ${det} tanesinde alarm (TP ${det}, FN ${50 - det}). Sağlam bina: ${fa} yanlış alarm (FP ${fa}).`,
+          en: `Damaged building (stiffness −${pct(damage, damage < 0.01 ? 1 : 0)}): alarm on ${det} of 50 records (TP ${det}, FN ${50 - det}). Undamaged building: ${fa} false alarms (FP ${fa}).`,
+        }),
+      }),
+    );
+  };
+  withModels(host, (L) => {
+    host.append(
+      seg(
+        [
+          [0.005, T({ tr: "−%0,5", en: "−0.5%" })],
+          [0.01, T({ tr: "−%1", en: "−1%" })],
+          [0.02, T({ tr: "−%2", en: "−2%" })],
+          [0.05, T({ tr: "−%5", en: "−5%" })],
+        ],
+        damage,
+        T({ tr: "Rijitlik kaybı", en: "Lost stiffness" }),
+        (v) => {
+          damage = v;
+          void draw(L);
+        },
+      ),
+      seg(
+        [
+          [0, T({ tr: "gürültü yok", en: "no noise" })],
+          [0.02, T({ tr: "%2", en: "2%" })],
+          [0.05, T({ tr: "%5", en: "5%" })],
+          [0.1, T({ tr: "%10", en: "10%" })],
+        ],
+        noise,
+        T({ tr: "Ölçüm gürültüsü", en: "Measurement noise" }),
+        (v) => {
+          noise = v;
+          void draw(L);
+        },
+      ),
+      strip,
+      legend([
+        { style: "ground", text: T({ tr: "sağlam bina, 50 test kaydı", en: "undamaged building, 50 test records" }) },
+        { style: "damaged", text: T({ tr: "hasarlı bina, aynı 50 deprem", en: "damaged building, the same 50 earthquakes" }) },
+      ]),
+      read,
+    );
+    void draw(L);
+  });
+  return host;
+}
+
+/**
+ * Each record's error as a dot on a log axis fitted to the data, the undamaged on top, the damaged below, each
+ * dot moved up or down a little (always the same way) so that 50 dots stay visible; the threshold as a line.
+ */
+function paintStrip(canvas: HTMLCanvasElement, healthy: number[], damaged: number[], thr: number): void {
+  const draw = () => {
+    const w = canvas.clientWidth || 400;
+    const hgt = 110;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(hgt * dpr);
+    canvas.style.height = `${hgt}px`;
+    const ctx = canvas.getContext("2d")!;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, hgt);
+    const css = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#888";
+    const all = [...healthy, ...damaged, thr].filter((v) => v > 0);
+    const lo = Math.log10(Math.min(...all)) - 0.15;
+    const hi = Math.log10(Math.max(...all)) + 0.15;
+    const X = (v: number) => 14 + ((Math.max(lo, Math.min(hi, Math.log10(v))) - lo) / (hi - lo)) * (w - 28);
+    ctx.font = "11px system-ui, sans-serif";
+    ctx.fillStyle = css("--muted");
+    ctx.textAlign = "center";
+    ctx.strokeStyle = css("--grid");
+    ctx.lineWidth = 1;
+    // ticks at 1, 2 and 5 times the powers of ten that fall inside the range
+    for (let e = Math.floor(lo); e <= Math.ceil(hi); e++) {
+      for (const k of [1, 2, 5]) {
+        const v = k * 10 ** e;
+        const lv = Math.log10(v);
+        if (lv < lo || lv > hi) continue;
+        ctx.beginPath();
+        ctx.moveTo(Math.round(X(v)) + 0.5, 8);
+        ctx.lineTo(Math.round(X(v)) + 0.5, 82);
+        ctx.stroke();
+        ctx.fillText(nf(v, Math.max(0, -e)), X(v), hgt - 6);
+      }
+    }
+    const jitter = new Rand(1);
+    const row = (vals: number[], y: number, color: string) => {
+      ctx.fillStyle = color;
+      for (const v of vals) {
+        ctx.beginPath();
+        ctx.arc(X(v), y + (jitter.uniform() - 0.5) * 16, 3.2, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    };
+    row(healthy, 26, css("--text-2"));
+    row(damaged, 62, css("--critical"));
+    ctx.strokeStyle = css("--accent");
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 3]);
+    ctx.beginPath();
+    ctx.moveTo(X(thr), 6);
+    ctx.lineTo(X(thr), 82);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = css("--accent");
+    ctx.textAlign = "left";
+    ctx.fillText(T({ tr: "eşik", en: "threshold" }), X(thr) + 4, 10);
+  };
+  draw();
+}

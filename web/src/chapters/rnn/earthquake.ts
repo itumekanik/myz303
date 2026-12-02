@@ -439,7 +439,7 @@ function results(set: Loaded["set"]["buildings"][BuildingKey]): void {
       const tm = set.models[k];
       return [
         T(MODEL_NAMES[k]),
-        String(tm.params),
+        nf(tm.params, 0),
         nf(nrmse(p, c.y), 3),
         nf(peakOf(p), 2),
         ...(yielding ? [nf(residual(p), 2)] : []),

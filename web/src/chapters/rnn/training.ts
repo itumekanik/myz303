@@ -234,7 +234,8 @@ function estimate(): void {
     ? ` ${T({ tr: "Bu bilgisayarda bir epoch", en: "One epoch on this computer:" })} ${nf(secondsPerEpoch, secondsPerEpoch < 10 ? 2 : 0)} s${T({ tr: ".", en: "." })}`
     : "";
   host.textContent =
-    T({ tr: `${T(MODEL_NAMES[settings.kind])}: ${n} parametre.`, en: `${T(MODEL_NAMES[settings.kind])}: ${n} parameters.` }) + per;
+    T({ tr: `${T(MODEL_NAMES[settings.kind])}: ${nf(n, 0)} parametre.`, en: `${T(MODEL_NAMES[settings.kind])}: ${nf(n, 0)} parameters.` }) +
+    per;
 }
 
 function render(): void {

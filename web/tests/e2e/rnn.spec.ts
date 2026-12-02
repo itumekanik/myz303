@@ -6,6 +6,43 @@ import { expect, open, overflows, test } from "./fixtures";
  * engine against it), so these tests also check that every browser computes what Python computes.
  */
 test.describe("chapter 5: rnn", () => {
+  test("theory: eight sections, and every demo computes on the page", async ({ page, errors }) => {
+    test.setTimeout(120_000);
+    await open(page, "rnn.html");
+    await expect(page.locator("#tab-theory")).toHaveAttribute("aria-selected", "true");
+    for (const id of ["r-intro", "r-seq", "r-cell", "r-physics", "r-eigen", "r-bptt", "r-vanish", "r-lstm", "r-read", "r-recap"])
+      await expect(page.locator(`#${id}`)).toBeVisible();
+    await expect(page.locator("#panel-theory .katex").first()).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    // 1: the same ground acceleration, different displacements; the MLP with a window
+    await expect(page.locator("#r-seq .rq-caption")).toContainText("A anında (6,92 s)");
+    await expect(page.locator("#r-seq .rq-readout")).toContainText("2.721 parametre");
+    await page.locator("#r-seq .seg button", { hasText: "5 s" }).click();
+    await expect(page.locator("#r-seq .rq-readout")).toContainText("NRMSE 0,094");
+    // 2: the cell, step by step
+    await page.locator("#r-cell").getByRole("button", { name: "Bir adım" }).click();
+    await expect(page.locator("#r-cell tr.rq-now th")).toHaveText("2");
+    // 3: the exact discrete building is an RNN
+    await expect(page.locator("#r-physics .rq-caption")).toContainText("yuvarlama kadar");
+    // 4: a linear RNN trained on the page finds the period
+    await page.locator("#r-eigen").getByRole("button", { name: "Ağı eğit (birkaç saniye)" }).click();
+    await expect(page.locator("#r-eigen .rq-readout")).toContainText("Epoch 40", { timeout: 60_000 });
+    await expect(page.locator("#r-eigen .rq-readout")).toContainText(/T = 0,(59|60|61)\d\d s/);
+    // 5, 7, 8: the trained models
+    await expect(page.locator("#r-bptt .rq-readout")).toContainText("LSTM: 1 s geriye");
+    await expect(page.locator("#r-lstm .rq-readout")).toContainText("gerçek -1,01 cm");
+    await expect(page.locator("#r-lstm .rq-readout")).toContainText("GRU -0,97");
+    await expect(page.locator("#r-read .rq-readout")).toContainText("TP 50, FN 0");
+    await page.locator("#r-read .seg button", { hasText: "gürültü yok" }).click();
+    await expect(page.locator("#r-read .rq-readout")).toContainText("Eşik: 0,015");
+    // 6: |λ| above 1 explodes
+    await page.locator("#r-vanish .seg button", { hasText: "1,01" }).click();
+    await expect(page.locator("#r-vanish .rq-readout")).toContainText("gradyan patlar");
+    await expect(page.locator(".gl-term[data-term=lstm]").first()).toBeVisible();
+    expect(await overflows(page)).toBe(false);
+    void errors;
+  });
+
   test("earthquake: four trained networks on a record, the building, the memory and the damage alarm", async ({ page, errors }) => {
     await open(page, "rnn.html#deprem");
     await expect(page).toHaveTitle("RNN · Bölüm 5");

@@ -2007,3 +2007,4 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
   .rq-side { grid-template-columns: minmax(0, 1fr); }
   .rq-eig-row { grid-template-columns: minmax(0, 1fr); justify-items: center; }
 }
+.rq-strip { display: block; width: 100%; max-width: 640px; }

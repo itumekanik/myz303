@@ -109,7 +109,7 @@ def main():
     data["window"] = json.load(open(window))
     text = "(window.__AI_DATA__ ||= {})[\"rnn-models\"] = " + json.dumps(data, separators=(",", ":")) + ";\n"
     out = WEB / "public" / "data" / "rnn-models.js"
-    out.write_text(text, encoding="utf-8")
+    out.write_text(text, encoding="utf-8", newline="\n")
     print(f"wrote {out.relative_to(ROOT)} ({len(text) / 1024:.0f} KB)")
 
     # ------------------------------------------------------------------ fixtures for the unit tests
@@ -148,7 +148,7 @@ def main():
         }
         model.float()
     out = WEB / "tests" / "fixtures" / "rnn-parity.json"
-    out.write_text(json.dumps(fixture), encoding="utf-8")
+    out.write_text(json.dumps(fixture), encoding="utf-8", newline="\n")
     print(f"wrote {out.relative_to(ROOT)} ({out.stat().st_size / 1024:.0f} KB)")
 
 
