@@ -1,8 +1,9 @@
 # 5. bölüm planı: "Tekrarlayan ağlar (RNN ve LSTM)"
 
 - **Tarih:** 2026-12-02
-- **Durum:** onaylandı (2026-12-02). 0. aşama (ön deneme), 1. aşama (motor, `RNN_Earthquake.py`) ve 2. aşama
-  (iskelet, Deprem ve Eğitim sekmeleri) bitti (2026-12-02); sonuçlar "0. aşamanın sonuçları"nda. Kararlar aşağıda.
+- **Durum:** onaylandı (2026-12-02). 0. aşama (ön deneme), 1. aşama (motor, `RNN_Earthquake.py`), 2. aşama
+  (iskelet, Deprem ve Eğitim sekmeleri), 3. aşama (Teori), 4. aşama (Matematik), 5. aşama (Kodlama) ve 6. aşama
+  (Alıştırma) bitti (2026-12-02); sonuçlar "0. aşamanın sonuçları"nda. Kararlar aşağıda.
 - **Öğretim üyesinin isteği (2026-12-02):** sıradaki bölüm RNN ve LSTM olsun. Ana örnek deprem: bir yapının
   zemin hareketine tepkisi.
 - **Dayanak:**
@@ -46,26 +47,34 @@ karar olarak yazıldı. Ön denemenin sonucu bir kararı değiştirirse burada y
 
   | Model | Doğrusal bina (16 nöron, 150 epoch) | Akan bina (32 nöron, 200 adımlık pencere, 400 epoch) |
   | --- | --- | --- |
-  | Aktivasyonsuz RNN (2 nöron) | 0,0119 (0,0121) | 0,918 (0,790) |
-  | tanh RNN | 0,127 (0,291) | 0,478 (0,660) |
-  | GRU | 0,0204 (0,155) | 0,0835 (0,204) |
-  | LSTM | 0,0268 (0,227) | 0,0946 (0,313) |
+  | Aktivasyonsuz RNN (2 nöron) | 0,0023 (0,0022) | 0,922 (0,779) |
+  | tanh RNN | 0,058 (0,239) | 0,203 (0,457) |
+  | GRU | 0,030 (0,187) | 0,074 (0,167) |
+  | LSTM | 0,021 (0,201) | 0,109 (0,298) |
 
-- **Özdeğer:** sitedeki doğrusal RNN T = 0,6004 s, ζ = %4,92 buldu ✓. Hasarlı binayla yeniden eğitilince:
-  %10 rijitlik kaybında T = 0,6326 s (beklenen 0,6325), %20'de 0,6712 (0,6708), %30'da 0,7175 (0,7171) ✓.
-- **Pencereler:** akan binada 16 nöronlu LSTM tam kayıtla 0,30'da kaldı, 200 adımlık pencereyle 0,084'e indi
+  Bütün modeller Adam, gradyan kırpma (norm 1) ve kosinüsle oranın yüzde birine inen öğrenme oranıyla eğitildi.
+  Sabit oranla doğrulama hatası epoch'tan epoch'a sıçrıyordu (aktivasyonsuz RNN'de 0,004 ile 0,12 arası) ve en iyi
+  epoch donanıma göre değişiyordu (aynı dosya CPU'da 0,0035, GPU'da 0,0118); kosinüsle ikisinde de 0,0021 ✓.
+
+- **Özdeğer:** sitedeki doğrusal RNN'in özdeğerleri 0,9680 ± 0,2054i (binanınki 0,9680 ± 0,2055i): T = 0,6001 s,
+  ζ = %5,00 ✓. Hasarlı binayla yeniden eğitilince: %10 rijitlik kaybında T = 0,6326 s (beklenen 0,6325), %20'de
+  0,6709 (0,6708), %30'da 0,7173 (0,7171) ✓.
+- **Pencereler:** akan binada 16 nöronlu LSTM tam kayıtla 0,25'te kaldı, 200 adımlık pencereyle 0,12'ye indi
   (epoch başına beş kat güncelleme) ✓. Bu yüzden akan bina modelleri pencereyle eğitildi.
 - **Pencereli MLP** (Teori 1): son 0,02 / 0,2 / 0,5 / 1 / 2 / 3 / 5 s'yi gören MLP'nin test NRMSE'si 1,00 / 0,88 /
   0,76 / 0,61 / 0,35 / 0,23 / 0,094; parametre 1.153'ten 9.121'e ✓.
 - **Hasar alarmı** (aktivasyonsuz RNN, eşik sağlam binanın 50 doğrulama kaydındaki NRMSE'nin %99'luk dilimi:
-  0,0152): gürültüsüz %0,5 rijitlik kaybı 50 kaydın hepsinde yakalanıyor; %5 gürültüde %1, %10 gürültüde %2
-  kayıp hepsinde yakalanıyor (%10 gürültüde %1'lik kayıp kayıtların %74'ünde, %0,5'lik %12'sinde); yanlış alarm
-  %2–8 ✓ (`python RNN_Earthquake.py damage --noise 0.05`).
+  0,0044): gürültüsüz %0,5 rijitlik kaybı 50 kaydın hepsinde yakalanıyor; %5 gürültüde %1, %10 gürültüde %2
+  kayıp hepsinde yakalanıyor (%10 gürültüde %1'lik kayıp kayıtların %76'sında, %0,5'lik %8'inde); yanlış alarm
+  %4–6 ✓ (`python RNN_Earthquake.py damage --noise 0.05`).
 - **Tarayıcıda hız:** doğrusal RNN 30 epoch'u Chrome'da yaklaşık 5 s'de eğitiyor; GRU (16 nöron, 100 kayıt)
   epoch başına yaklaşık 1 s ✓. Akan bina tarayıcının bu bütçesinde (30 epoch) 0,53'ün altına inmiyor ✓; Eğitim
   sekmesi bunu söylüyor.
-- **Değişen ayrıntılar:** eğitim Web Worker yerine ana iş parçacığında, her kayıttan sonra kısa molalarla
-  (`runSliced`) yapılıyor: kurulumu daha basit, `file://` ile sorunsuz, sayfa donmuyor.
+- **Değişen ayrıntılar:**
+  - Eğitim Web Worker yerine ana iş parçacığında, her kayıttan sonra kısa molalarla (`runSliced`) yapılıyor:
+    kurulumu daha basit, `file://` ile sorunsuz, sayfa donmuyor.
+  - Öğrenme oranı kosinüsle azalıyor (yukarıda); tarayıcıdaki eğitim de aynı takvimi kullanıyor.
+  - Akan bina modelleri tam kayıt yerine 200 adımlık pencerelerle eğitildi (yukarıda).
 
 ## Özet: öğretim üyesine
 
@@ -455,10 +464,10 @@ Bütün cevaplar birim testinde bölümün koduyla ve gerçek modellerle yeniden
 | 0 | Ön deneme: Python ve TypeScript'te aynı deprem üreteci; dört model; akan bina; hasar tespiti; tarayıcıda hız (Chromium, CPU'da Firefox, telefon profili) | ölçümler, varsayılan ayarlar |
 | 1 | `engines/rnn/`: üreteç, hücreler, BPTT, Adam, kırpma, Worker; birim testleri | motor ve testler |
 | 2 | Bölüm iskeleti; Deprem ve Eğitim sekmeleri; yeni sekme kimliği (`quake`, `#deprem`) | çalışan sayfa |
-| 3 | Teori: 8 kısım ve demolar; sözlük terimleri | |
-| 4 | Matematik | |
-| 5 | Kodlama ve `RNN_Earthquake.py` | |
-| 6 | Alıştırma ve testleri | |
+| 3 | Teori: 8 kısım ve demolar; sözlük terimleri | 8 kısım, 8 demo, 21 sözlük terimi |
+| 4 | Matematik | 8 kısım, 6 hesap aracı |
+| 5 | Kodlama ve `RNN_Earthquake.py` | 14 adım, gerçek terminal çıktıları |
+| 6 | Alıştırma ve testleri | 9 kısımda 27 soru; 4'ü eğitilmiş modellerle deney |
 | 7 | İnceleme: 8 tarayıcı profili, telefon, iki dil, erişilebilirlik; `reviews/7_…` dosyası | |
 | 8 | Sürüm 1.5.0, siz isteyince | |
 

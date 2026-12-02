@@ -31,10 +31,10 @@ test.describe("chapter 5: rnn", () => {
     // 5, 7, 8: the trained models
     await expect(page.locator("#r-bptt .rq-readout")).toContainText("LSTM: 1 s geriye");
     await expect(page.locator("#r-lstm .rq-readout")).toContainText("gerçek -1,01 cm");
-    await expect(page.locator("#r-lstm .rq-readout")).toContainText("GRU -0,97");
+    await expect(page.locator("#r-lstm .rq-readout")).toContainText("GRU -1,05");
     await expect(page.locator("#r-read .rq-readout")).toContainText("TP 50, FN 0");
     await page.locator("#r-read .seg button", { hasText: "gürültü yok" }).click();
-    await expect(page.locator("#r-read .rq-readout")).toContainText("Eşik: 0,015");
+    await expect(page.locator("#r-read .rq-readout")).toContainText("Eşik: 0,004");
     // 6: |λ| above 1 explodes
     await page.locator("#r-vanish .seg button", { hasText: "1,01" }).click();
     await expect(page.locator("#r-vanish .rq-readout")).toContainText("gradyan patlar");
@@ -49,13 +49,68 @@ test.describe("chapter 5: rnn", () => {
     await expect(page.locator("#rm-notation")).toContainText("1216 + 17 = 1233");
     await expect(page.locator(".katex-error")).toHaveCount(0);
     await open(page, "rnn.html#matematik/rm-eigen");
-    await expect(page.locator("#rm-eigen .m-widget")).toContainText("0,6004", { timeout: 30_000 });
-    await expect(page.locator("#rm-eigen .m-widget")).toContainText("0,0492");
+    await expect(page.locator("#rm-eigen .m-widget")).toContainText("0,6001", { timeout: 30_000 });
+    await expect(page.locator("#rm-eigen .m-widget")).toContainText("0,0500");
     await open(page, "rnn.html#matematik/rm-bptt");
     await expect(page.locator("#rm-bptt .m-widget")).toContainText("0,06363");
     await open(page, "rnn.html#matematik/rm-lstm");
-    await expect(page.locator("#rm-lstm .m-widget")).toContainText("0,9996", { timeout: 30_000 });
+    await expect(page.locator("#rm-lstm .m-widget")).toContainText("0,9972", { timeout: 30_000 });
     await expect(page.locator(".katex-error")).toHaveCount(0);
+    void errors;
+  });
+
+  test("coding: fourteen steps cut from RNN_Earthquake.py, with real outputs", async ({ page, errors }) => {
+    await open(page, "rnn.html#kodlama");
+    await expect(page.locator("#rc-toc li")).toHaveCount(14);
+    await expect(page.locator("#rc-main .code-line").first()).toBeVisible();
+    await expect(page.locator("#rc-main")).not.toContainText("bu derlemede yok");
+    await expect(page.locator("#rc-main")).not.toContainText("Kod parçası bulunamadı");
+    await open(page, "rnn.html#kodlama/rc-linear");
+    await expect(page.locator("#rc-linear")).toContainText("class LinearRNN(nn.Module):");
+    await open(page, "rnn.html#kodlama/rc-exercises");
+    await expect(page.locator("#rc-exercises")).toContainText("def own_record(");
+    await expect(page.locator("#rc-main")).not.toContainText("⟪");
+    void errors;
+  });
+
+  test("practice: typical wrong numbers get their own feedback, and an experiment runs the trained models", async ({ page, errors }) => {
+    test.setTimeout(120_000);
+    await open(page, "rnn.html#alistirma");
+    await expect(page.locator("#px-toc li")).toHaveCount(9);
+    await expect(page.locator(".px-count")).toContainText("0 / 27");
+    const params = page.locator('[data-q="c-params"]');
+    const input = params.locator("input");
+    await input.fill("304");
+    await input.press("Enter");
+    await expect(params.locator(".px-feedback")).toContainText("Çıkış katmanı");
+    await input.fill("321");
+    await input.press("Enter");
+    await expect(params).toHaveAttribute("data-state", "correct");
+    const period = page.locator('[data-q="e-damage"]').locator("input");
+    await period.fill("19");
+    await period.press("Enter");
+    await expect(page.locator('[data-q="e-damage"] .px-feedback')).toContainText("karekök");
+    // an experiment: on strong earthquakes the linear RNN stays right
+    const strong = page.locator('[data-q="x-strong"]');
+    await strong.locator(".px-opt").nth(0).click();
+    await strong.getByRole("button", { name: "Tahmini sına" }).click();
+    await expect(strong.locator(".px-run")).toContainText("NRMSE: aktivasyonsuz RNN", { timeout: 60_000 });
+    await expect(strong).toHaveAttribute("data-state", "correct");
+    await expect(page.locator(".px-count")).toContainText("Doğru: 2");
+    void errors;
+  });
+
+  test("fits a phone", async ({ page, errors }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 375, height: 800 });
+    await open(page, "rnn.html#deprem");
+    await expect(page.locator("#rq-results table")).toBeVisible({ timeout: 30_000 });
+    expect(await overflows(page)).toBe(false);
+    for (const tab of ["theory", "train", "math", "code", "practice"]) {
+      await page.locator(`#tab-${tab}`).click();
+      await page.waitForTimeout(400);
+      expect(await overflows(page), tab).toBe(false);
+    }
     void errors;
   });
 

@@ -11,10 +11,10 @@ server and no Python: everything, including training the networks, runs in the b
   (`dist/`) and answers the CNN chapter's requests itself, so training runs in PyTorch on this
   computer instead of in the browser (see "The Python dashboard" below).
 
-Four chapters are ready: 1 the perceptron, 2 the multilayer network (MLP), 3 the convolutional
-network (CNN, SimpleCNN on MNIST), 4 object detection and segmentation (YOLO26 on aerial images).
-Three more are listed as "coming soon": 5 recurrent networks (RNN and LSTM), 6 the attention
-mechanism, 7 the Transformer.
+Five chapters are ready: 1 the perceptron, 2 the multilayer network (MLP), 3 the convolutional
+network (CNN, SimpleCNN on MNIST), 4 object detection and segmentation (YOLO26 on aerial images),
+5 recurrent networks (RNN, GRU and LSTM learning a building's response to earthquakes). Two more are
+listed as "coming soon": 6 the attention mechanism, 7 the Transformer.
 
 ## For students
 
@@ -28,6 +28,11 @@ browser, on your GPU: about 35–40 seconds per epoch on a gaming GPU, a few min
 laptop's integrated GPU (lower the number of epochs to try it quickly). On a laptop with two GPUs,
 choose "High performance" for the browser in the operating system's graphics settings. The model you
 train is kept in this browser until you go back to the one that comes with the site.
+
+In the RNN chapter the earthquakes and the building's response are computed in the page, and the
+eight trained models come with the site (trained with `RNN_Earthquake.py` in PyTorch). The Training
+tab trains a model again in your browser, on the CPU: the linear RNN in a few seconds, a GRU or an
+LSTM in a minute or two.
 
 ## Development
 
@@ -46,7 +51,7 @@ npm run check        # what CI runs: lint, typecheck, unit tests, build, end-to-
 | `npm run lint` | ESLint and the Prettier format check |
 | `npm run format` | formats the TypeScript, CSS, scripts and tests with Prettier |
 | `npm run typecheck` | TypeScript (`tsc --noEmit`) |
-| `npm test` | unit tests (`node:test`): the MLP engine's gradients, SimpleCNN's forward pass against PyTorch, training settings, chapter discovery |
+| `npm test` | unit tests (`node:test`): the MLP engine's gradients, SimpleCNN's forward pass against PyTorch, the YOLO and RNN engines against Python, every Practice answer, chapter discovery |
 | `npm run test:e2e` | Playwright: every page, both served over http and opened from `file://` (and a short training run on TensorFlow.js) |
 | `npm run test:browsers` | the same tests in Firefox and WebKit (http and `file://`) and on an emulated Android phone and iPhone |
 | `npm run preview` | serves `dist/` at http://127.0.0.1:4173/ |
@@ -133,6 +138,25 @@ small inputs, which `tests/unit/yolo.test.ts` compares with `engines/yolo/`. ONN
 WebAssembly binary is not in the repository: the build writes it to `data/ort-wasm.js` from
 `node_modules/onnxruntime-web` (5.1 MB).
 
+### The RNN chapter's data
+
+Nothing is downloaded: the earthquakes (Kanai–Tajimi noise from a 32-bit generator) and the
+building's response (Newmark) are computed in the page by `engines/rnn/quake.ts` and in Python by
+`RNN_Earthquake.py`, number for number. [tools/export_rnn_assets.py](tools/export_rnn_assets.py) reads
+the runs of `RNN_Earthquake.py` (`runs/rnn/`) and writes:
+
+| File | Content | Size |
+|---|---|---|
+| `rnn-models.js` | the eight trained models (linear RNN, tanh RNN, GRU, LSTM for the linear and the yielding building): weights, training history, scores on the test and the strong records; and the MLP-with-a-window comparison | 0.3 MB |
+
+and `tests/fixtures/rnn-parity.json`: records, predictions and gradients computed in Python, which
+`tests/unit/rnn.test.ts` compares with `engines/rnn/`.
+
+```bash
+python RNN_Earthquake.py train linear            # and rnn, gru, lstm; again with --yielding; then window
+python web/tools/export_rnn_assets.py
+```
+
 ## How it works
 
 ```
@@ -152,16 +176,22 @@ src/
                     masks.ts     masks from 32 prototypes, area in m²
                     metrics.ts   matching, precision, recall, AP
                     model.ts     ONNX Runtime Web: loading and running both models
+    rnn/          recurrent networks in the browser (chapter 5), matching PyTorch:
+                    quake.ts     synthetic earthquakes and the building (Newmark), as in RNN_Earthquake.py
+                    cells.ts     linear RNN, tanh RNN, GRU, LSTM: forward pass, BPTT, clipping, Adam
+                    train.ts     training in slices (the page keeps drawing), with a cosine learning rate
+                    metrics.ts   NRMSE, peaks, permanent drift, eigenvalues → period and damping
     data.ts       loading the data files in public/data/
   shared/         what every chapter page uses: i18n, core (navigation, charts, chapter menu),
                   kit (planes, graphs, controls), lesson (Math and Coding tabs), codeview,
                   glossary/, math (KaTeX), switches (theme, language), page (tabs and hooks)
   styles/         app.css = KaTeX + style.css + landing.css
-public/data/      the data files of the CNN and YOLO chapters (tools/export_assets.py, export_yolo_assets.py)
+public/data/      the data files of the CNN, YOLO and RNN chapters (tools/export_*.py)
 scripts/          build.mjs, dev.mjs, serve.mjs, chapters.mjs (chapter discovery),
                   release.mjs (the version, from CHANGELOG.md)
 tools/            export_assets.py (Python: checkpoint and MNIST → public/data/),
-                  export_yolo_assets.py (Python: the YOLO models and tiles → public/data/)
+                  export_yolo_assets.py (Python: the YOLO models and tiles → public/data/),
+                  export_rnn_assets.py (Python: the RNN chapter's models → public/data/)
 tests/            unit/ (node:test), e2e/ (Playwright), fixtures/
 ```
 
@@ -217,3 +247,8 @@ The YOLO chapter brings in more licenses:
 
 So the two models in `yolo-seg.js` and `yolo-sem.js` are shared under AGPL-3.0, and the tiles and
 labels under CC BY-SA 4.0 and ODbL, whatever the license of the code around them.
+
+The RNN chapter brings in no other license: its earthquake records are synthetic, made by its own
+code, and its models were trained with PyTorch (BSD-style license) on them. Real records (AFAD, ESM)
+are not distributed with the site, because no terms allowing it were found; the Coding tab shows how
+to load a record downloaded by the reader.

@@ -10,6 +10,8 @@ import { forward } from "../../src/engines/cnn/forward.ts";
 import { unpackWeights, type PackedModel } from "../../src/engines/cnn/weights.ts";
 import { PRACTICE as MLP_PRACTICE } from "../../src/chapters/mlp/questions.ts";
 import { buildPractice as buildYoloPractice, type YoloLab } from "../../src/chapters/yolo/questions.ts";
+import { buildPractice as buildRnnPractice, type RnnLab } from "../../src/chapters/rnn/questions.ts";
+import { modelFrom, type Kind, type Model } from "../../src/engines/rnn/cells.ts";
 import { createModel, initRuntime, type PackedYolo } from "../../src/engines/yolo/model.ts";
 import { gunzipSync } from "node:zlib";
 import { fromBase64 } from "../../src/engines/data.ts";
@@ -64,6 +66,22 @@ const yoloLab = (): Promise<YoloLab> => {
   return loadedYolo;
 };
 
+/** The RNN experiments: the eight trained models of data/rnn-models.js, as the page loads them. */
+const rnnLab = async (): Promise<RnnLab> => {
+  const set = dataFile<{
+    buildings: Record<"elastic" | "yielding", { models: Record<Kind, { H: number; state: Record<string, number[]> }> }>;
+  }>("rnn-models");
+  const models = {} as RnnLab["models"];
+  for (const key of ["elastic", "yielding"] as const) {
+    models[key] = {} as Record<Kind, Model>;
+    for (const kind of ["linear", "rnn", "gru", "lstm"] as Kind[]) {
+      const t = set.buildings[key].models[kind];
+      models[key][kind] = modelFrom(kind, t.H, t.state);
+    }
+  }
+  return { models };
+};
+
 const BANKS = [
   { name: "perceptron", sections: PRACTICE, count: 20, theory: ["p-neuron", "p-boundary", "p-rule", "p-converge", "p-xor", undefined] },
   {
@@ -83,6 +101,12 @@ const BANKS = [
     sections: buildYoloPractice(yoloLab),
     count: 42,
     theory: ["y-tasks", "y-iou", "y-grid", "y-nms", "y-masks", "y-train", "y-metrics", "y-read", "yr-cm-intro", "yr-cm-multi", undefined],
+  },
+  {
+    name: "rnn",
+    sections: buildRnnPractice(rnnLab),
+    count: 27,
+    theory: ["r-seq", "r-cell", "r-physics", "r-eigen", "r-bptt", "r-vanish", "r-lstm", "r-read", undefined],
   },
 ];
 const questions = BANKS.flatMap((b) => b.sections.flatMap((s) => s.questions));
@@ -154,6 +178,8 @@ describe("labels for screen readers (practice.ts)", () => {
     assert.equal(plainMath(String.raw`yeni \(w_1 =\)`), "yeni w1 =");
     assert.equal(plainMath(String.raw`En küçük \(\eta\) öğrenir`), "En küçük η öğrenir");
     assert.equal(plainMath(String.raw`\(z \le 0\), \(z \ge 1\), \(a \to b\)`), "z ≤ 0, z ≥ 1, a → b");
+    assert.equal(plainMath(String.raw`\(\cos(\omega\Delta t) =\)`), "cos(ωΔt) =");
+    assert.equal(plainMath(String.raw`\(\partial L/\partial w =\)`), "∂L/∂w =");
   });
 
   it("leaves no TeX in the name of any input", () => {

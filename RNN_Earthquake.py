@@ -18,8 +18,9 @@ Run:  python RNN_Earthquake.py data                      plot a record and the b
 Options: --hidden (2 for linear, else 16, or 32 for --yielding), --epochs, --lr, --batch 16, --window (steps per
          window for truncated BPTT; 0: whole records; 200 for --yielding), --device cpu|cuda
 
-Needs: pip install torch numpy matplotlib   (a CPU is enough: the linear RNN trains in about a minute, an LSTM
-in a few minutes; on Google Colab a GPU runtime is faster)
+Needs: pip install torch numpy matplotlib   (a CPU is enough for the linear building: the linear RNN trains in
+about 20 seconds, the GRU in about 12 minutes; the yielding building's models take much longer, so train them on a
+GPU, e.g. a Google Colab GPU runtime)
 """
 import argparse
 import json
@@ -291,6 +292,8 @@ def train(kind, hidden, yielding, epochs, lr, batch, window, device, damage=0.0)
     xt = torch.tensor(Xtr / X_SCALE, device=device)
     yt = torch.tensor(Ytr / Y_SCALE, device=device)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
+    # the step shrinks along a cosine, from lr to lr/100: big steps first, small ones to settle at the end
+    schedule = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs, eta_min=lr / 100)
     best, best_state, history = math.inf, None, []
     started = time.time()
     for epoch in range(1, epochs + 1):
@@ -316,6 +319,7 @@ def train(kind, hidden, yielding, epochs, lr, batch, window, device, damage=0.0)
                 nn.utils.clip_grad_norm_(model.parameters(), CLIP)
                 opt.step()
                 losses.append(loss.item())
+        schedule.step()
         val = nrmse(predict(model, Xva, device), Yva)
         history.append({"epoch": epoch, "loss": round(float(np.mean(losses)), 6), "val": round(val, 5)})
         if np.isfinite(val) and val < best:

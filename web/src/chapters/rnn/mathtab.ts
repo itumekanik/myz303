@@ -694,8 +694,8 @@ const MATH = [
       },
       {
         model: {
-          tr: R`Bu bölümün iki binasında da en iyi sonucu GRU verdi: doğrusal binada NRMSE 0,020 (LSTM 0,027), akan binada 0,083 (LSTM 0,095).`,
-          en: R`On both of this chapter's buildings the GRU did best: NRMSE 0.020 on the linear building (LSTM 0.027), 0.083 on the yielding one (LSTM 0.095).`,
+          tr: R`Akan binada en iyi sonucu GRU verdi: NRMSE 0,074 (LSTM 0,11). Doğrusal binada ise LSTM biraz önde: 0,021 (GRU 0,030). Hangisinin iyi olduğu göreve bağlıdır.`,
+          en: R`On the yielding building the GRU did best: NRMSE 0.074 (LSTM 0.11). On the linear building the LSTM is a little ahead: 0.021 (GRU 0.030). Which one is better depends on the task.`,
         },
       },
       { links: [{ tab: "theory", section: "r-lstm" }, { tab: "quake" }] },
@@ -756,8 +756,8 @@ const MATH = [
             {
               tex: R`q_{99} = e_{(48)} + 0{,}51\,\big(e_{(49)} - e_{(48)}\big)`,
               why: {
-                tr: "İki komşu sıra arasında doğrusal (numpy'ın varsayılanı). Bu bölümde gürültüsüz ölçümde \\(q_{99} \\approx 0{,}0152\\).",
-                en: "Linear between the two neighbouring ranks (numpy's default). In this chapter, with noise-free measurements, \\(q_{99} \\approx 0.0152\\).",
+                tr: "İki komşu sıra arasında doğrusal (numpy'ın varsayılanı). Bu bölümde gürültüsüz ölçümde \\(q_{99} \\approx 0{,}0044\\).",
+                en: "Linear between the two neighbouring ranks (numpy's default). In this chapter, with noise-free measurements, \\(q_{99} \\approx 0.0044\\).",
               },
             },
             {

@@ -1,4 +1,4 @@
-# What SimpleCNN.py and dashboard.py need (Perceptron.py and MLP.py need only NumPy).
+# What SimpleCNN.py, RNN_Earthquake.py and dashboard.py need (Perceptron.py and MLP.py need only NumPy).
 # The YOLO chapter's files need more and are best run on Colab with a GPU:
 #   pip install ultralytics rasterio shapely certifi onnx onnxslim   (YOLO_SpaceNet_data.py, YOLO_SpaceNet.py)
 # On Windows, start.bat installs these by itself and picks the PyTorch build for your GPU.

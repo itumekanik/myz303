@@ -215,7 +215,10 @@ describe("rnn: what the linear network says about the building", () => {
       seed: 7,
     });
     let last = 1;
-    for (let e = 0; e < 25; e++) last = finish(trainer.epochSteps()).val;
+    for (let e = 0; e < 25; e++) {
+      trainer.cosine(e, 25);
+      last = finish(trainer.epochSteps()).val;
+    }
     assert.ok(last < 0.15, `validation NRMSE ${last}`);
     const pd = periodDamping(eigenvalues(trainer.model.p.whh, 2)[0]);
     assert.ok(pd && Math.abs(pd.T - 0.6) < 0.03, `T = ${pd?.T}`);

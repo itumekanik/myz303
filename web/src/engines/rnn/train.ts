@@ -183,6 +183,15 @@ export class Trainer {
     this.rand = new Rand(setup.seed + 1);
   }
 
+  /**
+   * The learning rate of epoch k (0, 1, …) of a run of `epochs` epochs: a cosine from lr down to lr/100, as
+   * RNN_Earthquake.py does with PyTorch's CosineAnnealingLR. Every start (or "continue") is a new run.
+   */
+  cosine(k: number, epochs: number): void {
+    const lr = this.setup.options.lr;
+    this.opt.lr = lr / 100 + (lr - lr / 100) * 0.5 * (1 + Math.cos((Math.PI * k) / epochs));
+  }
+
   *epochSteps(): Generator<void, EpochResult> {
     const started = performance.now();
     const loss = yield* trainEpoch(this.model, this.opt, this.data, this.setup.options, this.rand);

@@ -10,6 +10,28 @@ The site shows the newest version here at the bottom of the start page and of th
 page title, top left). To release one, add a section below with the version and the date, set the
 same version in `web/package.json`, and push to `main`. The build fails if the two differ.
 
+## [Unreleased]
+
+### Added
+
+- **Chapter 5, recurrent networks (RNN and LSTM):** a one-storey building shaken by synthetic
+  earthquakes, and four networks that learn its roof displacement from the ground acceleration alone:
+  a linear RNN with two hidden neurons (the building's own equation of motion), a tanh RNN, a GRU and
+  an LSTM, for a building that stays elastic and one that yields. Nothing is downloaded: the records
+  (Kanai–Tajimi noise from a 32-bit generator) and the response (Newmark) are computed in the page and
+  in `RNN_Earthquake.py` with the same numbers. The chapter is week 10's interactive page (sequence
+  models; the lab is damage detection from vibration records).
+  - **Theory:** eight sections with live demos, among them a linear RNN trained on the page whose
+    eigenvalues give the building's period and damping back, the gradient through time in the
+    trained models, inside the LSTM on the yielding building, and a damage alarm with measurement
+    noise. 21 glossary terms in a new group.
+  - **Earthquake tab:** the eight trained models on a test record or a stronger one, the building
+    swaying as the record plays, a network's hidden state, and a stiffness-loss slider with the alarm.
+  - **Training tab:** a model trained in the browser, on the CPU, with its loss, its prediction, the
+    gradient through time and, for the linear RNN, its eigenvalues on the unit circle.
+  - **Math, Coding and Practice:** eight sections whose widgets compute with the trained models;
+    fourteen steps through `RNN_Earthquake.py`; 27 questions and four experiments on the models.
+
 ## [1.4.2] - 2026-12-01
 
 ### Fixed

@@ -279,8 +279,8 @@ function render(): void {
               h("p", {
                 class: "sub",
                 text: T({
-                  tr: "Deprem kayıtları burada üretilir; ağ, RNN_Earthquake.py'deki tarifle (Adam, ortalama kare hata, gradyan kırpma) burada eğitilir. Sunucu yok, ekran kartı gerekmez. Aktivasyonsuz RNN saniyeler içinde eğitilir; GRU ve LSTM bir iki dakika sürer.",
-                  en: "The earthquake records are made here and the network is trained here, with the recipe of RNN_Earthquake.py (Adam, mean squared error, gradient clipping). No server, no graphics card. The linear RNN trains in seconds; a GRU or an LSTM takes a minute or two.",
+                  tr: "Deprem kayıtları burada üretilir; ağ, RNN_Earthquake.py'deki tarifle (Adam, kosinüsle azalan öğrenme oranı, ortalama kare hata, gradyan kırpma) burada eğitilir. Sunucu yok, ekran kartı gerekmez. Aktivasyonsuz RNN saniyeler içinde eğitilir; GRU ve LSTM bir iki dakika sürer.",
+                  en: "The earthquake records are made here and the network is trained here, with the recipe of RNN_Earthquake.py (Adam, a learning rate that falls along a cosine, mean squared error, gradient clipping). No server, no graphics card. The linear RNN trains in seconds; a GRU or an LSTM takes a minute or two.",
                 }),
               }),
             ),
@@ -457,9 +457,11 @@ async function train(): Promise<void> {
   running = true;
   stopAsked = false;
   render();
+  const first = trainer.epoch;
   const goal = trainer.epoch + settings.epochs;
   while (trainer.epoch < goal && !stopAsked) {
     setStatus(T({ tr: `Epoch ${trainer.epoch + 1} / ${goal} eğitiliyor…`, en: `Training epoch ${trainer.epoch + 1} of ${goal}…` }));
+    trainer.cosine(trainer.epoch - first, settings.epochs);
     const result: EpochResult | null = await runSliced(trainer.epochSteps(), () => stopAsked);
     if (!result) break;
     secondsPerEpoch = result.seconds;

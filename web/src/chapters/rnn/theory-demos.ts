@@ -341,6 +341,7 @@ export function eigenDemo(): HTMLElement {
     });
     const path: Complex[][] = [];
     for (let e = 0; e < 40 && !stop; e++) {
+      trainer.cosine(e, 40);
       const r = await runSliced(trainer.epochSteps(), () => stop);
       if (!r) break;
       path.push(eigenvalues(trainer.model.p.whh, 2));
