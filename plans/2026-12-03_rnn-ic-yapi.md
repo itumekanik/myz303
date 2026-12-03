@@ -4,8 +4,8 @@
 - **Durum:** onaylandı (2026-12-03, "devam et. Bitirene kadar durma"); kararlar aşağıdaki önerilerimle aynı.
   Uygulandı (2026-12-03): A (Teori'de zamanda açılmış şema, `schematic.ts`), B (İç yapı sekmesi, `inside.ts`,
   `cellviews.ts`, motorda `signals.ts`), C (bağlantılar; Alıştırma'da 4 soru, toplam 31). Kısa inceleme:
-  [reviews/8_2026-12-03_rnn-ic-yapi.md](../reviews/8_2026-12-03_rnn-ic-yapi.md) (13 bulgu, hepsi çözüldü). Yalnızca yerelde commit;
-  sürüm 1.7.0, öğretim üyesi isteyince.
+  [reviews/8_2026-12-03_rnn-ic-yapi.md](../reviews/8_2026-12-03_rnn-ic-yapi.md) (13 bulgu, hepsi çözüldü). 1.7.0 ile yayımlandı
+  (2026-12-03).
 - **Öğretim üyesinin isteği (2026-12-03):** RNN, LSTM ve öteki modellerin yapıları için CNN bölümündeki gibi
   model yapısı görünümleri; yanında da iç işleyişlerinin görselleştirmeleri.
 
