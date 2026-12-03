@@ -21,7 +21,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: CI,
   retries: CI ? 1 : 0,
-  reporter: CI ? [["list"], ["html", { open: "never" }]] : "list",
+  // on CI, "github" also turns every failure into an annotation of the job, readable without logging in
+  reporter: CI ? [["list"], ["github"], ["html", { open: "never" }]] : "list",
   use: { trace: "retain-on-failure" },
   webServer: {
     command: `node scripts/serve.mjs dist ${PORT}`,
