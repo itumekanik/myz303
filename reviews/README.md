@@ -42,6 +42,7 @@ kapanmadığı, neyin sonraya bırakıldığı buradan izlenir.
 | [5_2026-11-26_pedagojik-inceleme.md](5_2026-11-26_pedagojik-inceleme.md) | 2026-11-26 | İlk üç bölümün ikinci pedagojik incelemesi | 14 (çoğu eğitmen kararı) |
 | [6_2026-11-27_yolo-bolumu.md](6_2026-11-27_yolo-bolumu.md) | 2026-11-27 | YOLO bölümünün incelemesi: erişilebilirlik, kod taraması, içerik | yok (Y6 ve Y7, 2026-12-01'de modeller yeniden eğitilerek çözüldü) |
 | [7_2026-12-02_rnn-bolumu.md](7_2026-12-02_rnn-bolumu.md) | 2026-12-02 | RNN bölümünün incelemesi: erişilebilirlik, kod taraması, içerik | yok |
+| [8_2026-12-03_rnn-ic-yapi.md](8_2026-12-03_rnn-ic-yapi.md) | 2026-12-03 | RNN bölümünün iç yapı görünümleri: erişilebilirlik, kod taraması | yok |
 
 İlk üç dosya, o günlerdeki konuşmalardan ve commit'lerden sonradan yazıldı. Onlarda yalnızca
 bulguların özeti ve bugünkü durumları var.

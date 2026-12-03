@@ -10,6 +10,6 @@
   "page": {
     "title": { "tr": "RNN", "en": "RNN" },
     "brand": { "tr": "Tekrarlayan ağlar", "en": "Recurrent networks" },
-    "tabs": ["theory", "quake", "train", "math", "code", "practice"]
+    "tabs": ["theory", "quake", "inside", "train", "math", "code", "practice"]
   }
 }

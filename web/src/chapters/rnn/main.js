@@ -6,6 +6,7 @@ import "../../shared/core.js";
 import "./page.ts";
 import "./theory.ts";
 import "./earthquake.ts";
+import "./inside.ts";
 import "./training.ts";
 import "./mathtab.ts";
 import "./codetab.ts";

@@ -1,7 +1,11 @@
 # 5. bölüme model yapısı ve iç işleyiş görünümleri (RNN, GRU, LSTM)
 
 - **Tarih:** 2026-12-03
-- **Durum:** taslak, öğretim üyesinin onayını bekliyor.
+- **Durum:** onaylandı (2026-12-03, "devam et. Bitirene kadar durma"); kararlar aşağıdaki önerilerimle aynı.
+  Uygulandı (2026-12-03): A (Teori'de zamanda açılmış şema, `schematic.ts`), B (İç yapı sekmesi, `inside.ts`,
+  `cellviews.ts`, motorda `signals.ts`), C (bağlantılar; Alıştırma'da 4 soru, toplam 31). Kısa inceleme:
+  [reviews/8_2026-12-03_rnn-ic-yapi.md](../reviews/8_2026-12-03_rnn-ic-yapi.md) (13 bulgu, hepsi çözüldü). Yalnızca yerelde commit;
+  sürüm 1.7.0, öğretim üyesi isteyince.
 - **Öğretim üyesinin isteği (2026-12-03):** RNN, LSTM ve öteki modellerin yapıları için CNN bölümündeki gibi
   model yapısı görünümleri; yanında da iç işleyişlerinin görselleştirmeleri.
 
@@ -67,6 +71,14 @@ kareler ile bulundu, test kaydı 17'de denendi: yer değiştirme NRMSE 0,005, h�
 karşılaştırılacak. Binanın tam ayrık modelinden doğrudan hesaplanan matris (ağırlıkların benzerlik dönüşümü) ise
 %10–12 sapıyor: kayıt 200 Hz'den 50 Hz'e ortalandığı için ağın zamanlaması tam ayrık modelden biraz farklı. Sitede
 en küçük kareler matrisi kullanılır ve böyle açıklanır.
+
+Uygulamada (Newmark'ın hızıyla): matrise o adımın girdisi de üçüncü sütun olarak eklendi, [u, u̇] = M [h₁, h₂, x].
+Hızın girdi sütunu 0,98 cm/s çıktı: 0,1 g × 0,01 s, yani yarım adımlık ivme (kayıt her adımda ortalandığı için
+adımın ortalama hızı ile sonundaki hız bu kadar ayrılır; çıktıdaki D de bu yüzden var). 5 eğitim kaydında bulunan
+matris dört test kaydında yer değiştirmeyi en kötü NRMSE 0,005, hızı 0,010 ile verdi. Ayrıca: u ≈ 0,475 · h₁
+(birinci nöron ölçeklenmiş yer değiştirmenin kendisi) ve doğrusal binada girdi ağırlıkları U = [−0,003; −0,275]: zemin
+ivmesi neredeyse yalnızca ikinci nörona, yani hıza giriyor, binada olduğu gibi (akan binada U = [−0,18; −0,34]; sayfa
+bu cümleyi yalnızca payın %5'in altında olduğu modelde yazar).
 
 ## Kararlar (önerim)
 

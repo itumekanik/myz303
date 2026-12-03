@@ -372,7 +372,7 @@ const MATH = [
           en: R`This chapter's models: for the linear building a linear RNN with 2 neurons (9), and a tanh RNN (321), GRU (929) and LSTM (1,233) with 16; for the yielding building a tanh RNN (1,153), GRU (3,393) and LSTM (4,513) with 32.`,
         },
       },
-      { links: [{ tab: "theory", section: "r-cell" }, { tab: "train" }] },
+      { links: [{ tab: "theory", section: "r-cell" }, { tab: "inside", section: "ri-weights" }, { tab: "train" }] },
     ],
   },
   {
@@ -652,7 +652,12 @@ const MATH = [
         },
       },
       { widget: "forget" },
-      { links: [{ tab: "theory", section: "r-lstm" }] },
+      {
+        links: [
+          { tab: "theory", section: "r-lstm" },
+          { tab: "inside", section: "ri-cell" },
+        ],
+      },
     ],
   },
   {
@@ -698,7 +703,7 @@ const MATH = [
           en: R`On the yielding building the GRU did best: NRMSE 0.074 (LSTM 0.11). On the linear building the LSTM is a little ahead: 0.021 (GRU 0.030). Which one is better depends on the task.`,
         },
       },
-      { links: [{ tab: "theory", section: "r-lstm" }, { tab: "quake" }] },
+      { links: [{ tab: "theory", section: "r-lstm" }, { tab: "inside", section: "ri-cell" }, { tab: "quake" }] },
     ],
   },
   {

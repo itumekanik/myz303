@@ -2008,3 +2008,79 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
   .rq-eig-row { grid-template-columns: minmax(0, 1fr); justify-items: center; }
 }
 .rq-strip { display: block; width: 100%; max-width: 640px; }
+
+/* ---------- RNN: Inside tab (ri-*), its cell drawings and the Theory diagram ---------- */
+.ri-card { display: grid; gap: 10px; min-width: 0; }
+.ri-card > h2 { margin: 0; }
+.ri-intro { margin: 0; max-width: 980px; line-height: 1.5; }
+.ri-moment { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px 16px; align-items: end; }
+.ri-neuron-pick { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ri-neuron { min-width: 10ch; text-align: center; }
+.ri-diagram { min-width: 0; max-width: 880px; overflow-x: auto; }
+.ri-diagram:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ri-cell-svg { display: block; width: 100%; min-width: 560px; height: auto; }
+.ri-strips { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 8px 24px; min-width: 0; }
+.ri-strips-head { grid-column: 1 / -1; margin: 0 0 2px; color: var(--text-2); font-size: 12.5px; font-weight: 600; }
+.ri-strip-row { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); gap: 2px 8px; align-items: center; }
+.ri-strip-name { font: 600 13px var(--mono); color: var(--text); }
+.ri-strip-note { grid-column: 2; color: var(--text-2); font-size: 11.5px; }
+.ri-strip { position: relative; width: 100%; max-width: calc(var(--cols) * 16px); }
+.ri-strip-canvas { display: block; width: 100%; image-rendering: pixelated; border-radius: 3px; }
+.ri-strip-ring { position: absolute; outline: 2px solid var(--accent); outline-offset: -1px; border-radius: 2px; pointer-events: none; }
+.ri-eq { display: grid; gap: 4px; white-space: normal; font-size: 14.5px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ri-heat-wrap { position: relative; min-width: 0; }
+.ri-heat { display: block; width: 100%; image-rendering: pixelated; border-radius: 4px; cursor: crosshair; }
+.ri-cursor { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); pointer-events: none; }
+.ri-state-grid { display: grid; grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.2fr); gap: 16px; align-items: start; }
+.ri-state-text { display: grid; gap: 8px; font-size: 13.5px; line-height: 1.5; }
+.ri-state-text p { margin: 0; }
+.ri-matrix td { font-variant-numeric: tabular-nums; }
+.ri-weights-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(240px, 1fr); gap: 16px; align-items: start; }
+.ri-weight-row { padding: 10px 0; border-top: 1px solid var(--grid); }
+.ri-weight-row:first-child { border-top: 0; padding-top: 0; }
+.ri-weight-row h3 { margin: 0 0 6px; font-size: 13.5px; font-weight: 600; }
+.ri-weight-figs { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
+.ri-weight-fig { margin: 0; display: grid; gap: 4px; justify-items: start; }
+.ri-weight-fig figcaption { font: 11px var(--mono); color: var(--text-2); }
+.ri-weight { display: block; image-rendering: pixelated; border-radius: 3px; max-width: 100%; }
+.ri-total th, .ri-total td { font-weight: 600; }
+.ri-hists { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.ri-hist-fig { margin: 0; display: grid; gap: 4px; }
+.ri-hist { display: block; width: 100%; height: 150px; }
+.ri-hist-fig figcaption { font-size: 12.5px; color: var(--text-2); }
+/* the Theory diagram: the network unrolled in time */
+.ri-schematic { display: grid; gap: 10px; }
+.ri-schematic h2 { margin: 0; }
+.ri-sch-controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; }
+.ri-sch-controls .rq-slider { min-width: 240px; flex: 1 1 240px; max-width: 420px; }
+.ri-sch-svg { display: block; width: 100%; min-width: 820px; height: auto; }
+.ri-sq-frame { fill: none; stroke: var(--muted); stroke-width: 1; }
+.ri-bar-fill { fill: var(--accent); opacity: .6; }
+.ri-sch-now { stroke: var(--accent); stroke-width: 2.5; }
+.ri-sch-link { cursor: pointer; outline: none; }
+.ri-sch-words { pointer-events: none; }
+.ri-sch-link:hover .ri-box, .ri-sch-link:focus-visible .ri-box { stroke: var(--accent); stroke-width: 2.5; }
+.ri-sch-link:focus-visible .ri-sq-frame { stroke: var(--accent); stroke-width: 2; }
+.ri-sch-back { fill: var(--text-2); font-size: 12px; }
+.ri-sch-link:hover .ri-sch-back, .ri-sch-link:focus-visible .ri-sch-back { fill: var(--accent-strong); text-decoration: underline; }
+/* the cell drawings (SVG) */
+.ri-wire { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.ri-wire.ri-state { stroke: var(--text-2); stroke-width: 2.5; }
+.ri-wire.ri-back { stroke-dasharray: 5 4; }
+.ri-head { fill: var(--muted); }
+.ri-op { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; }
+.ri-op-text { fill: var(--text); font-size: 13px; font-weight: 600; }
+.ri-box, .ri-gate { fill: var(--surface-2); stroke: var(--muted); stroke-width: 1; }
+.ri-gate-fill { fill: var(--accent-soft); }
+.ri-gate-fill.pos { fill: color-mix(in srgb, var(--critical) 28%, transparent); }
+.ri-gate-fill.neg { fill: color-mix(in srgb, var(--series-1) 28%, transparent); }
+.ri-box-title { fill: var(--text); font-size: 12px; font-weight: 600; }
+.ri-val { fill: var(--text); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ri-lbl { fill: var(--text-2); font-size: 11px; }
+.ri-name { fill: var(--text); font-size: 13px; font-weight: 600; }
+@media (max-width: 1100px) {
+  .ri-state-grid, .ri-weights-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .ri-moment { grid-template-columns: minmax(0, 1fr); }
+}

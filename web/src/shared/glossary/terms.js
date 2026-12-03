@@ -1323,7 +1323,10 @@ export const GLOSSARY = {
       tr: "Bir LSTM ya da GRU'da [[sigmoid|sigmoid]]'den geçmiş, 0 ile 1 arasında bir sayı vektörü: bir bilginin ne kadarının geçeceğini belirleyen bir musluk. LSTM'de unutma, girdi ve çıktı kapısı; GRU'da güncelleme ve sıfırlama kapısı var. Kapıların ağırlıkları da öğrenilir.",
       en: "In an LSTM or a GRU, a vector of numbers between 0 and 1 from a [[sigmoid|sigmoid]]: a tap that decides how much of some information passes. An LSTM has forget, input and output gates; a GRU update and reset gates. The gates' weights are learned too.",
     },
-    link: { chapter: "rnn", tab: "theory", section: "r-lstm" },
+    link: [
+      { chapter: "rnn", tab: "theory", section: "r-lstm" },
+      { chapter: "rnn", tab: "inside", section: "ri-signals" },
+    ],
   },
   "cell-state": {
     group: "sequence",
@@ -1333,7 +1336,10 @@ export const GLOSSARY = {
       tr: "LSTM'in uzun süreli belleği: c_t = f ⊙ c_{t−1} + i ⊙ g. Çarpılarak değil toplanarak güncellendiği için gradyan onun üzerinden geriye kolay akar (∂c_t/∂c_{t−1} = f). Gizli durum h, hücre durumunun çıktı kapısından geçen kısmıdır.",
       en: "The LSTM's long-term memory: c_t = f ⊙ c_{t−1} + i ⊙ g. It is updated by adding, not by multiplying, so the gradient flows back through it easily (∂c_t/∂c_{t−1} = f). The hidden state h is the part of the cell state that passes the output gate.",
     },
-    link: { chapter: "rnn", tab: "theory", section: "r-lstm" },
+    link: [
+      { chapter: "rnn", tab: "theory", section: "r-lstm" },
+      { chapter: "rnn", tab: "inside", section: "ri-cell" },
+    ],
   },
   gru: {
     group: "sequence",

@@ -18,8 +18,10 @@ import {
   T,
   legend,
   loadModels,
+  focusKey,
   nf,
   onThemeChange,
+  restoreFocus,
   slider,
   type BuildingKey,
   type Loaded,
@@ -290,6 +292,8 @@ function render(): void {
   cancelAnimationFrame(frame);
   frame = 0;
   if (!loaded) return;
+  // a control that rebuilds the tab keeps the keyboard focus
+  const focus = focusKey(root());
   ground = new SeriesPlot({ label: T({ tr: "Zemin ivmesi", en: "Ground acceleration" }), unit: "g", height: 110 });
   roof = new SeriesPlot({ label: T({ tr: "Tepe yer değiştirmesi", en: "Roof displacement" }), unit: "cm", height: 230 });
   view = new BuildingView();
@@ -400,6 +404,7 @@ function render(): void {
     ),
   );
   update();
+  restoreFocus(root(), focus);
 }
 
 /** Recomputes the record and the predictions and redraws everything that depends on them. */

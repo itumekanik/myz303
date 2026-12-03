@@ -15,6 +15,7 @@ import { DT, ELASTIC, YIELDING, type Building } from "../../engines/rnn/quake.ts
 Object.assign(TABS, {
   theory: { tab: "#tab-theory", panel: "#panel-theory", hash: "#teori" },
   quake: { tab: "#tab-quake", panel: "#panel-quake", hash: "#deprem" },
+  inside: { tab: "#tab-inside", panel: "#panel-inside", hash: "#ic-yapi" },
   train: { tab: "#tab-train", panel: "#panel-train", hash: "#egitim" },
   math: { tab: "#tab-math", panel: "#panel-math", hash: "#matematik" },
   code: { tab: "#tab-code", panel: "#panel-code", hash: "#kodlama" },
@@ -126,6 +127,34 @@ export interface PlotOptions {
 
 const colorOf = (name: string): string => cssVar(name) || "#888";
 
+/** A plot's left and right margins (px): the time axis of a heat map drawn under it has to start and end there. */
+export const PLOT_MARGIN = { l: 46, r: 10 };
+
+/**
+ * What has the keyboard focus inside `host`, as a key that survives rebuilding `host`: an id, or a button's text
+ * inside a named group of buttons. Controls that rebuild their own card use it to keep the focus where it was.
+ */
+export function focusKey(host: Element): string | null {
+  const el = document.activeElement;
+  if (!el || el === document.body || !host.contains(el)) return null;
+  if (el.id) return `#${el.id}`;
+  const group = el.closest("[role=group][aria-label]");
+  return group && el.textContent ? `${group.getAttribute("aria-label")}\n${el.textContent}` : null;
+}
+
+export function restoreFocus(host: Element, key: string | null): void {
+  if (!key) return;
+  if (key.startsWith("#")) {
+    (host.querySelector(`#${CSS.escape(key.slice(1))}`) as HTMLElement | null)?.focus();
+    return;
+  }
+  const [group, text] = key.split("\n");
+  for (const g of host.querySelectorAll("[role=group][aria-label]")) {
+    if (g.getAttribute("aria-label") !== group) continue;
+    for (const b of g.querySelectorAll("button")) if (b.textContent === text) return b.focus();
+  }
+}
+
 const themeDraws = new WeakMap<object, () => void>();
 
 /**
@@ -194,7 +223,7 @@ export class SeriesPlot {
     const ctx = c.getContext("2d")!;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    const m = { l: 46, r: 10, t: 20, b: 22 };
+    const m = { ...PLOT_MARGIN, t: 20, b: 22 };
     const iw = width - m.l - m.r;
     const ih = height - m.t - m.b;
     const n = Math.max(1, ...this.lines.map((l) => l.values.length));

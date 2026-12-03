@@ -28,6 +28,7 @@ const TAB_LABELS = {
   detect: "Tespit",
   outputs: "Çıktılar",
   quake: "Deprem",
+  inside: "İç yapı",
   theory: "Teori",
   play: 'Deneme<span class="tab-long"> alanı</span>', // phones show the short name
   math: "Matematik",

@@ -181,6 +181,7 @@ src/
                     cells.ts     linear RNN, tanh RNN, GRU, LSTM: forward pass, BPTT, clipping, Adam
                     train.ts     training in slices (the page keeps drawing), with a cosine learning rate
                     metrics.ts   NRMSE, peaks, permanent drift, eigenvalues → period and damping
+                    signals.ts   every signal inside a cell, one neuron's sums, weight blocks, saturation
     data.ts       loading the data files in public/data/
   shared/         what every chapter page uses: i18n, core (navigation, charts, chapter menu),
                   kit (planes, graphs, controls), lesson (Math and Coding tabs), codeview,

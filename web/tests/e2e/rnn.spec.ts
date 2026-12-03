@@ -77,7 +77,7 @@ test.describe("chapter 5: rnn", () => {
     test.setTimeout(120_000);
     await open(page, "rnn.html#alistirma");
     await expect(page.locator("#px-toc li")).toHaveCount(9);
-    await expect(page.locator(".px-count")).toContainText("0 / 27");
+    await expect(page.locator(".px-count")).toContainText("0 / 31");
     const params = page.locator('[data-q="c-params"]');
     const input = params.locator("input");
     await input.fill("304");
@@ -106,7 +106,7 @@ test.describe("chapter 5: rnn", () => {
     await open(page, "rnn.html#deprem");
     await expect(page.locator("#rq-results table")).toBeVisible({ timeout: 30_000 });
     expect(await overflows(page)).toBe(false);
-    for (const tab of ["theory", "train", "math", "code", "practice"]) {
+    for (const tab of ["theory", "inside", "train", "math", "code", "practice"]) {
       await page.locator(`#tab-${tab}`).click();
       await page.waitForTimeout(400);
       expect(await overflows(page), tab).toBe(false);
@@ -141,6 +141,77 @@ test.describe("chapter 5: rnn", () => {
     await expect(page.getByRole("button", { name: "Durdur" })).toBeVisible();
     await page.getByRole("button", { name: "Durdur" }).click();
     expect(await overflows(page)).toBe(false);
+    void errors;
+  });
+
+  test("inside: a cell from the inside, step by step, with the trained weights", async ({ page, errors }) => {
+    test.setTimeout(120_000);
+    await open(page, "rnn.html#ic-yapi");
+    await expect(page).toHaveTitle("RNN · Bölüm 5");
+    await expect(page.locator("#tab-inside")).toHaveAttribute("aria-selected", "true");
+    // the LSTM first: its drawing, one equation per gate, every signal over time
+    await expect(page.locator("#ri-diagram svg")).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator("#ri-eq")).toContainText("c₁,ₜ = f₁ c₁,ₜ₋₁ + i₁ g₁");
+    await expect(page.locator("#ri-rows .layer-row")).toHaveCount(8);
+    await expect(page.locator("#ri-strips .ri-strip")).toHaveCount(8);
+    // another neuron, another moment
+    await page.getByRole("button", { name: "Sonraki nöron" }).click();
+    await expect(page.locator("#ri-neuron")).toHaveText("Nöron 2 / 16");
+    await expect(page.locator("#ri-eq")).toContainText("c₂,ₜ");
+    await page.getByRole("slider", { name: "An", exact: true }).fill("100");
+    await expect(page.locator("#ri-time output")).toHaveText("2,00 s");
+    // playing, then moving the moment: it plays on from where it was moved
+    await page.getByRole("button", { name: "Oynat" }).click();
+    await page.getByRole("slider", { name: "An", exact: true }).fill("100");
+    await page.waitForTimeout(300);
+    await expect(page.locator("#ri-time output")).toHaveText(/^[23],\d\d s$/);
+    await page.getByRole("button", { name: "Durdur" }).click();
+    // the weights' blocks add up to the model's parameters; the forget gate's bias
+    await expect(page.locator("#ri-weights .ri-total")).toContainText("1.233");
+    await expect(page.locator("#ri-weights")).toContainText("Unutma kapısının biası");
+    await expect(page.locator("#ri-sat figure")).toHaveCount(2);
+    // the GRU, chosen with the keyboard: three gates, and the focus stays on its button
+    await page.getByRole("group", { name: "Model" }).getByRole("button", { name: "GRU" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#ri-eq")).toContainText("(1 − z₂) n₂");
+    await expect(page.locator(":focus")).toHaveText("GRU");
+    await expect(page.locator("#ri-rows .layer-row")).toHaveCount(6);
+    // the linear RNN: its two neurons are the building's displacement and velocity
+    await page.getByRole("group", { name: "Model" }).getByRole("button", { name: "Aktivasyonsuz RNN" }).click();
+    await expect(page.locator("#ri-state")).toContainText("1. nöron ölçeklenmiş yer değiştirmenin kendisi");
+    await expect(page.locator("#ri-state")).toContainText("yer değiştirmenin NRMSE'si 0,004");
+    await expect(page.locator("#ri-sat")).toContainText("hiçbir giriş doymaz");
+    // before training the same structure carries no building
+    await page.getByRole("group", { name: "Ağırlıklar" }).getByRole("button", { name: "Eğitim öncesi" }).click();
+    await expect(page.locator("#ri-state")).toContainText("nöronlar binanın durumunu taşımaz");
+    expect(await overflows(page)).toBe(false);
+    void errors;
+  });
+
+  test("theory: the network unrolled in time, trained and before training, leads to its sections", async ({ page, errors }) => {
+    await open(page, "rnn.html#teori/r-schematic");
+    const card = page.locator("#r-schematic");
+    await expect(card.locator("svg")).toBeVisible({ timeout: 30_000 });
+    await expect(card.locator("figcaption")).toContainText("Tahmin gerçeğe yakın");
+    await card.getByRole("group", { name: "Hücre" }).getByRole("button", { name: "LSTM" }).click();
+    await expect(card.locator("figcaption")).toContainText("hücre durumu c");
+    await card.getByRole("group", { name: "Ağırlıklar" }).getByRole("button", { name: "Eğitim öncesi" }).click();
+    await expect(card.locator("figcaption")).toContainText("yapı tek başına yetmez");
+    await card.locator("a[data-go='theory:r-lstm']").first().click();
+    await expect(page.locator("#r-lstm")).toBeInViewport();
+    void errors;
+  });
+
+  test("theory diagram → inside: a hidden state opens the Inside tab on the same model and record", async ({ page, errors }) => {
+    await open(page, "rnn.html#teori/r-schematic");
+    const card = page.locator("#r-schematic");
+    await expect(card.locator("svg")).toBeVisible({ timeout: 30_000 });
+    await card.getByRole("group", { name: "Hücre" }).getByRole("button", { name: "GRU" }).click();
+    await card.locator("a[data-go='inside:ri-cell']").nth(3).click();
+    await expect(page.locator("#tab-inside")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("group", { name: "Model" }).getByRole("button", { name: "GRU" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#ri-record")).toContainText("Kayıt 17");
+    await expect(page.locator("#ri-eq")).toContainText("(1 − z₁) n₁");
     void errors;
   });
 

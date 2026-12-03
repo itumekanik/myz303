@@ -201,6 +201,15 @@ export function response(acc: ArrayLike<number>, b: Building): Float64Array {
   return downsample(u).map((v) => v * 100);
 }
 
+/** The roof's displacement (cm) and velocity (cm/s) at 50 Hz: the building's whole state, step by step. */
+export function responseState(acc: ArrayLike<number>, b: Building): { u: Float64Array; v: Float64Array } {
+  const omega = ((2 * Math.PI) / b.T) * Math.sqrt(1 - b.damage);
+  const p = new Float64Array(acc.length);
+  for (let i = 0; i < acc.length; i++) p[i] = -acc[i];
+  const { u, v } = newmark(p, omega, b.zeta, DT_SIM, b.cy * G, b.alpha);
+  return { u: downsample(u).map((x) => x * 100), v: downsample(v).map((x) => x * 100) };
+}
+
 /** One record of a set: the ground acceleration the network sees (g) and the true roof displacement (cm). */
 export interface Sample {
   split: Split;

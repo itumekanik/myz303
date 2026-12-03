@@ -6,6 +6,7 @@
 import { gradientThroughTime, paramCount, predict, type Kind, type Model } from "../../engines/rnn/cells.ts";
 import { eigenvalueOf, nrmse, percentile, periodDamping, residual } from "../../engines/rnn/metrics.ts";
 import { ELASTIC, sample, YIELDING } from "../../engines/rnn/quake.ts";
+import { saturation, signalsOf } from "../../engines/rnn/signals.ts";
 import type { PracticeSection } from "../../shared/practice.ts";
 import { alarmErrors, discreteBuilding, MAIN_RECORD, scalarBptt } from "./lessons.ts";
 
@@ -331,6 +332,48 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           explain: {
             tr: R`\(\omega = 2\pi/0{,}6 = 10{,}47\) rad/s, \(\omega\Delta t = 0{,}2094\) rad, \(\cos = 0{,}9781\). Bir adımda salınım 0,21 radyan döner: bir periyot 30 adımdır.`,
             en: R`\(\omega = 2\pi/0.6 = 10.47\) rad/s, \(\omega\Delta t = 0.2094\) rad, \(\cos = 0.9781\). In one step the oscillation turns by 0.21 radians: one period is 30 steps.`,
+          },
+        },
+        {
+          id: "p-neurons",
+          kind: "choice",
+          q: {
+            tr: "Doğrusal binada eğitilen aktivasyonsuz RNN'in iki gizli nöronu ne taşır?",
+            en: "What do the two hidden neurons of the linear RNN trained on the linear building carry?",
+          },
+          options: [
+            {
+              text: { tr: "Zemin ivmesinin son iki örneğini", en: "The last two samples of the ground acceleration" },
+              why: {
+                tr: "Girdiyi saklayan, pencereli MLP'dir. RNN girdiyi değil, onun binada bıraktığı durumu taşır.",
+                en: "Keeping the input is what the MLP with a window does. The RNN carries not the input but the state it leaves in the building.",
+              },
+            },
+            {
+              text: { tr: "Yorumlanamayan, rastgele sayıları", en: "Random numbers that cannot be read" },
+              why: {
+                tr: "İç yapı sekmesinde sabit bir matris onları yüzde birin altında hatayla yer değiştirmeye çevirir.",
+                en: "On the Inside tab one fixed matrix turns them into the displacement with an error below one percent.",
+              },
+            },
+            {
+              text: {
+                tr: "Binanın yer değiştirmesi ile hızının doğrusal bir karışımını",
+                en: "A linear mix of the building's displacement and velocity",
+              },
+            },
+            {
+              text: { tr: "Binanın periyodunu ve sönüm oranını", en: "The building's period and damping ratio" },
+              why: {
+                tr: "Periyot ve sönüm W'nin özdeğerlerindedir, nöronların değerlerinde değil: nöronlar her an değişir.",
+                en: "The period and the damping are in the eigenvalues of W, not in the neurons' values: the neurons change every moment.",
+              },
+            },
+          ],
+          answer: 2,
+          explain: {
+            tr: "Binanın durumu [u, u̇] iki sayıdır; ağ aynı iki sayıyı kendi koordinatlarında taşır (h = P s). İç yapı sekmesinde 5 eğitim kaydında bulunan sabit bir matris, test kaydı 17'de iki nöronu yer değiştirmeye (NRMSE 0,004) ve hıza (0,010) çevirir.",
+            en: "The building's state [u, u̇] is two numbers; the network carries the same two numbers in coordinates of its own (h = P s). On the Inside tab a fixed matrix found on 5 training records turns the two neurons of test record 17 into the displacement (NRMSE 0.004) and the velocity (0.010).",
           },
         },
       ],
@@ -721,6 +764,70 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           },
         },
         {
+          id: "l-cell-step",
+          kind: "number",
+          q: {
+            tr: "Bir LSTM nöronunda bu adımda unutma kapısı f = 0,9, girdi kapısı i = 0,2 ve aday g = −0,4; önceki hücre durumu c = 0,5. Yeni hücre durumu kaçtır?",
+            en: "In one LSTM neuron at this step the forget gate is f = 0.9, the input gate i = 0.2 and the candidate g = −0.4; the previous cell state is c = 0.5. What is the new cell state?",
+          },
+          label: { tr: R`\(c_t =\)`, en: R`\(c_t =\)` },
+          answer: 0.37,
+          tolerance: 0.005,
+          compute: () => 0.9 * 0.5 + 0.2 * -0.4,
+          hint: { tr: R`\(c_t = f\,c_{t-1} + i\,g\)`, en: R`\(c_t = f\,c_{t-1} + i\,g\)` },
+          mistakes: [
+            { value: 0.53, why: { tr: "g'nin işareti kaybolmuş: aday −0,4.", en: "The sign of g is lost: the candidate is −0.4." } },
+            { value: 0.45, why: { tr: "Yalnızca f c alınmış; i g eklenmemiş.", en: "Only f c is taken; i g is not added." } },
+            {
+              value: -0.03,
+              why: {
+                tr: "Eski bellek (1 − f) ile çarpılmış, GRU'daki z gibi: LSTM'de f'nin kendisiyle çarpılır.",
+                en: "The old memory was multiplied by (1 − f), like the GRU's z: in an LSTM it is multiplied by f itself.",
+              },
+            },
+          ],
+          explain: {
+            tr: "0,9 · 0,5 + 0,2 · (−0,4) = 0,45 − 0,08 = 0,37: belleğin %90'ı kalır, adaydan biraz eklenir. İç yapı sekmesi bu hesabı her nöron için, eğitilmiş ağın gerçek sayılarıyla yazar.",
+            en: "0.9 · 0.5 + 0.2 · (−0.4) = 0.45 − 0.08 = 0.37: 90% of the memory stays, a little of the candidate is added. The Inside tab writes out this sum for every neuron, with the trained network's real numbers.",
+          },
+        },
+        {
+          id: "l-gate-meaning",
+          kind: "choice",
+          q: {
+            tr: "Bir LSTM nöronunda bu adımda unutma kapısı f ≈ 0,1, girdi kapısı i ≈ 0,9. Hücre ne yapıyor?",
+            en: "In one LSTM neuron at this step the forget gate is f ≈ 0.1 and the input gate i ≈ 0.9. What is the cell doing?",
+          },
+          options: [
+            {
+              text: { tr: "Eski belleğini koruyor, yeni bir şey yazmıyor", en: "Keeping its old memory and writing nothing new" },
+              why: { tr: "Bu f ≈ 1, i ≈ 0 olurdu.", en: "That would be f ≈ 1, i ≈ 0." },
+            },
+            {
+              text: {
+                tr: "Eski belleğini büyük ölçüde siliyor, yerine adayı yazıyor",
+                en: "Wiping most of its old memory and writing the candidate instead",
+              },
+            },
+            {
+              text: { tr: "Belleğini dışarı göstermiyor", en: "Not showing its memory outside" },
+              why: { tr: "Bunu çıktı kapısı o belirler.", en: "That is decided by the output gate o." },
+            },
+            {
+              text: { tr: "Gradyanı geriye çok iyi taşıyor", en: "Carrying the gradient back very well" },
+              why: {
+                tr: R`\(\partial c_t/\partial c_{t-1} = f \approx 0{,}1\): gradyan bu adımda onda birine iner.`,
+                en: R`\(\partial c_t/\partial c_{t-1} = f \approx 0.1\): at this step the gradient drops to a tenth.`,
+              },
+            },
+          ],
+          answer: 1,
+          explain: {
+            tr: "c = f c + i g: f küçükken eski bellek silinir, i büyükken aday yazılır. Hücre belleğini yeniliyor. İç yapı sekmesindeki ısı haritalarında kapıların deprem boyunca nasıl açılıp kapandığı görünür.",
+            en: "c = f c + i g: with f small the old memory is wiped, with i large the candidate is written. The cell is renewing its memory. The heat maps of the Inside tab show how the gates open and close during the earthquake.",
+          },
+        },
+        {
           id: "l-gru-params",
           kind: "number",
           q: {
@@ -1016,6 +1123,47 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           explain: {
             tr: "LSTM'in uzun belleği gizli durumda değil hücre durumundadır: h'ye bakınca geçmiş daha hızlı söner. Dördü de binanın kendi sönümüne yakın bir hızla unutur; bina gerçekten unutur.",
             en: "The LSTM's long memory lives in its cell state, not in its hidden state: looking at h, the past fades faster. All four forget at a rate close to the building's own damping; the building really forgets.",
+          },
+        },
+        {
+          id: "x-saturation",
+          kind: "model",
+          q: {
+            tr: "Akan binanın LSTM'inde test kaydı 17 (0,32 g) aynı depremin 0,8 g'ye büyütülmüş hâliyle değiştirilirse, tanh girişlerinin doyma bölgesindeki (|a| > 2) payı ne olur?",
+            en: "In the yielding building's LSTM, if test record 17 (0.32 g) is replaced by the same earthquake scaled up to 0.8 g, what happens to the share of tanh inputs in the flat zone (|a| > 2)?",
+          },
+          options: [
+            { tr: "Azalır", en: "It falls" },
+            { tr: "Aynı kalır", en: "It stays the same" },
+            { tr: "Artar", en: "It grows" },
+            { tr: "Sıfıra iner", en: "It drops to zero" },
+          ],
+          answer: 2,
+          run: async () => {
+            const L = await lab();
+            const s = sample("test", MAIN_RECORD, YIELDING);
+            const m = L.models.yielding.lstm;
+            const share = (k: number) =>
+              saturation(
+                signalsOf(
+                  m,
+                  s.x.map((v) => v * k),
+                ),
+              ).tanhFlat;
+            const now = share(1);
+            const strong = share(0.8 / s.motion.pga);
+            // half a percentage point either way counts as a change; less is "the same"
+            const answer = strong === 0 && now > 0 ? 3 : strong > now + 0.005 ? 2 : strong < now - 0.005 ? 0 : 1;
+            return { answer, values: [now, strong] };
+          },
+          describe: ([now, strong]) => ({
+            tr: `|a| > 2 olan tanh girişlerinin payı: 0,32 g'de %${f(now * 100, 1)}, 0,8 g'de %${f(strong * 100, 1)}.`,
+            en: `The share of tanh inputs beyond |a| > 2: ${f(now * 100, 1, false)}% at 0.32 g, ${f(strong * 100, 1, false)}% at 0.8 g.`,
+          }),
+          tryIt: { tab: "inside", section: "ri-sat" },
+          explain: {
+            tr: "Girdi büyüdükçe tanh'ın girişleri de büyür; düz bölgede çıkış artık büyümez. Akan binanın LSTM'inde pay 50 test kaydının 49'unda artar. Doğrusal binanın ağlarında ise girişler çoğunlukla 2'nin altında kalır; onların güçlü depremde tepeleri kaçırması, eğitim aralığının dışında hiç sınanmamış bir eğriden gelir. Aktivasyonsuz RNN'de tanh yoktur.",
+            en: "As the input grows, so do the inputs of tanh; in the flat zone the output stops growing. In the yielding building's LSTM the share grows on 49 of the 50 test records. In the linear building's networks the inputs mostly stay below 2; their missing the peaks of strong earthquakes comes from a curve never tried outside the training range. The linear RNN has no tanh.",
           },
         },
       ],

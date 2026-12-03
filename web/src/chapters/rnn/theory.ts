@@ -11,6 +11,7 @@ import { $, h } from "../../shared/core.js";
 import { KIT } from "../../shared/kit.js";
 import type { Text } from "../../shared/chapters.ts";
 import { T } from "./page.ts";
+import { schematicCard } from "./schematic.ts";
 import { bpttDemo, cellDemo, eigenDemo, lstmDemo, physicsDemo, readDemo, seqDemo, vanishDemo } from "./theory-demos.ts";
 
 const R = String.raw;
@@ -126,8 +127,8 @@ const S: Record<string, Section> = {
       },
     ],
     model: {
-      tr: R`Bölümün GRU'su 16 gizli nöronlu (akan bina için 32). Deprem sekmesindeki ısı haritası, gizli durumun deprem boyunca nasıl değiştiğini gösterir.`,
-      en: R`The chapter's GRU has 16 hidden neurons (32 for the yielding building). The heat map on the Earthquake tab shows how the hidden state changes during the earthquake.`,
+      tr: R`Bölümün GRU'su 16 gizli nöronlu (akan bina için 32). Deprem sekmesindeki ısı haritası, gizli durumun deprem boyunca nasıl değiştiğini gösterir. Hücrenin içini, eğitilmiş ağırlıklarla ve adım adım, <a href="#" data-go="inside:ri-cell">İç yapı</a> sekmesi gösterir.`,
+      en: R`The chapter's GRU has 16 hidden neurons (32 for the yielding building). The heat map on the Earthquake tab shows how the hidden state changes during the earthquake. The <a href="#" data-go="inside:ri-cell">Inside</a> tab shows the cell from the inside, step by step, with the trained weights.`,
     },
   },
   physics: {
@@ -231,8 +232,8 @@ const S: Record<string, Section> = {
       },
     ],
     model: {
-      tr: R`Akan binanın tanh RNN'i, GRU'su ve LSTM'i 32 gizli nöronlu; 200 adımlık pencerelerle ve kosinüsle azalan öğrenme oranıyla 400 epoch eğitildi (ekran kartında model başına yaklaşık 1,5 dakika). Bina ağırlığının %20'si kadar kuvvette akar, sonra rijitliğinin %10'u kalır (iki doğrulu yay); eğitim kayıtlarının %78'inde akar.`,
-      en: R`The yielding building's tanh RNN, GRU and LSTM have 32 hidden neurons; they were trained for 400 epochs with windows of 200 steps and a learning rate falling along a cosine (about 1.5 minutes per model on a graphics card). The building yields at a force of 20% of its weight and then keeps 10% of its stiffness (a bilinear spring); it yields in 78% of the training records.`,
+      tr: R`Akan binanın tanh RNN'i, GRU'su ve LSTM'i 32 gizli nöronlu; 200 adımlık pencerelerle ve kosinüsle azalan öğrenme oranıyla 400 epoch eğitildi (ekran kartında model başına yaklaşık 1,5 dakika). Bina ağırlığının %20'si kadar kuvvette akar, sonra rijitliğinin %10'u kalır (iki doğrulu yay); eğitim kayıtlarının %78'inde akar. Kapıların deprem boyunca her an ne kadar açık olduğunu <a href="#" data-go="inside:ri-signals">İç yapı</a> sekmesi gösterir.`,
+      en: R`The yielding building's tanh RNN, GRU and LSTM have 32 hidden neurons; they were trained for 400 epochs with windows of 200 steps and a learning rate falling along a cosine (about 1.5 minutes per model on a graphics card). The building yields at a force of 20% of its weight and then keeps 10% of its stiffness (a bilinear spring); it yields in 78% of the training records. The <a href="#" data-go="inside:ri-signals">Inside</a> tab shows how open the gates are at every moment of the earthquake.`,
     },
   },
   read: {
@@ -377,7 +378,7 @@ function build(): void {
       nextChapterCard(),
     ),
   );
-  panel.replaceChildren(intro, ...sections, recap);
+  panel.replaceChildren(intro, schematicCard(), ...sections, recap);
   built = true;
 }
 

@@ -105,7 +105,7 @@ const BANKS = [
   {
     name: "rnn",
     sections: buildRnnPractice(rnnLab),
-    count: 27,
+    count: 31,
     theory: ["r-seq", "r-cell", "r-physics", "r-eigen", "r-bptt", "r-vanish", "r-lstm", "r-read", undefined],
   },
 ];

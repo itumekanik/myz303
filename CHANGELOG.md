@@ -10,6 +10,23 @@ The site shows the newest version here at the bottom of the start page and of th
 page title, top left). To release one, add a section below with the version and the date, set the
 same version in `web/package.json`, and push to `main`. The build fails if the two differ.
 
+## [Unreleased]
+
+### Added
+
+- **RNN chapter, Inside tab:** what happens inside the cells of the trained networks, like the CNN
+  chapter's layer views. The cell's drawing with one neuron's numbers at the chosen moment (a gate's
+  box fills as far as it is open), every vector of the cell as a strip, the neuron's equations written
+  out with its numbers, and every signal over the whole earthquake as a heat map. The linear RNN's two
+  neurons read as the building's displacement and velocity through one fixed matrix (NRMSE 0.004 and
+  0.010 on test record 17), the weights in their PyTorch blocks, and how far the activations saturate.
+  A switch shows the same structure with the weights before training.
+- **RNN chapter, Theory:** the network unrolled in time at the top, like the CNN chapter's
+  architecture diagram: five steps of the chosen cell on test record 17, the hidden state flowing
+  between them, the gates' mean opening, and links to the sections that explain each part.
+- **RNN chapter, Practice:** four questions on the inside of the cells (31 in all); the glossary's
+  "gate" and "cell state" lead to the Inside tab too.
+
 ## [1.6.0] - 2026-12-03
 
 ### Added
