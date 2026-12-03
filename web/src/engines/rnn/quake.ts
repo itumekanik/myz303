@@ -216,5 +216,18 @@ export function sample(split: Split, index: number, b: Building): Sample {
   return { split, index, motion, x: motion.x, y: response(motion.acc, b) };
 }
 
+/** The first seed of the records that belong to no set: far above the sets' seeds (1000 … 4049). */
+export const FREE_SEEDS = 100_000;
+
+/**
+ * A record of no set, from a seed of its own and a chosen PGA. Every other number is drawn from the seed as in
+ * the sets, so the same seed with another PGA is the same earthquake, scaled. In RNN_Earthquake.py:
+ * ground_motion(seed, pga, pga).
+ */
+export function freeSample(seed: number, pga: number, b: Building): Pick<Sample, "motion" | "x" | "y"> {
+  const motion = groundMotion(seed, pga, pga);
+  return { motion, x: motion.x, y: response(motion.acc, b) };
+}
+
 /** The first n records of a set. */
 export const samples = (split: Split, n: number, b: Building): Sample[] => Array.from({ length: n }, (_, i) => sample(split, i, b));

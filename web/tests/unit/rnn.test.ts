@@ -26,6 +26,8 @@ import {
 import { eigenvalueOf, eigenvalues, nrmse, percentile, periodDamping } from "../../src/engines/rnn/metrics.ts";
 import {
   ELASTIC,
+  FREE_SEEDS,
+  freeSample,
   groundMotion,
   PGA,
   Rand,
@@ -106,6 +108,39 @@ describe("rnn: the earthquake generator", () => {
     }
     assert.ok(Math.abs(s / 20000) < 0.03);
     assert.ok(Math.abs(s2 / 20000 - 1) < 0.05);
+  });
+
+  it("makes a random earthquake of no set; another PGA is the same earthquake, scaled", () => {
+    const sets = Object.values(SEEDS);
+    assert.ok(FREE_SEEDS > Math.max(...sets) + 200, "no set reaches the free seeds");
+    const peak = (v: ArrayLike<number>) => Math.max(...Array.from(v, Math.abs));
+    const a = freeSample(FREE_SEEDS + 4321, 0.2, ELASTIC);
+    const b = freeSample(FREE_SEEDS + 4321, 0.6, ELASTIC);
+    assert.ok(Math.abs(peak(a.x) - 0.2) < 1e-12, "the PGA is the one chosen");
+    assert.equal(a.motion.fg, b.motion.fg);
+    assert.ok(
+      relDiff(
+        b.x,
+        a.x.map((v) => 3 * v),
+      ) < 1e-12,
+      "three times the PGA, three times the record",
+    );
+    assert.ok(
+      relDiff(
+        b.y,
+        a.y.map((v) => 3 * v),
+      ) < 1e-9,
+      "and three times the linear building's response",
+    );
+    // the yielding building does not scale: it yields under the stronger one
+    const ya = freeSample(FREE_SEEDS + 4321, 0.2, YIELDING);
+    const yb = freeSample(FREE_SEEDS + 4321, 0.6, YIELDING);
+    assert.ok(
+      relDiff(
+        yb.y,
+        ya.y.map((v) => 3 * v),
+      ) > 0.05,
+    );
   });
 });
 

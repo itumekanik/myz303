@@ -144,6 +144,26 @@ test.describe("chapter 5: rnn", () => {
     void errors;
   });
 
+  test("earthquake: a random earthquake of no set, made stronger with its PGA", async ({ page, errors }) => {
+    await open(page, "rnn.html#deprem");
+    await expect(page.locator("#rq-results table")).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("button", { name: "Rastgele" }).click();
+    const line = page.locator("#rq-record");
+    await expect(line).toContainText("Rastgele deprem (tohum");
+    await expect(line).toContainText("PGA 0,30 g");
+    await expect(line).toContainText("ground_motion(");
+    const first = await line.textContent();
+    await page.getByRole("button", { name: "Yeni deprem" }).click();
+    await expect(line).not.toHaveText(first!);
+    await expect(page.locator("#rq-alert")).not.toContainText("dışkestirim");
+    await page.getByRole("slider", { name: "En büyük yer ivmesi (PGA)" }).fill("0.8");
+    await expect(line).toContainText("PGA 0,80 g");
+    await expect(page.locator("#rq-alert")).toContainText("dışkestirim");
+    await expect(page.locator("#rq-results table tbody tr")).toHaveCount(5);
+    expect(await overflows(page)).toBe(false);
+    void errors;
+  });
+
   test("training: a linear RNN trains in this browser and its eigenvalues give the period back", async ({ page, errors }) => {
     test.setTimeout(120_000);
     await open(page, "rnn.html#egitim");

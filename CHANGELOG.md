@@ -10,6 +10,16 @@ The site shows the newest version here at the bottom of the start page and of th
 page title, top left). To release one, add a section below with the version and the date, set the
 same version in `web/package.json`, and push to `main`. The build fails if the two differ.
 
+## [Unreleased]
+
+### Added
+
+- **RNN chapter, Earthquake tab:** a random earthquake. "New earthquake" draws a seed no set uses, so
+  the networks see the record for the first time, and a PGA slider (0.05–1 g) makes the same
+  earthquake stronger or weaker: past 0.4 g, the most the networks saw in training, the page says
+  they extrapolate. The record line gives the seed and the call that makes the same earthquake in
+  `RNN_Earthquake.py`.
+
 ## [1.5.0] - 2026-12-03
 
 ### Added

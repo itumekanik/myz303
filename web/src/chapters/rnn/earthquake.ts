@@ -8,7 +8,7 @@
 import { fmtPct, h, paint } from "../../shared/core.js";
 import { forward, KINDS, predict, X_SCALE, type Kind, type Model } from "../../engines/rnn/cells.ts";
 import { nrmse, percentile, residual } from "../../engines/rnn/metrics.ts";
-import { DT, sample, type Building, type Split } from "../../engines/rnn/quake.ts";
+import { DT, FREE_SEEDS, PGA, freeSample, sample, type Building } from "../../engines/rnn/quake.ts";
 import { runSliced } from "../../engines/rnn/train.ts";
 import {
   BUILDINGS,
@@ -25,12 +25,18 @@ import {
   type Loaded,
 } from "./page.ts";
 
-type Show = "test" | "strong";
+/** A record of the test set, of the strong set, or a random one that is in no set. */
+type Show = "test" | "strong" | "random";
+
+/** A seed no set uses, so the networks have never seen its earthquake. */
+const newSeed = (): number => FREE_SEEDS + Math.floor(Math.random() * 900_000);
 
 const state = {
   building: "elastic" as BuildingKey,
   split: "test" as Show,
   index: 17,
+  seed: newSeed(),
+  pga: 0.3,
   damage: 0,
   show: { linear: true, rnn: true, gru: true, lstm: true } as Record<Kind, boolean>,
   memory: "gru" as Kind,
@@ -84,7 +90,7 @@ function thresholdOf(kind: Kind): Promise<number> {
 
 function compute(): void {
   const b = buildingNow();
-  const s = sample(state.split as Split, state.index, b);
+  const s = state.split === "random" ? freeSample(state.seed, state.pga, b) : sample(state.split, state.index, b);
   const preds = {} as Record<Kind, Float64Array>;
   for (const k of KINDS) preds[k] = predict(loaded!.models[state.building][k], s.x);
   current = { x: s.x, y: s.y, pga: s.motion.pga, fg: s.motion.fg, t1: s.motion.t1, t2: s.motion.t2, preds };
@@ -188,6 +194,43 @@ function controls(): HTMLElement {
       update();
     },
   });
+  // a random earthquake: a new seed at every press; the PGA scales the same earthquake
+  const fresh = h("button", {
+    type: "button",
+    class: "btn small primary",
+    id: "rq-new",
+    text: T({ tr: "Yeni deprem", en: "New earthquake" }),
+  });
+  fresh.addEventListener("click", () => {
+    state.seed = newSeed();
+    update();
+  });
+  const [lo, hi] = PGA.train;
+  const pga = slider(T({ tr: "En büyük yer ivmesi (PGA)", en: "Peak ground acceleration (PGA)" }), {
+    min: 0.05,
+    max: 1,
+    step: 0.05,
+    value: state.pga,
+    format: (v) => `${nf(v, 2)} g${v > hi ? T({ tr: " (eğitimde yok)", en: " (not in training)" }) : ""}`,
+    onInput: (v) => {
+      state.pga = v;
+      update();
+    },
+  });
+  const pick =
+    state.split === "random"
+      ? [
+          h("div", { class: "rq-buttons" }, fresh),
+          pga,
+          h("p", {
+            class: "sub",
+            text: T({
+              tr: `Ağlar ${nf(lo, 2)}–${nf(hi, 2)} g'lik depremlerle eğitildi. PGA'yı değiştirmek aynı depremi büyütür ya da küçültür.`,
+              en: `The networks were trained on earthquakes of ${nf(lo, 2)}–${nf(hi, 2)} g. Changing the PGA makes the same earthquake stronger or weaker.`,
+            }),
+          }),
+        ]
+      : [record];
   const damage = slider(T({ tr: "Rijitlik kaybı (hasar)", en: "Lost stiffness (damage)" }), {
     min: 0,
     max: 0.3,
@@ -227,15 +270,16 @@ function controls(): HTMLElement {
       [
         ["test", T({ tr: "Test (0,05–0,4 g)", en: "Test (0.05–0.4 g)" })],
         ["strong", T({ tr: "Güçlü (0,6–0,8 g)", en: "Strong (0.6–0.8 g)" })],
+        ["random", T({ tr: "Rastgele", en: "Random" })],
       ],
       state.split,
-      T({ tr: "Deprem kümesi", en: "Set of records" }),
+      T({ tr: "Deprem", en: "Earthquake" }),
       (v) => {
         state.split = v;
         render();
       },
     ),
-    record,
+    ...pick,
     h("p", { class: "sub", id: "rq-record" }),
     damage,
     h("fieldset", { class: "rq-models" }, h("legend", { text: T({ tr: "Gösterilen modeller", en: "Models shown" }) }), ...checks),
@@ -365,10 +409,19 @@ function update(): void {
   const c = current!;
   const L = loaded;
   const set = L.set.buildings[state.building];
-  document.getElementById("rq-record")!.textContent = T({
-    tr: `Kayıt ${state.index}: PGA ${nf(c.pga, 2)} g, zemin frekansı ${nf(c.fg, 1)} Hz, güçlü kısım ${nf(c.t1, 1)}–${nf(c.t2, 1)} s.`,
-    en: `Record ${state.index}: PGA ${nf(c.pga, 2)} g, soil frequency ${nf(c.fg, 1)} Hz, strong part ${nf(c.t1, 1)}–${nf(c.t2, 1)} s.`,
-  });
+  const drawn = {
+    tr: `PGA ${nf(c.pga, 2)} g, zemin frekansı ${nf(c.fg, 1)} Hz, güçlü kısım ${nf(c.t1, 1)}–${nf(c.t2, 1)} s.`,
+    en: `PGA ${nf(c.pga, 2)} g, soil frequency ${nf(c.fg, 1)} Hz, strong part ${nf(c.t1, 1)}–${nf(c.t2, 1)} s.`,
+  };
+  // the Python call that makes the same earthquake (with a decimal point in either language)
+  const call = `ground_motion(${state.seed}, ${state.pga.toFixed(2)}, ${state.pga.toFixed(2)})`;
+  document.getElementById("rq-record")!.textContent =
+    state.split === "random"
+      ? T({
+          tr: `Rastgele deprem (tohum ${state.seed}): ${drawn.tr} Hiçbir kümede yok: ağlar onu ilk kez görüyor. RNN_Earthquake.py'de aynı deprem: ${call}.`,
+          en: `Random earthquake (seed ${state.seed}): ${drawn.en} It is in no set: the networks see it for the first time. The same earthquake in RNN_Earthquake.py: ${call}.`,
+        })
+      : T({ tr: `Kayıt ${state.index}: ${drawn.tr}`, en: `Record ${state.index}: ${drawn.en}` });
   ground.set([{ values: c.x, style: "ground" }]);
   const shown = KINDS.filter((k) => state.show[k]);
   const lines = [
@@ -497,6 +550,16 @@ async function alarm(): Promise<void> {
   const host = document.getElementById("rq-alert");
   if (!host || !current) return;
   const notes: HTMLElement[] = [];
+  const most = PGA.train[1];
+  if (state.split === "random" && state.pga > most)
+    notes.push(
+      h("p", {
+        text: T({
+          tr: `Bu deprem eğitimdekilerden güçlü (${nf(state.pga, 2)} g; eğitimde en çok ${nf(most, 1)} g). Ağlar görmedikleri bir aralıkta tahmin ediyor: dışkestirim. PGA'yı adım adım artırıp tanh'lı ağların hatasının nerede büyüdüğüne bakın; aktivasyonsuz RNN doğrusal bir binada yine doğrudur.`,
+          en: `This earthquake is stronger than the training records (${nf(state.pga, 2)} g; at most ${nf(most, 1)} g in training). The networks predict outside the range they saw: extrapolation. Raise the PGA step by step and see where the error of the networks with tanh grows; on a linear building the linear RNN stays right.`,
+        }),
+      }),
+    );
   if (state.split === "strong")
     notes.push(
       h("p", {
