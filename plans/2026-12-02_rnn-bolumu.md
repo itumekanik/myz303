@@ -4,8 +4,8 @@
 - **Durum:** onaylandı (2026-12-02). 0. aşama (ön deneme), 1. aşama (motor, `RNN_Earthquake.py`), 2. aşama
   (iskelet, Deprem ve Eğitim sekmeleri), 3. aşama (Teori), 4. aşama (Matematik), 5. aşama (Kodlama), 6. aşama
   (Alıştırma) ve 7. aşama (inceleme: [reviews/7_2026-12-02_rnn-bolumu.md](../reviews/7_2026-12-02_rnn-bolumu.md))
-  bitti (2026-12-02); sonuçlar "0. aşamanın sonuçları"nda. Kararlar aşağıda. Sürüm 1.5.0, öğretim üyesi
-  isteyince.
+  bitti (2026-12-02); sonuçlar "0. aşamanın sonuçları"nda. Kararlar aşağıda. Bölüm 1.5.0 ile yayımlandı
+  (2026-12-03). Öğretim üyesinin önerisiyle Deprem sekmesine rastgele deprem eklendi, 1.6.0 (2026-12-03).
 - **Öğretim üyesinin isteği (2026-12-02):** sıradaki bölüm RNN ve LSTM olsun. Ana örnek deprem: bir yapının
   zemin hareketine tepkisi.
 - **Dayanak:**
@@ -471,7 +471,7 @@ Bütün cevaplar birim testinde bölümün koduyla ve gerçek modellerle yeniden
 | 5 | Kodlama ve `RNN_Earthquake.py` | 14 adım, gerçek terminal çıktıları |
 | 6 | Alıştırma ve testleri | 9 kısımda 27 soru; 4'ü eğitilmiş modellerle deney |
 | 7 | İnceleme: 8 tarayıcı profili, telefon, iki dil, erişilebilirlik; `reviews/7_…` dosyası | 14 bulgu, hepsi çözüldü |
-| 8 | Sürüm 1.5.0, siz isteyince | |
+| 8 | Sürüm 1.5.0, siz isteyince | 2026-12-03'te yayımlandı |
 
 Her aşama ayrı bir commit; her aşamanın sonunda size gösteririm. Büyüklük YOLO bölümüne yakın. Eğitim
 dakikalar sürdüğü için ön deneme YOLO'dakinden kısa.
