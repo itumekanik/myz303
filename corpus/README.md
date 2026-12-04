@@ -8,7 +8,7 @@ tokenizers and word embeddings on. The plan is in
 
 A language model wrote every document. Claude (Anthropic) wrote them for this project in December 2026, one agent
 per branch, following the writing rules in [YAZIM_KURALLARI.md](YAZIM_KURALLARI.md) and the branch briefs in
-[dallar/](dallar/).
+[dallar/](dallar/). Claude Opus wrote reinforced concrete and hydraulics, Claude Sonnet transport and traffic.
 
 - **Review:** another agent, which had not written the branch, read every branch for technical errors and
   recomputed the numbers of the worked examples and reports. Its confirmed findings were fixed.
@@ -25,8 +25,9 @@ Pilot (phase 0 of the plan):
 | --- | --- | --- | --- |
 | Betonarme (reinforced concrete) | `betonarme/` | 8, and an English translation of the case story | 10,613 and 1,368 |
 | Hidrolik (hydraulics) | `hidrolik/` | 8, and an English translation of the case story | 10,225 and 1,307 |
+| Ulaştırma ve trafik (transport and traffic) | `ulastirma-trafik/` | 8, and an English translation of the case story | 10,408 and 1,481 |
 
-Transport and traffic follows. The full corpus, about fifteen branches, comes in phase 1.
+The full corpus, about fifteen branches, comes in phase 1.
 
 ## Layout
 

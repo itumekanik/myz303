@@ -1,7 +1,8 @@
 # 6. bölüm planı: "Tokenizasyon ve gömmeler"
 
 - **Tarih:** 2026-12-04
-- **Durum:** onaylandı (2026-12-04). 0. aşama (pilot derlem) başladı. Kararlar aşağıda.
+- **Durum:** onaylandı (2026-12-04). 0. aşama (pilot derlem) bitti (2026-12-04); sonuçları ve 1. aşama için öneri
+  "0. aşamanın sonuçları"nda, öğretim üyesinin kararını bekliyor. Kararlar aşağıda.
 - **Öğretim üyesinin isteği (2026-12-04):**
   - Dikkat mekanizmasına ve Transformer'a geçmeden önce ayrı bir bölüm: tokenizer'lar, gömmeler (embedding) ve gömme
     uzayının nasıl belirlendiği. NLP'nin temeli bunlar.
@@ -91,6 +92,75 @@ girmez.
     3,4 s. İşlemcisi 4 kat yavaşlatılmış Chrome'da (telefona kaba bir benzetme) 22 s
     (`browser_timing.mjs`).
   - Sık kelimeler seyreltilince (subsampling) daha kısa ⟨ölçülecek⟩.
+
+## 0. aşamanın sonuçları (pilot derlem, 2026-12-04)
+
+Pilot derlem `corpus/` klasöründe: betonarme ve hidrolik (Opus 5.5), ulaştırma ve trafik (Sonnet). Her dalda 8 Türkçe
+belge ve vaka anlatısının İngilizcesi var. Toplam 31.246 kelime (`wc -w`), harflerden oluşan 27.948 kelime.
+Ölçüm betikleri `embed-spike` klasöründe: `corpus_check.py`, `embed_pilot.py`, `analogy_pilot.py`, `stem_pilot.py`.
+
+- **Yazım ve teknik okuma ✓:**
+
+  | Dal | Yazan | Yazım süresi | Bulgular: yüksek / orta / düşük |
+  | --- | --- | --- | --- |
+  | Betonarme | Opus | yaklaşık 47 dk | 1 / 9 / yaklaşık 25 |
+  | Hidrolik | Opus | yaklaşık 53 dk | 0 / 11 / yaklaşık 20 |
+  | Ulaştırma ve trafik | Sonnet | yaklaşık 23 dk | 1 / 14 / yaklaşık 50 |
+
+  - Okuyucular (Opus) bütün sayıları yeniden hesapladı; hepsi tuttu. İstisnalar bir yuvarlama ve bir kabul hatası:
+    ulaştırma saha notunda sola dönenler faz 1'in şeritlerine sayılmıştı.
+  - Uydurma madde numarası, kişi ya da olay yok.
+  - Sonnet'in metni teknik olarak Opus'unkine yakın. Dil pürüzü (kelimesi kelimesine çeviri, ek hataları) ve
+    belgeler arası tekrar onda daha çok.
+  - Bütün bulgular doğrulandı ve yazarlarca düzeltildi.
+- **Maliyet ✓:** 10 bin kelimelik bir dalın yazımı ve düzeltmesi 330–365 bin token, teknik okuması 210–250 bin token
+  tuttu; toplam yaklaşık 550–600 bin token. Sonnet'in token sayısı Opus'unkine yakın, ama birim fiyatı düşük ve iki
+  kat hızlı yazdı.
+- **Otomatik denetim ✓:** yinelenen cümle, dolgu kalıbı ve İngilizce sızıntısı yok. Türler gerçekten farklı sesle
+  yazılmış: cümle başına ortalama kelime saha notunda 6,4, soru–cevapta 11,1, ders notunda 14,1.
+- **Sözlük ✓:** 27.948 kelimede 7.021 farklı kelime var; yarısından çoğu (3.972) bir kez geçiyor. Heaps üssü 0,83.
+  - Dallar eklendikçe sözlük büyüyor: 3.264 → 5.305 → 7.021.
+  - Her dalın kelimelerinin %32–42'si öbür dallarda hiç geçmiyor.
+- **BPE ✓:** kelime sonu parçalarının en sık 30'unun 27'si Türkçe ek. "-lar" 71., "-dir" 75., "-dır" 81.
+  birleştirmede doğuyor. Kelime başına 1,62 token.
+- **Tokenizer'ın bedeli ✓:** çevrilmiş üç vaka anlatısı Türkçede 2.659, İngilizcede 3.923 kelime.
+  - İngilizce BPE'yle (ders sitesinin İngilizce sayfalarıyla eğitilmiş) Türkçe metin 11.999, İngilizcesi 6.470
+    token tutuyor: 1,85 kat.
+  - Her dil kendi BPE'siyle bölününce Türkçe 5.442 token tutuyor, İngilizceden az. Ama İngilizce BPE başka bir konu
+    alanında eğitildiği için bu karşılaştırma adil değil. Adil bir karşılaştırma büyük bir İngilizce tokenizer
+    ister; GPT-2'ninki bir aday, lisansı (doğrulanacak).
+- **Harita ✓:** üç dal üç ayrı bölge oluşturuyor (`pilot_map.png`). Ortak kelimeler aralarında: "akım" ve "hız"
+  ulaştırma ile hidroliğin, "yük", "kesit" ve "basınç" betonarme ile hidroliğin arasında.
+- **Döndürme ✓:** iki tohumla eğitilen iki haritada aynı kelimenin kosinüsü ortalama −0,08. Kelimelerin yarısıyla
+  bulunan bir döndürmeden sonra öbür yarıda 0,92. Sayım (SVD) ile word2vec arasında döndürmeden sonra 0,71; en yakın
+  10 komşunun örtüşmesi %31.
+- **Anlam ✓:** önceden yazılmış 30 ilişkili çiftin (kolon–kiriş, savak–debi, devre–faz…) sözlükte olan 22'si için en
+  iyi ayarda ortanca sıra 20 (1.090 kelime içinde); çiftlerin %32'si en yakın 10 komşu arasında. Komşularda belge
+  etkisi hâlâ güçlü: "kolon"un komşuları arasında şantiye günlüğünden "kasım" ve "kapalı" var.
+- **Kök, yani ilk 5 harf ✓:** kelimelerin yalnızca ilk 5 harfi tutulunca, aynı derlemde ilişkili çiftlerin ortanca
+  sırası 7–10'a iniyor ve %52'si en yakın 10 komşu arasına giriyor (yüzey kelimelerinde %27–32). Türkçede biçim
+  çokluğu gömmeleri seyreltiyor; tokenizasyon gömmenin kalitesini değiştiriyor. Bu, Teori 7'ye bir bölüm ve Eğitim
+  sekmesine bir seçenek olur.
+- **Benzetmeler:**
+  - İki dalla 12 benzetmeden bir ikisi birinci sıradaydı: darcy − boru + kanal = manning, reynolds − boru + kanal =
+    froude, basınç − beton + donatı = çekme, borunun − boru + kanal = kanalın.
+  - Üçüncü dal eklenince en çok biri birinci sırada, bir ila altısı ilk üçte; ulaştırmanın beş benzetmesi tutmadı.
+  - Dal başına 10 bin kelime benzetmeler için yetmiyor.
+
+**Sonuç:** yazım kuralları ve teknik okuma işliyor. Sonnet de derlem için yeterli, yeter ki teknik okumadan geçsin.
+Dal başına 10 bin kelime haritayı kurmaya yetiyor, benzetmelere yetmiyor.
+
+**1. aşama için öneri** (öğretim üyesinin kararını bekliyor):
+
+- **Partiler:** derlem beşer dallık partilerle büyür; her partiden sonra ölçülür, yeterli olunca durulur.
+- **Model:** Sonnet yazar, Opus okur.
+- **Tasarruf:** yazar her belgeyi tek seferde yazar ve sözcük sayılarını sonda bir kez ölçer; okuyucu bütün hesapları
+  tek bir betikte yapar. Pilotta yazarlar 60–125, okuyucular 15–17 araç çağrısı yaptı ⟨tasarruf ölçülecek⟩.
+- **Benzetmeler:** her dal tanımına o dalın benzetme ilişkileri eklenir; her ilişki farklı belgelerde en az on cümlede
+  geçer.
+- **Büyüklük:** dal başına 20 bin kelime, 15 dalda 300 bin kelime. Pilottaki oranla, tasarruf olmadan yaklaşık 17
+  milyon token. Dal başına 10 bin kelimeyle 150 bin kelime ve yaklaşık 9 milyon token; harita iyi olur, benzetmeler
+  zayıf kalır.
 
 ## Özet: öğretim üyesine
 
