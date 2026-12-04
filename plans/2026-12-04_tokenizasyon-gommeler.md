@@ -46,6 +46,13 @@
     - sitede iki tohumda ve iki yöntemde (sayım ve word2vec) tutan benzetmeler gösterilir, tutmayanlar da dürüstçe
       gösterilir;
     - giriş kelimeleri dışlanmazsa en yakın kelimenin çoğu zaman girişlerden biri çıktığı da söylenir.
+11. **Pilotun üçüncü dalı Sonnet'le (öğretim üyesi, 2026-12-04):** Opus 5.5'le başlatılan ulaştırma ve trafik
+    yazarı ilk adımında güvenlik denetimine takıldı (Anthropic'in notuna göre bu zararsız isteklerde de
+    olabiliyor) ve hiçbir şey yazmadı. Dal Sonnet'le yazılıyor; daha ucuz modelin derlem için yeterli olup
+    olmadığı da böylece görülecek.
+12. **Derlem repo'da (öğretim üyesi, 2026-12-04):** teknik okumadan geçen dallar `corpus/` klasörüne alınır.
+    Betonarme ve hidrolik alındı; yazım kuralları (`corpus/YAZIM_KURALLARI.md`), dal tanımları
+    (`corpus/dallar/`) ve derlemin kimin, nasıl yazdığını anlatan `corpus/README.md` de orada.
 
 3–9. kararları öğretim üyesi bana bıraktı ("Uygun kararları sen ver, pilot derlemle başla", 2026-12-04); §11'deki
 önerilerim karar olarak yazıldı. Ön denemenin sonucu bir kararı değiştirirse burada yazılır ve öğretim üyesine
