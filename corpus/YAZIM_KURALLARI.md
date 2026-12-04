@@ -1,4 +1,4 @@
-# Derlem yazım kuralları (pilot, 2026-12-04)
+# Derlem yazım kuralları (2026-12-04)
 
 Bu metinler, inşaat mühendisliği öğrencileri için bir öğretim sitesinin "Tokenizasyon ve gömmeler" bölümünde
 **derlem** olarak kullanılacak. Site, metinlerden tokenizer (BPE) ve kelime gömmeleri (word2vec) eğitecek:
@@ -96,8 +96,27 @@ akımıdır. Bu kelimeleri sırf geçsin diye metne sokma.
   bir oran bir koşula bağlıysa (örneğin Froude sayısına) bunu söyle.
 - **Soru–cevapta tutarlılık.** Cevabın ilk kelimesi soruyla uyuşsun: "…gerek kalmaz mı?" sorusunun cevabı
   "Kalır, çünkü…" diye başlar.
-- **Yazım (TDK):** hâl, hâlâ, dükkân, rüzgâr, cıva; "yavaşlamak".
+- **Yazım (TDK):** hâl, hâlâ, dükkân, rüzgâr, cıva, dâhil, kâğıt; "yavaşlamak".
 - **Saha dili de Türkçe:** "plywood" değil "kontrplak".
+
+Üçüncü dalın teknik okumasında ayrıca:
+
+- **Çeviri kokusu yok.** İngilizceden kelimesi kelimesine çevrilmiş gibi duran ifadeler yerine Türkçede yerleşik
+  söyleyiş: "sürücünün yaşantısını ölçmek" değil "sürücünün deneyimini derecelendirmek".
+- **Terim birliği.** Bir kavram için bütün dalda aynı terim; bir belgede "yaklaşım", ötekinde "kavşak yaklaşması"
+  olmasın. Eşanlamlılar (kolon ve sütun) bilerek ve az.
+- **Tipik değerler aralıkla.** Emin olduğun bir aralık ver; çözümlü örnekteki değer bu aralığın içinde kalsın.
+- **Hesabın kabulleri açık.** Bir sayının neyi kapsadığı (hangi yükler, hangi taşıtlar, hangi süre) yazılsın;
+  ölçülmüş değerler hesapta değiştirilmeden kullanılsın.
+
+İlk partinin (1. aşama, beş dal) teknik okumasında ayrıca:
+
+- **Bağlaç nakaratı yok.** "Bu yüzden" dal başına 42–49 kez geçti. "Bu yüzden", "bu nedenle", "bu sebeple",
+  "dolayısıyla" bir belgede birkaç kezden fazla olmasın; neden–sonuç çoğu zaman cümlenin kendisinden anlaşılır.
+- **Belgeler kendi içinde ve birbiriyle tutarlı.** Saha notundaki tarih, süre ve numune sayıları birbirini tutsun
+  (7 günlük küp gerçekten 7 günlük olsun); bir sayı iki yerde geçiyorsa aynı olsun.
+- **Yük düzeyi açık.** Sehim ve çatlak gibi kullanım sınırları hizmet yükleriyle, dayanım hesap yükleriyle denetlenir;
+  hangisinin kullanıldığı yazılsın.
 
 ## 9. İlişkiler
 
@@ -106,3 +125,13 @@ dalının temel ilişkilerini farklı belgelerde ve farklı bağlamlarda doğal 
 malzeme hangi kuvveti taşır, hangi eleman nasıl çalışır, hangi akım hangi formülle hesaplanır, hangi büyüklük
 hangi birimle ölçülür… "A için B neyse C için de D odur" biçiminde benzetme cümleleri yazma; ilişkiler metnin
 doğal akışında geçsin.
+
+Pilotta dal başına 10 bin kelime benzetmelere yetmedi. 1. aşamadan başlayarak dal tanımı, dalın ilişkilerini
+kelime çiftleri olarak sayar (örneğin **çelik – korozyon**):
+
+- Her çiftin iki kelimesi en az on cümlede ve en az üç belgede birlikte geçsin.
+- Kelimelerin yalın hâli de sık geçsin; "korozyon hızı", "çelik profil" gibi tamlamalarda doğal olarak geçer.
+- Her seferinde başka bir bağlamda: bir hesapta, bir saha gözleminde, bir öğrenci sorusunda, bir terim
+  açıklamasında. Aynı cümle kalıbını tekrarlama.
+- Çift, cümlenin asıl konusuna ait olsun. İlk partide okuyucular, sırf çift geçsin diye eklenmiş cümleleri buldu
+  (örneğin aşık hesabında "kiriş" kelimesi); böyle bir cümle metinden çıkınca bir şey eksilmiyorsa yazılmasın.

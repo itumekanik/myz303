@@ -1,8 +1,9 @@
 # 6. bölüm planı: "Tokenizasyon ve gömmeler"
 
 - **Tarih:** 2026-12-04
-- **Durum:** onaylandı (2026-12-04). 0. aşama (pilot derlem) bitti (2026-12-04); sonuçları ve 1. aşama için öneri
-  "0. aşamanın sonuçları"nda, öğretim üyesinin kararını bekliyor. Kararlar aşağıda.
+- **Durum:** onaylandı (2026-12-04). 0. aşama (pilot derlem) bitti (2026-12-04); sonuçları "0. aşamanın
+  sonuçları"nda. 1. aşamanın ilk partisi bitti (2026-12-04, 13. karar): beş dal yazıldı, okundu, düzeltildi ve
+  `corpus/` klasörüne alındı; sonuçları "1. aşama, ilk parti: sonuçlar"da. Kararlar aşağıda.
 - **Öğretim üyesinin isteği (2026-12-04):**
   - Dikkat mekanizmasına ve Transformer'a geçmeden önce ayrı bir bölüm: tokenizer'lar, gömmeler (embedding) ve gömme
     uzayının nasıl belirlendiği. NLP'nin temeli bunlar.
@@ -54,6 +55,20 @@
 12. **Derlem repo'da (öğretim üyesi, 2026-12-04):** teknik okumadan geçen dallar `corpus/` klasörüne alınır.
     Betonarme ve hidrolik alındı; yazım kuralları (`corpus/YAZIM_KURALLARI.md`), dal tanımları
     (`corpus/dallar/`) ve derlemin kimin, nasıl yazdığını anlatan `corpus/README.md` de orada.
+13. **1. aşama (öğretim üyesi, 2026-12-04):** "0. aşamanın sonuçları"ndaki öneri onaylandı ("başla"):
+    - beşer dallık partiler; Sonnet yazar, Opus okur; dal başına yaklaşık 20 bin kelime, 14 Türkçe belge ve iki
+      çeviri;
+    - ilk parti, öğretim üyesinin saydığı dallardan malzemeleri ve elemanları ortak olan beşi: mekanik, yapı
+      statiği, çelik yapılar, ahşap ve yığma yapılar, yapı malzemesi. Benzetmelerin en çok bu dallar arasında
+      tutması bekleniyor (çelik–korozyon ve ahşap–çürüme, çekme–uzama ve basınç–kısalma, kablo–çekme ve
+      kemer–basınç…);
+    - her dal tanımı benzetme ilişkilerini kelime çiftleri olarak sayar; yazar her çifti en az on cümlede ve üç
+      belgede kullanır, `embed-spike/relation_check.py` ile sayar;
+    - okuyucu bulgularını bir dosyaya yazar; yazar dosyadaki bulguları uygular, katılmadıklarını gerekçesiyle
+      bildirir. Yüksek önemdeki bulguları ben doğrularım;
+    - ikinci partiden başlayarak teknik okuma yalnızca teknik hatalara, uydurma değerlere ve sayıların yeniden
+      hesabına bakar; dil ve üslup otomatik denetime kalır. İlk partinin okumaları 20 bin kelimede bir saati
+      geçti (öğretim üyesi, 2026-12-04: "Olur böyle yapalım şimdilik. Sonra düzeltiriz gerekirse").
 
 3–9. kararları öğretim üyesi bana bıraktı ("Uygun kararları sen ver, pilot derlemle başla", 2026-12-04); §11'deki
 önerilerim karar olarak yazıldı. Ön denemenin sonucu bir kararı değiştirirse burada yazılır ve öğretim üyesine
@@ -113,9 +128,11 @@ belge ve vaka anlatısının İngilizcesi var. Toplam 31.246 kelime (`wc -w`), h
   - Sonnet'in metni teknik olarak Opus'unkine yakın. Dil pürüzü (kelimesi kelimesine çeviri, ek hataları) ve
     belgeler arası tekrar onda daha çok.
   - Bütün bulgular doğrulandı ve yazarlarca düzeltildi.
-- **Maliyet ✓:** 10 bin kelimelik bir dalın yazımı ve düzeltmesi 330–365 bin token, teknik okuması 210–250 bin token
-  tuttu; toplam yaklaşık 550–600 bin token. Sonnet'in token sayısı Opus'unkine yakın, ama birim fiyatı düşük ve iki
-  kat hızlı yazdı.
+- **Maliyet (düzeltildi):** burada önce "dal başına 550–600 bin token" yazmıştım. Bu sayı, görev bildiriminin verdiği
+  ajanın son isteğinin boyuydu, yapılan iş değil; yanlışı 1. partide fark ettim. Ajanların kayıtlarından toplanan
+  gerçek kullanım (`embed-spike/agent_stats.py`): 10 bin kelimelik bir dalın yazarı düzeltmelerle birlikte 245–395
+  bin çıktı token'ı üretti ve önbellekten 16–19 milyon token okudu; okuyucu 126–157 bin çıktı token'ı üretti.
+  Sonnet iki kat hızlı yazdı ve birim fiyatı Opus'unkinin yarısı.
 - **Otomatik denetim ✓:** yinelenen cümle, dolgu kalıbı ve İngilizce sızıntısı yok. Türler gerçekten farklı sesle
   yazılmış: cümle başına ortalama kelime saha notunda 6,4, soru–cevapta 11,1, ders notunda 14,1.
 - **Sözlük ✓:** 27.948 kelimede 7.021 farklı kelime var; yarısından çoğu (3.972) bir kez geçiyor. Heaps üssü 0,83.
@@ -150,17 +167,132 @@ belge ve vaka anlatısının İngilizcesi var. Toplam 31.246 kelime (`wc -w`), h
 **Sonuç:** yazım kuralları ve teknik okuma işliyor. Sonnet de derlem için yeterli, yeter ki teknik okumadan geçsin.
 Dal başına 10 bin kelime haritayı kurmaya yetiyor, benzetmelere yetmiyor.
 
-**1. aşama için öneri** (öğretim üyesinin kararını bekliyor):
+**1. aşama için öneri** (öğretim üyesi onayladı, 2026-12-04; 13. karar):
 
 - **Partiler:** derlem beşer dallık partilerle büyür; her partiden sonra ölçülür, yeterli olunca durulur.
 - **Model:** Sonnet yazar, Opus okur.
 - **Tasarruf:** yazar her belgeyi tek seferde yazar ve sözcük sayılarını sonda bir kez ölçer; okuyucu bütün hesapları
-  tek bir betikte yapar. Pilotta yazarlar 60–125, okuyucular 15–17 araç çağrısı yaptı ⟨tasarruf ölçülecek⟩.
+  tek bir betikte yapar. Pilotta yazarlar 60–125, okuyucular 15–17 araç çağrısı yaptı. 1. partide yazarlar 20 bin
+  kelimede 53–72 API çağrısı yaptı (pilotta 10 bin kelimede 81–87), ama belgeleri yazdıktan sonra 95–144 kez
+  düzelttiler (Edit); sonuçlar aşağıda.
 - **Benzetmeler:** her dal tanımına o dalın benzetme ilişkileri eklenir; her ilişki farklı belgelerde en az on cümlede
   geçer.
-- **Büyüklük:** dal başına 20 bin kelime, 15 dalda 300 bin kelime. Pilottaki oranla, tasarruf olmadan yaklaşık 17
-  milyon token. Dal başına 10 bin kelimeyle 150 bin kelime ve yaklaşık 9 milyon token; harita iyi olur, benzetmeler
-  zayıf kalır.
+- **Büyüklük:** dal başına 20 bin kelime, 15 dalda 300 bin kelime. Dal başına 10 bin kelimeyle 150 bin kelime;
+  harita iyi olur, benzetmeler zayıf kalır. (Burada yazdığım "yaklaşık 17 milyon token" tahmini yanlış ölçüye
+  dayanıyordu; 1. partinin gerçek maliyeti aşağıda.)
+
+## 1. aşama, ilk parti: sonuçlar (2026-12-04)
+
+Beş dal `corpus/` klasöründe: mekanik, yapı statiği, çelik yapılar, ahşap ve yığma yapılar, yapı malzemesi. Her dalda
+14 Türkçe belge ve iki çeviri (12. ve 14. belgeler) var. Beş dal 90.972 Türkçe ve 15.054 İngilizce kelime (`wc -w`).
+Derlem sekiz dalda 122.218 Türkçe kelimeye çıktı; bunların 111.777'si yalnızca harflerden oluşuyor. Ölçüm kayıtları
+`embed-spike/parti1/` klasöründe.
+
+- **Yazım ✓:** beş Sonnet yazarı aynı anda çalıştı; her dal 33–40 dakikada yazıldı. Dal başına 17.837–18.457 kelime
+  çıktı, hedefin %89–92'si. Her belge kendi hedefinin ±%15'i içinde.
+- **Teknik okuma ✓:**
+
+  | Dal | Bulgular: yüksek / orta / düşük | Okuma süresi |
+  | --- | --- | --- |
+  | Mekanik | 11 / 22 / 107 (yüksek bulguların 3'ü çevirilerde) | 1 sa 36 dk |
+  | Yapı statiği | 7 / 24 / 46 (yüksek bulgulardan 1'i çeviride) | 3 sa 13 dk |
+  | Çelik yapılar | 1 / 49 / 70 | 3 sa 18 dk |
+  | Ahşap ve yığma yapılar | 5 / 27 / 96 | 3 sa 16 dk |
+  | Yapı malzemesi | 4 / 25 / 78 | 2 sa 2 dk |
+
+  - Okuyucular (Opus) sayıları tek bir betikle yeniden hesapladı; çelikte 189, ahşapta yaklaşık 150 değer. Hesap
+    hatası çok az: birkaç yuvarlama ve ahşapta iki küçük sayı. Hatalar hesapta değil, iddialarda ve belgeler arası
+    tutarlılıkta. Uydurma madde numarası, kişi ya da olay bulunmadı.
+  - Yüksek önemdeki bulgulardan örnekler: yapı statiğinde kesme kuvvetinin işaret kabulü ters yazılmış, Cross
+    örneğinde iki mesnet tepkisi yer değiştirmiş, sehim sınırı hesap yüküyle denetlenmiş; ahşapta Flaman bağının
+    tanımı, çivi ucunun ahşabı nasıl yardığı ve çekmedeki çivili bindirmenin boyu yanlış; çelikte eksenel kuvvet ve
+    momentin basit toplamı "güvenli tarafta" sanılmış; yapı malzemesinde 4 günlük küpler "7 günlük" diye kırılmış.
+  - Yüksek bulguların hepsini metinde doğruladım; hepsi gerçek hataydı. Yazarlar bulguların %93–100'ünü uyguladı,
+    hiçbirine "yanlış" diye itiraz etmedi; birkaç belirsiz bulguyu ve bazı üslup bulgularını gerekçesiyle uygulamadı
+    ya da kısmen uyguladı. Yüksek düzeltmelerin hepsini metinde kontrol ettim.
+  - Üç okuma, 11.41'deki (UTC) bağlantı kesintisinde durdu ve kaldığı yerden sürdü. Bu üç okuyucu sonra, araç
+    kullanmadan yaklaşık bir saat süren birer düşünme yanıtında 128 bin token'lık çıktı sınırına dayandı; okuma
+    süresinin çoğu orada geçti.
+- **Benzetme ilişkileri ✓:** dal tanımlarındaki 45 çiftin hepsi en az on cümlede ve üç belgede birlikte geçiyor (10–59
+  cümle, 4–10 belge; `relation_check.py`).
+- **Otomatik denetim ✓:** 107 dosyanın hepsinde başlık bloğu tam. Sekiz dalda bir yinelenen cümle var ("birimi mm⁴ ya
+  da cm⁴'tür") ve iki "sonuç olarak". Türler kendi sesiyle yazılmış: cümle başına ortalama kelime saha notunda 7,8,
+  soru–cevapta 12,4, ders notunda 14,8. Okumalardaki en sık dil bulgusu "bu yüzden" nakaratıydı (dal başına 42–49
+  kez); yazarlar onu azalttı, ama çoğunu "bu nedenle"ye çevirdi.
+- **Sözlük ✓:** 111.777 kelimede 16.700 farklı kelime var; yarısı (8.494) bir kez geçiyor. Heaps üssü 0,71 (pilotta
+  0,83). Her dal sözlüğe 1.261–2.424 yeni kelime ekliyor. Her dalın kelimelerinin %10–22'si öbür dallarda hiç
+  geçmiyor (pilotta %32–42): yeni dallar birbirine yakın, çok kelime paylaşıyor.
+- **BPE ✓:** kelime sonu parçalarının en sık 30'unun 28'i Türkçe ek. "-dır" 76., "-ler" 78., "-lar" 79. birleştirmede
+  doğuyor. Kelime başına 1,70 token.
+- **Tokenizer'ın bedeli ✓:** çevrilmiş 13 belge Türkçede 12.524, İngilizcede 18.602 kelime. İngilizce BPE'yle Türkçe
+  metin İngilizcesinden 1,87 kat çok token tutuyor (pilotta 1,85).
+- **Komşular ✓:** sekiz dalda (sözlükte en az 5 kez geçen 3.456 kelime) komşular anlamlı. Örneğin word2vec'te
+  "çelik"in komşuları sünek, çeliği, sünektir, alüminyum; "ahşap"ınkiler çürüme, kereste, ahşabı, tahta; "tuğla"nınkiler
+  harç, duvarda, harcın, derz; "burkulma"nınkiler euler, boyunun, narinlik. Ortak kelime "basınç"ın en yakın komşusu
+  çekme, "akma"nınki akma sınırı ve kopma çevresindeki kelimeler.
+- **İlişkili çiftler ✓:** pilottan önce yazılmış 30 çiftin sözlükte olan 26'sı için ortanca sıra sayımda 16, word2vec'te
+  20 (3.456 kelime içinde; pilotta 1.090 kelime içinde 20). Çiftlerin %46'sı en yakın 10 komşu arasında (pilotta
+  %32). Yeni dallar bu çiftlerin dallarına hiç metin eklemedi; derlemin büyümesi ortak kelimelerin bağlamlarını da
+  zenginleştirdi. Dal tanımlarındaki 34 ayrı çift (tohumlanmış) için ortanca sıra yine 16 ve 20; en yakın 10'da %47
+  ve %26, en yakın 50'de %79 ve %74.
+- **Dallar ve döndürme ✓:** bir dala özgü kelimelerin 10 komşusunun %94–97'si aynı daldan (rastgele %14). İki tohumun
+  aynı kelimesinin kosinüsü −0,01; döndürmeden sonra 0,91. Sayım ile word2vec arasında döndürmeden sonra 0,73.
+- **Harita:** sekiz dalda iki boyutlu PCA haritası bulanıklaşıyor (`map_8.png`). Bölgeler hâlâ seçiliyor (malzeme
+  solda, ahşap ve yığma sol üstte, hidrolik ve trafik altta, statik ve mekanik sağda), ama noktaların çoğu ortada
+  üst üste. Kelimelerin çoğu da "ortak" sayılıyor: bir dala özgü sayılmak için sıklığın %75'i o dalda olmalı, 1.824
+  kelimenin yalnızca 273'ü bu koşulu sağlıyor. Sitede seçilen dallarla ya da başka bir izdüşümle çizmek gerekecek
+  ⟨denenecek⟩.
+- **Hız:** 112 bin token'da word2vec'in 30 turu 141 s, SVD 56 s (Node değil Python; üç ölçüm aynı anda koşarken).
+- **Benzetmeler ✓:** 39 benzetmenin sözlükte olan 35'inden birinci sırada çıkanlar: sayımda (SVD) iki pencerede de
+  11; word2vec'te 2'lik pencerede 4 ve 6, 5'lik pencerede iki tohumda da 10 (pilotta 14 benzetmenin en çok biri).
+  Onuncu kararın ölçütüyle, yani aynı pencerede sayımda ve iki word2vec tohumunda da birinci sırada çıkan sekiz
+  benzetme var:
+  - basınç − beton + çelik = çekme, basınç − beton + donatı = çekme, gevrek − beton + çelik = sünek, kirişin − kiriş +
+    kolon = kolonun: altı ölçümün altısında da birinci;
+  - çekme − kablo + kemer = basınç, dönme − moment + kuvvet = öteleme, betonun − beton + donatı = donatının, boru −
+    reynolds + froude = kanal: 5'lik pencerede.
+  - Az farkla kalanlar: korozyon − çelik + ahşap = çürüme (sayımda 1., word2vec'te 2. ya da daha aşağıda), çakıl −
+    iri + ince = kum, uzama − çekme + basınç = kısalma, reynolds − boru + kanal = froude.
+  - Tutmayanlar: kereste − ahşap + çelik = profil, kaynak − çelik + ahşap = çivi, harç − tuğla + çelik = kaynak,
+    tuğlalar − tuğla + duvar = duvarlar, betonun − beton + çelik = çeliğin. Bunlar iki ayrı dalın kelimelerini
+    birleştiriyor ya da (çeliğin, duvarlar) seyrek biçimlere dayanıyor.
+  - Sekiz sağlam benzetmenin dördü tohumlanmış çiftlerden geliyor. Pilotun dört benzetmesi de kendi dallarına metin
+    eklenmeden düzeldi; derlemin büyümesi ortak kelimelerin vektörlerini de iyileştirdi.
+  - Giriş kelimeleri dışlanmayınca en yakın kelime çoğu zaman girişlerden biri. Yalnızca birkaç benzetmede, o da tek
+    bir ölçümde, girişler dışlanmadan da beklenen kelime çıkıyor: örneğin korozyon − çelik + ahşap = çürüme ve dönme
+    − moment + kuvvet = öteleme sayımda 2'lik pencerede, basınç − beton + çelik = çekme word2vec'te 5'lik pencerede
+    iki tohumda da.
+- **Kök hâlâ yardım ediyor ✓:** pilot çiftleri en yakın 10 komşu arasında yüzey kelimelerinde %27–46, 6 harfli
+  kökte %37–59, 5 harfli kökte %48–62 oranında; ortanca sıra 12–30'dan 4–15'e iniyor. Benzetmelerden birinci çıkanlar
+  6 harfli kökte 8–16 (yüzeyde 4–11); 5 harfli kökte çoğul ve tamlayan benzetmeleri tek köke düştüğü için daha az
+  benzetme denenebiliyor (28). Pilotta da böyleydi; fark biraz küçüldü, çünkü yüzey kelimeleri de daha çok bağlam
+  gördü.
+- **Maliyet:** ajanların kayıtlarından (`agent_stats.py`; benim yürütmem dâhil değil):
+
+  | | Yazar (Sonnet), düzeltmelerle | Okuyucu (Opus) |
+  | --- | --- | --- |
+  | Çıktı token'ı | 302–369 bin | 240–346 bin |
+  | Önbellekten okunan | 11–18 milyon | 3,1–4,0 milyon |
+  | Önbelleğe yazılan | 0,68–1,08 milyon | 0,63–1,27 milyon |
+  | API liste fiyatıyla (`claude-api`, 2026-11-03) | 6–9 dolar | 10–16 dolar |
+
+  Beş dal API liste fiyatıyla 90–110 dolar tuttu, dal başına 18–22 dolar; aralık önbelleğe yazmanın süresine bağlı.
+  Okumalar maliyetin yaklaşık %60'ı. Opus okuyucuların çıktısı Sonnet yazarlarınkine yakın, birim fiyatı iki katı;
+  çıktının çoğu da bir iki uzun düşünme yanıtında.
+
+**Sonuç:** dal başına 20 bin kelime ve tohumlanmış ilişki çiftleri işe yaradı: sekiz benzetme iki yöntemde ve iki
+tohumda birinci sırada; pilotta en çok biri, o da tek bir ayarda birinci çıkıyordu. Teknik okuma yine gerçek hatalar
+buldu (Türkçe metinlerde 24 yüksek önemde bulgu, çoğu iddia ve tutarlılık hatası), ama maliyetin çoğunu o tuttu.
+
+**İkinci parti için:**
+
+- **Okuma:** yalnızca teknik hatalar, uydurma değerler ve sayıların yeniden hesabı (13. karar). Okuyucu belgeleri tek
+  tek okur, her belgenin bulgularını hemen dosyaya ekler ve hesabı betikte yapar; uzun düşünme yanıtları ve bağlantı
+  kesintisinde kaybolan iş azalır.
+- **Yazım kurallarına eklendi (§8, §9):** "bu yüzden" ve eşanlamlıları belge başına birkaç kez; belgeler kendi içinde
+  ve birbiriyle tutarlı; sehim gibi kullanım sınırları hizmet yükleriyle; ilişki cümlesi metne sokulmuş gibi durmasın.
+- **Dallar:** yapı işletmesi, zemin mekaniği ve temeller, deprem mühendisliği, su kaynakları, yol (13. karar).
+- **Harita:** sekiz dallı haritayı sitede okunur kılmanın yolu denenir (dal seçimi, başka bir izdüşüm).
 
 ## Özet: öğretim üyesine
 
