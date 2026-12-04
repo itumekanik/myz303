@@ -37,6 +37,16 @@
 8. **Python dosyası:** tek dosya `Embeddings_Corpus.py`. Derlem kök klasörde `corpus/`.
 9. **Ders haftası:** bölüm 11. haftanın etkileşimli sayfası.
 
+10. **Benzetmeler (öğretim üyesi, 2026-12-04):** ünlü "kral − erkek + kadın ≈ kraliçe" hesabının benzerleri bizim
+    derlemin kelimeleriyle bulunup öğrencilere örnek verilecek. Bunun için:
+    - derlem yazılmadan önce dallar arası bir benzetme listesi hazırlanır: malzeme ve taşıdığı kuvvet, eleman ve
+      çalışma biçimi, akım türü ve formülü, Türkçe ekler…;
+    - yazarlar bu ilişkileri doğal biçimde ve farklı bağlamlarda tekrar tekrar anlatır, benzetme cümlesini metne
+      sokmadan;
+    - sitede iki tohumda ve iki yöntemde (sayım ve word2vec) tutan benzetmeler gösterilir, tutmayanlar da dürüstçe
+      gösterilir;
+    - giriş kelimeleri dışlanmazsa en yakın kelimenin çoğu zaman girişlerden biri çıktığı da söylenir.
+
 3–9. kararları öğretim üyesi bana bıraktı ("Uygun kararları sen ver, pilot derlemle başla", 2026-12-04); §11'deki
 önerilerim karar olarak yazıldı. Ön denemenin sonucu bir kararı değiştirirse burada yazılır ve öğretim üyesine
 söylenir.
@@ -50,22 +60,30 @@ girmez.
 - **Sözlük büyümesi ✓:** Türkçe metinde 6.637 farklı kelime var, İngilizcede 2.879; 2,3 kat. İlk 20.000 kelimede
   5.025'e karşı 2.261. Türkçe farklı kelimelerin yarısı (3.301) metinde bir kez geçiyor, İngilizcede üçte biri
   (943). Aynı içerik, eklerden dolayı Türkçede daha az kelimeyle ama çok daha fazla farklı kelimeyle yazılıyor.
-- **BPE ekleri kendisi buluyor ✓:** 2.000 birleştirmelik BPE, Türkçe metinde 0,36 s'de eğitildi. Kelime sonunda
-  başka bir parçanın ardından kullanılan en sık 30 parçanın 22'si, ölçüm için hazırladığım Türkçe ek listesinde
-  var: lar, ları, ler, lı, dır, li, leri, ın, sı, mek, nın, nda, mak, inde, ların… Kalan sekizin ikisi listede
-  olmayan ama yine ek (mez, yor), altısı tek harf. İngilizcede aynı ölçüm ing, es, ly, ed, ation, ment… veriyor.
+- **BPE ekleri kendisi buluyor ✓:** 2.000 birleştirmelik BPE, Türkçe metinde 1 s'nin altında eğitildi. Kelime
+  sonunda başka bir parçanın ardından kullanılan en sık 30 parçanın 22'si, ölçüm için hazırladığım Türkçe ek
+  listesinde var: lar, ları, ler, leri, lı, dır, li, ın, sı, nın, den, mek, mak, inde, ların… Kalan sekizin ikisi
+  listede olmayan ama yine ek (mez, yor), altısı tek harf. İngilizcede aynı ölçüm ing, es, ly, ed, ation, ment…
+  veriyor.
+- **Python ve JavaScript aynı BPE'yi veriyor ✓:** iki sayının eşit olduğu çiftlerde kimin seçileceği, yazılış
+  sırasına bırakılınca Python'la JavaScript 575. birleştirmede ayrıştı (Python'un kümeleri sırasız). Kural "sayı
+  eşitse alfabede önce gelen çift" yapılınca 2.000 birleştirmenin hepsi aynı.
 - **Tokenizer'ın bedeli ✓:** kelime başına token sayısı:
 
   | Metin | Türkçe BPE | İngilizce BPE |
   | --- | --- | --- |
-  | Türkçe (34.739 kelime) | 1,58 (54.776 token) | 3,70 (128.494 token) |
-  | İngilizce (39.399 kelime) | 2,06 (81.092 token) | 1,17 (45.903 token) |
+  | Türkçe (34.739 kelime) | 1,58 (54.762 token) | 3,72 (129.347 token) |
+  | İngilizce (39.399 kelime) | 2,07 (81.654 token) | 1,17 (45.900 token) |
 
   Her dil kendi tokenizer'ıyla bile Türkçe %19 daha çok token tutuyor. İngilizceyle eğitilmiş bir tokenizer'da aynı
-  içerik Türkçe olarak 2,8 kat token tutuyor (128.494'e karşı 45.903).
+  içerik Türkçe olarak 2,8 kat token tutuyor (129.347'ye karşı 45.900).
 - **word2vec tarayıcıda yeterince hızlı ✓:** saf JavaScript'te skip-gram ve negatif örnekleme, Zipf dağılımlı yapay
-  bir token dizisiyle (kaba ölçüm): 400.000 token, 10.000 kelime, 50 boyut için epoch başına 6,5 s; 100 boyutla
-  11–13 s. Sık kelimeler seyreltilince (subsampling) daha kısa ⟨ölçülecek⟩.
+  bir token dizisiyle (kaba ölçüm):
+  - Node'da 400.000 token, 10.000 kelime, 50 boyut için epoch başına 6,5 s; 100 boyutla 11–13 s.
+  - Tarayıcılarda 200.000 token, 5.000 kelime, 50 boyut için epoch başına: Chrome 3,7 s, Firefox 4,8 s, WebKit
+    3,4 s. İşlemcisi 4 kat yavaşlatılmış Chrome'da (telefona kaba bir benzetme) 22 s
+    (`browser_timing.mjs`).
+  - Sık kelimeler seyreltilince (subsampling) daha kısa ⟨ölçülecek⟩.
 
 ## Özet: öğretim üyesine
 
