@@ -1,0 +1,487 @@
+# 6. bölüm planı: "Tokenizasyon ve gömmeler"
+
+- **Tarih:** 2026-12-04
+- **Durum:** taslak, öğretim üyesinin onayını bekliyor.
+- **Öğretim üyesinin isteği (2026-12-04):**
+  - Dikkat mekanizmasına ve Transformer'a geçmeden önce ayrı bir bölüm: tokenizer'lar, gömmeler (embedding) ve gömme
+    uzayının nasıl belirlendiği. NLP'nin temeli bunlar.
+  - Bölümün adı "Tokenizasyon ve gömmeler".
+  - Derlem: inşaat mühendisliğinin dalları üzerine kendimizin yazacağı büyük bir metin. Öğretim üyesinin saydığı
+    dallar: mekanik, betonarme, yapı statiği, hidrolik, ulaştırma, ahşap, çelik, yapı işletmesi, malzeme.
+- **Dayanak:**
+  - repo'nun yanındaki `embed-spike` klasöründe (repo dışında) iki ön kontrol (2026-12-04):
+    - ders sitesinin iki dilli sayfalarında sözlük büyümesi ve BPE (`extract.mjs`, `bpe_check.mjs`);
+    - saf JavaScript'te word2vec eğitim hızı (`sgns_timing.mjs`).
+  - MYZ303E ders planının 11. haftası, "NLP temelleri":
+    - konular: tokenizasyon, kelime torbası, TF-IDF, kelime gömmeleri (Word2Vec, GloVe), metin sınıflandırma,
+      Türkçenin eklemeli yapısı;
+    - laboratuvar: inşaat iş kazası raporlarının sınıflandırılması (OSHA).
+  - Ders planında sonraki haftalar: 12. hafta dikkat ve Transformer, 13. hafta gömmelerle anlamsal arama ve RAG.
+
+## Kararlar
+
+1. **Bölüm (öğretim üyesi, 2026-12-04):** yeni 6. bölüm, "Tokenizasyon ve gömmeler". Dikkat 7., Transformer 8. bölüm
+   olur.
+2. **Derlem (öğretim üyesi, 2026-12-04):** inşaat mühendisliğinin dalları üzerine kendi yazdığımız Türkçe metin.
+   Mevzuat, Vikipedi ya da OSHA raporları ana derlem olmaz.
+
+Öteki sorular §11'de, önerilerimle. Ön denemenin sonucu bir kararı değiştirirse burada yazılır ve öğretim üyesine
+söylenir.
+
+## Ön kontrollerin sonuçları (2026-12-04)
+
+Ders sitesinin (`MYZ303E`) iki dilli sayfaları aynı içeriği Türkçe ve İngilizce olarak veriyor. Kod, formül ve biçim
+işaretleri atılınca Türkçe 34.739, İngilizce 39.399 kelime kaldı. Bu metinler yalnızca ölçüm için okundu; siteye
+girmez.
+
+- **Sözlük büyümesi ✓:** Türkçe metinde 6.637 farklı kelime var, İngilizcede 2.879; 2,3 kat. İlk 20.000 kelimede
+  5.025'e karşı 2.261. Türkçe farklı kelimelerin yarısı (3.301) metinde bir kez geçiyor, İngilizcede üçte biri
+  (943). Aynı içerik, eklerden dolayı Türkçede daha az kelimeyle ama çok daha fazla farklı kelimeyle yazılıyor.
+- **BPE ekleri kendisi buluyor ✓:** 2.000 birleştirmelik BPE, Türkçe metinde 0,36 s'de eğitildi. Kelime sonunda
+  başka bir parçanın ardından kullanılan en sık 30 parçanın 22'si, ölçüm için hazırladığım Türkçe ek listesinde
+  var: lar, ları, ler, lı, dır, li, leri, ın, sı, mek, nın, nda, mak, inde, ların… Kalan sekizin ikisi listede
+  olmayan ama yine ek (mez, yor), altısı tek harf. İngilizcede aynı ölçüm ing, es, ly, ed, ation, ment… veriyor.
+- **Tokenizer'ın bedeli ✓:** kelime başına token sayısı:
+
+  | Metin | Türkçe BPE | İngilizce BPE |
+  | --- | --- | --- |
+  | Türkçe (34.739 kelime) | 1,58 (54.776 token) | 3,70 (128.494 token) |
+  | İngilizce (39.399 kelime) | 2,06 (81.092 token) | 1,17 (45.903 token) |
+
+  Her dil kendi tokenizer'ıyla bile Türkçe %19 daha çok token tutuyor. İngilizceyle eğitilmiş bir tokenizer'da aynı
+  içerik Türkçe olarak 2,8 kat token tutuyor (128.494'e karşı 45.903).
+- **word2vec tarayıcıda yeterince hızlı ✓:** saf JavaScript'te skip-gram ve negatif örnekleme, Zipf dağılımlı yapay
+  bir token dizisiyle (kaba ölçüm): 400.000 token, 10.000 kelime, 50 boyut için epoch başına 6,5 s; 100 boyutla
+  11–13 s. Sık kelimeler seyreltilince (subsampling) daha kısa ⟨ölçülecek⟩.
+
+## Özet: öğretim üyesine
+
+1. **Yer:** 6. bölüm. Ders planında 11. haftanın etkileşimli sayfası. Dikkat (7) ve Transformer (8) 12. haftaya
+   kalır.
+2. **Omurga dört soru:**
+   1. *Bilgisayar metni nasıl okur?* (1–2. kısımlar)
+   2. *Kelimeyi nasıl parçalarız?* (3–4)
+   3. *Kelime nasıl vektör olur, gömme uzayı nasıl belirlenir?* (5–7)
+   4. *Mühendis gömme uzayını nasıl okur?* (8)
+3. **Ana örnek, bizim derlemimiz:** inşaat mühendisliğinin yaklaşık 15 dalında, her dalda birkaç türde metin (§2).
+   - Ders notu, çözümlü örnek, saha notu, deney raporu, terim açıklaması, soru–cevap, vaka anlatısı.
+   - Her metnin dalı ve türü bilindiği için harita dallara göre renklendirilir ve "bu paragraf hangi dalın?" diye
+     sınıflandırma yapılır (11. haftanın laboratuvarındaki metin sınıflandırmanın bizim derlemdeki karşılığı).
+   - Hedef büyüklük 300–500 bin kelime ⟨ön denemeden sonra kesinleşir⟩.
+4. **Bölümün "aha" anları:**
+   - BPE, yalnızca sıklıklara bakarak Türkçenin eklerini bulur ✓ (ön kontrolde).
+   - Tarayıcıda eğitim sürerken kelime haritası kendiliğinden düzenlenir: kolon, kiriş, perde bir yerde; debi,
+     kanal, savak başka bir yerde. Ağa bu kelimelerin anlamını kimse söylemedi ⟨ölçülecek⟩.
+   - İki farklı tohumla eğitilen iki harita farklı görünür, bir döndürmeyle (Procrustes) büyük ölçüde üst üste
+     biner ⟨ölçülecek⟩. "Gömme uzayı nasıl belirlenir?" sorusunun cevabı: komşuluklar ve açılar derlemden gelir,
+     eksenlerin kendi başına anlamı yoktur. 5. bölümde gizli durumun tabanının serbest olmasının (özdeğerlerin
+     aynı kalması) karşılığı.
+   - Sayım yolu (birlikte geçme, PMI, SVD) ile tahmin yolu (word2vec) benzer haritalara varır ⟨ölçülecek⟩.
+   - Dallar arasında ortak kelimeler (yatak, akım, kesit, dalga, akma, tabaka) haritada dalların arasında kalır.
+     Her kelimeye tek vektör düşmesinin sınırı budur; dikkat bölümüne köprü ⟨ölçülecek⟩.
+5. **Türkçe:** eklemeli yapı, sözlüğün hızlı büyümesi ✓, görülmemiş kelime biçimleri ve Türkçe büyük-küçük harf
+   tuzağı (I/ı, İ/i). Tokenizer'ın bedeli dil modellerinde maliyete yansır ✓ (13. haftaya köprü).
+6. **Her şey tarayıcıda:** tokenizer eğitimi, sayım ve SVD, word2vec, arama, sınıflandırma. Daha büyük model Python'da
+   bölümün kendi koduyla eğitilip gelir; tarayıcıdaki eğitim de aynı algoritmayı kullanır.
+7. **Sekmeler:** Teori, Tokenizer (yeni), Gömme uzayı (yeni), Eğitim, İç yapı, Matematik, Kodlama, Alıştırma.
+8. **İki oturuma bölünebilir:**
+   - 1–4. kısımlar: metinden token'a.
+   - 5–8. kısımlar: token'dan vektöre ve uzayı okumak.
+9. **Dürüst mesaj:**
+   - Derlemi bir dil modeli (Claude) yazdı. İstatistikleri gerçek Türkçeden farklı olabilir: kalıp ifadeler,
+     tekrarlar, dar bir konu yelpazesi. Sitede bu açıkça söylenir.
+   - Gömme, derlemin yazarı ne yazdıysa onu öğrenir; önyargı da buradan gelir.
+   - Kodlama sekmesinde öğrenci aynı adımları kendi bulduğu gerçek bir metinle tekrarlar ve karşılaştırır.
+10. **Ölçü:**
+    - Teori: 8 kısım ve 8 demo.
+    - Matematik: 8 kısım.
+    - Kodlama: 14 adım.
+    - Alıştırma: yaklaşık 30 soru.
+
+---
+
+## Etiketler
+
+- **✓:** ön kontrolde ölçüldü ya da hesaplandı.
+- **⟨ölçülecek⟩:** ön denemede ya da bölüm yazılırken bölümün kendi koduyla ölçülecek; o zamana kadar metne
+  girmez.
+- **(doğrulanacak):** tarih ya da iddia birincil kaynaktan doğrulanmadı; doğrulanmazsa metne girmez.
+
+## 1. Öğrenme hedefleri
+
+Bölümün sonunda öğrenci şunları yapabilir:
+
+1. Metnin bilgisayarda nasıl tutulduğunu açıklar: Unicode, UTF-8, normalizasyon. Türkçe büyük-küçük harf
+   dönüşümünün tuzağını bilir.
+2. Kelime, harf ve alt-kelime tokenizasyonunu karşılaştırır: sözlük büyüklüğü, görülmemiş kelime (OOV) ve dizi
+   uzunluğu arasındaki ödünleşim.
+   - Zipf ve Heaps yasalarını derlem üzerinde gösterir.
+   - Türkçenin eklemeli yapısının etkisini sayıyla gösterir.
+3. BPE'yi küçük bir örnekte elle uygular, eğitir ve yeni bir kelimeyi parçalar. WordPiece, Unigram ve bayt düzeyi
+   BPE'yi tanır.
+4. Tokenizer seçiminin dil modellerindeki bedelini hesaplar: token sayısı, bağlam uzunluğu, ücret.
+5. One-hot, kelime torbası ve TF-IDF vektörlerini hesaplar, kosinüs benzerliğiyle arama yapar ve sınırlarını
+   açıklar.
+6. Dağılım hipotezini açıklar; birlikte geçme matrisi, PMI ve SVD ile yoğun vektörler kurar.
+7. Skip-gram'ı ve negatif örneklemeyi (word2vec) açıklar.
+   - Gömme katmanının one-hot çarpı bir matris, yani 2. bölümdeki doğrusal katman olduğunu gösterir.
+   - Bir güncelleme adımını elle yapar ve parametre sayısını hesaplar.
+8. Gömme uzayını okur: kosinüs benzerliği, en yakın komşular, benzetmeler ve sınırları, boyut seçimi.
+   - Uzayın eksenlerinin neden kendi başına anlam taşımadığını açıklar.
+   - İki uzayı bir döndürmeyle (Procrustes) hizalar.
+9. Statik gömmelerin sınırlarını tartışır: çok anlamlılık, önyargı, derlemin etkisi. Bağlama duyarlı gömmelere,
+   yani dikkat ve Transformer'a neden ihtiyaç duyulduğunu açıklar.
+10. Python'da derlemi okur, tokenizer eğitir (sıfırdan ve Hugging Face `tokenizers` ile), word2vec eğitir (PyTorch
+    ile sıfırdan ve gensim ile), arama ve sınıflandırma yapar.
+
+**Ön koşullar:**
+
+- **Bölüm 2:** doğrusal katman, softmax, çapraz entropi, gradyan inişi.
+- **Bölüm 4:** karışıklık matrisi (dal sınıflandırması için).
+- **Bölüm 5:** dizi kavramı; taban değişimi ve özdeğerler (döndürme ile karşılaştırma için).
+- **Doğrusal cebir:** iç çarpım ve kosinüs; SVD Matematik sekmesinde kısaca anlatılır.
+
+## 2. Derlem
+
+| Konu | Değer |
+| --- | --- |
+| Dallar | Yaklaşık 15 dal (aşağıda). Dallar dengeli, her dalda yaklaşık aynı miktarda metin |
+| Türler | Her dalda: ders notu, sayılarla çözümlü örnek, saha ya da şantiye notu, deney ya da hesap raporu, terim açıklamaları, soru–cevap, vaka ya da tarihçe anlatısı. Her dal her türü kullanmak zorunda değil |
+| Büyüklük | Ön denemede 3 dalda dal başına yaklaşık 10 bin kelime. Harita ve komşuların kalitesi ölçülür, gereken büyüklük kestirilir. Hedef 300–500 bin kelime ⟨ön denemeden sonra⟩ |
+| Dil | Türkçe. Küçük bir İngilizce parça (§11, soru 3) |
+| Biçim | Her belge bir Markdown dosyası. Başında dal, tür, başlık. Kök klasörde `corpus/<dal>/` altında; repo'ya girer (`data/` git'e girmediği için orada değil) |
+| Yazan | Claude, alt ajanlarla: her dala bir ajan, ortak yazım kurallarıyla (aşağıda) |
+| Denetim | Otomatik denetim ve her dal için ayrı bir ajanın teknik okuması (aşağıda); öğretim üyesi örnekleri okur |
+| Lisans | Projenin kendi metni; repo'nun lisansıyla (MIT) dağıtılır. README'deki lisans tablosuna yazılır |
+| Sitede | Derlemin sıkıştırılmış kopyası (yaklaşık 1–2 MB ⟨ölçülecek⟩), Python'da eğitilmiş gömmeler (örneğin 10 bin kelime × 100 boyut, 8 bitle yaklaşık 1 MB ⟨ölçülecek⟩), BPE tabloları |
+
+**Önerilen dallar** (öğretim üyesinin saydıkları ilk dokuzun içinde; §11, soru 1):
+
+1. Mekanik (statik ve mukavemet)
+2. Yapı statiği
+3. Betonarme
+4. Çelik yapılar
+5. Ahşap ve yığma yapılar
+6. Yapı malzemesi ve beton teknolojisi
+7. Hidrolik ve akışkanlar mekaniği
+8. Ulaştırma ve trafik
+9. Yapı işletmesi ve proje yönetimi
+10. Zemin mekaniği ve geoteknik
+11. Deprem mühendisliği ve yapı dinamiği
+12. Su kaynakları ve hidroloji
+13. Yol ve demiryolu üstyapısı
+14. Yapı işlerinde iş sağlığı ve güvenliği
+15. Ölçme bilgisi (geomatik)
+
+**Yazım kuralları** (her ajan aynı kuralları alır; ön denemede sınanır):
+
+- **Özgün metin:** kitaplardan, standartlardan (TS 500, Eurocode) ya da yönetmeliklerden alıntı ve yakın yeniden
+  yazım yok.
+- **Uydurma yok:** yönetmelik madde numarası, standarttaki sınır değer ve kişi adı yalnızca kesin biliniyorsa
+  yazılır; emin olunmayan sayı yazılmaz. Çözümlü örneklerin sayıları kendi içinde tutarlı olur, birimler SI'dır.
+- **Türkçe:** doğru Türkçe karakterler, yerleşik terimler (kolon, kiriş, döşeme, debi, savak…). İngilizce terim
+  yalnızca parantez içinde ve az.
+- **Üslup:** kalıp dolgu ifadeleri ("önemli bir rol oynar", "bu bağlamda") sınırlı; cümle yapısı ve uzunluğu
+  değişken; türler gerçekten farklı sesle yazılır (saha notu kısa ve kuru, ders notu açıklayıcı).
+- **Ortak kelimeler doğal kullanılır:** birden çok dalda farklı anlamda geçen kelimeler (yatak, akım, kesit, dalga,
+  akma, tabaka, kanal, eğim) ve eşanlamlılar (kolon ve sütun, döşeme ve plak) zorlamadan geçer.
+- **Formüller** düz metin olarak ve az; sayılar ve birimler bol (tokenizasyonda sayıların nasıl bölündüğü de
+  gösterilecek).
+
+**Otomatik denetim:** Türkçe karakter oranı, İngilizce kelime sızıntısı, yinelenen cümleler ve sık tekrarlanan
+8'li kelime dizileri, belge ve dal uzunlukları, en sık ifadelerin listesi (dil modeli üslubunu yakalamak için).
+
+**Teknik okuma:** her dalı, o dalı yazmamış ayrı bir ajan yanlış bilgi, uydurma sayı ve tutarsız örnek açısından
+okur. Bulgular düzeltilir; şüpheli cümle düzeltilemiyorsa çıkarılır.
+
+**Gerçek metinler:** sitede yok. Kodlama'nın son adımında öğrenci aynı işlemleri kendi bulduğu bir metinle
+tekrarlar. Örneğin Vikipedi'nin inşaat maddeleri (CC BY-SA) ya da Resmî Gazete'de yayımlanmış bir yönetmelik
+(FSEK 31. madde, (doğrulanacak)).
+
+## 3. Sekmeler ve sayfa yapısı
+
+| Sekme | İçerik |
+| --- | --- |
+| **Teori** | 8 kısım, her birinde bir demo (§4). |
+| **Tokenizer** (yeni, `#tokenizer`) | Ayrıntısı tablonun altında. |
+| **Gömme uzayı** (yeni, `#gomme-uzayi`) | Ayrıntısı tablonun altında. |
+| **Eğitim** | Tarayıcıda canlı eğitim. Ayrıntısı tablonun altında. |
+| **İç yapı** (`#ic-yapi`) | 5. bölümdeki gibi; ayrıntısı tablonun altında. |
+| **Matematik** | 8 kısım (§5). |
+| **Kodlama** | 14 adım, bölümün Python dosyasıyla (§6). |
+| **Alıştırma** | Yaklaşık 30 soru (§7). |
+
+**Tokenizer sekmesi:**
+
+- **Kendi cümlen:** yazılan metin kelime, harf ve BPE ile (Türkçe ve İngilizce eğitilmiş iki BPE) renkli
+  parçalara bölünür; token kimlikleri ve sayıları yan yana.
+- **Sözlük büyüklüğü kaydırıcısı:** birleştirme sayısı değiştikçe kelime başına token sayısı ve sözlük büyüklüğü.
+- **BPE'yi adım adım izlemek:** birleştirme tablosu oynatılır; "lar" ve "ları" kaçıncı adımda doğdu, görülür.
+- **Türkçe harf düğmesi:** büyük-küçük harf dönüşümü Türkçe kurallarla ve kurallarsız.
+- **Derlemin sayıları:** Zipf ve Heaps grafikleri; dal eklendikçe sözlüğün büyümesi; görülmemiş kelime oranı.
+
+**Gömme uzayı sekmesi:**
+
+- **Harita:** önceden eğitilmiş gömmelerin iki boyutlu görüntüsü (PCA), kelimeler dallarına göre renkli.
+- **Bir kelime seç:** en yakın komşular ve kosinüs benzerlikleri; kelimenin dallara göre geçiş sayıları.
+- **Benzetme kutusu:** a − b + c; sonucun güvenilirliği açıkça yazılır.
+- **Anlamsal arama:** bir soru yazılır, derlemden en yakın paragraflar gelir; TF-IDF ve gömme sonuçları yan yana.
+- **Çok anlamlı kelimeler:** yatak, akım, kesit… haritada nerede duruyor, komşuları hangi dallardan.
+
+**Eğitim sekmesi:**
+
+- **Ayarlar:** yöntem (sayım ve SVD ya da word2vec), dallar (derlemin bir kısmı), boyut, pencere, negatif örnek
+  sayısı, epoch.
+- **Canlı:** kayıp eğrisi; harita her epoch güncellenir; seçilen kelimenin komşuları değişir.
+- **İkinci bir tohum:** aynı ayarlarla ikinci bir eğitim; "Döndürerek hizala" düğmesi iki haritayı Procrustes ile
+  üst üste getirir ve komşulukların örtüşme oranını yazar.
+
+**İç yapı sekmesi:**
+
+- **Gömme katmanı:** one-hot vektör çarpı gömme matrisi = matristen bir satır seçmek.
+- **Skip-gram'ın iki matrisi:** girdi ve çıktı gömmeleri; bir kelime çiftinin puanı.
+- **Bir eğitim adımı sayılarla:** iç çarpım, sigmoid, gradyan, güncelleme; bir doğru çift ve k negatif çift.
+- **BPE bir kelimeyi nasıl böler:** birleştirmeler sırasıyla uygulanır.
+
+**Sözlük:** yeni bir "Metin" grubunda yaklaşık 20 terim:
+
+- token, tokenizasyon, sözlük (vocabulary), görülmemiş kelime (OOV), derlem;
+- BPE, WordPiece, Unigram, bayt düzeyi BPE;
+- Zipf yasası, Heaps yasası;
+- one-hot, kelime torbası, TF-IDF, kosinüs benzerliği;
+- dağılım hipotezi, PMI, SVD, gömme, word2vec, negatif örnekleme, fastText, Procrustes, çok anlamlılık.
+
+## 4. Teori (8 kısım)
+
+### Bölüm A: metinden token'a (ilk oturum)
+
+**1. Metin bir sayı dizisidir.**
+
+- Bilgisayar harfleri sayı olarak tutar: Unicode kod noktaları, UTF-8 baytları. "ş" UTF-8'de iki bayttır.
+- Normalizasyon: aynı harf iki biçimde yazılabilir (tek kod noktası ya da harf ve ayrı bir çengel).
+- Türkçe büyük-küçük harf: çoğu programlama dilinin varsayılan dönüşümü "I"yı "i" yapar, Türkçede "ı" olmalı;
+  "İ" de "i"ye dönmeyebilir. Arama ve sayım bundan bozulur.
+
+*Demo:* bir kelime yazılır; kod noktaları, UTF-8 baytları ve iki türlü küçük harfe çevrilmiş hali görünür.
+
+**2. Kelimeler ve sözlük.**
+
+- Kelimeye bölmek: boşluk, noktalama, kesme işareti ("TBDY'ye", "C30/37").
+- Sözlük ve Zipf yasası: birkaç kelime çok sık, kelimelerin çoğu çok seyrek.
+- Heaps yasası: metin büyüdükçe sözlük büyümeye devam eder. Türkçede aynı içerik 2,3 kat fazla farklı kelime
+  veriyor ✓ (ön kontrolde) ⟨derlemde ölçülecek⟩.
+- Görülmemiş kelime: eğitimde hiç geçmemiş bir biçim ("kolonlarımızdakiler") sözlükte yoktur.
+
+*Demo:* derlemde Zipf ve Heaps eğrileri; dallar eklendikçe sözlüğün büyümesi ve görülmemiş kelime oranı.
+
+**3. Harften alt-kelimeye: BPE.**
+
+- Harf tokenizasyonu: sözlük küçük, ama diziler uzun ve tek harf anlam taşımıyor.
+- BPE: en sık yan yana gelen iki parçayı birleştir, tekrarla. Birleştirme tablosu yeni bir kelimeyi bölmeye de
+  yeter. Kaynaklar: Gage 1994 (sıkıştırma), Sennrich, Haddow ve Birch 2016 (çeviri) (doğrulanacak).
+- Türkçede BPE ekleri kendisi bulur ✓.
+- Adlarıyla: WordPiece (BERT), Unigram ve SentencePiece (Kudo 2018), bayt düzeyi BPE (GPT-2) (doğrulanacak).
+
+*Demo:* küçük bir derlemde BPE adım adım; birleştirme sayısı kaydırıcısıyla sözlük büyüklüğü ve kelime başına
+token.
+
+**4. Tokenizer'ın bedeli.**
+
+- Aynı içerik Türkçe olarak kendi BPE'siyle kelime başına 1,58, İngilizce BPE'yle 3,70 token ✓.
+- Dil modellerinde bağlam uzunluğu ve ücret token'la ölçülür: aynı soru Türkçede daha pahalı olabilir ve modelin
+  penceresine daha az Türkçe metin sığar.
+- Çok dilli tokenizer'lar bu farkı azaltmaya çalışır; 13. haftaya köprü.
+
+*Demo:* aynı paragraf Türkçe ve İngilizce, iki tokenizer'la; token sayıları ve maliyet oranı.
+
+### Bölüm B: token'dan vektöre (ikinci oturum)
+
+**5. One-hot, kelime torbası ve TF-IDF.**
+
+- One-hot: her kelime kendi ekseninde; her kelime çifti birbirine eşit uzaklıkta. "Kolon" ile "sütun" arasındaki
+  yakınlık görünmez.
+- Belgeyi kelime sayılarıyla temsil etmek; TF-IDF ağırlığı; kosinüs benzerliği.
+- Kullanım: arama ve dal sınıflandırması (karışıklık matrisi, 4. bölüm). İyi çalışır, ama eşanlamlıları ve
+  ilgili kelimeleri bağlayamaz.
+
+*Demo:* derlemde TF-IDF ile arama; dal sınıflandırıcısının karışıklık matrisi ⟨ölçülecek⟩.
+
+**6. Dağılım hipotezi ve sayım.**
+
+- "Bir kelimeyi yanındaki kelimelerden tanırsın" (Firth 1957 (doğrulanacak)).
+- Birlikte geçme matrisi (pencere içinde sayım); PMI ve pozitif PMI.
+- SVD ile k boyuta indirmek: yoğun vektörler (LSA, Deerwester ve ark. 1990 (doğrulanacak)). Tekil değerlerin
+  düşüşü boyut seçimine ipucu verir.
+
+*Demo:* seçilen on kelimenin birlikte geçme ısı haritası; SVD ile iki boyutlu harita.
+
+**7. Tahminle öğrenmek: word2vec.**
+
+- Skip-gram: merkezdeki kelimeden komşularını tahmin et. Tam softmax pahalı; negatif örnekleme onun yerine "bu
+  çift gerçek mi, rastgele mi?" diye sorar (Mikolov ve ark. 2013 (doğrulanacak)).
+- Gömme katmanı one-hot çarpı bir matristir; 2. bölümün doğrusal katmanı. İki matris var: girdi ve çıktı
+  gömmeleri.
+- Sık kelimeleri seyreltme.
+- Levy ve Goldberg 2014: negatif örneklemeli skip-gram, kaydırılmış bir PMI matrisini örtük olarak çarpanlarına
+  ayırır (doğrulanacak). 6. ve 7. kısımlar aynı yere varır ⟨ölçülecek⟩.
+- fastText: kelimeyi harf parçalarının toplamı olarak öğrenir; Türkçede görülmemiş biçimlere de vektör verir
+  (Bojanowski ve ark. 2017 (doğrulanacak)).
+
+*Demo:* canlı eğitim; harita her epoch'ta düzenlenir ⟨ölçülecek⟩.
+
+**8. Gömme uzayını okumak.**
+
+- Kosinüs benzerliği ve en yakın komşular; benzetmeler (a − b + c) ve neden her zaman çalışmadıkları.
+- **Uzay nasıl belirlenir?**
+  - Kayıp yalnızca kelime ve bağlam vektörlerinin iç çarpımlarına bağlıdır.
+  - Bu yüzden eksenlerin kendi başına anlamı yoktur: iki tohum iki farklı harita verir, bir döndürme onları üst
+    üste getirir ⟨ölçülecek⟩.
+  - Aynısı 5. bölümde de vardı: gizli durumun tabanı serbestti, özdeğerler aynı kalıyordu.
+- Boyut seçimi: az boyut ayrım yapamaz, çok boyut az veride ezberler ⟨ölçülecek⟩.
+- Çok anlamlılık: "yatak" (akarsu yatağı, köprü yatağı, balast yatağı) tek bir vektöre sıkışır ⟨ölçülecek⟩.
+  Bağlama göre değişen vektör gerekir: 7. ve 8. bölümler.
+- Önyargı: gömme, derlemin yazarı ne yazdıysa onu öğrenir (Bolukbasi ve ark. 2016 (doğrulanacak)). Bizim derlemi
+  de bir dil modeli yazdı.
+
+*Demo:* komşular, benzetme kutusu, iki tohumun hizalanması, çok anlamlı kelimeler.
+
+**Özet ve kendinizi sınayın:** önceki bölümlerdeki gibi dört soru ve katlanmış cevaplar.
+
+## 5. Matematik (8 kısım)
+
+1. **Gösterim ve boyutlar:** sözlük büyüklüğü V, boyut d, derlem uzunluğu N. Gömme matrisi E, V × d.
+   - One-hot vektör çarpı E, E'nin bir satırıdır.
+   - Skip-gram'ın parametre sayısı 2Vd. V = 10.000 ve d = 100 için 2.000.000.
+2. **Zipf ve Heaps:** f(r) ∝ r^(−s) ve V(N) = K·N^β. Derlemde s ve β, log–log doğru uydurarak; Türkçe ve İngilizce
+   parçalarda β ⟨ölçülecek⟩.
+3. **BPE:** algoritma; küçük bir örnekte birleştirmeler elle; yeni bir kelimeyi bölme kuralı (birleştirme sırası).
+4. **TF-IDF ve kosinüs:** tf, idf = log(N/df), normalizasyon; sayısal örnek.
+5. **PMI ve SVD:** PMI(w, c) = log P(w, c) / (P(w) P(c)); pozitif PMI; M ≈ U_k Σ_k V_kᵀ; gömme U_k Σ_k^(1/2).
+   Küçük bir sayısal örnek.
+6. **Skip-gram ve negatif örnekleme:**
+   - kayıp −log σ(u_o·v_c) − Σ_k log σ(−u_k·v_c);
+   - gradyanlar;
+   - negatif örnekler f(w)^(3/4) ile; seyreltme;
+   - bir adım sayılarla.
+7. **Sayım ile tahminin bağı:** optimumda u·v = PMI − log k (Levy ve Goldberg 2014 (doğrulanacak)).
+8. **Uzayı okumak:**
+   - kosinüs; benzetme (argmax cos(x, b − a + c));
+   - kayıp W yerine W·A, C yerine C·A^(−ᵀ) ile değişmez; dönmeler bunun uzaklıkları ve açıları koruyan
+     özel halidir;
+   - Procrustes: iki uzayı hizalayan dönme, SVD ile tek adımda.
+
+## 6. Kodlama (14 adım)
+
+Kök klasöre bölümün Python dosyası gelir: `Embeddings_Corpus.py`, alt komutlarla (§11, soru 6). Derlem
+`corpus/` klasöründen okunur. Adımlar:
+
+1. **Ne yapacağız?** İş akışı: derlemi oku → tokenize et → say → ara ve sınıflandır → gömme eğit → uzayı oku.
+2. **Ortamı hazırlamak:** "Bu dosyayı nasıl çalıştırırım?" kutusu; `pip install torch numpy scipy scikit-learn
+   tokenizers gensim matplotlib`. GPU gerekmez ⟨ölçülecek: süre⟩.
+3. **Derlemi okumak:** dosyalar, dal ve tür etiketleri; Türkçe küçük harf dönüşümü; kelimeye bölmek.
+4. **Zipf ve Heaps:** sayılar ve log–log grafikler.
+5. **BPE'yi sıfırdan yazmak.**
+6. **Hugging Face `tokenizers`:** BPE ve WordPiece; sıfırdan yazdığımızla aynı birleştirmeleri veriyor mu.
+7. **Tokenizer'ın bedeli:** Türkçe ve İngilizce parçalarda token sayıları.
+8. **TF-IDF ile arama** (scikit-learn).
+9. **Dal sınıflandırması:** lojistik regresyon, karışıklık matrisi.
+10. **Birlikte geçme, PMI ve SVD** (NumPy ve SciPy).
+11. **word2vec'i PyTorch'ta sıfırdan yazmak:** `nn.Embedding`, negatif örnekleme.
+12. **gensim ile Word2Vec ve FastText:** görülmemiş Türkçe biçimler.
+13. **Uzayı okumak:** komşular, benzetmeler, iki tohumun Procrustes ile hizalanması, iki boyutlu harita.
+14. **Tam dosya ve alıştırmalar:**
+    - kendi bulduğun gerçek bir metinle aynı adımlar;
+    - boyut, pencere ve derlem büyüklüğü deneyleri;
+    - kaza raporu sınıflandırması (11. hafta laboratuvarı) ★★;
+    - fastText ile word2vec'i görülmemiş biçimlerde karşılaştırmak ★★★.
+
+## 7. Alıştırma (yaklaşık 30 soru)
+
+Kısımlar Teori'nin sırasında, sonda "Hepsi bir arada" ve "Eğitilmiş modelle deneyler" var. Önceki bölümlerdeki
+gibi sayısal sorularda tipik yanlışlara özel geri bildirim verilir. Örnekler:
+
+- "IŞIK" kelimesinin Türkçe kurallarla küçük hali; kuralsız dönüşüm ne verir?
+- Verilen bir birleştirme tablosuyla "kolonlarda" hangi parçalara bölünür?
+- Küçük bir derlemde BPE'nin ilk birleştirmesi hangi çift olur?
+- Zipf: en sık kelime 10.000 kez geçiyorsa 10. sıradaki yaklaşık kaç kez geçer?
+- TF-IDF ve kosinüs benzerliği hesabı.
+- Sayılardan PMI.
+- V = 10.000 ve d = 100 için skip-gram'ın parametre sayısı. Cevap 2.000.000 (tipik yanlış: yalnızca bir matrisi
+  saymak, 1.000.000).
+- Bir negatif örnekleme adımı: σ(u·v) ve gradyan.
+- Döndürmeden sonra en yakın komşular değişir mi? (Hayır, kosinüsler korunur.)
+- Gerçek modelle deneyler:
+  - "yatak"ın en yakın beş komşusu hangi dallardan?
+  - Türkçe BPE'de "ları" kaçıncı birleştirmede doğdu?
+  - Bu paragraf iki tokenizer'da kaçar token tutuyor?
+
+Bütün cevaplar birim testinde bölümün koduyla ve gerçek modellerle yeniden hesaplanır.
+
+## 8. Motor ve testler
+
+- `web/src/engines/text/` (TypeScript):
+  - **metin:** Türkçe büyük-küçük harf, normalizasyon, kelimeye bölme, sayımlar, Zipf ve Heaps;
+  - **BPE:** eğitim (artımlı çift sayımı, ön kontroldeki gibi) ve bölme; eşitlikte belirli bir kural, böylece
+    Python'la aynı birleştirmeler;
+  - **sayım yolu:** TF-IDF, kosinüs, arama; birlikte geçme, PMI, kesik SVD;
+  - **word2vec:** tohumlu rastgele sayı üreteci, `Float32Array`, 5. bölümdeki gibi zaman dilimleriyle eğitim
+    (`runSliced`), sayfa donmaz;
+  - **okuma:** PCA ile iki boyut, Procrustes, benzetme, lojistik regresyon (dal sınıflandırması).
+- **Birim testleri:**
+  - BPE, Python'daki eşiyle aynı birleştirmeleri verir (fikstür);
+  - word2vec gradyanı sonlu farklarla; tohumlu küçük bir eğitim Python'daki eşiyle aynı vektörleri verir;
+  - TF-IDF scikit-learn'le, SVD ve Procrustes NumPy'la aynı;
+  - Alıştırma'daki cevaplar.
+- **e2e:** Tokenizer, Gömme uzayı, Eğitim ve İç yapı sekmeleri, 8 tarayıcı profili. TF.js ve WebGL yok; CI'daki
+  WebGL'siz Firefox'ta da aynı çalışır.
+- **Dışa aktarma:** `web/tools/export_text_assets.py` derlemi (sıkıştırılmış), Python'da eğitilmiş gömmeleri, BPE
+  tablolarını ve test fikstürlerini yazar.
+
+## 9. İş sırası
+
+| Aşama | İş | Çıktı |
+| --- | --- | --- |
+| 0 | Ön deneme: 3 dalda yaklaşık 30 bin kelimelik pilot derlem; yazım kurallarının sınanması; otomatik denetim; BPE, sayım ve SVD, word2vec; harita ve komşuların kalitesi; gereken derlem büyüklüğü; tarayıcıda hız (Chromium, CPU'da Firefox, telefon profili) | ölçümler, kesinleşmiş yazım kuralları ve derlem büyüklüğü |
+| 1 | Derlemin tamamı: yaklaşık 15 dal, alt ajanlarla; otomatik denetim ve teknik okuma; öğretim üyesine örnek belgeler | `corpus/` |
+| 2 | `engines/text/` ve `Embeddings_Corpus.py`; birim testleri; dışa aktarma | motor ve testler |
+| 3 | Bölüm iskeleti; Tokenizer, Gömme uzayı ve Eğitim sekmeleri; Dikkat 7., Transformer 8. bölüm olur | çalışan sayfa |
+| 4 | Teori: 8 kısım ve demolar; sözlük terimleri | 8 kısım, 8 demo |
+| 5 | Matematik ve İç yapı | 8 kısım |
+| 6 | Kodlama | 14 adım, gerçek terminal çıktıları |
+| 7 | Alıştırma ve testleri | yaklaşık 30 soru |
+| 8 | İnceleme: 8 tarayıcı profili, telefon, iki dil, erişilebilirlik; `reviews/9_…` dosyası | bulgular ve düzeltmeler |
+| 9 | Sürüm 1.8.0, siz isteyince | |
+
+Her aşama ayrı bir commit; her aşamanın sonunda size gösteririm. 0. aşamanın sonunda pilot derlemden örnek
+belgeleri de okumanız için getiririm: yazım kuralları ondan sonra kesinleşir.
+
+## 10. Riskler
+
+| Risk | Yapılacak |
+| --- | --- |
+| Derlem küçük kalır, gömmeler gürültülü çıkar. | Ön denemede büyüklük–kalite ilişkisi ölçülür; gerekirse derlem büyütülür, en az geçiş sayısı yükseltilir ya da boyut küçültülür. |
+| Yapay metnin istatistikleri gerçek Türkçeden farklıdır: kalıp ifadeler, tekrarlar, dil modeli üslubu. | Yazım kuralları, farklı türler, otomatik tekrar denetimi. Sitede açıkça söylenir; Kodlama'da gerçek bir metinle karşılaştırma. |
+| Metinde teknik yanlış olur. | Her dal ayrı bir ajanca okunur; şüpheli sayı ve standart atfı çıkarılır; öğretim üyesi örnekleri okur. |
+| Benzetmeler (a − b + c) küçük derlemde çalışmaz. | Ölçülür. Çalışmazsa Teori bunu dürüstçe gösterir (büyük derlem ister); harita ve komşular öne çıkar. |
+| Türkçe biçimlerin çokluğu yüzünden kelime düzeyinde eğitilen gömmeler seyrek kalır. | Ön denemede kelime, BPE token'ı ve fastText'teki gibi harf parçalarıyla eğitim karşılaştırılır; site en iyisini kullanır. |
+| Tarayıcıda eğitim yavaş kalır (telefon, Firefox). | Varsayılan: birkaç dal ve 32–50 boyut. Önceden eğitilmiş gömmeler her zaman hazır. |
+
+## 11. Açık sorular
+
+1. **Dallar:** §2'deki 15 dal uygun mu? Önerim bu liste. Eklenebilecekler: çevre mühendisliği, kıyı ve liman,
+   köprüler ve tüneller, yapı fiziği. Dal sayısı artarsa dal başına metin azalır ya da derlem büyür.
+2. **Derlemin büyüklüğü ve yazımı:** 300–500 bin kelime, yaklaşık 15 alt ajanla, her biri bir dal (yaklaşık
+   25–35 bin kelime). Büyük bir yazım işi: önce 0. aşamada 30 bin kelimelik pilot, sonra gereken büyüklük ölçüme
+   göre.
+3. **İngilizce parça:**
+   - Öneri: her daldan bir iki Türkçe belgenin İngilizce çevirisi de yazılır (derlemin yaklaşık %10'u). Aynı
+     içeriğin iki dildeki token sayısını karşılaştıran demo ve sitenin İngilizce sürümü için yeterli.
+   - İsterseniz derlemin tamamı İngilizceye de yazılır. O zaman iki dilin uzayları bir döndürmeyle hizalanır
+     ("kiriş" → "beam") ve 7. bölümde çeviri için hazır paralel metin olur; ama yazım işi iki katına çıkar.
+4. **Derlemin yazarı:** metni Claude yazar, sitede bu söylenir. Siz ya da öğrenciler sonradan belge ekleyebilir;
+   eklenen belgeler aynı denetimden geçer.
+5. **Sınıflandırma:** öneri: bölümde dal sınıflandırması; OSHA kaza raporları Kodlama'da ★★ alıştırma, öğrencinin
+   kendi indireceği veriyle (lisansı (doğrulanacak)).
+6. **Python dosyası ve klasör:** öneri: tek dosya `Embeddings_Corpus.py`, alt komutlar `stats`, `bpe`, `tfidf`,
+   `classify`, `ppmi`, `train`, `neighbors`, `align`, `export`. Derlem kök klasörde `corpus/`.
+7. **Ders haftası:** öneri: bölüm 11. haftanın etkileşimli sayfası olur.
