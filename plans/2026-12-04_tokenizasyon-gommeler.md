@@ -1,7 +1,7 @@
 # 6. bölüm planı: "Tokenizasyon ve gömmeler"
 
 - **Tarih:** 2026-12-04
-- **Durum:** taslak, öğretim üyesinin onayını bekliyor.
+- **Durum:** onaylandı (2026-12-04). 0. aşama (pilot derlem) başladı. Kararlar aşağıda.
 - **Öğretim üyesinin isteği (2026-12-04):**
   - Dikkat mekanizmasına ve Transformer'a geçmeden önce ayrı bir bölüm: tokenizer'lar, gömmeler (embedding) ve gömme
     uzayının nasıl belirlendiği. NLP'nin temeli bunlar.
@@ -24,8 +24,21 @@
    olur.
 2. **Derlem (öğretim üyesi, 2026-12-04):** inşaat mühendisliğinin dalları üzerine kendi yazdığımız Türkçe metin.
    Mevzuat, Vikipedi ya da OSHA raporları ana derlem olmaz.
+3. **Dallar:** §2'deki 15 dal.
+4. **Büyüklük:** 0. aşamada üç dalda yaklaşık 30 bin kelimelik pilot: betonarme, hidrolik, ulaştırma ve trafik. Bu
+   üç dal birbirinden uzak ama ortak kelimeleri farklı anlamlarda kullanıyor (kesit, akım, yoğunluk, kapasite, eğim,
+   hız, dalga); ayrışmayı da çok anlamlılığı da pilotta görmek için seçildi. Hedef 300–500 bin kelime, pilotun
+   ölçümlerinden sonra kesinleşir.
+5. **İngilizce:** her daldan bir iki Türkçe belgenin İngilizce çevirisi (derlemin yaklaşık %10'u). Pilotta her dalın
+   vaka anlatısı çevrilir.
+6. **Yazar:** metni Claude yazar, sitede söylenir. Sonradan eklenen belgeler aynı denetimden geçer.
+7. **Sınıflandırma:** bölümde dal sınıflandırması. OSHA kaza raporları Kodlama'da ★★ alıştırma, öğrencinin kendi
+   indirdiği veriyle.
+8. **Python dosyası:** tek dosya `Embeddings_Corpus.py`. Derlem kök klasörde `corpus/`.
+9. **Ders haftası:** bölüm 11. haftanın etkileşimli sayfası.
 
-Öteki sorular §11'de, önerilerimle. Ön denemenin sonucu bir kararı değiştirirse burada yazılır ve öğretim üyesine
+3–9. kararları öğretim üyesi bana bıraktı ("Uygun kararları sen ver, pilot derlemle başla", 2026-12-04); §11'deki
+önerilerim karar olarak yazıldı. Ön denemenin sonucu bir kararı değiştirirse burada yazılır ve öğretim üyesine
 söylenir.
 
 ## Ön kontrollerin sonuçları (2026-12-04)
@@ -467,6 +480,9 @@ belgeleri de okumanız için getiririm: yazım kuralları ondan sonra kesinleşi
 | Tarayıcıda eğitim yavaş kalır (telefon, Firefox). | Varsayılan: birkaç dal ve 32–50 boyut. Önceden eğitilmiş gömmeler her zaman hazır. |
 
 ## 11. Açık sorular
+
+Kapandı (2026-12-04): öğretim üyesi kararları bana bıraktı. Önerilerin hepsi karar oldu (yukarıdaki "Kararlar",
+3–9). Sorular kayıt için duruyor.
 
 1. **Dallar:** §2'deki 15 dal uygun mu? Önerim bu liste. Eklenebilecekler: çevre mühendisliği, kıyı ve liman,
    köprüler ve tüneller, yapı fiziği. Dal sayısı artarsa dal başına metin azalır ya da derlem büyür.
