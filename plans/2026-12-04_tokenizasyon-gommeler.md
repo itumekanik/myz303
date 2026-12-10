@@ -91,6 +91,9 @@
 16. **Derlem tamam, sitede bölüm başlıyor (öğretim üyesi, 2026-12-10):** "Üçüncü parti: sonuçlar"daki öneri onaylandı
     ("Önerin makul. Devam edelim"): 1. aşama 277 bin kelimeyle bitti; 2. aşamadan (motor, Python dosyası ve testler)
     başlayarak bölüm yazılır. Derlem gerekirse sonra büyür.
+17. **Bölüm bitene kadar (öğretim üyesi, 2026-12-10):** 2. aşamanın sonuçlarından sonra: "Devam et, bölüm bitene
+    kadar durma". 3–8. aşamalar arada gösterilmeden yapılır; her aşama yine ayrı bir yerel commit. Sürüm (9. aşama)
+    öğretim üyesi isteyince.
 
 3–9. kararları öğretim üyesi bana bıraktı ("Uygun kararları sen ver, pilot derlemle başla", 2026-12-04); §11'deki
 önerilerim karar olarak yazıldı. Ön denemenin sonucu bir kararı değiştirirse burada yazılır ve öğretim üyesine

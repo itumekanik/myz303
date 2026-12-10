@@ -2084,3 +2084,99 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
 @media (max-width: 640px) {
   .ri-moment { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* =====================================================================
+   Chapter 6, tokenization and embeddings (chapters/embeddings): Tokenizer, Embedding space and Training tabs
+   ===================================================================== */
+.eb-tab { display: grid; gap: 16px; min-width: 0; }
+.eb-card { display: grid; gap: 10px; min-width: 0; }
+.eb-card > h2 { margin: 0; }
+.eb-intro { margin: 0; max-width: 980px; line-height: 1.5; }
+.eb-h3 { margin: 6px 0 4px; color: var(--text-2); font-size: 13.5px; font-weight: 600; }
+.eb-muted { color: var(--muted); }
+.eb-mono { font-family: var(--mono); }
+.eb-num { min-width: 3.4em; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.eb-busy { margin: 0; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.eb-tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.eb-text, .eb-input {
+  font: inherit; font-size: 15px; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+}
+.eb-text { width: 100%; resize: vertical; line-height: 1.45; }
+.eb-input { min-width: 0; max-width: 100%; }
+.eb-input.eb-short { width: 9em; }
+.eb-input.eb-wide { width: min(100%, 34em); }
+.eb-text:focus-visible, .eb-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.eb-rows { display: grid; gap: 12px; }
+.eb-row { display: grid; gap: 5px; min-width: 0; }
+.eb-row-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 13.5px; }
+.eb-count { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.eb-tokens { display: flex; flex-wrap: wrap; gap: 6px 12px; min-width: 0; }
+.eb-word { display: inline-flex; flex-wrap: wrap; gap: 2px; }
+.eb-tok { display: inline-grid; justify-items: center; padding: 2px 5px; border-radius: 5px; font: 14px/1.3 var(--mono); color: var(--text); }
+.eb-tok.t0 { background: var(--accent-soft); }
+.eb-tok.t1 { background: var(--surface-2); }
+.eb-tok.t2 { background: color-mix(in srgb, var(--series-3) 18%, var(--surface)); }
+.eb-tok-id { font-size: 10px; line-height: 1.1; color: var(--muted); }
+.eb-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 20px; }
+.eb-merges { margin: 0; padding-left: 3.2em; display: grid; gap: 3px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.eb-merges code, .eb-new { font-family: var(--mono); }
+.eb-new { color: var(--accent-strong); font-weight: 600; }
+.eb-births { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: var(--text-2); font-size: 13px; }
+.eb-diff { color: var(--critical-text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.eb-points { display: grid; gap: 4px; }
+.eb-cp-line { display: grid; gap: 4px; margin: 4px 0; }
+.eb-cp-name { color: var(--text-2); font-size: 13px; }
+.eb-cps { display: flex; flex-wrap: wrap; gap: 6px; }
+.eb-cp { display: inline-grid; justify-items: center; gap: 1px; padding: 4px 7px; border: 1px solid var(--grid); border-radius: 6px; font: 11.5px var(--mono); }
+.eb-cp strong { font-size: 17px; font-weight: 600; }
+.eb-bars { display: grid; gap: 4px; min-width: 0; }
+.eb-bar-row { display: grid; grid-template-columns: minmax(7em, 13em) minmax(40px, 1fr) auto; gap: 8px; align-items: center; font-size: 13px; }
+.eb-bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eb-bar { display: block; height: 10px; background: var(--surface-2); border-radius: 0 4px 4px 0; overflow: hidden; }
+.eb-bar.eb-bar-small { display: inline-block; width: 70px; height: 8px; flex: none; }
+.eb-bar-fill { display: block; height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; }
+.eb-bar-value { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.eb-plot-wrap, .eb-map-wrap { width: 100%; min-width: 0; }
+.eb-plot { display: block; width: 100%; }
+.eb-map { display: block; width: 100%; border: 1px solid var(--grid); border-radius: 8px; background: var(--surface); touch-action: manipulation; }
+.eb-branches { display: flex; flex-wrap: wrap; gap: 6px; }
+.eb-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer;
+}
+.eb-chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.eb-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eb-chip:disabled { opacity: 0.5; cursor: not-allowed; }
+.eb-swatch { flex: none; }
+.eb-check { display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; }
+.eb-near { display: grid; gap: 4px; margin: 0; padding-left: 1.8em; font-size: 13.5px; }
+.eb-near li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.eb-near li.eb-input-word { opacity: 0.65; }
+.eb-link { padding: 0; border: none; background: none; color: var(--accent-strong); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.eb-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eb-analogy-q { margin: 4px 0; font: 600 15px var(--mono); overflow-wrap: anywhere; }
+.eb-analogies details { margin: 4px 0; }
+.eb-analogies summary { cursor: pointer; font-size: 13.5px; font-weight: 600; }
+.eb-analogies .yo-table { margin-top: 6px; }
+.eb-good { color: var(--good-text); font-weight: 600; }
+.eb-hits { display: grid; gap: 10px; margin: 0; padding-left: 1.4em; }
+.eb-hits p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.eb-hit-head { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; font-size: 13px; }
+.eb-hit-head .eb-num { margin-left: auto; }
+.eb-seed { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }
+@media (max-width: 720px) {
+  .eb-bar-row { grid-template-columns: minmax(6em, 9em) minmax(30px, 1fr) auto; font-size: 12.5px; }
+}
+.eb-near li { display: grid; grid-template-columns: 12px minmax(6em, 11em) 70px 3.4em minmax(0, auto); gap: 4px 8px; align-items: center; }
+.eb-near li > :first-child { justify-self: center; }
+.eb-analogies td:first-child, .eb-analogies th:first-child { text-align: left; }
+.eb-tok.unknown { outline: 1px dashed var(--critical); }
+.eb-analogies details, .eb-card details { min-width: 0; }
+@media (max-width: 720px) {
+  .eb-near li { grid-template-columns: 12px minmax(0, 1fr) 3.4em; }
+  .eb-near li .eb-bar-small { display: none; }
+  .eb-near li > .eb-muted { grid-column: 2 / -1; margin-top: -2px; font-size: 12px; }
+  .eb-input.eb-short { width: 7.5em; }
+}
+.eb-analogies, .eb-card > .yo-table-wrap { min-width: 0; }

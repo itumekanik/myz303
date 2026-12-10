@@ -8,6 +8,9 @@ import { L } from "../../shared/i18n.js";
 import { cssVar, fmtNum, h, linearTicks, niceStep, watchSize } from "../../shared/core.js";
 import type { Text } from "../../shared/chapters.ts";
 import { loadData } from "../../engines/data.ts";
+import { focusKey, onThemeChange, restoreFocus } from "../../shared/ui.ts";
+
+export { focusKey, onThemeChange, restoreFocus };
 import { modelFrom, type Kind, type Model } from "../../engines/rnn/cells.ts";
 import type { Complex } from "../../engines/rnn/metrics.ts";
 import { DT, ELASTIC, YIELDING, type Building } from "../../engines/rnn/quake.ts";
@@ -129,49 +132,6 @@ const colorOf = (name: string): string => cssVar(name) || "#888";
 
 /** A plot's left and right margins (px): the time axis of a heat map drawn under it has to start and end there. */
 export const PLOT_MARGIN = { l: 46, r: 10 };
-
-/**
- * What has the keyboard focus inside `host`, as a key that survives rebuilding `host`: an id, or a button's text
- * inside a named group of buttons. Controls that rebuild their own card use it to keep the focus where it was.
- */
-export function focusKey(host: Element): string | null {
-  const el = document.activeElement;
-  if (!el || el === document.body || !host.contains(el)) return null;
-  if (el.id) return `#${el.id}`;
-  const group = el.closest("[role=group][aria-label]");
-  return group && el.textContent ? `${group.getAttribute("aria-label")}\n${el.textContent}` : null;
-}
-
-export function restoreFocus(host: Element, key: string | null): void {
-  if (!key) return;
-  if (key.startsWith("#")) {
-    (host.querySelector(`#${CSS.escape(key.slice(1))}`) as HTMLElement | null)?.focus();
-    return;
-  }
-  const [group, text] = key.split("\n");
-  for (const g of host.querySelectorAll("[role=group][aria-label]")) {
-    if (g.getAttribute("aria-label") !== group) continue;
-    for (const b of g.querySelectorAll("button")) if (b.textContent === text) return b.focus();
-  }
-}
-
-const themeDraws = new WeakMap<object, () => void>();
-
-/**
- * Calls `draw` on every theme change for as long as `owner` lives. The listener holds `owner` only weakly and the
- * drawing is kept with it, so a plot that has left the page (the Training tab draws a new eigenvalue plot every
- * epoch) can be collected with its canvas; its listener then removes itself.
- */
-export function onThemeChange(owner: object, draw: () => void): void {
-  themeDraws.set(owner, draw);
-  const ref = new WeakRef(owner);
-  const listener = () => {
-    const o = ref.deref();
-    if (o) themeDraws.get(o)?.();
-    else document.removeEventListener("theme-change", listener);
-  };
-  document.addEventListener("theme-change", listener);
-}
 
 /** Several time series on one canvas, with a vertical cursor; redrawn when its size or the theme changes. */
 export class SeriesPlot {

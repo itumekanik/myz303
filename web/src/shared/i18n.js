@@ -101,6 +101,8 @@ Object.assign(STATIC_EN, {
   "tab.detect": "Detection",
   "tab.outputs": "Outputs",
   "tab.quake": "Earthquake",
+  "tab.tokenizer": "Tokenizer",
+  "tab.space": 'Embedding<span class="tab-long"> space</span>',
   "tab.inside": "Inside",
   "tab.theory": "Theory",
   "tab.math": "Math",

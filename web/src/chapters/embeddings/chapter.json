@@ -1,0 +1,14 @@
+{
+  "$schema": "../chapter.schema.json",
+  "id": "embeddings",
+  "order": 6,
+  "status": "ready",
+  "year": "2013",
+  "short": "Embeddings",
+  "title": { "tr": "Tokenizasyon ve gömmeler", "en": "Tokenization and embeddings" },
+  "sub": { "tr": "İnşaat mühendisliği metinlerinden kelime vektörlerine", "en": "From civil engineering texts to word vectors" },
+  "page": {
+    "title": { "tr": "Tokenizasyon ve gömmeler", "en": "Tokenization and embeddings" },
+    "tabs": ["theory", "tokenizer", "space", "train"]
+  }
+}

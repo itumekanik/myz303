@@ -28,6 +28,8 @@ const TAB_LABELS = {
   detect: "Tespit",
   outputs: "Çıktılar",
   quake: "Deprem",
+  tokenizer: "Tokenizer",
+  space: 'Gömme<span class="tab-long"> uzayı</span>', // phones show the short name
   inside: "İç yapı",
   theory: "Teori",
   play: 'Deneme<span class="tab-long"> alanı</span>', // phones show the short name

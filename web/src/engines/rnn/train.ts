@@ -21,6 +21,9 @@ import {
 } from "./cells.ts";
 import { mean, nrmse, peakError, residual } from "./metrics.ts";
 import { Rand, samples, type Building, type Sample } from "./quake.ts";
+import { finish, runSliced } from "../run.ts";
+
+export { finish, runSliced };
 
 /** A record in the network's units: x / 0.1 g, y / 2 cm. */
 export interface Scaled {
@@ -105,41 +108,6 @@ export function* scoreSteps(m: Model, set: { x: ArrayLike<number>; y: ArrayLike<
     yield;
   }
   return { nrmse: mean(n), peak: mean(p), residual: mean(r) };
-}
-
-/** Runs a generator to its end. */
-export function finish<T>(gen: Generator<void, T>): T {
-  for (;;) {
-    const r = gen.next();
-    if (r.done) return r.value;
-  }
-}
-
-const tick = (): Promise<void> =>
-  new Promise((resolve) => {
-    const channel = new MessageChannel();
-    channel.port1.onmessage = () => {
-      channel.port1.close();
-      resolve();
-    };
-    channel.port2.postMessage(0);
-  });
-
-/**
- * Runs a generator in slices of about `budget` ms, letting the page draw in between (a message, not a timer:
- * timers are slowed down in background tabs). Returns null if shouldStop() turns true between two slices.
- */
-export async function runSliced<T>(gen: Generator<void, T>, shouldStop: () => boolean = () => false, budget = 12): Promise<T | null> {
-  let deadline = performance.now() + budget;
-  for (;;) {
-    const r = gen.next();
-    if (r.done) return r.value;
-    if (performance.now() > deadline) {
-      await tick();
-      if (shouldStop()) return null;
-      deadline = performance.now() + budget;
-    }
-  }
 }
 
 export interface TrainSetup {

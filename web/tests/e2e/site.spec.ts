@@ -27,9 +27,9 @@ const CHAPTERS = [
 test.describe("start page", () => {
   test("lists the learning path and links every chapter", async ({ page, errors }) => {
     await open(page, "index.html");
-    await expect(page.locator("a.lp-chapter")).toHaveCount(5);
+    await expect(page.locator("a.lp-chapter")).toHaveCount(6);
     await expect(page.locator("a.lp-chapter").first()).toHaveAttribute("href", "perceptron.html");
-    await expect(page.locator("a.lp-chapter").last()).toHaveAttribute("href", "rnn.html");
+    await expect(page.locator("a.lp-chapter").last()).toHaveAttribute("href", "embeddings.html");
     const planned = page.locator(".lp-chapter.soon");
     await expect(planned).toHaveCount(2);
     await expect(planned.first()).toContainText("Attention");
@@ -136,7 +136,7 @@ for (const c of CHAPTERS) {
       await page.locator("#chapter-btn").click();
       const menu = page.locator("#chapter-menu");
       await expect(menu).toBeVisible();
-      await expect(menu.locator(".chm-item")).toHaveCount(7);
+      await expect(menu.locator(".chm-item")).toHaveCount(8);
       await expect(menu.locator(".chm-item.soon")).toHaveCount(2);
       await expect(menu.locator(".chm-item.soon").first()).toContainText("coming soon");
       const other = CHAPTERS.find((o) => o.id !== c.id)!;
@@ -475,6 +475,17 @@ test("yolo → rnn: the next-chapter card opens the RNN theory", async ({ page, 
   await page.locator("#y-recap a.pc-next").click();
   await expect(page).toHaveURL(/rnn\.html#teori$/);
   await expect(page.locator("#r-intro")).toBeVisible();
+  void errors;
+});
+
+test("rnn → embeddings: the next-chapter card opens chapter 6's theory", async ({ page, errors }) => {
+  await open(page, "rnn.html#teori/r-recap");
+  await expect(page.locator("#r-recap a.pc-next")).toContainText("6 · Tokenizasyon ve gömmeler");
+  await page.locator('#lang-switch [data-lang="en"]').click();
+  await expect(page.locator("#r-recap a.pc-next")).toContainText("Tokenization and embeddings");
+  await page.locator("#r-recap a.pc-next").click();
+  await expect(page).toHaveURL(/embeddings\.html#teori$/);
+  await expect(page.locator("#e-intro")).toBeVisible();
   void errors;
 });
 
