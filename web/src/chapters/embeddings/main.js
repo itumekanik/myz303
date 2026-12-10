@@ -8,5 +8,7 @@ import "./theory.ts";
 import "./tokenizer.ts";
 import "./space.ts";
 import "./training.ts";
+import "./inside.ts";
+import "./mathtab.ts";
 import "../../shared/glossary/panel.js";
 import "../../shared/math.js";

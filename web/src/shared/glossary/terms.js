@@ -1582,7 +1582,7 @@ export const GLOSSARY = {
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["wordpiece", "unigram-lm", "byte-bpe", "token"],
-    link: [{ chapter: "embeddings", tab: "theory", section: "e-bpe" }, { chapter: "embeddings", tab: "tokenizer" }],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-bpe" }, { chapter: "embeddings", tab: "tokenizer" }, { chapter: "embeddings", tab: "math", section: "em-bpe" }],
   },
   wordpiece: {
     group: "text",
@@ -1631,7 +1631,7 @@ export const GLOSSARY = {
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["heaps-law", "vocabulary"],
-    link: [{ chapter: "embeddings", tab: "theory", section: "e-words" }, { chapter: "embeddings", tab: "tokenizer" }],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-words" }, { chapter: "embeddings", tab: "tokenizer" }, { chapter: "embeddings", tab: "math", section: "em-zipf" }],
   },
   "heaps-law": {
     group: "text",
@@ -1647,7 +1647,7 @@ export const GLOSSARY = {
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["zipf-law", "oov"],
-    link: [{ chapter: "embeddings", tab: "theory", section: "e-words" }, { chapter: "embeddings", tab: "tokenizer" }],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-words" }, { chapter: "embeddings", tab: "tokenizer" }, { chapter: "embeddings", tab: "math", section: "em-zipf" }],
   },
   "one-hot": {
     group: "text",
@@ -1658,7 +1658,7 @@ export const GLOSSARY = {
       en: "One axis per word of the vocabulary; a word's vector is 1 on its own axis and 0 elsewhere. Every two words are equally far apart: closeness of meaning is invisible. Multiplying a one-hot vector by a matrix picks a row of the matrix: that is exactly what an [[embedding|embedding layer]] does.",
     },
     see: ["bag-of-words", "embedding"],
-    link: { chapter: "embeddings", tab: "theory", section: "e-tfidf" },
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-tfidf" }, { chapter: "embeddings", tab: "math", section: "em-notation" }],
   },
   "bag-of-words": {
     group: "text",
@@ -1685,7 +1685,7 @@ export const GLOSSARY = {
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["bag-of-words", "cosine-similarity"],
-    link: [{ chapter: "embeddings", tab: "theory", section: "e-tfidf" }, { chapter: "embeddings", tab: "space" }],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-tfidf" }, { chapter: "embeddings", tab: "space" }, { chapter: "embeddings", tab: "math", section: "em-tfidf" }],
   },
   "cosine-similarity": {
     group: "text",
@@ -1696,7 +1696,7 @@ export const GLOSSARY = {
       en: "The cosine of the angle between two vectors: u·v / (|u| |v|). 1 for the same direction, 0 for perpendicular, −1 for opposite. It looks at direction, not length, so it can compare frequent and rare words, short and long documents; nearness in an [[embedding|embedding space]] is measured this way.",
     },
     see: ["embedding", "tf-idf", "word-analogy"],
-    link: [{ chapter: "embeddings", tab: "theory", section: "e-space" }, { chapter: "embeddings", tab: "space" }],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-space" }, { chapter: "embeddings", tab: "space" }, { chapter: "embeddings", tab: "math", section: "em-space" }],
   },
   "distributional-hypothesis": {
     group: "text",
@@ -1723,7 +1723,7 @@ export const GLOSSARY = {
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["svd", "distributional-hypothesis"],
-    link: { chapter: "embeddings", tab: "theory", section: "e-count" },
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-count" }, { chapter: "embeddings", tab: "math", section: "em-ppmi" }],
   },
   svd: {
     group: "text",
@@ -1734,7 +1734,7 @@ export const GLOSSARY = {
       en: "Writing any matrix as M = U Σ Vᵀ, rotations and a scaling; the large singular values of Σ give the matrix's strongest directions. Keeping only the k largest gives the best k-dimensional approximation of the matrix. Shrinking a [[pmi|PPMI]] matrix this way gives every word a dense vector of k numbers (LSA, Deerwester et al. 1990).",
     },
     see: ["pmi", "embedding", "procrustes"],
-    link: { chapter: "embeddings", tab: "theory", section: "e-count" },
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-count" }, { chapter: "embeddings", tab: "math", section: "em-ppmi" }],
   },
   embedding: {
     group: "text",
@@ -1750,7 +1750,7 @@ export const GLOSSARY = {
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["word2vec", "cosine-similarity", "one-hot"],
-    link: [{ chapter: "embeddings", tab: "theory", section: "e-w2v" }, { chapter: "embeddings", tab: "space" }],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-w2v" }, { chapter: "embeddings", tab: "space" }, { chapter: "embeddings", tab: "math", section: "em-notation" }],
   },
   word2vec: {
     group: "text",
@@ -1766,7 +1766,7 @@ export const GLOSSARY = {
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["negative-sampling", "embedding", "fasttext"],
-    link: [{ chapter: "embeddings", tab: "theory", section: "e-w2v" }, { chapter: "embeddings", tab: "train" }],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-w2v" }, { chapter: "embeddings", tab: "train" }, { chapter: "embeddings", tab: "math", section: "em-sgns" }],
   },
   "negative-sampling": {
     group: "text",
@@ -1777,7 +1777,7 @@ export const GLOSSARY = {
       en: "Instead of the full softmax's sum over every word of the vocabulary, drawing a few random \"noise\" words for every real (word, context) pair and asking the model \"is this pair real or random?\": the loss is −log σ(u_o·v) − Σ log σ(−u_k·v). Noise words are drawn in proportion to count^0.75.",
     },
     see: ["word2vec", "sigmoid"],
-    link: { chapter: "embeddings", tab: "theory", section: "e-w2v" },
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-w2v" }, { chapter: "embeddings", tab: "math", section: "em-sgns" }],
   },
   fasttext: {
     group: "text",
@@ -1804,7 +1804,7 @@ export const GLOSSARY = {
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["svd", "embedding"],
-    link: [{ chapter: "embeddings", tab: "theory", section: "e-space" }, { chapter: "embeddings", tab: "train" }],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-space" }, { chapter: "embeddings", tab: "train" }, { chapter: "embeddings", tab: "math", section: "em-space" }],
   },
   polysemy: {
     group: "text",
@@ -1836,7 +1836,7 @@ export const GLOSSARY = {
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["cosine-similarity", "embedding"],
-    link: [{ chapter: "embeddings", tab: "theory", section: "e-space" }, { chapter: "embeddings", tab: "space" }],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-space" }, { chapter: "embeddings", tab: "space" }, { chapter: "embeddings", tab: "math", section: "em-space" }],
   },
 };
 

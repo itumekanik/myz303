@@ -46,6 +46,8 @@ export interface ModelFile {
   q: Packed;
   scale: string;
   singular?: number[];
+  /** the context vectors u (word2vec, the main model only), in 8 bits like the word vectors */
+  contexts?: { q: Packed; scale: string };
 }
 
 export interface AnalogyRow {
@@ -72,6 +74,8 @@ export interface Model extends Space {
   settings: Record<string, number | string>;
   history: number[];
   singular?: number[];
+  /** word2vec's context vectors u, n × dim (the main model only) */
+  contexts?: Float32Array;
 }
 
 /** One trained model of the data file, as vectors. */
@@ -80,6 +84,9 @@ export async function modelOf(file: ModelsFile, name: string): Promise<Model> {
   const q = new Int8Array((await unpack(m.q)).buffer);
   const scale = new Float32Array(fromBase64(m.scale).buffer);
   const dim = q.length / file.words.length;
+  let contexts: Float32Array | undefined;
+  if (m.contexts)
+    contexts = dequantize(new Int8Array((await unpack(m.contexts.q)).buffer), new Float32Array(fromBase64(m.contexts.scale).buffer), dim);
   return {
     name,
     words: file.words,
@@ -89,6 +96,7 @@ export async function modelOf(file: ModelsFile, name: string): Promise<Model> {
     settings: m.settings,
     history: m.history,
     singular: m.singular,
+    contexts,
   };
 }
 

@@ -51,6 +51,39 @@ test.describe("chapter 6: embeddings", () => {
     void errors;
   });
 
+  test("math: eight sections; the widgets compute with the engine, the corpus and the trained model", async ({ page, errors }) => {
+    test.setTimeout(90_000);
+    await open(page, "embeddings.html#matematik");
+    await expect(page.locator("#em-toc li")).toHaveCount(8);
+    await expect(page.locator("#em-notation .m-widget")).toContainText("677.500 parametre");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await open(page, "embeddings.html#matematik/em-zipf");
+    await expect(page.locator("#em-zipf .m-widget")).toContainText("0,767", { timeout: 30_000 });
+    await open(page, "embeddings.html#matematik/em-bpe");
+    await expect(page.locator("#em-bpe .m-widget")).toContainText("13 birleştirme uygulandı", { timeout: 30_000 });
+    await open(page, "embeddings.html#matematik/em-ppmi");
+    await expect(page.locator("#em-ppmi .m-widget")).toContainText("İki tekil değer öbürlerinin yaklaşık iki katı");
+    await open(page, "embeddings.html#matematik/em-bridge");
+    await expect(page.locator("#em-bridge .m-widget")).toContainText("Korelasyon 0,90", { timeout: 30_000 });
+    await open(page, "embeddings.html#matematik/em-space");
+    await expect(page.locator("#em-space .m-widget")).toContainText("Procrustes dönmeyi geri buluyor");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    void errors;
+  });
+
+  test("inside: a row of E, a pair's score with the context vectors, one step, and the merges of a word", async ({ page, errors }) => {
+    test.setTimeout(90_000);
+    await open(page, "embeddings.html#ic-yapi");
+    const root = page.locator("#ei-root");
+    await expect(root.locator("#ei-lookup")).toContainText("sözlüğün 48. kelimesi", { timeout: 30_000 });
+    await expect(root.locator("#ei-lookup .ei-strip")).toHaveCount(6);
+    await expect(root.locator("#ei-pair .ei-big")).toContainText("u·v = 0,901");
+    await expect(root.locator("#ei-pair .ei-step")).toContainText("Adımdan sonra kayıp");
+    await expect(root.locator("#ei-bpe")).toContainText("13 birleştirme", { timeout: 30_000 });
+    expect(await overflows(page)).toBe(false);
+    void errors;
+  });
+
   test("glossary: the chapter's terms lead to its Theory sections, in English too", async ({ page, errors }) => {
     await open(page, "embeddings.html");
     await page.locator("#glossary-btn").click();

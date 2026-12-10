@@ -158,6 +158,7 @@ def get_run(method, seed, docs):
         E.save_run(run, path)
     z = np.load(path)
     return {"vocab": z["words"].tolist(), "counts": z["counts"], "vectors": z["vectors"],
+            "contexts": z["contexts"] if "contexts" in z else None,
             "settings": json.loads(str(z["settings"])), "history": z["history"].tolist(),
             "singular": z["singular"].tolist() if "singular" in z else None}
 
@@ -200,6 +201,10 @@ def main():
                         "q": gz(q), "scale": b64(scale)}
         if run["singular"]:
             models[name]["singular"] = [round(s, 4) for s in run["singular"]]
+        if name == "sgns-0":   # the context vectors u of the main model, for the Inside and Math tabs
+            qc, sc = quantize(run["contexts"])
+            models[name]["contexts"] = {"q": gz(qc), "scale": b64(sc)}
+            contexts = dequantize(qc, sc).astype(np.float64)
     table = []
     for a, b, c, d, kind in ANALOGIES:
         if not all(w in index for w in (a, b, c, d)):
@@ -308,6 +313,9 @@ def main():
     P = E.pca2(E.unit(shipped["sgns-0"][pick]))
     reading["pca"] = {"rows": pick.tolist(), "first": np.abs(P[:10]).tolist()}
     reading["labels"] = {"branch words": int(np.sum(lab >= 0)), "first": lab[:50].tolist()}
+    # scores u·v of (word, context) pairs with the shipped vectors of the main model
+    pairs = [("kolon", "kiriş"), ("beton", "donatı"), ("debi", "kanal"), ("otobüs", "durak"), ("kolon", "debi")]
+    reading["scores"] = [{"pair": [a, b], "score": float(shipped["sgns-0"][index[a]] @ contexts[index[b]])} for a, b in pairs]
     fx["reading"] = reading
     out = WEB / "tests" / "fixtures" / "text-parity.json"
     out.write_text(json.dumps(fx, ensure_ascii=False), encoding="utf-8", newline="\n")

@@ -302,6 +302,13 @@ describe("text: the whole corpus and the shipped vectors", () => {
     const sel = fx.reading.pca.rows as number[];
     const P = pca2(unitRows(pick(units["sgns-0"], d, sel), sel.length, d), sel.length, d);
     assert.ok(relDiff(Array.from(P.points.subarray(0, 20), Math.abs), fx.reading.pca.first.flat()) < 1e-9);
+    const main = await modelOf(modelsFile, "sgns-0");
+    for (const { pair, score } of fx.reading.scores) {
+      const [i, j] = pair.map((w: string) => main.index.get(w)!);
+      let dot = 0;
+      for (let k = 0; k < main.dim; k++) dot += main.vectors[i * main.dim + k] * main.contexts![j * main.dim + k];
+      assert.ok(Math.abs(dot - score) < 1e-9, `u·v of ${pair}`);
+    }
     const lab = wordBranches(docs, modelsFile.words);
     assert.equal(lab.label.filter((x) => x >= 0).length, fx.reading.labels["branch words"]);
     assert.deepEqual([...lab.label.subarray(0, 50)], fx.reading.labels.first);

@@ -341,6 +341,16 @@ const ORDER: [string, Section, Record<number, string | Text>, () => HTMLElement]
   ],
 ];
 
+/** The Math tab section behind each Theory section ("∑ The math →"). */
+const MATH_LINKS: Record<string, string> = {
+  "e-words": "em-zipf",
+  "e-bpe": "em-bpe",
+  "e-tfidf": "em-tfidf",
+  "e-count": "em-ppmi",
+  "e-w2v": "em-sgns",
+  "e-space": "em-space",
+};
+
 let built = false;
 
 function build(): void {
@@ -371,7 +381,7 @@ function build(): void {
       if (f) paragraphs.push(formula(typeof f === "string" ? f : T(f)));
     });
     paragraphs.push(html("div", { class: "in-model" }, s.model));
-    return sectionCard(id, k + 1, s.h, paragraphs, demo(), null);
+    return sectionCard(id, k + 1, s.h, paragraphs, demo(), MATH_LINKS[id] ?? null);
   });
   const recap = h(
     "div",

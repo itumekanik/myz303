@@ -6,14 +6,31 @@
  * engines/text, the same code that tests/unit/text.test.ts checks against Embeddings_Corpus.py.
  */
 import { h } from "../../shared/core.js";
-import { runSliced } from "../../engines/run.ts";
-import { BPE, bpeSteps, END, letters, type Merge } from "../../engines/text/bpe.ts";
+import { END } from "../../engines/text/bpe.ts";
 import type { Corpus } from "../../engines/text/corpus.ts";
 import { growth, heaps, ranked, unseenShare, zipf } from "../../engines/text/stats.ts";
 import { codePoints, countWords, trLower, trUpper, words, type Lang } from "../../engines/text/text.ts";
-import { bname, busy, button, chips, corpus, int, nf, pct, pieceText, seg, slider, T, whenLoaded, XYPlot } from "./page.ts";
+import {
+  bname,
+  busy,
+  button,
+  chips,
+  corpus,
+  int,
+  MERGES,
+  nf,
+  pct,
+  pieceText,
+  seg,
+  slider,
+  T,
+  tokenizers,
+  whenLoaded,
+  XYPlot,
+  type Tok,
+  type Tokenizers,
+} from "./page.ts";
 
-const MERGES = 2000;
 const EXAMPLES: { text: string; label: { tr: string; en: string }; lang: Lang }[] = [
   {
     text: "Kolonlarımızdaki boyuna donatılar, TBDY'ye göre C30/37 betonda en az 4Φ16 olmalıdır.",
@@ -28,31 +45,9 @@ const EXAMPLES: { text: string; label: { tr: string; en: string }; lang: Lang }[
   { text: "şantiyedeki betonarme kolonlarımızdakilerden", label: { tr: "Uzun kelimeler", en: "Long words" }, lang: "tr" },
 ];
 
-/** A tokenizer learned on the page, with its token numbers: the base symbols first (sorted), then one per merge. */
-interface Tok {
-  bpe: BPE;
-  merges: Merge[];
-  ids: Map<string, number>;
-  base: number;
-}
-
-function tokOf(merges: Merge[], trainingWords: Iterable<string>): Tok {
-  const base = new Set<string>();
-  for (const w of trainingWords) for (const s of letters(w)) base.add(s);
-  const sorted = [...base].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  const ids = new Map(sorted.map((s, i) => [s, i]));
-  merges.forEach(([a, b], i) => ids.set(a + b, sorted.length + i));
-  return { bpe: new BPE(merges), merges, ids, base: sorted.length };
-}
-
-interface Learned {
+/** The corpus and the two BPEs learned from it (page.ts trains them once for the whole page). */
+interface Learned extends Tokenizers {
   c: Corpus;
-  tr: Tok;
-  en: Tok;
-  /** the Turkish corpus: every word and its count, the number of words and of letters */
-  counts: Map<string, number>;
-  words: number;
-  letters: number;
 }
 
 const state = {
@@ -602,40 +597,15 @@ function render(): void {
 async function learn(c: Corpus): Promise<void> {
   const status = busy(T({ tr: "BPE derlemle eğitiliyor…", en: "Training BPE on the corpus…" }));
   root().replaceChildren(status);
-  const trWords = countWords(c.docs.map((d) => d.words));
-  const enWords = countWords(c.english.map((d) => d.words));
-  const trMerges = await runSliced(
-    (function* () {
-      const gen = bpeSteps(trWords, MERGES, 50);
-      for (;;) {
-        const r = gen.next();
-        if (r.done) return r.value;
-        status.set(
-          T({
-            tr: `Türkçe BPE derlemle eğitiliyor: ${int(r.value)} / ${int(MERGES)} birleştirme`,
-            en: `Training the Turkish BPE on the corpus: ${int(r.value)} / ${int(MERGES)} merges`,
-          }),
-        );
-        yield;
-      }
-    })(),
+  const t = await tokenizers((n) =>
+    status.set(
+      T({
+        tr: `Türkçe BPE derlemle eğitiliyor: ${int(n)} / ${int(MERGES)} birleştirme`,
+        en: `Training the Turkish BPE on the corpus: ${int(n)} / ${int(MERGES)} merges`,
+      }),
+    ),
   );
-  const enMerges = await runSliced(bpeSteps(enWords, MERGES, 50));
-  if (!trMerges || !enMerges) return;
-  let lettersTotal = 0;
-  let wordsTotal = 0;
-  for (const [w, n] of trWords) {
-    lettersTotal += [...w].length * n;
-    wordsTotal += n;
-  }
-  learned = {
-    c,
-    tr: tokOf(trMerges, trWords.keys()),
-    en: tokOf(enMerges, enWords.keys()),
-    counts: trWords,
-    words: wordsTotal,
-    letters: lettersTotal,
-  };
+  learned = { c, ...t };
   render();
 }
 

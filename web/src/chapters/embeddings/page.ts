@@ -12,13 +12,17 @@ import { onThemeChange } from "../../shared/ui.ts";
 import { loadCorpus, loadModels as loadModelsFile, modelOf, type Corpus, type Model, type ModelsFile } from "../../engines/text/corpus.ts";
 import { unitRows, wordBranches } from "../../engines/text/space.ts";
 import { BRANCHES, branchName } from "../../engines/text/text.ts";
-import { END } from "../../engines/text/bpe.ts";
+import { BPE, bpeSteps, END, letters, type Merge } from "../../engines/text/bpe.ts";
+import { runSliced } from "../../engines/run.ts";
+import { countWords } from "../../engines/text/text.ts";
 
 Object.assign(TABS, {
   theory: { tab: "#tab-theory", panel: "#panel-theory", hash: "#teori" },
   tokenizer: { tab: "#tab-tokenizer", panel: "#panel-tokenizer", hash: "#tokenizer" },
   space: { tab: "#tab-space", panel: "#panel-space", hash: "#gomme-uzayi" },
   train: { tab: "#tab-train", panel: "#panel-train", hash: "#egitim" },
+  inside: { tab: "#tab-inside", panel: "#panel-inside", hash: "#ic-yapi" },
+  math: { tab: "#tab-math", panel: "#panel-math", hash: "#matematik" },
 });
 
 export const T = (text: Text): string => L(text) as string;
@@ -80,6 +84,73 @@ export function spaces(): Promise<Spaces> {
   })();
   spacesPromise.catch(() => (spacesPromise = null));
   return spacesPromise;
+}
+
+// =====================================================================
+// The two BPEs of the page, learned from the corpus once
+// =====================================================================
+export const MERGES = 2000;
+
+/** A tokenizer learned on the page, with its token numbers: the base symbols first (sorted), then one per merge. */
+export interface Tok {
+  bpe: BPE;
+  merges: Merge[];
+  ids: Map<string, number>;
+  base: number;
+}
+
+export function tokOf(merges: Merge[], trainingWords: Iterable<string>): Tok {
+  const base = new Set<string>();
+  for (const w of trainingWords) for (const s of letters(w)) base.add(s);
+  const sorted = [...base].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const ids = new Map(sorted.map((s, i) => [s, i]));
+  merges.forEach(([a, b], i) => ids.set(a + b, sorted.length + i));
+  return { bpe: new BPE(merges), merges, ids, base: sorted.length };
+}
+
+export interface Tokenizers {
+  /** the Turkish BPE (the 210 documents) and the English one (the 30 translations), 2,000 merges each */
+  tr: Tok;
+  en: Tok;
+  /** the Turkish corpus: every word and its count, the number of words and of letters */
+  counts: Map<string, number>;
+  words: number;
+  letters: number;
+}
+
+let bpePromise: Promise<Tokenizers> | null = null;
+const bpeListeners = new Set<(merges: number) => void>();
+
+/** The page's two BPEs, learned in slices the first time a tab asks (about a second); `progress` hears the merges. */
+export function tokenizers(progress?: (merges: number) => void): Promise<Tokenizers> {
+  if (progress) bpeListeners.add(progress);
+  bpePromise ??= (async () => {
+    const c = await corpus();
+    const trWords = countWords(c.docs.map((d) => d.words));
+    const enWords = countWords(c.english.map((d) => d.words));
+    const tr = await runSliced(
+      (function* () {
+        const gen = bpeSteps(trWords, MERGES, 50);
+        for (;;) {
+          const r = gen.next();
+          if (r.done) return r.value;
+          for (const f of bpeListeners) f(r.value);
+          yield;
+        }
+      })(),
+    );
+    const en = await runSliced(bpeSteps(enWords, MERGES, 50));
+    let lettersTotal = 0;
+    let wordsTotal = 0;
+    for (const [w, n] of trWords) {
+      lettersTotal += [...w].length * n;
+      wordsTotal += n;
+    }
+    bpeListeners.clear();
+    return { tr: tokOf(tr!, trWords.keys()), en: tokOf(en!, enWords.keys()), counts: trWords, words: wordsTotal, letters: lettersTotal };
+  })();
+  bpePromise.catch(() => (bpePromise = null));
+  return bpePromise;
 }
 
 /** Runs once the data is there; shows an error in `host` if a file cannot be read. */

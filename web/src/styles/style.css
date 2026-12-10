@@ -2190,3 +2190,18 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .eb-cm td.eb-cm-diag { outline: 1px solid var(--axis); outline-offset: -1px; }
 .eb-cooc { table-layout: auto; }
 .eb-cooc thead th { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-weight: 500; }
+.ei-rows { display: grid; gap: 6px; min-width: 0; }
+.ei-row { display: grid; grid-template-columns: minmax(6em, 9em) minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.ei-name { font: 600 13px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ei-strip { display: block; width: 100%; height: 18px; image-rendering: pixelated; border-radius: 3px; }
+.ei-big { margin: 6px 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ei-step { margin-top: 6px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 8px 8px 0; }
+.ei-step p { margin: 0; line-height: 1.5; }
+@media (max-width: 720px) {
+  .ei-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+.ei-row { grid-template-columns: minmax(6em, 9em) minmax(0, 1fr) 9.5em; }
+.eb-left td:first-child, .eb-left th:first-child { text-align: left; }
+@media (max-width: 720px) {
+  .ei-row { grid-template-columns: minmax(0, 1fr); }
+}
