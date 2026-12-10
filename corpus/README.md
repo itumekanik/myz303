@@ -9,8 +9,9 @@ tokenizers and word embeddings on. The plan is in
 A language model wrote every document. Claude (Anthropic) wrote them for this project in December 2026, one agent
 per branch, following the writing rules in [YAZIM_KURALLARI.md](YAZIM_KURALLARI.md) and the branch briefs in
 [dallar/](dallar/). Claude Opus wrote reinforced concrete and hydraulics. Claude Sonnet wrote transport and traffic
-and the five branches of phase 1's first batch: mechanics, structural analysis, steel structures, timber and
-masonry structures, and building materials.
+and the ten branches of phase 1's first two batches: mechanics, structural analysis, steel structures, timber and
+masonry structures, building materials; construction management, soil mechanics, earthquake engineering, water
+resources, and highway and railway engineering.
 
 - **Review:** another agent (Claude Opus), which had not written the branch, read every branch for technical
   errors and recomputed the numbers of the worked examples, field notes and reports. The high-severity findings
@@ -44,7 +45,17 @@ Phase 1, first batch (about 20,000 words per branch):
 | Ahşap ve yığma yapılar (timber and masonry) | `ahsap-yigma/` | 14, and English translations of 12 and 14 | 18,036 and 3,057 |
 | Yapı malzemesi (building materials) | `yapi-malzemesi/` | 14, and English translations of 12 and 14 | 17,837 and 3,059 |
 
-Together 122,218 Turkish and 19,210 English words. More branches follow in batches of five.
+Phase 1, second batch:
+
+| Branch | Folder | Documents | Words (`wc -w`) |
+| --- | --- | --- | --- |
+| Yapı işletmesi (construction management) | `yapi-isletmesi/` | 14, and English translations of 12 and 14 | 18,525 and 3,056 |
+| Zemin mekaniği (soil mechanics and geotechnics) | `zemin/` | 14, and English translations of 12 and 14 | 18,474 and 3,026 |
+| Deprem mühendisliği (earthquake engineering) | `deprem/` | 14, and English translations of 12 and 14 | 18,322 and 3,045 |
+| Su kaynakları (water resources and hydrology) | `su-kaynaklari/` | 14, and English translations of 12 and 14 | 18,450 and 3,156 |
+| Yol ve demiryolu (highway and railway engineering) | `yol/` | 14, and English translations of 12 and 14 | 18,287 and 3,036 |
+
+Together 214,276 Turkish and 34,529 English words in thirteen branches.
 
 ## Layout
 

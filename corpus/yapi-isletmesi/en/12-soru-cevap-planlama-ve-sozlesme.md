@@ -1,0 +1,39 @@
+---
+dal: yapi-isletmesi
+tur: soru-cevap
+baslik: Student questions: the critical path, float, contract types and delay
+dil: en
+kaynak: 12-soru-cevap-planlama-ve-sozlesme.md
+---
+
+# Student questions: the critical path, float, contract types and delay
+
+Collected from questions asked after class and during office hours.
+
+**Question:** Professor, why is the critical path the longest path? Couldn't a shorter path be critical?
+
+**Answer:** No, because a job is only finished when every path is finished. Think of the paths as chains of work running side by side. The wall and plaster crew's chain takes 12 days, the services crew's chain takes 9 days, and the finishing work waits for both. Even if the services chain ends on day 9, the finishing work cannot start before day 12, so the longer chain sets the duration of the job. If an activity on the short chain slips by three days, nothing changes; if an activity on the long chain slips by one day, the whole job slips by one day. That is why we call the chain with no room for delay the critical one. For a short path to become critical, the durations have to change: an activity on the long path gets shorter, or an activity on the short path gets longer, until the two paths are equal. The critical path then moves, but from that moment on the critical path is again the longest one.
+
+**Question:** What is float good for? Is a lot of float a good thing?
+
+**Answer:** Usually yes, but it is less comfortable than it looks. Float tells you how far an activity can be pushed back without delaying the finish of the job. We use it for three things. The first is resource leveling: if two activities want the same formwork crew in the same week, or the same turn on the single tower crane for lifting, we move the one that has float. The second is as a risk buffer: it rains, a delivery is late, and float absorbs it. The third is prioritizing: when you decide which job gets a crew first on a given day, the one with less float goes first. The danger is reading float as "I don't need to look at this job." If you forget to place the order for an activity that seems to have plenty of float, the days of float are used up one by one, and one day the activity lands on the critical path. On top of that, float is shared among the activities on the same chain.
+
+**Question:** What exactly is the difference between a unit-price contract and a lump-sum contract? Which one is better for the contractor?
+
+**Answer:** The difference is who carries the risk of quantities. Take an example: the bill of quantities lists 1,000 m³ of excavation at a unit price of 39.60 TL/m³, so the excavation in the bill is worth 39,600 TL. If the quantity recorded in the progress payment turns out to be 1,300 m³, the contractor under a unit-price contract is paid 1,300 × 39.60 = 51,480 TL; the extra 300 m³ is paid as well. Under a lump-sum contract, suppose the contractor had built 39,600 TL into the price for excavation; if the quantity exceeds the estimate, the difference stays with the contractor. Conversely, if the quantity is smaller, the lump sum stays the same and the contractor gains, whereas under a unit-price contract the payment goes down. Which is better depends on how firm the design is. If the ground is unknown or the bill of quantities is not detailed, contractors do not want a lump sum, because they have to put the risk into the price and the price goes up. If the design is complete and will not change, a lump sum is convenient for the owner: the budget is known from the start.
+
+**Question:** If we made a good plan, why does the job still run late?
+
+**Answer:** Because the schedule is an estimate, and duration estimates tend to be optimistic. We write durations based on how productive the crew is on a good day; then a worker falls ill, the excavator breaks down, a truck gets a flat tire, the weather turns, a delivery is late. There is also a structural reason. If an activity has three predecessors, it waits for the one that finishes last. Suppose each predecessor has a probability of 0.8 of finishing on time, and they are independent; then the probability that all three finish on time is 0.8 × 0.8 × 0.8 = 0.51. In other words, three paths that each look fine on their own bring the chance of finishing on time down from 0.8 to 0.51, a coin toss, where they merge. Delays accumulate as paths merge, but early finishes do not, because the next activity often cannot use the time an earlier one saved. Then there are human causes: design changes, drawings waiting for approval, delays on the owner's side, a subcontractor moving its crew to another site. A schedule does not prevent delay, but when a delay happens it lets us work out how far it carries to the finish.
+
+**Question:** If we have a bar chart, do we still need the critical path method?
+
+**Answer:** We do, because a bar chart is a way of presenting a schedule, not a method of calculating one. A bar chart shows a calendar; when a delay happens, you cannot read from it which bars will shift or how far the finish will move. The critical path method writes these links down explicitly, calculates float and gives the effect of a delay as a number. In practice the two are used together: scheduling software calculates the critical path from the dependencies and then draws the result as a bar chart. You do not show the foreman on site the network; you pin up the bar chart. But behind that chart there has to be a network and a calculation. Otherwise the bars on the chart are just a well-meant wish.
+
+**Question:** If the lowest bid wins the tender, why are some jobs left unfinished?
+
+**Answer:** Because the lowest bid is not always a realistic bid. If a contractor bids below its own cost to beat competitors, it is losing money from the day it wins, and the ways to make that up are well known: skimping on materials and labor, paying subcontractors late, pricing every change as extra work, or, worst of all, walking off the site. The contracting authority knows this risk. That is why it asks a bidder whose price looks very low to justify it; if the explanation is not convincing, the bid is rejected. In public tenders there are also qualification requirements for bidding at all: experience on similar work, financial strength, equipment and personnel. The bond is a safeguard too, but it is only a small percentage of the contract value and will not cover the loss from an unfinished job. So a tender is not just a price contest; it is an effort to find a qualified firm that can finish the work. That is why bids are judged both on price and on what the firm is able to do.
+
+**Question:** If I get an extension of time, does that mean no delay penalty at all?
+
+**Answer:** None, as long as you stay within the extension you were granted. An extension does not push the contract period back as far as you would like, only as far as its justification is accepted. The justification has to be an obstacle that cannot be blamed on the contractor: the owner handing over the site late, a drawing waiting for approval, or an exceptional event named in the contract. A shortage in your own crew, a late order, or a broken machine is the contractor's fault and does not earn an extension. To request one, you make a written application right after the event, in most contracts within a set period, and the day's event, its duration and the activity affected are entered in the site diary. If the application is accepted, the new completion date is added to the contract and the schedule is updated accordingly. If it is not accepted, or if you finish after the new date, the daily penalty at the rate written in the contract is deducted from the progress payment. An extension also has a side effect apart from the penalty: the longer the period, the higher the site overhead, and the owner does not always cover that.
