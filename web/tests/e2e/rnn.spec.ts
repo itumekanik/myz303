@@ -264,9 +264,21 @@ test.describe("chapter 5: rnn", () => {
   test("theory 4: another building while the network trains stops it, and the ring is the new building's", async ({ page, errors }) => {
     await open(page, "rnn.html#teori/r-eigen");
     const demo = page.locator("#r-eigen");
-    await demo.getByRole("button", { name: "Ağı eğit (birkaç saniye)" }).click();
-    await expect(demo.getByRole("button", { name: "Durdur" })).toBeVisible();
-    await demo.getByRole("group", { name: "Bina" }).getByRole("button", { name: "−%30" }).click();
+    // On a fast machine the 40 epochs end in well under a second, before the test can look again (CI, 1.8.0):
+    // both clicks are made in one task, so the second one comes while the network trains, on any machine.
+    const during = await demo.evaluate((el) => {
+      const button = (scope: Element | null, name: string) => {
+        const b = [...(scope ?? el).querySelectorAll("button")].find((x) => x.textContent === name);
+        if (!b) throw new Error(`no button "${name}"`);
+        return b;
+      };
+      const start = button(el, "Ağı eğit (birkaç saniye)");
+      start.click();
+      const label = start.textContent;
+      button(el.querySelector('[role=group][aria-label="Bina"]'), "−%30").click();
+      return label;
+    });
+    expect(during).toBe("Durdur");
     await expect(demo.getByRole("button", { name: "Yeniden eğit" })).toBeVisible();
     await expect(demo.locator(".rq-readout")).toContainText("T = 0,7171 s");
     await expect(demo.locator(".rq-readout")).toContainText("henüz eğitilmedi");
