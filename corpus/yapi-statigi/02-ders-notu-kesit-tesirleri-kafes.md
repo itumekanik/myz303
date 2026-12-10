@@ -73,7 +73,7 @@ Kafes izostatik ise mesnet tepkileri ve çubuk kuvvetleri yalnızca denge denkle
 
 ### Kesim (Ritter) yöntemi
 
-Kesim yönteminde kafesi, en fazla üç çubuğu kesen hayalÃ® bir çizgiyle iki parçaya ayırırsın. Parçalardan biri kesilen çubukların kuvvetleri ve dış yüklerle dengededir. Üç bilinmeyen için üç denge denklemi yeter. Püf noktası, denklemleri akıllıca seçmektir: iki kesik çubuğun doğrultularının kesiştiği noktaya göre moment alırsan, o iki çubuk denklemden düşer ve üçüncünün kuvveti tek bilinmeyenli bir denklemden çıkar. Kesik çubuklardan ikisi paralelse, bu çubuklara dik doğrultudaki kuvvet dengesi üçüncü çubuğu verir. Orta bölgedeki tek bir diyagonalin kuvvetini bilmek istiyorsan, bütün düğümleri baştan sona çözmek yerine tek bir kesim yeter. Hata da yayılmaz.
+Kesim yönteminde kafesi, en fazla üç çubuğu kesen hayalî bir çizgiyle iki parçaya ayırırsın. Parçalardan biri kesilen çubukların kuvvetleri ve dış yüklerle dengededir. Üç bilinmeyen için üç denge denklemi yeter. Püf noktası, denklemleri akıllıca seçmektir: iki kesik çubuğun doğrultularının kesiştiği noktaya göre moment alırsan, o iki çubuk denklemden düşer ve üçüncünün kuvveti tek bilinmeyenli bir denklemden çıkar. Kesik çubuklardan ikisi paralelse, bu çubuklara dik doğrultudaki kuvvet dengesi üçüncü çubuğu verir. Orta bölgedeki tek bir diyagonalin kuvvetini bilmek istiyorsan, bütün düğümleri baştan sona çözmek yerine tek bir kesim yeter. Hata da yayılmaz.
 
 İki yöntem birbirini denetler. Örneğin düğüm yöntemiyle bulduğun bir başlık kuvvetini kesimle bir kez daha hesaplarsın; ikisi uyuşuyorsa tepkiler ve geometri doğru girilmiştir.
 

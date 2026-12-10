@@ -9,9 +9,9 @@ on:
   push:
     branches: [main]
     tags: ["v*"]   # path filters do not apply to tags
-    paths: ["web/**", "Perceptron.py", "MLP.py", "SimpleCNN.py", "YOLO_SpaceNet.py", "YOLO_SpaceNet_data.py", "RNN_Earthquake.py", "dashboard.py", "requirements.txt", "CHANGELOG.md", ".github/workflows/web.yml"]
+    paths: ["web/**", "Perceptron.py", "MLP.py", "SimpleCNN.py", "YOLO_SpaceNet.py", "YOLO_SpaceNet_data.py", "RNN_Earthquake.py", "Embeddings_Corpus.py", "corpus/**", "dashboard.py", "requirements.txt", "CHANGELOG.md", ".github/workflows/web.yml"]
   pull_request:
-    paths: ["web/**", "Perceptron.py", "MLP.py", "SimpleCNN.py", "YOLO_SpaceNet.py", "YOLO_SpaceNet_data.py", "RNN_Earthquake.py", "dashboard.py", "requirements.txt", "CHANGELOG.md", ".github/workflows/web.yml"]
+    paths: ["web/**", "Perceptron.py", "MLP.py", "SimpleCNN.py", "YOLO_SpaceNet.py", "YOLO_SpaceNet_data.py", "RNN_Earthquake.py", "Embeddings_Corpus.py", "corpus/**", "dashboard.py", "requirements.txt", "CHANGELOG.md", ".github/workflows/web.yml"]
   workflow_dispatch:
 
 permissions:
@@ -56,6 +56,14 @@ jobs:
         run: |
           python RNN_Earthquake.py train linear --epochs 2 --device cpu
           python RNN_Earthquake.py eig
+
+      - name: The embeddings file reads the corpus, learns BPE, counts, trains skip-gram for an epoch and reads the space
+        run: |
+          python Embeddings_Corpus.py stats
+          python Embeddings_Corpus.py bpe --merges 300
+          python Embeddings_Corpus.py ppmi
+          python Embeddings_Corpus.py train --epochs 1 --device cpu
+          python Embeddings_Corpus.py analogy beton basınç donatı
 
       - name: The dashboard starts and speaks the page's API version
         run: |

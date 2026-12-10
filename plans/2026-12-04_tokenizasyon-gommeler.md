@@ -5,7 +5,8 @@
   sonuçları"nda. 1. aşamanın ilk partisi bitti (2026-12-04, 13. karar): beş dal yazıldı, okundu, düzeltildi ve
   `corpus/` klasörüne alındı; sonuçları "1. aşama, ilk parti: sonuçlar"da. İkinci parti de bitti (2026-12-10, 14.
   karar); sonuçları "1. aşama, ikinci parti: sonuçlar"da. Üçüncü parti de bitti (2026-12-10, 15. karar): derlem 15
-  dalda 277 bin kelime; sonuçları "1. aşama, üçüncü parti: sonuçlar"da. Kararlar aşağıda.
+  dalda 277 bin kelime; sonuçları "1. aşama, üçüncü parti: sonuçlar"da. 2. aşama (motor, Python dosyası ve testler)
+  bitti (2026-12-10, 16. karar); sonuçları "2. aşama: sonuçlar"da. Kararlar aşağıda.
 - **Öğretim üyesinin isteği (2026-12-04):**
   - Dikkat mekanizmasına ve Transformer'a geçmeden önce ayrı bir bölüm: tokenizer'lar, gömmeler (embedding) ve gömme
     uzayının nasıl belirlendiği. NLP'nin temeli bunlar.
@@ -87,6 +88,9 @@
       kelimeye büyür; yazar mevcut sekiz belgeyi okur ama değiştirmez, konuları tekrarlamaz; yeni soru–cevap (14)
       İngilizceye çevrilir; ilişki çiftleri dalın bütün belgelerinde sayılır;
     - okuma 14. karardaki gibi tam kapsamlı; büyütülen dallarda yalnızca yeni belgeler okunur.
+16. **Derlem tamam, sitede bölüm başlıyor (öğretim üyesi, 2026-12-10):** "Üçüncü parti: sonuçlar"daki öneri onaylandı
+    ("Önerin makul. Devam edelim"): 1. aşama 277 bin kelimeyle bitti; 2. aşamadan (motor, Python dosyası ve testler)
+    başlayarak bölüm yazılır. Derlem gerekirse sonra büyür.
 
 3–9. kararları öğretim üyesi bana bıraktı ("Uygun kararları sen ver, pilot derlemle başla", 2026-12-04); §11'deki
 önerilerim karar olarak yazıldı. Ön denemenin sonucu bir kararı değiştirirse burada yazılır ve öğretim üyesine
@@ -470,6 +474,98 @@ harflerden oluşuyor. Ölçüm kayıtları `embed-spike/parti3/` klasöründe.
 **Sonuç:** derlem planın 15 dalına ve hedefin alt sınırına yaklaştı (277 bin kelime; hedef 300–500 bin). Benzetmeler
 derlem büyüdükçe değişse de üç beş benzetme her ölçümde birinci; site bunları gösterebilir. 1. aşama burada
 bitebilir; 2. aşama (sitede bölüm) bu derlemle başlayabilir, derlem gerekirse sonra büyür.
+
+## 2. aşama: sonuçlar (motor, Python dosyası ve testler, 2026-12-10)
+
+Bölümün bütün hesapları iki dilde yazıldı ve birbiriyle karşılaştırıldı (16. karar); sayfalar 3. aşamada.
+
+- **Python dosyası ✓:** kök klasörde `Embeddings_Corpus.py`, on bir komutla: `stats`, `bpe`, `cost`, `search`,
+  `classify`, `ppmi`, `train`, `neighbors`, `analogy`, `align`, `map`. Yalnızca `requirements.txt`'teki paketleri
+  istiyor (torch, numpy, matplotlib); `--corpus` ile öğrencinin kendi metinlerini de okuyor. Bu makinenin
+  işlemcisinde word2vec'in 30 turu 3–4 dakika, sayım ve SVD 3 s, sınıflandırma 5 s. Hugging Face `tokenizers` ve
+  gensim adımları Kodlama'yla (6. aşama) eklenecek.
+- **Tarayıcı motoru ✓:** `web/src/engines/text/`, TypeScript, TF.js'siz: metin ve kelimeler, Zipf ve Heaps, BPE,
+  TF-IDF ve arama, softmax regresyonuyla dal sınıflandırması, birlikte geçme, PPMI ve SVD, word2vec, uzayı okuma
+  (komşular, benzetme, Procrustes, PCA). 5. bölümün rastgele sayı üreteci `engines/rand.ts`'e taşındı; iki bölüm
+  aynı üreteci kullanıyor.
+- **Dışa aktarma ✓:** `web/tools/export_text_assets.py` derlemi (`text-corpus.js`, 1,07 MB) ve Python'da eğitilmiş
+  üç modeli yazıyor (`text-models.js`, 1,52 MB: iki tohumla word2vec ve sayım; 6.775 kelime × 50 boyut, sayı başına 8
+  bit; 62 benzetmenin her modeldeki sonucu).
+- **Birim testleri ✓:** 16 test, 17 s. Sayfadaki motor Python'la aynı sonucu veriyor:
+  - derlemin bütün kelimeleri ve sayıları, Zipf, Heaps, sınava ayrılan belgeler;
+  - BPE'nin 2000 birleştirmesi, aynı sırada ve aynı sayılarla; kelimelerin parçaları; Türkçe ve İngilizce token
+    sayıları;
+  - TF-IDF aramasının sonuçları; sınıflandırıcının karışıklık matrisi;
+  - birlikte geçme ve PPMI; SVD'nin tekil değerleri ve vektörleri, bütün derlemde de;
+  - word2vec: aynı çiftler ve gürültü kelimeleri; iki turluk küçük bir eğitim PyTorch'takiyle (float64) 1e-9 içinde
+    aynı; gradyan sonlu farklarla;
+  - gönderilen vektörlerde komşular, 62 benzetmenin sırası, iki tohumun hizalanması, harita ve kelimelerin dalları;
+  - `text-corpus.js` `corpus/` klasöründeki metinle aynı: bir belge değişip yeniden aktarılmazsa test kırılır.
+- **CI:** Python işi `Embeddings_Corpus.py`'yi de çalıştırıyor (stats, bpe, ppmi, bir turluk eğitim, benzetme);
+  dosya ya da `corpus/` değişince iş akışı çalışıyor.
+- **Derlemde bir düzeltme:** karakter denetimi yapı statiği 02'de bozuk kodlanmış bir kelime buldu ("hayalÃ®" →
+  "hayalî").
+
+**Kararlar** (öğretim üyesi bana bıraktı):
+
+1. **Kelime:** NFC ve Türkçe küçük harften sonra harf dizisi (Unicode L). Pilotun düzenli ifadesi "m²" gibi
+   biçimleri tek kelime sayıyordu; sayılar bu yüzden biraz değişti (252.092 yerine 251.632 kelime).
+2. **Rastgelelik:** her şey mulberry32 ile; Python aynı sayıları NumPy'la topluca üretiyor. Sayfadaki eğitim
+   Python'dakiyle aynı kelimeleri atıyor, aynı pencereleri ve gürültü kelimelerini çekiyor.
+3. **BPE:** yığınla (heap) hızlandırıldı; sayı eşitse alfabede önce gelen çift. Python'da 2,3 s.
+4. **word2vec:** PyTorch'ta `nn.Embedding` ve SGD; bir partideki çiftlerin kayıpları toplanıyor, adım 0,025'ten
+   doğrusal düşüyor. Parti 512: 128'le kalite aynı (tohumlanmış çiftlerin %44'ü en yakın 10'da, 62 benzetmeden 10'u
+   birinci), süre yarıya iniyor. GPU daha hızlı değil, çünkü her adımın sabit maliyeti baskın.
+5. **Sayım:** rastgele yönlerle SVD (Halko, Martinsson ve Tropp 2011 (doğrulanacak)): k + 10 rastgele yön, dört kez
+   A·Aᵀ. Tam SVD'den hızlı ve sayfada da çalışıyor.
+6. **Sınıflandırma:** her daldan 3 belge sınava ayrılıyor (45 belge, 878 paragraf); softmax regresyonu, Adam, 200
+   tur.
+7. **Harita, çözüldü:** 15 dalın hepsi yerine seçilen dalların kelimeleriyle PCA. Üç dal üç ayrı bölge, beş dal
+   büyük ölçüde ayrı (`embed-spike/parti3/ch_map3_sgns.png`, `ch_map5_sgns.png`). Sayfada dal seçilecek.
+
+**Bölümün koduyla sonuçlar:**
+
+- **Kelimeler:** 210 belgede 251.632 kelime, 28.081 farklı kelime; %47'si bir kez geçiyor. Zipf üssü 0,77 (ilk 1000
+  sıra), Heaps V ≈ 3,5·N^0,74. İlk daldan sonra her dal sözlüğe 1.063–2.298 yeni kelime ekliyor. Sınava ayrılan 45
+  belgenin 54.048 kelimesinin %6,9'u öbür belgelerde hiç geçmiyor.
+- **BPE:** kelime başına 1,78 token. Kelime sonu parçalarının en sıkları ler, lar, i, r, k, in, n, me, nın, li, lı…
+  "-dır" 81., "-nın" 82., "-lar" 84., "-ler" 90., "-ları" 163. birleştirmede doğuyor. "kolonlarımızdakiler" →
+  kolon ları mı z daki ler.
+- **Tokenizer'ın bedeli:** çevrilmiş 30 belge (Türkçede 28.934, İngilizcede 43.132 kelime). Her dil, aynı içeriğin
+  yarısıyla eğitilmiş kendi BPE'siyle: İngilizce 59.345, Türkçe 56.991 token (0,96 kat). İngilizce BPE'yle Türkçe
+  126.012 token, 2,12 kat. (1. aşamada ders sitesinin İngilizce sayfalarıyla eğitilmiş bir BPE'yle 1,86 kat
+  ölçülmüştü.)
+- **Arama:** 4.382 paragraf. "kolon donatısı paslanırsa ne olur" sorusunda "paslanırsa" sözlükte yok; sonuçlar
+  "kolon donatısı" geçen şantiye notları, korozyon vakası çıkmıyor. TF-IDF yalnızca aynı yazılışı görüyor: gömmelere
+  ve köke iyi bir köprü.
+- **Sınıflandırma:** hiç görmediği belgelerin paragraflarında %79,4 doğru. En çok karışan: çelik yapılar → mekanik
+  (58 paragrafın 18'i), yol → zemin (11). Her dalın en ağır kelimeleri anlamlı (bulon, burkulma, kaynak; kil, kpa,
+  konsolidasyon…).
+- **Sayım ve tahmin:** sözlük 6.775 kelime (en az 5 geçiş). Tohumlanmış 108 çiftle:
+
+  | | Ortanca sıra | En yakın 10'da | En yakın 50'de | Dal saflığı | Birinci çıkan benzetme (62'den) |
+  | --- | --- | --- | --- | --- | --- |
+  | Sayım (PPMI + SVD) | 10 | %51 | %77 | 0,97 | 17 |
+  | word2vec (iki tohum) | 14–16 | %43–44 | %70 | 0,93 | 10 |
+
+  Bu derlemde sayım tahminden iyi; 1. aşamanın ölçümlerinde de öndeydi.
+- **İki tohum:** aynı kelimenin iki vektörünün kosinüsü −0,07, döndürmeden sonra 0,91; en yakın 10 komşunun %58'i
+  ortak. word2vec ile sayım arasında −0,03 → 0,73.
+- **Sağlam benzetmeler** (5'lik pencerede, sitede gösterilecek vektörlerle sayımda ve iki word2vec tohumunda
+  birinci): kirişin − kiriş + kolon = kolonun, basınç − beton + donatı = çekme, uzama − çekme + basınç = kısalma,
+  gevrek − beton + çelik = sünek, korozyon − çelik + ahşap = çürüme, teklif − ihale + hakediş = ödeme, kulaklık −
+  gürültü + toz = maske. Az farkla kalanlar: betonun − beton + donatı = donatının (2., 1., 1.), reynolds − boru + kanal
+  = froude (1., 2., 1.), basınç − beton + çelik = çekme (2., 3., 3.; 1. aşamanın üç ölçümünde sağlamdı).
+- **Çok anlamlılık:** "şerit"in komşuları şeridin, şeride, şeritte, taşıt… ve gerginlik, elektronik (şerit metre);
+  "kemer"inkiler kemerin… ve düşmeyi, kancayı, yaşam (emniyet kemeri); "şiddet"inkiler olasılık, zararın, puanı
+  (risk) ve büyüklük (deprem).
+- **Tarayıcıda hız** (Node'da, Chrome'un motoru V8): kelimelere bölme 0,12 s; BPE'nin 2000 birleştirmesi 1,0 s; sayım
+  ve SVD 15 dalda 4,5 s, 3 dalda 0,9 s; word2vec'in bir turu 15 dalda 4,9 s (30 tur 2,5 dk), 3 dalda 0,65 s (30 tur
+  20 s); sınıflandırıcının 200 turu 3,4 s. Eğitim sekmesi birkaç dalla başlamalı.
+- **Ölçüm betikleri:** `embed-spike/chapter_eval.py` ve `engine_timing.mjs`; kayıtlar `embed-spike/parti3/`
+  klasöründe (`ch_eval_*.log`, `export*.log`, `engine_timing.log`).
+
+**3. aşama için:** bölüm iskeleti; Tokenizer, Gömme uzayı ve Eğitim sekmeleri; Dikkat 7., Transformer 8. bölüm olur.
 
 ## Özet: öğretim üyesine
 

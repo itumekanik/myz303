@@ -8,6 +8,7 @@
  * - the network sees 50 Hz: every block of 4 solver samples (200 Hz) is averaged.
  * Only the last digits differ between the two languages (Math.log and Math.cos round a little differently).
  */
+import { Rand } from "../rand.ts";
 
 /** m/s² */
 export const G = 9.81;
@@ -27,32 +28,7 @@ export type Split = keyof typeof SEEDS;
 /** The PGA range of a set, in g: the strong set is stronger than anything in training. */
 export const PGA: Record<Split, [number, number]> = { train: [0.05, 0.4], val: [0.05, 0.4], test: [0.05, 0.4], strong: [0.6, 0.8] };
 
-/** mulberry32: a small 32-bit generator that gives the same numbers in TypeScript and Python. */
-export class Rand {
-  private a: number;
-
-  constructor(seed: number) {
-    this.a = seed | 0;
-  }
-
-  uniform(): number {
-    this.a = (this.a + 0x6d2b79f5) | 0;
-    let t = Math.imul(this.a ^ (this.a >>> 15), 1 | this.a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  }
-
-  between(lo: number, hi: number): number {
-    return lo + (hi - lo) * this.uniform();
-  }
-
-  /** Box–Muller (the cosine half): a standard normal number. */
-  gauss(): number {
-    const u1 = this.uniform();
-    const u2 = this.uniform();
-    return Math.sqrt(-2 * Math.log(1 - u1)) * Math.cos(2 * Math.PI * u2);
-  }
-}
+export { Rand };
 
 /** A one-storey building. */
 export interface Building {
