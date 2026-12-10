@@ -10,6 +10,46 @@ The site shows the newest version here at the bottom of the start page and of th
 page title, top left). To release one, add a section below with the version and the date, set the
 same version in `web/package.json`, and push to `main`. The build fails if the two differ.
 
+## [1.8.0] - 2026-12-10
+
+### Added
+
+- **Chapter 6, tokenization and embeddings:** how a computer reads text and how words become vectors,
+  on a corpus of our own: 210 Turkish documents (about 250,000 words) on fifteen branches of civil
+  engineering, and English translations of 30 of them, written for this course by Claude and read by
+  a second model (`corpus/`). Everything runs in the browser: the page learns its BPE tokenizers,
+  counts, searches and trains word2vec itself, with the same algorithms and the same random numbers
+  as `Embeddings_Corpus.py`; three models trained in Python come with the site. The chapter is week
+  11's interactive page (NLP basics). The attention mechanism and the Transformer move to chapters 7
+  and 8.
+  - **Theory:** eight sections with live demos: text as code points and bytes (the Turkish I and ı);
+    words and the vocabulary (Zipf, Heaps, words never seen); BPE merge by merge; what a tokenizer
+    costs (the same documents take 0.96 times the English tokens with a Turkish BPE, 2.12 times with
+    an English one); bag of words and TF-IDF, with a classifier that finds the branch of 79% of the
+    paragraphs of documents it never saw; co-occurrence, PPMI and SVD; word2vec trained on the page;
+    and reading the space (neighbours, analogies such as basınç − beton + donatı ≈ çekme, two seeds
+    laid on each other by Procrustes). 26 glossary terms in a new group.
+  - **Tokenizer tab:** your own text split four ways, with token numbers; BPE's 2,000 merges played
+    step by step, and where the suffixes are born (-lar at merge 84); the corpus's Zipf and Heaps
+    plots and its vocabulary branch by branch.
+  - **Embedding space tab:** three trained models (word2vec with two seeds, and PPMI with SVD): a
+    word's nearest neighbours, a map of up to three branches, 62 analogies and where each model ranks
+    the expected word, and search with TF-IDF next to search with word vectors.
+  - **Training tab:** word2vec or PPMI trained on the page on the branches you choose, the loss, the
+    map as it forms, and a second seed laid on the first.
+  - **Inside, Math, Coding and Practice:** a word's row of the embedding table and one step of SGD
+    with negative sampling; eight Math sections whose widgets compute with the corpus and the trained
+    models; fifteen steps through `Embeddings_Corpus.py` (BPE from scratch and with Hugging Face's
+    tokenizers, PPMI with a randomized SVD, word2vec in PyTorch, gensim's Word2Vec and FastText),
+    with a button that builds `corpus.zip` in the page, offline too; 28 questions and five
+    experiments.
+- **RNN chapter, end of the Theory tab:** the "Next chapter" card now leads to chapter 6.
+
+### Fixed
+
+- **Every chapter:** a terminal output or a formula that is wider than its box scrolls sideways; it
+  can now be reached with the keyboard (Tab) and scrolled with the arrow keys.
+
 ## [1.7.0] - 2026-12-03
 
 ### Added

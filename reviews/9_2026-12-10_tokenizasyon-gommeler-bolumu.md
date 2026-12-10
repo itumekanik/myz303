@@ -106,3 +106,4 @@ Bu incelemenin commit'inden önce, bütün düzeltmelerle:
   sekmeleri durumlarını koruyor.
 - **Açık, küçük:** Eğitim sekmesinde 15 dal ve 10'luk pencereyle sayım, birlikte geçmeleri sayarken sayfayı 2,2 s
   donduruyor (T16).
+- Bölüm 2026-12-10'da 1.8.0 sürümüyle yayımlandı; iki açık bulgu onunla birlikte yayında.

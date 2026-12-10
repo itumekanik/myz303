@@ -7,8 +7,8 @@
   karar); sonuçları "1. aşama, ikinci parti: sonuçlar"da. Üçüncü parti de bitti (2026-12-10, 15. karar): derlem 15
   dalda 277 bin kelime; sonuçları "1. aşama, üçüncü parti: sonuçlar"da. 2. aşama (motor, Python dosyası ve testler)
   bitti (2026-12-10, 16. karar); sonuçları "2. aşama: sonuçlar"da. 3.–8. aşamalar (sayfa, Teori, Matematik ve İç
-  yapı, Kodlama, Alıştırma, inceleme) bitti (2026-12-10, 17. karar); sonuçları "3.–8. aşamalar: sonuçlar"da. Sürüm
-  (9. aşama) öğretim üyesi isteyince. Kararlar aşağıda.
+  yapı, Kodlama, Alıştırma, inceleme) bitti (2026-12-10, 17. karar); sonuçları "3.–8. aşamalar: sonuçlar"da.
+  9. aşama: bölüm 1.8.0 sürümüyle yayımlandı (2026-12-10, 18. karar). Kararlar aşağıda.
 - **Öğretim üyesinin isteği (2026-12-04):**
   - Dikkat mekanizmasına ve Transformer'a geçmeden önce ayrı bir bölüm: tokenizer'lar, gömmeler (embedding) ve gömme
     uzayının nasıl belirlendiği. NLP'nin temeli bunlar.
@@ -96,6 +96,8 @@
 17. **Bölüm bitene kadar (öğretim üyesi, 2026-12-10):** 2. aşamanın sonuçlarından sonra: "Devam et, bölüm bitene
     kadar durma". 3–8. aşamalar arada gösterilmeden yapılır; her aşama yine ayrı bir yerel commit. Sürüm (9. aşama)
     öğretim üyesi isteyince.
+18. **Sürüm (öğretim üyesi, 2026-12-10):** bölümün bittiğini bildiren rapordan sonra: "evet yayına al". Bölüm 1.8.0
+    sürümüyle yayımlanır.
 
 3–9. kararları öğretim üyesi bana bıraktı ("Uygun kararları sen ver, pilot derlemle başla", 2026-12-04); §11'deki
 önerilerim karar olarak yazıldı. Ön denemenin sonucu bir kararı değiştirirse burada yazılır ve öğretim üyesine
@@ -609,9 +611,9 @@ Bölümün bütün hesapları iki dilde yazıldı ve birbiriyle karşılaştır�
   - **Yorumlar çıktılarla doğrulandı:** "öğrenci" Betonarme'nin en ağır kelimelerinden, çünkü soru–cevap
     belgelerinde geçiyor (Betonarme'nin ikisinde 18 kez); Mekanik'teki "ı" atalet momentinin I'sı; PPMI'ın ilk tekil
     vektörü kelime sayısının logaritmasıyla 0,95 korelasyonlu; seyreltme yalnızca en sık 31 kelimeye dokunuyor.
-- **7. aşama, Alıştırma ✓:** 33 soru, 9 kısımda: Teori'nin 8 kısmı ve "Eğitilmiş modellerle deneyler". 15 sayısal
-  soru (tipik yanlışlara özel geri bildirimle: 10 tabanında logaritma, unutulan bias, tek tablo, unutulan işaret…),
-  13 çoktan seçmeli soru ve 5 deney.
+- **7. aşama, Alıştırma ✓:** 28 soru ve 5 deney, 9 kısımda: Teori'nin 8 kısmı ve "Eğitilmiş modellerle
+  deneyler". 15 sayısal soru (tipik yanlışlara özel geri bildirimle: 10 tabanında logaritma, unutulan bias, tek
+  tablo, unutulan işaret…), 13 çoktan seçmeli soru ve 5 deney.
   - Deneyler sayfanın Türkçe BPE'siyle ve üç modelle çalışıyor: "-ları" 163. birleştirmede doğuyor; "kolonlarda"
     kolon · larda; "kemer"in komşularında İSG Yapı statiğine 4'e 1 baskın; 62 benzetmenin birinci bulunanları 10, 10
     ve 17 (sayım önde); iki tohumun en yakın 10 komşusu 3.710 kelimede %58 ortak.
