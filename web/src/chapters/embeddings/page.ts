@@ -24,6 +24,7 @@ Object.assign(TABS, {
   inside: { tab: "#tab-inside", panel: "#panel-inside", hash: "#ic-yapi" },
   math: { tab: "#tab-math", panel: "#panel-math", hash: "#matematik" },
   code: { tab: "#tab-code", panel: "#panel-code", hash: "#kodlama" },
+  practice: { tab: "#tab-practice", panel: "#panel-practice", hash: "#alistirma" },
 });
 
 export const T = (text: Text): string => L(text) as string;

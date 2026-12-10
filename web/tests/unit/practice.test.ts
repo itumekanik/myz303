@@ -11,6 +11,11 @@ import { unpackWeights, type PackedModel } from "../../src/engines/cnn/weights.t
 import { PRACTICE as MLP_PRACTICE } from "../../src/chapters/mlp/questions.ts";
 import { buildPractice as buildYoloPractice, type YoloLab } from "../../src/chapters/yolo/questions.ts";
 import { buildPractice as buildRnnPractice, type RnnLab } from "../../src/chapters/rnn/questions.ts";
+import { buildPractice as buildEmbPractice, type EmbLab } from "../../src/chapters/embeddings/questions.ts";
+import { corpusOf, modelOf, type CorpusFile, type ModelsFile } from "../../src/engines/text/corpus.ts";
+import { unitRows, wordBranches } from "../../src/engines/text/space.ts";
+import { trainBPE } from "../../src/engines/text/bpe.ts";
+import { countWords } from "../../src/engines/text/text.ts";
 import { modelFrom, type Kind, type Model } from "../../src/engines/rnn/cells.ts";
 import { createModel, initRuntime, type PackedYolo } from "../../src/engines/yolo/model.ts";
 import { gunzipSync } from "node:zlib";
@@ -82,6 +87,27 @@ const rnnLab = async (): Promise<RnnLab> => {
   return { models };
 };
 
+/** The embedding experiments: the three trained models of data/text-models.js and the Turkish BPE, as the page has them. */
+let loadedEmb: Promise<EmbLab> | null = null;
+const embLab = (): Promise<EmbLab> => {
+  loadedEmb ??= (async () => {
+    const packed = dataFile<{ json: { gzip: string } }>("text-corpus").json.gzip;
+    const corpus = corpusOf(JSON.parse(new TextDecoder().decode(gunzipSync(fromBase64(packed)))) as CorpusFile);
+    const file = structuredClone(dataFile<ModelsFile>("text-models"));
+    const units = {} as EmbLab["units"];
+    let dim = 0;
+    for (const name of ["sgns-0", "sgns-1", "ppmi"] as const) {
+      const m = await modelOf(file, name);
+      dim = m.dim;
+      units[name] = unitRows(m.vectors, file.words.length, m.dim);
+    }
+    const { label, names } = wordBranches(corpus.docs, file.words);
+    const merges = trainBPE(countWords(corpus.docs.map((d) => d.words)), 2000);
+    return { merges, words: file.words, counts: file.counts, dim, units, analogies: file.analogies, label, names };
+  })();
+  return loadedEmb;
+};
+
 const BANKS = [
   { name: "perceptron", sections: PRACTICE, count: 20, theory: ["p-neuron", "p-boundary", "p-rule", "p-converge", "p-xor", undefined] },
   {
@@ -107,6 +133,12 @@ const BANKS = [
     sections: buildRnnPractice(rnnLab),
     count: 31,
     theory: ["r-seq", "r-cell", "r-physics", "r-eigen", "r-bptt", "r-vanish", "r-lstm", "r-read", undefined],
+  },
+  {
+    name: "embeddings",
+    sections: buildEmbPractice(embLab),
+    count: 33,
+    theory: ["e-text", "e-words", "e-bpe", "e-cost", "e-tfidf", "e-count", "e-w2v", "e-space", undefined],
   },
 ];
 const questions = BANKS.flatMap((b) => b.sections.flatMap((s) => s.questions));

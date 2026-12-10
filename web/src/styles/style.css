@@ -2090,6 +2090,8 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
    ===================================================================== */
 .eb-tab { display: grid; gap: 16px; min-width: 0; }
 .eb-card { display: grid; gap: 10px; min-width: 0; }
+/* a card's parts may shrink: a wide table inside one scrolls in its own box instead of widening the card */
+.eb-card > * { min-width: 0; }
 .eb-card > h2 { margin: 0; }
 .eb-intro { margin: 0; max-width: 980px; line-height: 1.5; }
 .eb-h3 { margin: 6px 0 4px; color: var(--text-2); font-size: 13.5px; font-weight: 600; }

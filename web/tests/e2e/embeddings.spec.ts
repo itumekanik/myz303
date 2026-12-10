@@ -155,6 +155,46 @@ test.describe("chapter 6: embeddings", () => {
     void errors;
   });
 
+  test("practice: typical wrong numbers get their own feedback, and an experiment learns the page's BPE", async ({ page, errors }) => {
+    test.setTimeout(120_000);
+    await open(page, "embeddings.html#alistirma");
+    await expect(page.locator("#px-toc li")).toHaveCount(9);
+    await expect(page.locator(".px-count")).toContainText("0 / 33");
+    const params = page.locator('[data-q="s-params"]');
+    const input = params.locator("input");
+    await input.fill("338750");
+    await input.press("Enter");
+    await expect(params.locator(".px-feedback")).toContainText("bağlam tablosu");
+    await input.fill("677.500");
+    await input.press("Enter");
+    await expect(params).toHaveAttribute("data-state", "correct");
+    const idf = page.locator('[data-q="f-idf"]').locator("input");
+    await idf.fill("1,65");
+    await idf.press("Enter");
+    await expect(page.locator('[data-q="f-idf"] .px-feedback')).toContainText("10 tabanında");
+    // an experiment: the page learns its Turkish BPE and finds where -ları is born
+    const lari = page.locator('[data-q="x-lari"]');
+    await lari.locator(".px-opt").nth(2).click();
+    await lari.getByRole("button", { name: "Tahmini sına" }).click();
+    await expect(lari.locator(".px-run")).toContainText("163. birleştirmede doğdu", { timeout: 60_000 });
+    await expect(lari).toHaveAttribute("data-state", "correct");
+    await expect(page.locator(".px-count")).toContainText("Doğru: 2");
+    void errors;
+  });
+
+  test("fits a phone: every tab", async ({ page, errors }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 375, height: 800 });
+    await open(page, "embeddings.html#teori");
+    await expect(page.locator("#e-intro")).toBeVisible();
+    for (const tab of ["theory", "tokenizer", "space", "train", "inside", "math", "code", "practice"]) {
+      await page.locator(`#tab-${tab}`).click();
+      await page.waitForTimeout(600);
+      expect(await overflows(page), tab).toBe(false);
+    }
+    void errors;
+  });
+
   test("coding: fifteen steps cut from Embeddings_Corpus.py, and corpus.zip made on the page", async ({ page, errors }) => {
     test.setTimeout(90_000); // about 1,000 highlighted lines of code; all eight browser profiles at once take a while
     const missing: string[] = [];

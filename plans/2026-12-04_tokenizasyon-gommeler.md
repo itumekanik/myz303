@@ -6,8 +6,8 @@
   `corpus/` klasörüne alındı; sonuçları "1. aşama, ilk parti: sonuçlar"da. İkinci parti de bitti (2026-12-10, 14.
   karar); sonuçları "1. aşama, ikinci parti: sonuçlar"da. Üçüncü parti de bitti (2026-12-10, 15. karar): derlem 15
   dalda 277 bin kelime; sonuçları "1. aşama, üçüncü parti: sonuçlar"da. 2. aşama (motor, Python dosyası ve testler)
-  bitti (2026-12-10, 16. karar); sonuçları "2. aşama: sonuçlar"da. 3.–6. aşamalar (sayfa, Teori, Matematik ve İç
-  yapı, Kodlama) bitti (2026-12-10, 17. karar); sonuçları "3.–6. aşamalar: sonuçlar"da. Kararlar aşağıda.
+  bitti (2026-12-10, 16. karar); sonuçları "2. aşama: sonuçlar"da. 3.–7. aşamalar (sayfa, Teori, Matematik ve İç
+  yapı, Kodlama, Alıştırma) bitti (2026-12-10, 17. karar); sonuçları "3.–7. aşamalar: sonuçlar"da. Kararlar aşağıda.
 - **Öğretim üyesinin isteği (2026-12-04):**
   - Dikkat mekanizmasına ve Transformer'a geçmeden önce ayrı bir bölüm: tokenizer'lar, gömmeler (embedding) ve gömme
     uzayının nasıl belirlendiği. NLP'nin temeli bunlar.
@@ -571,7 +571,7 @@ Bölümün bütün hesapları iki dilde yazıldı ve birbiriyle karşılaştır�
 
 **3. aşama için:** bölüm iskeleti; Tokenizer, Gömme uzayı ve Eğitim sekmeleri; Dikkat 7., Transformer 8. bölüm olur.
 
-## 3.–6. aşamalar: sonuçlar (bölümün sayfası, 2026-12-10)
+## 3.–7. aşamalar: sonuçlar (bölümün sayfası, 2026-12-10)
 
 17. kararla aşamalar arada gösterilmeden yapıldı; her biri ayrı bir yerel commit.
 
@@ -608,8 +608,20 @@ Bölümün bütün hesapları iki dilde yazıldı ve birbiriyle karşılaştır�
   - **Yorumlar çıktılarla doğrulandı:** "öğrenci" Betonarme'nin en ağır kelimelerinden, çünkü soru–cevap
     belgelerinde geçiyor (Betonarme'nin ikisinde 18 kez); Mekanik'teki "ı" atalet momentinin I'sı; PPMI'ın ilk tekil
     vektörü kelime sayısının logaritmasıyla 0,95 korelasyonlu; seyreltme yalnızca en sık 31 kelimeye dokunuyor.
+- **7. aşama, Alıştırma ✓:** 33 soru, 9 kısımda: Teori'nin 8 kısmı ve "Eğitilmiş modellerle deneyler". 15 sayısal
+  soru (tipik yanlışlara özel geri bildirimle: 10 tabanında logaritma, unutulan bias, tek tablo, unutulan işaret…),
+  13 çoktan seçmeli soru ve 5 deney.
+  - Deneyler sayfanın Türkçe BPE'siyle ve üç modelle çalışıyor: "-ları" 163. birleştirmede doğuyor; "kolonlarda"
+    kolon · larda; "kemer"in komşularında İSG Yapı statiğine 4'e 1 baskın; 62 benzetmenin birinci bulunanları 10, 10
+    ve 17 (sayım önde); iki tohumun en yakın 10 komşusu 3.710 kelimede %58 ortak.
+  - Birim testi her cevabı bölümün motoruyla ve gönderilen modellerle yeniden hesaplıyor; seçeneklerin ekran
+    okuyucu adlarında TeX kalmıyor (BPE seçeneklerinden kelime sonu işareti bu yüzden çıkarıldı).
+  - Telefonda iki taşma bulundu ve düzeltildi: İç yapı'da BPE tablosunun kartı ve gürültü kelimeleri tablosu 375
+    px'te sayfayı genişletiyordu. e2e'ye bütün sekmeleri telefon genişliğinde deneyen bir test eklendi; 360 px'te de
+    hepsi sığıyor.
 - **Testler:** her aşamanın sonunda `npm run check` (lint, tipler, birim testleri, derleme, Chrome'da http ve
-  file:// e2e) geçti: 3. aşamada 173, 4.'de 177, 5.'de 181, 6.'da 183 e2e testi. Kodlama testi 8 tarayıcı
+  file:// e2e) geçti: 3. aşamada 173, 4.'de 177, 5.'de 181, 6.'da 183, 7.'de 187 e2e testi (7.'de 330 birim
+  testi). Kodlama testi 8 tarayıcı
   profilinin hepsinde geçiyor. Kontrol kayıtları `embed-spike/parti3/check_phase*.log`.
 
 ## Özet: öğretim üyesine

@@ -11,5 +11,6 @@ import "./training.ts";
 import "./inside.ts";
 import "./mathtab.ts";
 import "./codetab.ts";
+import "./practice.ts";
 import "../../shared/glossary/panel.js";
 import "../../shared/math.js";

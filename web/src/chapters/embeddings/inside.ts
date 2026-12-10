@@ -193,27 +193,31 @@ function pairCard(): HTMLElement {
         }),
       }),
       h(
-        "table",
-        { class: "yo-table eb-left" },
+        "div",
+        { class: "yo-table-wrap" },
         h(
-          "thead",
-          {},
+          "table",
+          { class: "yo-table eb-left" },
           h(
-            "tr",
+            "thead",
             {},
-            h("th", { text: T({ tr: "Gürültü kelimesi (count^0,75 ile çekildi)", en: "Noise word (drawn by count^0.75)" }) }),
-            h("th", { text: "u·v" }),
-            h("th", { text: "σ(u·v)" }),
+            h(
+              "tr",
+              {},
+              h("th", { text: T({ tr: "Gürültü kelimesi (count^0,75 ile çekildi)", en: "Noise word (drawn by count^0.75)" }) }),
+              h("th", { text: "u·v" }),
+              h("th", { text: "σ(u·v)" }),
+            ),
           ),
-        ),
-        h(
-          "tbody",
-          {},
-          ...noise.map((k) => {
-            let s = 0;
-            for (let j = 0; j < d; j++) s += v[j] * C[k * d + j];
-            return h("tr", {}, h("td", { text: m.words[k] }), h("td", { text: nf(s, 3) }), h("td", { text: nf(sigmoid(s), 3) }));
-          }),
+          h(
+            "tbody",
+            {},
+            ...noise.map((k) => {
+              let s = 0;
+              for (let j = 0; j < d; j++) s += v[j] * C[k * d + j];
+              return h("tr", {}, h("td", { text: m.words[k] }), h("td", { text: nf(s, 3) }), h("td", { text: nf(sigmoid(s), 3) }));
+            }),
+          ),
         ),
       ),
       stepBox(m, i, o, noise),
