@@ -7,7 +7,7 @@
 import { h } from "../../shared/core.js";
 import { focusKey, restoreFocus } from "../../shared/ui.ts";
 import { runSliced } from "../../engines/run.ts";
-import { cooccurrence, idStreams, positive, ppmi, randomizedSvd, svdVectors, vocabulary } from "../../engines/text/count.ts";
+import { cooccurrenceSteps, idStreams, positive, ppmi, randomizedSvd, svdVectors, vocabulary, type Coo } from "../../engines/text/count.ts";
 import { SkipGram } from "../../engines/text/sgns.ts";
 import { compareSpaces, neighbourOverlapSteps, neighbours, pca2, pick, unitRows, wordBranches } from "../../engines/text/space.ts";
 import { times } from "../../engines/text/linalg.ts";
@@ -403,25 +403,41 @@ async function train(seed: number, second = false): Promise<void> {
       drawNear();
     }
   } else {
-    status.textContent = T({ tr: "Birlikte geçmeler sayılıyor…", en: "Counting co-occurrences…" });
-    await new Promise((r) => setTimeout(r, 0));
-    const co = cooccurrence(streams, v.words.length, cfg.window);
-    const A = positive(co, ppmi(co));
-    let product = 0;
-    const svd = await runSliced(
+    // in slices like word2vec's epochs: the page keeps drawing and Stop works (15 branches, window 10: 3.9 million pairs)
+    const say = (text: string) => {
+      if (status.textContent !== text) status.textContent = text;
+    };
+    const counted = await runSliced(
       (function* () {
-        const gen = randomizedSvd(A, cfg.dim, seed);
+        const counting = cooccurrenceSteps(streams, v.words.length, cfg.window);
+        let co: Coo;
         for (;;) {
-          const r = gen.next();
-          if (r.done) return r.value;
-          status.textContent = T({ tr: `SVD: çarpım ${++product} / 10`, en: `SVD: product ${++product} / 10` });
+          const r = counting.next();
+          if (r.done) {
+            co = r.value;
+            break;
+          }
+          say(T({ tr: `Birlikte geçmeler sayılıyor: ${pct(r.value)}`, en: `Counting co-occurrences: ${pct(r.value)}` }));
+          yield;
+        }
+        say(T({ tr: "PPMI hesaplanıyor…", en: "Computing PPMI…" }));
+        yield;
+        const vals = ppmi(co);
+        yield;
+        const A = positive(co, vals);
+        const svd = randomizedSvd(A, cfg.dim, seed);
+        for (;;) {
+          const r = svd.next();
+          if (r.done) return { co, A, svd: r.value };
+          say(T({ tr: `SVD: çarpım ${r.value} / 10`, en: `SVD: product ${r.value} / 10` }));
           yield;
         }
       })(),
       () => stopAsked,
     );
-    if (!svd) status.textContent = T({ tr: `Tohum ${seed}: durduruldu.`, en: `Seed ${seed}: stopped.` });
+    if (!counted) status.textContent = T({ tr: `Tohum ${seed}: durduruldu.`, en: `Seed ${seed}: stopped.` });
     else {
+      const { co, A, svd } = counted;
       run.unit = unitRows(svdVectors(svd, v.words.length), v.words.length, cfg.dim);
       run.seconds = (performance.now() - started) / 1000;
       status.textContent = T({

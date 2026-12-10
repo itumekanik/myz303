@@ -2,23 +2,40 @@
  * The little linear algebra chapter 6 needs, on Float64Arrays in row-major order: orthonormal columns
  * (Gram–Schmidt), the eigenvectors of a small symmetric matrix (Jacobi), and the SVD of a small matrix.
  */
+import { finish } from "../run.ts";
 
 /** Makes the k columns of the n × k matrix Y orthonormal (modified Gram–Schmidt, twice for accuracy), in place. */
-export function orthonormalize(Y: Float64Array, n: number, k: number): Float64Array {
-  for (let pass = 0; pass < 2; pass++) {
+export const orthonormalize = (Y: Float64Array, n: number, k: number): Float64Array => finish(orthonormalizeSteps(Y, n, k));
+
+/**
+ * orthonormalize() in steps: it yields after every column. It works on a copy in which every column is
+ * contiguous, which gives the same numbers and is twice as fast on the 6,775 × 60 matrices of counting's SVD.
+ */
+export function* orthonormalizeSteps(Y: Float64Array, n: number, k: number): Generator<void, Float64Array> {
+  const C = new Float64Array(n * k); // column j is C[j·n] … C[j·n + n − 1]
+  for (let r = 0; r < n; r++) for (let j = 0; j < k; j++) C[j * n + r] = Y[r * k + j];
+  for (let pass = 0; pass < 2; pass++)
     for (let j = 0; j < k; j++) {
-      for (let i = 0; i < j; i++) {
-        let dot = 0;
-        for (let r = 0; r < n; r++) dot += Y[r * k + i] * Y[r * k + j];
-        for (let r = 0; r < n; r++) Y[r * k + j] -= dot * Y[r * k + i];
-      }
-      let s = 0;
-      for (let r = 0; r < n; r++) s += Y[r * k + j] ** 2;
-      const norm = Math.sqrt(s) || 1;
-      for (let r = 0; r < n; r++) Y[r * k + j] /= norm;
+      orthonormalColumn(C, n, j);
+      yield;
     }
-  }
+  for (let r = 0; r < n; r++) for (let j = 0; j < k; j++) Y[r * k + j] = C[j * n + r];
   return Y;
+}
+
+/** Column j of the column-major C, minus its parts along columns 0 … j − 1, then scaled to length 1. */
+function orthonormalColumn(C: Float64Array, n: number, j: number): void {
+  const cj = j * n;
+  for (let i = 0; i < j; i++) {
+    const ci = i * n;
+    let dot = 0;
+    for (let r = 0; r < n; r++) dot += C[ci + r] * C[cj + r];
+    for (let r = 0; r < n; r++) C[cj + r] -= dot * C[ci + r];
+  }
+  let s = 0;
+  for (let r = 0; r < n; r++) s += C[cj + r] ** 2;
+  const norm = Math.sqrt(s) || 1;
+  for (let r = 0; r < n; r++) C[cj + r] /= norm;
 }
 
 /**

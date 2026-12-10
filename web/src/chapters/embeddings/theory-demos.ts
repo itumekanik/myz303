@@ -46,27 +46,66 @@ const shade = (share: number): string =>
 /** The map's three branches in the Theory demos: far apart, and sharing a few words. */
 const THREE = ["betonarme", "hidrolik", "ulastirma-trafik"];
 
+/** What the classifier of demo 5 found on the paragraphs it never saw. */
+interface Classified {
+  right: number;
+  paragraphs: number;
+  documents: number;
+  names: string[];
+  cm: number[][];
+  /** the most confused pair: true branch, predicted branch, paragraphs */
+  worst: [number, number, number];
+}
+
+/** One epoch's picture in demo 7: the map, and the neighbours of "beton". */
+interface W2vFrame {
+  epoch: number;
+  loss: number;
+  map: { points: MapPoint[]; named: Set<number>; selected: number; neighbours: number[] };
+  near: string[];
+}
+
+/**
+ * The Theory tab is built again in the other language when the language changes (theory.ts). What the demos were
+ * given and what they learned is kept here, so that every new demo starts where the old one stood; a computation
+ * that is still running goes on and draws into the demo on the page now (onPage).
+ */
+const kept = {
+  text: { value: "İnşaat IŞIĞI", nfd: false },
+  root: "kolon",
+  merges: 0,
+  cost: { run: null as CostRun | null, doc: 0, merges: null as number | null },
+  tfidf: { query: "savak üzerinden geçen debi", result: null as Classified | null, epoch: null as { epoch: number; loss: number } | null },
+  count: "count" as "count" | "ppmi",
+  w2v: { frame: null as W2vFrame | null, running: false, trained: false },
+  space: "s0" as "s0" | "s1" | "before" | "after",
+};
+const onPage: { cost?: () => void; tfidf?: () => void; w2v?: () => void } = {};
+
 // ---------------------------------------------------------------------
 // 1. Text is a sequence of numbers
 // ---------------------------------------------------------------------
 
+/** The corpus's size in characters and bytes, counted once. */
+let size: { chars: number; bytes: number } | null = null;
+
 export function textDemo(): HTMLElement {
+  const k = kept.text;
   const input = h("input", {
     type: "text",
     class: "eb-input",
-    value: "İnşaat IŞIĞI",
+    value: k.value,
     "aria-label": T({ tr: "Bir kelime", en: "A word" }),
   }) as HTMLInputElement;
-  let nfd = false;
   const forms = seg(
     [
       ["nfc", T({ tr: "Bileşik (NFC)", en: "Composed (NFC)" })],
       ["nfd", T({ tr: "Ayrık (NFD)", en: "Decomposed (NFD)" })],
     ],
-    "nfc",
+    k.nfd ? "nfd" : "nfc",
     T({ tr: "Harflerin biçimi", en: "The letters' form" }),
     (v) => {
-      nfd = v === "nfd";
+      k.nfd = v === "nfd";
       draw();
     },
   );
@@ -74,7 +113,7 @@ export function textDemo(): HTMLElement {
   const out = readout();
   const corpusLine = caption();
   const draw = () => {
-    const t = nfd ? input.value.normalize("NFD") : input.value.normalize("NFC");
+    const t = k.nfd ? input.value.normalize("NFD") : input.value.normalize("NFC");
     const cps = codePoints(t);
     boxes.replaceChildren(
       ...cps.map((c) =>
@@ -110,17 +149,22 @@ export function textDemo(): HTMLElement {
       }),
     );
   };
-  input.addEventListener("input", draw);
+  input.addEventListener("input", () => {
+    k.value = input.value;
+    draw();
+  });
   draw();
   const host = demo(head(T({ tr: "Bir kelime yazın:", en: "Type a word:" })), input, forms, boxes, out, corpusLine);
   whenLoaded(corpus, host, (c) => {
-    let chars = 0;
-    let bytes = 0;
-    const enc = new TextEncoder();
-    for (const d of c.docs) {
-      chars += [...d.text].length;
-      bytes += enc.encode(d.text).length;
+    if (!size) {
+      size = { chars: 0, bytes: 0 };
+      const enc = new TextEncoder();
+      for (const d of c.docs) {
+        size.chars += [...d.text].length;
+        size.bytes += enc.encode(d.text).length;
+      }
     }
+    const { chars, bytes } = size;
     corpusLine.textContent = T({
       tr: `Derlemin 210 Türkçe belgesi: ${int(chars)} karakter, ${int(bytes)} bayt (karakter başına ${nf(bytes / chars, 3)}).`,
       en: `The corpus's 210 Turkish documents: ${int(chars)} characters, ${int(bytes)} bytes (${nf(bytes / chars, 3)} per character).`,
@@ -156,6 +200,14 @@ function growthCurve(ws: string[], step = 250): { x: number[]; y: number[] } {
   return { x, y };
 }
 
+/** What demo 2 shows, counted once: the 30 translated documents in both languages, and every word's count. */
+let wordData: {
+  docs: number;
+  tr: { x: number[]; y: number[]; words: number; distinct: number };
+  en: { x: number[]; y: number[]; words: number; distinct: number };
+  counts: Map<string, number>;
+} | null = null;
+
 export function wordsDemo(): HTMLElement {
   const plot = new XYPlot({
     label: T({
@@ -174,7 +226,7 @@ export function wordsDemo(): HTMLElement {
   const root = h("input", {
     type: "text",
     class: "eb-input eb-short",
-    value: "kolon",
+    value: kept.root,
     "aria-label": T({ tr: "Bir kök", en: "A root" }),
   }) as HTMLInputElement;
   const forms = h("div");
@@ -187,16 +239,22 @@ export function wordsDemo(): HTMLElement {
     forms,
   );
   whenLoaded(corpus, host, (c) => {
-    const pairs = translated(c);
-    const trw = pairs.flatMap(([t]) => t.words);
-    const enw = pairs.flatMap(([, e]) => e.words);
-    const a = growthCurve(trw);
-    const b = growthCurve(enw);
+    if (!wordData) {
+      const pairs = translated(c);
+      const side = (ws: string[]) => ({ ...growthCurve(ws), words: ws.length, distinct: new Set(ws).size });
+      wordData = {
+        docs: pairs.length,
+        tr: side(pairs.flatMap(([t]) => t.words)),
+        en: side(pairs.flatMap(([, e]) => e.words)),
+        counts: countWords(c.docs.map((d) => d.words)),
+      };
+    }
+    const { docs, tr, en, counts } = wordData;
     const sTr = T({ tr: "Türkçe", en: "Turkish" });
     const sEn = T({ tr: "İngilizce", en: "English" });
     plot.set([
-      { ...a, color: "--series-1", width: 2.2, name: sTr },
-      { ...b, color: "--series-2", width: 2.2, dash: [6, 4], name: sEn },
+      { x: tr.x, y: tr.y, color: "--series-1", width: 2.2, name: sTr },
+      { x: en.x, y: en.y, color: "--series-2", width: 2.2, dash: [6, 4], name: sEn },
     ]);
     host.insertBefore(
       lineLegend([
@@ -205,17 +263,14 @@ export function wordsDemo(): HTMLElement {
       ]),
       plot.wrap,
     );
-    const dTr = new Set(trw).size;
-    const dEn = new Set(enw).size;
     out.replaceChildren(
       h("p", {
         text: T({
-          tr: `${pairs.length} belge: Türkçesi ${int(trw.length)} kelime ve ${int(dTr)} farklı kelime; İngilizcesi ${int(enw.length)} kelime ve ${int(dEn)} farklı kelime. İngilizcesi ${nf(enw.length / trw.length, 2)} kat daha çok kelime tutuyor; Türkçesi ${nf(dTr / dEn, 2)} kat daha çok farklı kelime taşıyor.`,
-          en: `${pairs.length} documents: the Turkish has ${int(trw.length)} words and ${int(dTr)} different words; the English ${int(enw.length)} words and ${int(dEn)} different words. The English takes ${nf(enw.length / trw.length, 2)} times as many words; the Turkish carries ${nf(dTr / dEn, 2)} times as many different words.`,
+          tr: `${docs} belge: Türkçesi ${int(tr.words)} kelime ve ${int(tr.distinct)} farklı kelime; İngilizcesi ${int(en.words)} kelime ve ${int(en.distinct)} farklı kelime. İngilizcesi ${nf(en.words / tr.words, 2)} kat daha çok kelime tutuyor; Türkçesi ${nf(tr.distinct / en.distinct, 2)} kat daha çok farklı kelime taşıyor.`,
+          en: `${docs} documents: the Turkish has ${int(tr.words)} words and ${int(tr.distinct)} different words; the English ${int(en.words)} words and ${int(en.distinct)} different words. The English takes ${nf(en.words / tr.words, 2)} times as many words; the Turkish carries ${nf(tr.distinct / en.distinct, 2)} times as many different words.`,
         }),
       }),
     );
-    const counts = countWords(c.docs.map((d) => d.words));
     const draw = () => {
       const r = trLower(root.value.trim());
       if ([...r].length < 2) {
@@ -240,7 +295,10 @@ export function wordsDemo(): HTMLElement {
         ),
       );
     };
-    root.addEventListener("input", draw);
+    root.addEventListener("input", () => {
+      kept.root = root.value;
+      draw();
+    });
     draw();
   });
   return host;
@@ -262,13 +320,12 @@ const TOY_MERGES = 10;
 
 export function bpeDemo(): HTMLElement {
   const merges = trainBPE(TOY, TOY_MERGES);
-  let k = 0;
   const words = h("div", { class: "yo-table-wrap" });
   const pairsBox = h("div", { class: "yo-table-wrap" });
   const out = readout();
   const show = (p: string) => p.replace("</w>", "_");
   const draw = () => {
-    const bpe = new BPE(merges.slice(0, k));
+    const bpe = new BPE(merges.slice(0, kept.merges));
     const split = [...TOY].map(([w, n]) => ({ w, n, pieces: bpe.split(w) }));
     words.replaceChildren(
       h(
@@ -307,7 +364,7 @@ export function bpeDemo(): HTMLElement {
         const key = `${r.pieces[j]} + ${r.pieces[j + 1]}`;
         pairs.set(key, (pairs.get(key) ?? 0) + r.n);
       }
-    const next = merges[k];
+    const next = merges[kept.merges];
     const nextKey = next ? `${next[0]} + ${next[1]}` : "";
     const top = [...pairs].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 6);
     pairsBox.replaceChildren(
@@ -343,12 +400,12 @@ export function bpeDemo(): HTMLElement {
       h("p", {
         text: next
           ? T({
-              tr: `${k} birleştirme yapıldı; derlem ${int(tokens)} token. Sıradaki: en sık çift ${show(next[0])} + ${show(next[1])} (${next[2]} kez) → ${show(next[0] + next[1])}.`,
-              en: `${k} merges done; the corpus is ${int(tokens)} tokens. Next: the most frequent pair ${show(next[0])} + ${show(next[1])} (${next[2]} times) → ${show(next[0] + next[1])}.`,
+              tr: `${kept.merges} birleştirme yapıldı; derlem ${int(tokens)} token. Sıradaki: en sık çift ${show(next[0])} + ${show(next[1])} (${next[2]} kez) → ${show(next[0] + next[1])}.`,
+              en: `${kept.merges} merges done; the corpus is ${int(tokens)} tokens. Next: the most frequent pair ${show(next[0])} + ${show(next[1])} (${next[2]} times) → ${show(next[0] + next[1])}.`,
             })
           : T({
-              tr: `${k} birleştirme yapıldı; derlem ${int(tokens)} token.`,
-              en: `${k} merges done; the corpus is ${int(tokens)} tokens.`,
+              tr: `${kept.merges} birleştirme yapıldı; derlem ${int(tokens)} token.`,
+              en: `${kept.merges} merges done; the corpus is ${int(tokens)} tokens.`,
             }),
       }),
     );
@@ -357,15 +414,15 @@ export function bpeDemo(): HTMLElement {
     "div",
     { class: "rq-buttons" },
     button(T({ tr: "Bir birleştirme", en: "One merge" }), () => {
-      k = Math.min(merges.length, k + 1);
+      kept.merges = Math.min(merges.length, kept.merges + 1);
       draw();
     }),
     button(T({ tr: "Geri", en: "Back" }), () => {
-      k = Math.max(0, k - 1);
+      kept.merges = Math.max(0, kept.merges - 1);
       draw();
     }),
     button(T({ tr: "Baştan", en: "Start over" }), () => {
-      k = 0;
+      kept.merges = 0;
       draw();
     }),
   );
@@ -389,15 +446,42 @@ export function bpeDemo(): HTMLElement {
 // 4. What a tokenizer costs
 // ---------------------------------------------------------------------
 
+/** Trains demo 4's five BPEs (a few seconds) and keeps what they cost; the demo on the page shows it. */
+async function measureCost(): Promise<void> {
+  const k = kept.cost;
+  if (k.run || k.merges !== null) return;
+  k.merges = 0;
+  onPage.cost?.();
+  const c = await corpus();
+  const run = await runSliced(
+    (function* () {
+      const gen = tokenCostSteps(c.docs, c.english, 2000);
+      let n = 0;
+      for (;;) {
+        const r = gen.next();
+        if (r.done) return r.value;
+        if (++n % 4 === 0) {
+          k.merges = r.value;
+          onPage.cost?.();
+        }
+        yield;
+      }
+    })(),
+  );
+  k.run = run;
+  k.merges = null;
+  onPage.cost?.();
+}
+
 export function costDemo(): HTMLElement {
+  const k = kept.cost;
   const out = readout();
   const bars = h("div", { class: "eb-bars" });
   const choose = h("div");
   const view = h("div");
-  let run: CostRun | null = null;
   const go = button(
     T({ tr: "Ölç (beş BPE eğitilir, birkaç saniye)", en: "Measure (five BPEs are trained, a few seconds)" }),
-    () => void measure(),
+    () => void measureCost(),
   );
   const host = demo(
     head(T({ tr: "30 belge, iki dil, iki tokenizer:", en: "30 documents, two languages, two tokenizers:" })),
@@ -408,17 +492,19 @@ export function costDemo(): HTMLElement {
     view,
   );
   const showDoc = (i: number) => {
+    const run = k.run;
     if (!run) return;
+    k.doc = i;
     const [t, e] = run.pairs[i];
     const other = run.learned[1 - run.half[i]]; // the BPEs that did not learn from this document
     // the translations keep the originals' paragraphs: the first one with at least 12 words in both languages
     const blocks = (d: Doc) => d.text.split(/\n[ \t\r]*\n/).filter((b) => b.trim());
     const bt = blocks(t);
     const be = blocks(e);
-    let k = 0;
-    while (k < Math.min(bt.length, be.length) - 1 && (words(bt[k]).length < 12 || words(be[k], "en").length < 12)) k++;
-    const tw = words(bt[k] ?? "");
-    const ew = words(be[k] ?? "", "en");
+    let at = 0;
+    while (at < Math.min(bt.length, be.length) - 1 && (words(bt[at]).length < 12 || words(be[at], "en").length < 12)) at++;
+    const tw = words(bt[at] ?? "");
+    const ew = words(be[at] ?? "", "en");
     const row = (label: string, ws: string[], bpe: BPE) => {
       const pieces = ws.map((w) => ({ pieces: bpe.split(w) }));
       const n = pieces.reduce((s, p) => s + p.pieces.length, 0);
@@ -444,28 +530,20 @@ export function costDemo(): HTMLElement {
       ),
     );
   };
-  const measure = async () => {
-    go.disabled = true;
-    const c = await corpus();
-    let n = 0;
-    const result = await runSliced(
-      (function* () {
-        const gen = tokenCostSteps(c.docs, c.english, 2000);
-        for (;;) {
-          const r = gen.next();
-          if (r.done) return r.value;
-          if (++n % 4 === 0)
-            out.textContent = T({
-              tr: `BPE'ler öğreniyor… (${int(r.value)} birleştirme)`,
-              en: `The BPEs are learning… (${int(r.value)} merges)`,
-            });
-          yield;
-        }
-      })(),
-      () => !host.isConnected, // the tab was rebuilt (a language switch): this demo is gone
-    );
-    if (!result) return;
-    run = result;
+  let shown = false;
+  const paint = () => {
+    const result = k.run;
+    if (!result) {
+      go.disabled = k.merges !== null;
+      if (k.merges !== null)
+        out.textContent = T({
+          tr: `BPE'ler öğreniyor… (${int(k.merges)} birleştirme)`,
+          en: `The BPEs are learning… (${int(k.merges)} merges)`,
+        });
+      return;
+    }
+    if (shown) return;
+    shown = true;
     const cs = result.cost;
     const most = Math.max(cs["en/en"], cs["tr/tr"], cs["tr/en"]);
     const bar = (label: string, v: number) =>
@@ -494,6 +572,7 @@ export function costDemo(): HTMLElement {
       { class: "eb-input", "aria-label": T({ tr: "Bir belge", en: "A document" }) },
       ...result.pairs.map(([t], i) => h("option", { value: String(i), text: `${bname(t.branch)} · ${t.title}` })),
     ) as HTMLSelectElement;
+    select.value = String(k.doc);
     select.addEventListener("change", () => showDoc(Number(select.value)));
     choose.replaceChildren(
       head(
@@ -504,9 +583,11 @@ export function costDemo(): HTMLElement {
       ),
       select,
     );
-    showDoc(0);
+    showDoc(k.doc);
     go.remove();
   };
+  onPage.cost = paint;
+  paint();
   return host;
 }
 
@@ -514,11 +595,59 @@ export function costDemo(): HTMLElement {
 // 5. TF-IDF: search, and which branch a paragraph is from
 // ---------------------------------------------------------------------
 
+/** Demo 5's search index over all paragraphs, made once. */
+let searchIndex: { units: ReturnType<typeof paragraphs>; tfidf: TfIdf; X: ReturnType<TfIdf["matrix"]>; docs: Doc[] } | null = null;
+
+/** Trains demo 5's classifier (a few seconds) and keeps what it finds on the documents set aside. */
+async function classify(): Promise<void> {
+  const k = kept.tfidf;
+  if (k.result || k.epoch) return;
+  k.epoch = { epoch: 0, loss: 0 };
+  onPage.tfidf?.();
+  const c = await corpus();
+  const units = paragraphs(c.docs);
+  const names = branchesOf(c.docs);
+  const held = splitDocuments(c.docs);
+  const tr = units.filter((u) => !held.has(u.doc));
+  const te = units.filter((u) => held.has(u.doc));
+  const tf = new TfIdf(
+    tr.map((u) => u.words),
+    2,
+  );
+  const label = (u: { doc: number }) => names.indexOf(c.docs[u.doc].branch);
+  let epoch = 0;
+  const model = await runSliced(
+    (function* (): Generator<void, Classifier> {
+      const gen = softmaxSteps(tf.matrix(tr.map((u) => u.words)), tr.map(label), names.length);
+      for (;;) {
+        const r = gen.next();
+        if (r.done) return r.value;
+        if (++epoch % 10 === 0) {
+          k.epoch = { epoch, loss: r.value };
+          onPage.tfidf?.();
+        }
+        yield;
+      }
+    })(),
+  );
+  k.epoch = null;
+  if (model) {
+    const truth = te.map(label);
+    const pred = predict(tf.matrix(te.map((u) => u.words)), model);
+    const cm = confusion(truth, pred, names.length);
+    let worst: [number, number, number] = [0, 0, 0];
+    cm.forEach((row, i) => row.forEach((v, j) => i !== j && v > worst[2] && (worst = [i, j, v])));
+    k.result = { right: truth.filter((t, i) => t === pred[i]).length, paragraphs: te.length, documents: held.size, names, cm, worst };
+  }
+  onPage.tfidf?.();
+}
+
 export function tfidfDemo(): HTMLElement {
+  const k = kept.tfidf;
   const input = h("input", {
     type: "text",
     class: "eb-input eb-wide",
-    value: "savak üzerinden geçen debi",
+    value: k.query,
     "aria-label": T({ tr: "Arama", en: "Search" }),
   }) as HTMLInputElement;
   const hits = h("ol", { class: "eb-hits" });
@@ -537,8 +666,8 @@ export function tfidfDemo(): HTMLElement {
     out,
     matrix,
   );
-  let idx: { units: ReturnType<typeof paragraphs>; tfidf: TfIdf; X: ReturnType<TfIdf["matrix"]>; docs: Doc[] } | null = null;
   const find = () => {
+    const idx = searchIndex;
     if (!idx) return;
     const res = search(idx.X, idx.tfidf.vector(words(input.value)), 3).filter((hit) => hit.score > 0);
     if (!res.length) {
@@ -556,8 +685,8 @@ export function tfidfDemo(): HTMLElement {
     }
     hits.replaceChildren(
       ...res.map(({ row, score }) => {
-        const u = idx!.units[row];
-        const d = idx!.docs[u.doc];
+        const u = idx.units[row];
+        const d = idx.docs[u.doc];
         const text = plain(u.text);
         return h(
           "li",
@@ -574,55 +703,36 @@ export function tfidfDemo(): HTMLElement {
       }),
     );
   };
+  input.addEventListener("input", () => (k.query = input.value));
   input.addEventListener("change", find);
   whenLoaded(corpus, host, (c) => {
-    const units = paragraphs(c.docs);
-    const tfidf = new TfIdf(units.map((u) => u.words));
-    idx = { units, tfidf, X: tfidf.matrix(units.map((u) => u.words)), docs: c.docs };
+    if (!searchIndex) {
+      const units = paragraphs(c.docs);
+      const tfidf = new TfIdf(units.map((u) => u.words));
+      searchIndex = { units, tfidf, X: tfidf.matrix(units.map((u) => u.words)), docs: c.docs };
+    }
     find();
   });
-  const classify = async () => {
-    train.disabled = true;
-    const c = await corpus();
-    const units = paragraphs(c.docs);
-    const names = branchesOf(c.docs);
-    const held = splitDocuments(c.docs);
-    const tr = units.filter((u) => !held.has(u.doc));
-    const te = units.filter((u) => held.has(u.doc));
-    const tf = new TfIdf(
-      tr.map((u) => u.words),
-      2,
-    );
-    const label = (u: { doc: number }) => names.indexOf(c.docs[u.doc].branch);
-    let epoch = 0;
-    const model = await runSliced(
-      (function* (): Generator<void, Classifier> {
-        const gen = softmaxSteps(tf.matrix(tr.map((u) => u.words)), tr.map(label), names.length);
-        for (;;) {
-          const r = gen.next();
-          if (r.done) return r.value;
-          if (++epoch % 10 === 0)
-            out.textContent = T({
-              tr: `Eğitiliyor: tur ${epoch} / 200, kayıp ${nf(r.value, 3)}`,
-              en: `Training: epoch ${epoch} / 200, loss ${nf(r.value, 3)}`,
-            });
-          yield;
-        }
-      })(),
-      () => !host.isConnected,
-    );
-    if (!model) return;
-    const truth = te.map(label);
-    const pred = predict(tf.matrix(te.map((u) => u.words)), model);
-    const cm = confusion(truth, pred, names.length);
-    const right = truth.filter((t, i) => t === pred[i]).length;
-    let worst: [number, number, number] = [0, 0, 0];
-    cm.forEach((row, i) => row.forEach((v, j) => i !== j && v > worst[2] && (worst = [i, j, v])));
+  let shown = false;
+  const paint = () => {
+    const r = k.result;
+    if (!r) {
+      train.disabled = k.epoch !== null;
+      if (k.epoch?.epoch)
+        out.textContent = T({
+          tr: `Eğitiliyor: tur ${k.epoch.epoch} / 200, kayıp ${nf(k.epoch.loss, 3)}`,
+          en: `Training: epoch ${k.epoch.epoch} / 200, loss ${nf(k.epoch.loss, 3)}`,
+        });
+      return;
+    }
+    if (shown) return;
+    shown = true;
+    const { right, paragraphs: n, documents, names, cm, worst } = r;
     out.replaceChildren(
       h("p", {
         text: T({
-          tr: `Hiç görmediği ${held.size} belgenin ${te.length} paragrafından doğru bilinen: ${right} (${pct(right / te.length, 1)}). En çok karışan: ${bname(names[worst[0]])} paragraflarından ${worst[2]} tanesi ${bname(names[worst[1]])} sanıldı.`,
-          en: `Of the ${te.length} paragraphs of ${held.size} documents it never saw, ${right} are right: ${pct(right / te.length, 1)}. Most confused: ${worst[2]} paragraphs of ${bname(names[worst[0]])} were taken for ${bname(names[worst[1]])}.`,
+          tr: `Hiç görmediği ${documents} belgenin ${n} paragrafından doğru bilinen: ${right} (${pct(right / n, 1)}). En çok karışan: ${bname(names[worst[0]])} paragraflarından ${worst[2]} tanesi ${bname(names[worst[1]])} sanıldı.`,
+          en: `Of the ${n} paragraphs of ${documents} documents it never saw, ${right} are right: ${pct(right / n, 1)}. Most confused: ${worst[2]} paragraphs of ${bname(names[worst[0]])} were taken for ${bname(names[worst[1]])}.`,
         }),
       }),
     );
@@ -655,6 +765,8 @@ export function tfidfDemo(): HTMLElement {
     );
     train.remove();
   };
+  onPage.tfidf = paint;
+  paint();
   return host;
 }
 
@@ -664,8 +776,11 @@ export function tfidfDemo(): HTMLElement {
 
 const COUNT_WORDS = ["beton", "donatı", "kolon", "kiriş", "su", "debi", "kanal", "boru", "taşıt", "otobüs", "durak"];
 
+/** Demo 6's counts between its eleven words, and every word's row sum, counted once. */
+let countData: { n: number[][]; row: Float64Array; total: number; smooth: number; colPow: (w: number) => number; ids: number[] } | null =
+  null;
+
 export function countDemo(): HTMLElement {
-  let mode: "count" | "ppmi" = "count";
   const table = h("div", { class: "yo-table-wrap" });
   const note = caption();
   const plot = new XYPlot({
@@ -683,10 +798,10 @@ export function countDemo(): HTMLElement {
       ["count", T({ tr: "Ham sayılar", en: "Raw counts" })],
       ["ppmi", T({ tr: "PPMI", en: "PPMI" })],
     ],
-    mode,
+    kept.count,
     T({ tr: "Ne gösterilsin", en: "What to show" }),
     (v) => {
-      mode = v as "count" | "ppmi";
+      kept.count = v as "count" | "ppmi";
       draw();
     },
   );
@@ -698,14 +813,15 @@ export function countDemo(): HTMLElement {
     head(T({ tr: "SVD: tekil değerler", en: "SVD: the singular values" })),
     plot.wrap,
   );
-  let data: { n: number[][]; row: Float64Array; total: number; smooth: number; colPow: (w: number) => number; ids: number[] } | null = null;
   const draw = () => {
+    const data = countData;
     if (!data) return;
+    const mode = kept.count;
     const { n, row, total, ids } = data;
     const val = (i: number, j: number) => {
       if (mode === "count") return n[i][j];
       if (!n[i][j]) return 0;
-      const pc = data!.colPow(ids[j]) / data!.smooth;
+      const pc = data.colPow(ids[j]) / data.smooth;
       return Math.max(0, Math.log(n[i][j] / total / ((row[ids[i]] / total) * pc)));
     };
     let most = 0;
@@ -747,6 +863,7 @@ export function countDemo(): HTMLElement {
           });
   };
   whenLoaded(corpus, host, (c) => {
+    if (countData) return draw();
     const v = vocabulary(c.docs);
     const streams = idStreams(c.docs, v.index);
     const ids = COUNT_WORDS.map((w) => v.index.get(w)!);
@@ -770,7 +887,7 @@ export function countDemo(): HTMLElement {
       total += r;
       smooth += power(r, 0.75);
     }
-    data = { n, row, total, smooth, colPow: (w) => power(row[w], 0.75), ids };
+    countData = { n, row, total, smooth, colPow: (w) => power(row[w], 0.75), ids };
     draw();
   });
   whenLoaded(spaces, host, (S) => {
@@ -784,13 +901,57 @@ export function countDemo(): HTMLElement {
 // 7. word2vec, trained here
 // ---------------------------------------------------------------------
 
+/** Trains demo 7's word2vec (3 branches, 5 epochs, a few seconds) and keeps every epoch's picture. */
+async function trainW2v(): Promise<void> {
+  const k = kept.w2v;
+  if (k.running) return;
+  k.running = true;
+  onPage.w2v?.();
+  const c = await corpus();
+  const docs = c.docs.filter((d) => THREE.includes(d.branch));
+  const v = vocabulary(docs);
+  const sg = new SkipGram(idStreams(docs, v.index), v.counts, { dim: 30, epochs: 5, batch: 512, seed: 0 });
+  const { label, names } = wordBranches(docs, v.words);
+  const slotOf = (i: number) => (label[i] < 0 ? -1 : THREE.indexOf(names[label[i]]));
+  const fit: number[] = [];
+  for (let i = 0; i < v.words.length; i++) if (v.counts[i] >= 10 && slotOf(i) >= 0) fit.push(i);
+  const probe = v.index.get("beton")!;
+  for (let e = 0; e < 5; e++) {
+    const loss = (await runSliced(sg.epochSteps()))!; // no stop: a language switch only rebuilds the demo around it
+    const U = unitRows(sg.W, v.words.length, 30);
+    const P = pca2(pick(U, 30, fit), fit.length, 30);
+    const points: MapPoint[] = fit.map((i, r) => ({
+      x: P.points[r * 2],
+      y: P.points[r * 2 + 1],
+      group: slotOf(i),
+      word: v.words[i],
+      index: i,
+    }));
+    const named = new Set<number>();
+    for (let s = 0; s < 3; s++)
+      fit
+        .filter((i) => slotOf(i) === s && nameable(v.words[i]))
+        .slice(0, 6)
+        .forEach((i) => named.add(i));
+    const near = neighbours(U, 30, v.words, probe, 5);
+    k.frame = {
+      epoch: e + 1,
+      loss,
+      map: { points, named, selected: probe, neighbours: near.map((n) => n.index) },
+      near: near.map((n) => n.word),
+    };
+    onPage.w2v?.();
+  }
+  k.running = false;
+  k.trained = true;
+  onPage.w2v?.();
+}
+
 export function w2vDemo(): HTMLElement {
+  const k = kept.w2v;
   const map = new ScatterMap(T({ tr: "Eğitilen kelimelerin haritası", en: "A map of the trained words" }), undefined, 320);
   const out = readout();
-  const go = button(
-    T({ tr: "▶ Eğit (3 dal, 5 tur, birkaç saniye)", en: "▶ Train (3 branches, 5 epochs, a few seconds)" }),
-    () => void train(),
-  );
+  const go = button("", () => void trainW2v());
   const host = demo(
     head(
       T({
@@ -803,49 +964,25 @@ export function w2vDemo(): HTMLElement {
     map.wrap,
     out,
   );
-  const train = async () => {
-    go.disabled = true;
-    const c = await corpus();
-    const docs = c.docs.filter((d) => THREE.includes(d.branch));
-    const v = vocabulary(docs);
-    const sg = new SkipGram(idStreams(docs, v.index), v.counts, { dim: 30, epochs: 5, batch: 512, seed: 0 });
-    const { label, names } = wordBranches(docs, v.words);
-    const slotOf = (i: number) => (label[i] < 0 ? -1 : THREE.indexOf(names[label[i]]));
-    const fit: number[] = [];
-    for (let i = 0; i < v.words.length; i++) if (v.counts[i] >= 10 && slotOf(i) >= 0) fit.push(i);
-    const probe = v.index.get("beton")!;
-    for (let e = 0; e < 5; e++) {
-      const loss = await runSliced(sg.epochSteps(), () => !host.isConnected);
-      if (loss === null) return;
-      const U = unitRows(sg.W, v.words.length, 30);
-      const P = pca2(pick(U, 30, fit), fit.length, 30);
-      const points: MapPoint[] = fit.map((i, r) => ({
-        x: P.points[r * 2],
-        y: P.points[r * 2 + 1],
-        group: slotOf(i),
-        word: v.words[i],
-        index: i,
-      }));
-      const named = new Set<number>();
-      for (let s = 0; s < 3; s++)
-        fit
-          .filter((i) => slotOf(i) === s && nameable(v.words[i]))
-          .slice(0, 6)
-          .forEach((i) => named.add(i));
-      const near = neighbours(U, 30, v.words, probe, 5);
-      map.set({ points, named, selected: probe, neighbours: near.map((n) => n.index) });
-      out.replaceChildren(
-        h("p", {
-          text: T({
-            tr: `Tur ${e + 1} / 5: çift başına kayıp ${nf(loss, 3)}. "beton"un en yakın komşuları: ${near.map((n) => n.word).join(", ")}.`,
-            en: `Epoch ${e + 1} / 5: loss per pair ${nf(loss, 3)}. The nearest neighbours of "beton": ${near.map((n) => n.word).join(", ")}.`,
-          }),
+  const paint = () => {
+    go.disabled = k.running;
+    go.textContent = k.trained
+      ? T({ tr: "▶ Yeniden eğit", en: "▶ Train again" })
+      : T({ tr: "▶ Eğit (3 dal, 5 tur, birkaç saniye)", en: "▶ Train (3 branches, 5 epochs, a few seconds)" });
+    const f = k.frame;
+    if (!f) return;
+    map.set(f.map);
+    out.replaceChildren(
+      h("p", {
+        text: T({
+          tr: `Tur ${f.epoch} / 5: çift başına kayıp ${nf(f.loss, 3)}. "beton"un en yakın komşuları: ${f.near.join(", ")}.`,
+          en: `Epoch ${f.epoch} / 5: loss per pair ${nf(f.loss, 3)}. The nearest neighbours of "beton": ${f.near.join(", ")}.`,
         }),
-      );
-    }
-    go.disabled = false;
-    go.textContent = T({ tr: "▶ Yeniden eğit", en: "▶ Train again" });
+      }),
+    );
   };
+  onPage.w2v = paint;
+  paint();
   return host;
 }
 
@@ -853,11 +990,13 @@ export function w2vDemo(): HTMLElement {
 // 8. Reading the space: two seeds and a rotation
 // ---------------------------------------------------------------------
 
+/** Demo 8's comparison of the two seeds (about 0.1 s), made once. */
+let seeds: { rows: number; cmp: ReturnType<typeof compareSpaces> } | null = null;
+
 export function spaceDemo(): HTMLElement {
   const map = new ScatterMap(T({ tr: "İki word2vec tohumu", en: "Two word2vec seeds" }), undefined, 340);
   const note = caption();
   const out = readout();
-  let view: "s0" | "s1" | "before" | "after" = "s0";
   const views = seg(
     [
       ["s0", T({ tr: "Tohum 0", en: "Seed 0" })],
@@ -865,10 +1004,10 @@ export function spaceDemo(): HTMLElement {
       ["before", T({ tr: "Üst üste", en: "Together" })],
       ["after", T({ tr: "Döndürerek", en: "Rotated" })],
     ],
-    view,
+    kept.space,
     T({ tr: "Harita", en: "Map" }),
     (v) => {
-      view = v as typeof view;
+      kept.space = v as typeof kept.space;
       draw();
     },
   );
@@ -890,16 +1029,19 @@ export function spaceDemo(): HTMLElement {
     const slotOf = (i: number) => (S.label[i] < 0 ? -1 : THREE.indexOf(S.names[S.label[i]]));
     const fit: number[] = [];
     for (let i = 0; i < a.words.length; i++) if (S.file.counts[i] >= 10 && slotOf(i) >= 0) fit.push(i);
-    const rows: number[] = [];
-    for (let i = 0; i < a.words.length; i++) if (S.file.counts[i] >= 10) rows.push(i);
-    const A = unitRows(pick(a.unit, d, rows), rows.length, d);
-    const B = unitRows(pick(b.unit, d, rows), rows.length, d);
-    const cmp = compareSpaces(A, B, rows.length, d, 0);
+    if (!seeds) {
+      const rows: number[] = [];
+      for (let i = 0; i < a.words.length; i++) if (S.file.counts[i] >= 10) rows.push(i);
+      const A = unitRows(pick(a.unit, d, rows), rows.length, d);
+      const B = unitRows(pick(b.unit, d, rows), rows.length, d);
+      seeds = { rows: rows.length, cmp: compareSpaces(A, B, rows.length, d, 0) };
+    }
+    const { rows, cmp } = seeds;
     out.replaceChildren(
       h("p", {
         text: T({
-          tr: `En az 10 kez geçen ${int(rows.length)} kelimede aynı kelimenin iki vektörü arasındaki kosinüs ortalamada ${nf(cmp.before, 2)}; Procrustes'le hizalandıktan sonra ${nf(cmp.after, 2)} (dönüşüm kelimelerin yarısıyla bulundu, öbür yarısında ölçüldü).`,
-          en: `Over the ${int(rows.length)} words that occur at least 10 times, the cosine between a word's two vectors is ${nf(cmp.before, 2)} on average; after aligning with Procrustes, ${nf(cmp.after, 2)} (the transformation was fitted on half of the words and measured on the other half).`,
+          tr: `En az 10 kez geçen ${int(rows)} kelimede aynı kelimenin iki vektörü arasındaki kosinüs ortalamada ${nf(cmp.before, 2)}; Procrustes'le hizalandıktan sonra ${nf(cmp.after, 2)} (dönüşüm kelimelerin yarısıyla bulundu, öbür yarısında ölçüldü).`,
+          en: `Over the ${int(rows)} words that occur at least 10 times, the cosine between a word's two vectors is ${nf(cmp.before, 2)} on average; after aligning with Procrustes, ${nf(cmp.after, 2)} (the transformation was fitted on half of the words and measured on the other half).`,
         }),
       }),
     );
@@ -910,6 +1052,7 @@ export function spaceDemo(): HTMLElement {
         .slice(0, 6)
         .forEach((i) => named.add(i));
     draw = () => {
+      const view = kept.space;
       const base = view === "s1" ? b : a;
       const P = pca2(pick(base.unit, d, fit), fit.length, d);
       const points: MapPoint[] = fit.map((i, r) => ({

@@ -34,11 +34,11 @@
 | T9 | Kod taraması: hiçbir kelimesi bilinmeyen bir sorgu ("paslanırsa", boş, "123") Gömme uzayı'nda ve Teori demosunda skoru 0 olan ilk paragrafları listeliyordu | Çözüldü: "eşleşen bir şey yok" yazıyor; skoru 0 olan sonuç gösterilmiyor (Python'da da). Uçtan uca testi eklendi |
 | T10 | Kod taraması, klavye: Eğitim sekmesinde dal, yöntem, Eğit/Durdur ve eğitimin sonu; Gömme uzayı'nda dal düğmeleri ve komşu kelimeler kartı yeniden kuruyor, odak sayfanın başına düşüyordu | Çözüldü: odak aynı düğmede ya da yeni listenin ilk kelimesinde kalıyor. Uçtan uca testi eklendi |
 | T11 | Kod taraması, İç yapı: "durak", "yolcu" gibi ulaşım kelimelerinde en yakın komşulardan "otobüs" aynı zamanda "ilgisiz" satırında gösteriliyordu (cos 0,82) | Çözüldü: ilgisiz kelime, uzak dallardan altı kelime arasından seçilen kelimeye en az benzeyeni |
-| T12 | Kod taraması, Teori: dil değişince sekme baştan kuruluyor, eski demoların word2vec, maliyet ve sınıflandırıcı hesapları sayfada olmayan bir görünümde sürüyordu; yeni demoda ikinci bir hesap da başlatılabiliyordu | Çözüldü: sayfadan kalkan demonun hesabı duruyor. Demoların durumunun (yazılan metin, eğitilmiş sınıflandırıcı) sıfırlanması sürüyor: bkz. Takip |
+| T12 | Kod taraması, Teori: dil değişince sekme baştan kuruluyor, eski demoların word2vec, maliyet ve sınıflandırıcı hesapları sayfada olmayan bir görünümde sürüyordu; yeni demoda ikinci bir hesap da başlatılabiliyordu | Çözüldü: sayfadan kalkan demonun hesabı duruyor. Yayından sonra kalanı da çözüldü: demolar kendilerine verileni ve öğrendiklerini saklıyor (yazılan metin ve kök, BPE adımı, ölçülen token bedeli, eğitilmiş sınıflandırıcı, word2vec haritası, seçili görünümler); dil değişince yeni demo kaldığı yerden başlıyor, süren bir hesap da durmadan yeni demoya çiziyor. Uçtan uca testi eklendi |
 | T13 | Kod taraması, Tokenizer: birleştirme oynatıcısı başka sekmeye geçince duruyor ama düğmesi "Durdur" kalıyordu; dil değişince eski oynatıcı görünmeyen kartta sürüyordu | Çözüldü: oynatıcı nerede olursa olsun durduruluyor ve düğmesi "Oynat"a dönüyor |
 | T14 | Kod taraması, Eğitim: eğitim sürerken dil değişince metnin bir kısmı Türkçe kalıyordu; Durdur'dan sonra durum satırı eski turu gösteriyordu; tur süresi tahmini kaydırıcıları izlemiyordu; izlenen kelimenin başındaki ve sonundaki boşluk "sözlükte yok" dedirtiyordu | Çözüldü |
 | T15 | Kod taraması, Teori 2: kök kutusuna tek harf yazınca "k ile başlayan 0 farklı kelime" yazıyordu | Çözüldü: en az iki harf istiyor |
-| T16 | Kod taraması, donmalar: iki tohumun komşu karşılaştırması (15 dalda 2,1 s), Alıştırma'daki örtüşme deneyi (2,0 s), Tokenizer'da çok uzun metin (her tuşa basışta yeniden bölme) | Çözüldü: komşu karşılaştırması dilimler hâlinde (sayfa çizmeyi sürdürüyor); Tokenizer metni 2.000 karakterle sınırlı ve yazma durunca bölünüyor. Kalan: 15 dal ve 10'luk pencereyle sayımda 2,2 s (durum satırı önce yazılıyor); bkz. Takip |
+| T16 | Kod taraması, donmalar: iki tohumun komşu karşılaştırması (15 dalda 2,1 s), Alıştırma'daki örtüşme deneyi (2,0 s), Tokenizer'da çok uzun metin (her tuşa basışta yeniden bölme) | Çözüldü: komşu karşılaştırması dilimler hâlinde (sayfa çizmeyi sürdürüyor); Tokenizer metni 2.000 karakterle sınırlı ve yazma durunca bölünüyor. Yayından sonra kalanı da çözüldü: sayım dilimler hâlinde (her kelimenin ortakları kendi listesinde sıralanıyor), PPMI'ın yavaş döngüleri düzeltildi, SVD her çarpımda dilimli ve sıcak döngüler sıradan fonksiyonlarda. 15 dal ve 10'luk pencerede en uzun kare arası 1,9 s'den 60–70 ms'ye indi; sayım 3,6 s sürüyor, Durdur her an çalışıyor, sonuçlar bit bit aynı. Uçtan uca testi eklendi |
 | T17 | Kod taraması: her renk işareti (dal işaretleri, çizgi açıklamaları) tema için ayrı bir dinleyici ekliyordu; on turluk bir eğitimde 140'a, kelime değiştirdikçe yüzlerceye çıkıyordu | Çözüldü: işaretler CSS değişkenleriyle boyanan SVG; temayı dinleyici olmadan izliyor |
 | T18 | axe, renk kontrastı (ciddi): Teori 5'teki karışıklık matrisinin koyu hücrelerinde beyaz yazı (3,1:1); Tokenizer'da token numaraları (4,4:1) | Çözüldü: koyu hücrelerde açık temada sayfanın mürekkebi, koyu temada beyaz; token numaraları daha koyu |
 | T19 | axe, boş tablo başlığı (küçük): karışıklık matrisi, birlikte geçme tablosu ve Matematik'teki bir tablonun köşe hücresi | Çözüldü: köşe hücreleri başlık değil |
@@ -101,9 +101,10 @@ Bu incelemenin commit'inden önce, bütün düzeltmelerle:
 
 ## Takip
 
-- **Açık:** dil değişince Teori demoları baştan kuruluyor; yazılan metin, oyuncak BPE'nin adımı, eğitilmiş
-  sınıflandırıcı ve word2vec haritası sıfırlanıyor (T12). Tokenizer, Gömme uzayı, İç yapı ve Matematik
-  sekmeleri durumlarını koruyor.
-- **Açık, küçük:** Eğitim sekmesinde 15 dal ve 10'luk pencereyle sayım, birlikte geçmeleri sayarken sayfayı 2,2 s
-  donduruyor (T16).
-- Bölüm 2026-12-10'da 1.8.0 sürümüyle yayımlandı; iki açık bulgu onunla birlikte yayında.
+- Bölüm 2026-12-10'da 1.8.0 sürümüyle yayımlandı; iki açık bulgu (T12, T16) onunla birlikte yayına çıktı.
+- Aynı gün, yayından sonra, ikisi de çözüldü ve yerelde commit edildi; bir sonraki sürümle yayına çıkacak:
+  - T12: dil değişince Teori demoları kaldıkları yerden başlıyor; süren bir eğitim yeni demoda sürüyor.
+  - T16: sayım ve SVD dilimler hâlinde; 15 dal ve 10'luk pencerede en uzun kare arası 60–70 ms.
+- Ders: bir hesabı dilimlere bölmek yetmiyor, sıcak döngü generator'ın içinde kalınca tarayıcı onu bir süre yavaş
+  koşturabiliyor (bir soğuk çalıştırmada 0,4 s'lik takılma). Döngüler sıradan fonksiyonlara taşındı, generator
+  yalnızca sırayı yönetiyor.

@@ -54,6 +54,50 @@ test.describe("chapter 6: embeddings", () => {
     void errors;
   });
 
+  test("theory: a language switch keeps what the demos were given and learned, and a training goes on", async ({ page, errors }) => {
+    test.setTimeout(120_000);
+    await open(page, "embeddings.html");
+    await page.locator("#e-text input").fill("Kolon");
+    await expect(page.locator("#e-text .rq-readout")).toContainText("5 kod noktası");
+    await page.locator("#e-words input").fill("kiriş");
+    await expect(page.locator("#e-words")).toContainText('"kiriş" ile başlayan', { timeout: 30_000 });
+    const bpe = page.locator("#e-bpe");
+    for (let i = 0; i < 3; i++) await bpe.getByRole("button", { name: "Bir birleştirme" }).click();
+    await expect(bpe.locator(".rq-readout")).toContainText("3 birleştirme yapıldı");
+    await page
+      .locator("#e-tfidf")
+      .getByRole("button", { name: /Sınıflandırıcıyı eğit/ })
+      .click();
+    await expect(page.locator("#e-tfidf .rq-readout")).toContainText("%79,4", { timeout: 60_000 });
+    await page.locator("#e-count").getByRole("button", { name: "PPMI" }).click();
+    await page.locator("#e-space").getByRole("button", { name: "Döndürerek" }).click();
+    // the Theory tab is built again in English, from where every demo stood (before 1.8.1 they started over)
+    await page.locator('#lang-switch [data-lang="en"]').click();
+    await expect(page.locator("#e-text input")).toHaveValue("Kolon");
+    await expect(page.locator("#e-text .rq-readout")).toContainText("5 code points, 5 bytes in UTF-8");
+    await expect(page.locator("#e-words input")).toHaveValue("kiriş");
+    await expect(page.locator("#e-words")).toContainText('start with "kiriş"');
+    await expect(bpe.locator(".rq-readout")).toContainText("3 merges done");
+    await expect(page.locator("#e-tfidf .rq-readout")).toContainText("79.4%");
+    await expect(page.locator("#e-tfidf").getByRole("button", { name: /Train the classifier/ })).toHaveCount(0);
+    await expect(page.locator("#e-count").getByRole("button", { name: "PPMI" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#e-count .rq-caption")).toContainText("The blocks separate the branches");
+    await expect(page.locator("#e-space").getByRole("button", { name: "Rotated" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#e-space .rq-caption")).toContainText("After the single rotation Procrustes finds");
+    // word2vec started just before a switch trains on in the new demo: both clicks in one task, so the switch
+    // comes while it trains on any machine
+    await page.evaluate(() => {
+      const go = [...document.querySelectorAll<HTMLButtonElement>("#e-w2v button")].find((b) => b.textContent?.startsWith("▶ Train"));
+      if (!go) throw new Error("no Train button");
+      go.click();
+      document.querySelector<HTMLButtonElement>('#lang-switch [data-lang="tr"]')!.click();
+    });
+    await expect(page.locator("#e-w2v").getByRole("button", { name: /Eğit/ })).toBeDisabled();
+    await expect(page.locator("#e-w2v .rq-readout")).toContainText("Tur 5 / 5", { timeout: 60_000 });
+    await expect(page.locator("#e-w2v").getByRole("button", { name: "▶ Yeniden eğit" })).toBeEnabled();
+    void errors;
+  });
+
   test("math: eight sections; the widgets compute with the engine, the corpus and the trained model", async ({ page, errors }) => {
     test.setTimeout(90_000);
     await open(page, "embeddings.html#matematik");
@@ -171,6 +215,67 @@ test.describe("chapter 6: embeddings", () => {
     await expect(root.locator(".rq-readout")).toContainText("Procrustes'le hizalandıktan sonra", { timeout: 60_000 });
     await expect(root.locator(".rq-readout")).not.toContainText("NaN");
     await expect(root.getByRole("button", { name: "Üst üste, hizalayarak" })).toHaveAttribute("aria-pressed", "true");
+    void errors;
+  });
+
+  test("training: counting 15 branches with a window of 10 keeps the page drawing, and Stop works", async ({ page, errors }) => {
+    test.setTimeout(150_000);
+    await open(page, "embeddings.html#egitim");
+    const root = page.locator("#ew-root");
+    await expect(root.getByRole("button", { name: "▶ Eğit" })).toBeVisible({ timeout: 30_000 });
+    await root.getByRole("button", { name: "Sayım (PPMI + SVD)" }).click();
+    for (const name of [
+      "Mekanik",
+      "Yapı statiği",
+      "Çelik yapılar",
+      "Ahşap ve yığma yapılar",
+      "Yapı malzemesi",
+      "Yapı işletmesi",
+      "Zemin mekaniği",
+      "Deprem mühendisliği",
+      "Su kaynakları",
+      "Yol ve demiryolu",
+      "İş sağlığı ve güvenliği",
+      "Ölçme bilgisi",
+    ])
+      await root.getByRole("button", { name, exact: true }).click();
+    await root.getByRole("slider", { name: "Pencere (her yanda)" }).fill("10");
+    await expect(root).toContainText("251.632 kelime.");
+    // the longest wait between two frames while it counts (before 1.8.1: 2 s for the co-occurrences, then 0.6 s
+    // for each of the SVD's ten products)
+    await page.evaluate(() => {
+      const w = window as unknown as { gap: number; watching: boolean };
+      w.gap = 0;
+      w.watching = true;
+      let last = performance.now();
+      const frame = (t: number) => {
+        w.gap = Math.max(w.gap, t - last);
+        last = t;
+        if (w.watching) requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+    await root.getByRole("button", { name: "▶ Eğit" }).click();
+    await expect(root.locator(".rq-status")).toContainText("sayım bitti", { timeout: 120_000 });
+    const gap = await page.evaluate(() => {
+      const w = window as unknown as { gap: number; watching: boolean };
+      w.watching = false;
+      return w.gap;
+    });
+    expect(gap, "the longest time between two frames, ms").toBeLessThan(500);
+    await expect(root.locator(".rq-status")).toContainText("1.949.428 dolu hücre");
+    await expect(root.locator(".eb-near li").first()).toBeVisible();
+    // Stop while it counts: both clicks in one task, so the second comes while it runs on any machine
+    const label = await page.evaluate(() => {
+      const go = () => document.querySelector<HTMLButtonElement>("#ew-go")!;
+      go().click();
+      const text = go().textContent;
+      go().click();
+      return text;
+    });
+    expect(label).toBe("■ Durdur");
+    await expect(root.getByRole("button", { name: "▶ Eğit" })).toBeVisible();
+    await expect(root.locator(".rq-status")).toContainText("Ayarları seçip Eğit'e basın.");
     void errors;
   });
 
