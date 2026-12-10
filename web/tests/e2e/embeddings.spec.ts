@@ -6,6 +6,65 @@ import { expect, open, overflows, test } from "./fixtures";
  * are also Python's (the BPE's 2,000 merges, the corpus's 1.78 tokens per word, kolonun as the nearest word to kolon).
  */
 test.describe("chapter 6: embeddings", () => {
+  test("theory: eight sections, and every demo computes on the page", async ({ page, errors }) => {
+    test.setTimeout(180_000);
+    await open(page, "embeddings.html");
+    await expect(page.locator("#tab-theory")).toHaveAttribute("aria-selected", "true");
+    for (const id of ["e-intro", "e-text", "e-words", "e-bpe", "e-cost", "e-tfidf", "e-count", "e-w2v", "e-space", "e-recap"])
+      await expect(page.locator(`#${id}`)).toBeVisible();
+    await expect(page.locator("#panel-theory .katex").first()).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    // 1: code points, bytes and the two lower cases
+    await expect(page.locator("#e-text .rq-readout")).toContainText("12 kod noktası, UTF-8'de 16 bayt");
+    await expect(page.locator("#e-text .rq-caption")).toContainText("1.901.555 karakter, 2.101.617 bayt", { timeout: 30_000 });
+    // 2: the same documents in two languages
+    await expect(page.locator("#e-words .rq-readout")).toContainText("8.428 farklı kelime");
+    await expect(page.locator("#e-words .rq-readout")).toContainText("3.923 farklı kelime");
+    // 3: BPE on the toy corpus, merge by merge
+    const bpe = page.locator("#e-bpe");
+    for (let i = 0; i < 8; i++) await bpe.getByRole("button", { name: "Bir birleştirme" }).click();
+    await expect(bpe.locator(".rq-readout")).toContainText("8 birleştirme yapıldı");
+    await expect(bpe.locator(".eb-tok-text", { hasText: /^kolonl$/ }).first()).toBeVisible();
+    // 4: what Turkish costs, measured again on the page
+    await page.locator("#e-cost").getByRole("button", { name: /Ölç/ }).click();
+    await expect(page.locator("#e-cost .rq-readout")).toContainText("0,96 katı token", { timeout: 60_000 });
+    await expect(page.locator("#e-cost .rq-readout")).toContainText("2,12 katı");
+    // 5: the branch classifier, trained on the page as in Python
+    await page
+      .locator("#e-tfidf")
+      .getByRole("button", { name: /Sınıflandırıcıyı eğit/ })
+      .click();
+    await expect(page.locator("#e-tfidf .rq-readout")).toContainText("%79,4", { timeout: 60_000 });
+    await expect(page.locator("#e-tfidf .rq-readout")).toContainText("18'i Mekanik sanıldı");
+    // 6: PPMI shows the branches as blocks
+    await page.locator("#e-count").getByRole("button", { name: "PPMI" }).click();
+    await expect(page.locator("#e-count .rq-caption")).toContainText("Bloklar dalları ayırıyor");
+    // 7: word2vec trains on the page
+    await page.locator("#e-w2v").getByRole("button", { name: /Eğit/ }).click();
+    await expect(page.locator("#e-w2v .rq-readout")).toContainText("Tur 5 / 5", { timeout: 60_000 });
+    // 8: two seeds and a rotation, with Python's numbers
+    await expect(page.locator("#e-space .rq-readout")).toContainText("ortalamada -0,07; bir dönmeden sonra 0,91", { timeout: 30_000 });
+    await page.locator("#e-space").getByRole("button", { name: "Döndürerek" }).click();
+    await expect(page.locator("#e-space .rq-caption")).toContainText("Tek bir dönmeden sonra");
+    await expect(page.locator(".gl-term[data-term=bpe]").first()).toBeVisible();
+    expect(await overflows(page)).toBe(false);
+    void errors;
+  });
+
+  test("glossary: the chapter's terms lead to its Theory sections, in English too", async ({ page, errors }) => {
+    await open(page, "embeddings.html");
+    await page.locator("#glossary-btn").click();
+    await expect(page.locator("#g-bpe")).toBeAttached();
+    await page.evaluate(() => document.querySelector("#g-procrustes")?.scrollIntoView());
+    await page.locator("#g-procrustes a.g-place").first().click();
+    await expect(page).toHaveURL(/embeddings\.html#teori\/e-space$/);
+    await expect(page.locator("#e-space")).toBeVisible();
+    await page.locator('#lang-switch [data-lang="en"]').click();
+    await expect(page.locator("#e-space h2")).toContainText("Reading the embedding space");
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    void errors;
+  });
+
   test("tokenizer: BPE learned on the page splits a sentence; merges, suffixes and the corpus's numbers", async ({ page, errors }) => {
     test.setTimeout(90_000);
     await open(page, "embeddings.html#tokenizer");

@@ -25,6 +25,7 @@ export const GLOSSARY_GROUPS = [
   { key: "run", title: { tr: "Modeli çalıştırmak", en: "Running the model" } },
   { key: "detect", title: { tr: "Nesne tespiti ve segmentasyon", en: "Object detection and segmentation" } },
   { key: "sequence", title: { tr: "Diziler ve tekrarlayan ağlar", en: "Sequences and recurrent networks" } },
+  { key: "text", title: { tr: "Metin, token'lar ve gömmeler", en: "Text, tokens and embeddings" } },
 ];
 
 /*
@@ -1484,6 +1485,358 @@ export const GLOSSARY = {
       en: "Building a model of a system from records of its input and output. For structures, the periods, damping and mode shapes are found from earthquake or ambient vibration records (modal identification); it is the basis of structural health monitoring.",
     },
     link: { chapter: "rnn", tab: "theory", section: "r-eigen" },
+  },
+  // ------------------------------------------------------------------ text, tokens and embeddings (chapter 6)
+  corpus: {
+    group: "text",
+    name: { tr: "Derlem", en: "Corpus" },
+    aka: ["corpus", "korpus", "metin derlemi", "text collection"],
+    def: {
+      tr: "Bir dil modelinin ya da [[embedding|gömmelerin]] öğrendiği metin topluluğu. Derlemin büyüklüğü, konusu ve kimin yazdığı öğrenilenleri belirler: gömme, derlemde ne yazılıysa onu öğrenir.",
+      en: "The body of text a language model or [[embedding|embeddings]] learn from. Its size, its topics and who wrote it decide what is learned: an embedding learns what the corpus says.",
+    },
+    model: {
+      tr: "İnşaat mühendisliğinin 15 dalında 210 Türkçe belge ve 30 İngilizce çeviri; Türkçesi 251.632 kelime. Bu ders için Claude yazdı, ayrı bir model teknik olarak okudu.",
+      en: "210 Turkish documents and 30 English translations on 15 branches of civil engineering; 251,632 words of Turkish. Written for this course by Claude and read for technical errors by another model.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["token", "vocabulary"],
+    link: { chapter: "embeddings", tab: "theory", section: "e-intro" },
+  },
+  token: {
+    group: "text",
+    name: { tr: "Token", en: "Token" },
+    aka: ["jeton", "simge", "parça", "piece"],
+    def: {
+      tr: "Bir metnin bölündüğü en küçük parça; bir dil modeli metni bunların numaralarıyla görür. Token bir kelime, bir harf ya da [[bpe|BPE]] gibi bir yöntemin bulduğu bir alt-kelime parçası olabilir. Dil modellerinin ücreti ve bağlam uzunluğu token'la ölçülür.",
+      en: "The smallest piece a text is cut into; a language model sees the text as their numbers. A token can be a word, a letter or a subword piece found by a method such as [[bpe|BPE]]. The cost and the context length of language models are measured in tokens.",
+    },
+    see: ["tokenization", "vocabulary", "bpe"],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-bpe" }, { chapter: "embeddings", tab: "tokenizer" }],
+  },
+  tokenization: {
+    group: "text",
+    name: { tr: "Tokenizasyon", en: "Tokenization" },
+    aka: ["tokenizer", "tokenleştirme", "bölümleme", "segmentation"],
+    def: {
+      tr: "Metni [[token|token'lara]] bölme işi ve bunu yapan programın (tokenizer) kuralları: kelimelere, harflere ya da alt-kelimelere ([[bpe|BPE]], [[wordpiece|WordPiece]], [[unigram-lm|Unigram]]). Seçim, [[vocabulary|sözlüğün]] büyüklüğü, [[oov|görülmemiş kelimeler]] ve dizi uzunluğu arasında bir ödünleşimdir.",
+      en: "Cutting text into [[token|tokens]], and the rules of the program that does it (the tokenizer): into words, letters or subwords ([[bpe|BPE]], [[wordpiece|WordPiece]], [[unigram-lm|Unigram]]). The choice trades the size of the [[vocabulary|vocabulary]] against [[oov|unseen words]] and the length of the sequences.",
+    },
+    see: ["token", "bpe"],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-words" }, { chapter: "embeddings", tab: "tokenizer" }],
+  },
+  vocabulary: {
+    group: "text",
+    name: { tr: "Sözlük", en: "Vocabulary" },
+    aka: ["vocabulary", "vocab", "kelime dağarcığı", "lexicon"],
+    def: {
+      tr: "Bir tokenizer'ın ya da modelin bildiği [[token|token'ların]] listesi; her biri bir numara alır. Kelime düzeyinde sözlük metinle birlikte büyür ([[heaps-law|Heaps yasası]]) ve sözlükte olmayan her biçim [[oov|görülmemiş kelimedir]]. [[bpe|BPE]] sözlüğü sabit tutar: temel semboller ve birleştirmeler.",
+      en: "The list of [[token|tokens]] a tokenizer or a model knows; each gets a number. A word-level vocabulary grows with the text ([[heaps-law|Heaps' law]]), and every form outside it is an [[oov|unseen word]]. [[bpe|BPE]] keeps the vocabulary fixed: base symbols plus merges.",
+    },
+    model: {
+      tr: "Derlemde 28.081 farklı kelime var; gömmeler en az 5 kez geçen 6.775'ini öğreniyor. Türkçe BPE'nin sözlüğü 108 temel sembol ve 2.000 birleştirme.",
+      en: "The corpus has 28,081 different words; the embeddings learn the 6,775 that occur at least 5 times. The Turkish BPE's vocabulary is 108 base symbols and 2,000 merges.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["zipf-law", "heaps-law"],
+    link: { chapter: "embeddings", tab: "theory", section: "e-words" },
+  },
+  oov: {
+    group: "text",
+    name: { tr: "Görülmemiş kelime (OOV)", en: "Unseen word (OOV)" },
+    aka: ["oov", "out of vocabulary", "sözlük dışı", "bilinmeyen kelime", "unknown word", "unk"],
+    def: {
+      tr: "Eğitim metninde hiç geçmediği için [[vocabulary|sözlükte]] olmayan bir kelime biçimi; kelimelerle çalışan bir model onu tanımaz. Türkçede eklerle her kök onlarca biçim aldığı için çoktur; alt-kelime tokenizer'ları ([[bpe|BPE]]) ve [[fasttext|fastText]] sorunu küçültür.",
+      en: "A word form that is not in the [[vocabulary|vocabulary]] because the training text never had it; a model that works with words does not know it. Turkish has many, since suffixes give every root dozens of forms; subword tokenizers ([[bpe|BPE]]) and [[fasttext|fastText]] shrink the problem.",
+    },
+    model: {
+      tr: "Her daldan 3 belge ayrılınca, bu 45 belgenin kelimelerinin %6,9'u öbür belgelerde hiç geçmiyor.",
+      en: "With 3 documents of every branch set aside, 6.9% of the words of these 45 documents never occur in the others.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["vocabulary", "bpe"],
+    link: { chapter: "embeddings", tab: "theory", section: "e-words" },
+  },
+  unicode: {
+    group: "text",
+    name: { tr: "Unicode ve UTF-8", en: "Unicode and UTF-8" },
+    aka: ["unicode", "utf-8", "utf8", "kod noktası", "code point", "nfc", "normalizasyon", "normalization", "karakter kodlaması"],
+    def: {
+      tr: "Unicode her harfe bir numara (kod noktası) verir: ş U+015F, İ U+0130. UTF-8 bu numaraları baytlara çevirir: İngilizce harfler 1, Türkçe ş, ğ, ı, İ 2 bayt. Aynı harf birden çok biçimde yazılabildiği için (ş ya da s ve ayrı bir çengel) metin önce tek biçime getirilir (normalizasyon, NFC). Büyük–küçük harf dönüşümü de dile bağlıdır: Türkçede I'nın küçüğü ı'dır.",
+      en: "Unicode gives every letter a number (a code point): ş is U+015F, İ is U+0130. UTF-8 turns those numbers into bytes: English letters take 1, Turkish ş, ğ, ı, İ take 2. Since one letter can be written in more than one way (ş, or s and a separate cedilla), text is first brought to one form (normalization, NFC). Changing case depends on the language too: in Turkish the lower case of I is ı.",
+    },
+    see: ["tokenization"],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-text" }, { chapter: "embeddings", tab: "tokenizer" }],
+  },
+  bpe: {
+    group: "text",
+    name: { tr: "BPE (bayt çifti kodlama)", en: "BPE (byte pair encoding)" },
+    aka: ["bpe", "byte pair encoding", "bayt çifti", "alt-kelime", "subword", "birleştirme", "merge"],
+    def: {
+      tr: "Bir alt-kelime [[tokenization|tokenizer'ı]]: her kelime harflerine ayrılarak başlar, sonra derlemde en sık yan yana gelen iki parça birleştirilir ve bu tekrarlanır. Öğrenilen birleştirmeler sırayla uygulanınca yeni bir kelime de bilinen parçalara bölünür. Gage 1994'te bir sıkıştırma yöntemi olarak, Sennrich, Haddow ve Birch 2016'da çeviride kelime bölmek için önerildi.",
+      en: "A subword [[tokenization|tokenizer]]: every word starts split into letters, then the two pieces that stand side by side most often in the corpus are merged, again and again. Applied in order, the learned merges also split a new word into known pieces. Proposed by Gage in 1994 as a compression method, and by Sennrich, Haddow and Birch in 2016 for splitting words in translation.",
+    },
+    model: {
+      tr: "2.000 birleştirmelik Türkçe BPE, ek listesi verilmeden ekleri buluyor: -dır 81., -nın 82., -lar 84. birleştirmede doğuyor; kelime başına 1,78 token.",
+      en: "A Turkish BPE of 2,000 merges finds the suffixes without being given a list: -dır is born at merge 81, -nın at 82, -lar at 84; 1.78 tokens per word.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["wordpiece", "unigram-lm", "byte-bpe", "token"],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-bpe" }, { chapter: "embeddings", tab: "tokenizer" }],
+  },
+  wordpiece: {
+    group: "text",
+    name: { tr: "WordPiece", en: "WordPiece" },
+    aka: ["wordpiece", "bert tokenizer", "##"],
+    def: {
+      tr: "[[bpe|BPE]]'ye benzeyen bir alt-kelime tokenizer'ı; birleştirilecek çifti yalnızca sıklıkla değil, birleşmenin derlemin olasılığını ne kadar artırdığıyla seçer. BERT bunu kullanır; kelime içindeki parçalar ## ile işaretlenir.",
+      en: "A subword tokenizer like [[bpe|BPE]]; it chooses the pair to merge not by frequency alone but by how much the merge raises the likelihood of the corpus. BERT uses it; pieces inside a word are marked with ##.",
+    },
+    see: ["bpe", "unigram-lm"],
+    link: { chapter: "embeddings", tab: "theory", section: "e-bpe" },
+  },
+  "unigram-lm": {
+    group: "text",
+    name: { tr: "Unigram tokenizer (SentencePiece)", en: "Unigram tokenizer (SentencePiece)" },
+    aka: ["unigram", "sentencepiece", "kudo"],
+    def: {
+      tr: "Birleştirerek büyüyen [[bpe|BPE]]'nin tersine, büyük bir aday parça listesinden başlar ve derlemin olasılığını en az düşüren parçaları atarak küçülür (Kudo 2018). SentencePiece kütüphanesi bunu ve BPE'yi, boşluğu da bir sembol sayarak, metni önceden kelimelere bölmeden uygular.",
+      en: "Unlike [[bpe|BPE]], which grows by merging, it starts from a large list of candidate pieces and shrinks by dropping the pieces whose loss lowers the corpus's likelihood the least (Kudo 2018). The SentencePiece library implements it and BPE, treating the space as a symbol too, without splitting the text into words first.",
+    },
+    see: ["bpe", "wordpiece"],
+    link: { chapter: "embeddings", tab: "theory", section: "e-bpe" },
+  },
+  "byte-bpe": {
+    group: "text",
+    name: { tr: "Bayt düzeyi BPE", en: "Byte-level BPE" },
+    aka: ["byte-level bpe", "bayt", "gpt-2 tokenizer", "tiktoken"],
+    def: {
+      tr: "[[bpe|BPE]]'nin harfler yerine UTF-8 baytlarından başlayan biçimi (GPT-2 ve sonrası): 256 baytla her metin yazılabildiği için hiçbir karakter bilinmez kalmaz. Türkçe ş ya da ğ iki bayttır; çoğunlukla İngilizceyle eğitilmiş bir tokenizer'da bunlar ayrı parçalar olarak kalabilir.",
+      en: "A form of [[bpe|BPE]] that starts from UTF-8 bytes instead of letters (GPT-2 and later): with 256 bytes any text can be written, so no character is ever unknown. Turkish ş or ğ is two bytes; in a tokenizer trained mostly on English they may stay separate pieces.",
+    },
+    see: ["bpe", "unicode"],
+    link: { chapter: "embeddings", tab: "theory", section: "e-cost" },
+  },
+  "zipf-law": {
+    group: "text",
+    name: { tr: "Zipf yasası", en: "Zipf's law" },
+    aka: ["zipf", "sıklık", "frequency", "rank", "sıra"],
+    def: {
+      tr: "Bir metnin kelimeleri sıklığa göre sıralanınca r. kelimenin sıklığı kabaca 1/r^s ile düşer (s ≈ 1). Birkaç kelime çok sık, kelimelerin çoğu çok seyrektir; log–log grafikte kabaca düz bir çizgi.",
+      en: "Sort a text's words by frequency and the frequency of the r-th word falls roughly as 1/r^s (s ≈ 1). A few words are very frequent, most are very rare; roughly a straight line on a log–log plot.",
+    },
+    model: {
+      tr: "\"ve\" 6.916 kez geçiyor; 28.081 farklı kelimenin %47'si yalnızca bir kez. İlk 1000 sırada s = 0,77.",
+      en: "\"ve\" (and) occurs 6,916 times; 47% of the 28,081 different words occur only once. On the first 1000 ranks, s = 0.77.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["heaps-law", "vocabulary"],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-words" }, { chapter: "embeddings", tab: "tokenizer" }],
+  },
+  "heaps-law": {
+    group: "text",
+    name: { tr: "Heaps yasası", en: "Heaps' law" },
+    aka: ["heaps", "sözlük büyümesi", "vocabulary growth"],
+    def: {
+      tr: "N kelimelik bir metindeki farklı kelime sayısı kabaca K·N^β ile büyür (0 < β < 1): metin uzadıkça yeni kelimeler gelmeye devam eder, ama giderek seyrekleşir. Eklemeli dillerde aynı içerik çok daha fazla farklı kelime verir.",
+      en: "The number of different words in a text of N words grows roughly as K·N^β (0 < β < 1): as the text gets longer new words keep coming, ever more rarely. In agglutinative languages the same content gives far more different words.",
+    },
+    model: {
+      tr: "Derlemde V ≈ 3,5·N^0,74. Aynı 30 belgede Türkçede 28.934 kelimede 8.428, İngilizcede 43.132 kelimede 3.923 farklı kelime var.",
+      en: "In the corpus, V ≈ 3.5·N^0.74. The same 30 documents hold 8,428 different words in 28,934 words of Turkish and 3,923 in 43,132 words of English.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["zipf-law", "oov"],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-words" }, { chapter: "embeddings", tab: "tokenizer" }],
+  },
+  "one-hot": {
+    group: "text",
+    name: { tr: "One-hot vektör", en: "One-hot vector" },
+    aka: ["one-hot", "tek sıcak", "1-of-n", "indicator"],
+    def: {
+      tr: "Sözlükteki her kelime için bir eksen; kelimenin vektörü kendi ekseninde 1, öbürlerinde 0. Her iki kelime birbirine eşit uzaklıktadır: anlam yakınlığı görünmez. Bir one-hot vektörü bir matrisle çarpmak, matristen bir satır seçmektir: [[embedding|gömme katmanı]] tam budur.",
+      en: "One axis per word of the vocabulary; a word's vector is 1 on its own axis and 0 elsewhere. Every two words are equally far apart: closeness of meaning is invisible. Multiplying a one-hot vector by a matrix picks a row of the matrix: that is exactly what an [[embedding|embedding layer]] does.",
+    },
+    see: ["bag-of-words", "embedding"],
+    link: { chapter: "embeddings", tab: "theory", section: "e-tfidf" },
+  },
+  "bag-of-words": {
+    group: "text",
+    name: { tr: "Kelime torbası", en: "Bag of words" },
+    aka: ["bag of words", "bow", "kelime sayıları", "count vector"],
+    def: {
+      tr: "Bir metni kelimelerinin sayılarıyla temsil etmek: [[one-hot|one-hot]] vektörlerin toplamı. Kelimelerin sırası kaybolur. [[tf-idf|TF-IDF]] bu sayıları ağırlıklandırır.",
+      en: "Standing for a text by the counts of its words: the sum of their [[one-hot|one-hot]] vectors. The order of the words is lost. [[tf-idf|TF-IDF]] weights those counts.",
+    },
+    see: ["tf-idf", "one-hot"],
+    link: { chapter: "embeddings", tab: "theory", section: "e-tfidf" },
+  },
+  "tf-idf": {
+    group: "text",
+    name: { tr: "TF-IDF", en: "TF-IDF" },
+    aka: ["tfidf", "tf idf", "term frequency", "inverse document frequency", "idf"],
+    def: {
+      tr: "Bir belgedeki kelime sayısının (tf), kelimenin kaç belgede geçtiğine göre ağırlıklandırılması: idf = log(N/df). Her belgede geçen \"ve\" hiçbir şey söylemez, az belgede geçen \"savak\" çok şey söyler. Belgeler bu vektörlerin [[cosine-similarity|kosinüs benzerliğiyle]] karşılaştırılır; arama ve sınıflandırmada kullanılır.",
+      en: "The count of a word in a document (tf), weighted by how many documents have the word: idf = log(N/df). \"ve\" (and), in every document, says nothing; \"savak\" (weir), in few, says a lot. Documents are compared by the [[cosine-similarity|cosine similarity]] of these vectors; used in search and classification.",
+    },
+    model: {
+      tr: "4.382 paragrafta arama; TF-IDF üzerinde eğitilen dal sınıflandırıcısı hiç görmediği 45 belgenin paragraflarının %79,4'ünü doğru dala koyuyor.",
+      en: "Search over 4,382 paragraphs; a branch classifier trained on TF-IDF puts 79.4% of the paragraphs of 45 documents it never saw in the right branch.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["bag-of-words", "cosine-similarity"],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-tfidf" }, { chapter: "embeddings", tab: "space" }],
+  },
+  "cosine-similarity": {
+    group: "text",
+    name: { tr: "Kosinüs benzerliği", en: "Cosine similarity" },
+    aka: ["cosine", "kosinüs", "açı", "angle", "benzerlik", "similarity", "dot product"],
+    def: {
+      tr: "İki vektör arasındaki açının kosinüsü: u·v / (|u| |v|). 1 aynı yön, 0 dik, −1 zıt yön. Uzunluğa değil yöne baktığı için sık ve seyrek kelimeleri, kısa ve uzun belgeleri karşılaştırabilir; [[embedding|gömme uzayında]] yakınlık böyle ölçülür.",
+      en: "The cosine of the angle between two vectors: u·v / (|u| |v|). 1 for the same direction, 0 for perpendicular, −1 for opposite. It looks at direction, not length, so it can compare frequent and rare words, short and long documents; nearness in an [[embedding|embedding space]] is measured this way.",
+    },
+    see: ["embedding", "tf-idf", "word-analogy"],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-space" }, { chapter: "embeddings", tab: "space" }],
+  },
+  "distributional-hypothesis": {
+    group: "text",
+    name: { tr: "Dağılım hipotezi", en: "Distributional hypothesis" },
+    aka: ["distributional", "firth", "harris", "bağlam", "context"],
+    def: {
+      tr: "Benzer bağlamlarda geçen kelimelerin anlamları da benzerdir: \"bir kelimeyi yanındaki kelimelerden tanırsın\" (Firth 1957; Harris 1954). Sayıma dayanan gömmeler ([[pmi|PMI]] ve [[svd|SVD]]) de [[word2vec|word2vec]] de bu fikre dayanır.",
+      en: "Words that occur in similar contexts have similar meanings: \"you shall know a word by the company it keeps\" (Firth 1957; Harris 1954). Embeddings from counts ([[pmi|PMI]] and [[svd|SVD]]) and [[word2vec|word2vec]] alike rest on it.",
+    },
+    see: ["pmi", "word2vec", "embedding"],
+    link: { chapter: "embeddings", tab: "theory", section: "e-count" },
+  },
+  pmi: {
+    group: "text",
+    name: { tr: "PMI (noktasal karşılıklı bilgi)", en: "PMI (pointwise mutual information)" },
+    aka: ["pmi", "ppmi", "pointwise mutual information", "karşılıklı bilgi", "birlikte geçme", "co-occurrence"],
+    def: {
+      tr: "İki kelimenin birlikte geçme olasılığının, bağımsız olsalar beklenene oranının logaritması: log P(w, c) / (P(w) P(c)). Pozitifse kelimeler beklenenden sık birlikte geçer. Negatif değerleri 0 yapmak PPMI'dır. Bir birlikte geçme matrisini PPMI'a çevirip [[svd|SVD]] ile küçültmek yoğun kelime vektörleri verir.",
+      en: "The logarithm of how much more often two words occur together than they would if they were independent: log P(w, c) / (P(w) P(c)). Positive: the words occur together more often than expected. Setting the negative values to 0 gives PPMI. Turning a co-occurrence matrix into PPMI and shrinking it with [[svd|SVD]] gives dense word vectors.",
+    },
+    model: {
+      tr: "6.775 kelimelik sözlükte ±5 kelimelik pencerede 1.143.355 kelime çifti birlikte geçiyor; 1.075.180'inin PPMI'ı 0'dan büyük.",
+      en: "In the 6,775-word vocabulary, 1,143,355 word pairs occur together within ±5 words; 1,075,180 of them have a PPMI above 0.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["svd", "distributional-hypothesis"],
+    link: { chapter: "embeddings", tab: "theory", section: "e-count" },
+  },
+  svd: {
+    group: "text",
+    name: { tr: "SVD (tekil değer ayrışımı)", en: "SVD (singular value decomposition)" },
+    aka: ["svd", "singular value decomposition", "tekil değer", "lsa", "latent semantic analysis", "matris ayrışımı"],
+    def: {
+      tr: "Her matrisi M = U Σ Vᵀ biçiminde, dönmeler ve ölçekleme olarak yazmak; Σ'nın büyük tekil değerleri matrisin en güçlü yönlerini verir. Yalnızca en büyük k tanesini tutmak matrisin en iyi k boyutlu yaklaşımıdır. Bir [[pmi|PPMI]] matrisini böyle küçültmek her kelimeye k sayılık yoğun bir vektör verir (LSA, Deerwester ve ark. 1990).",
+      en: "Writing any matrix as M = U Σ Vᵀ, rotations and a scaling; the large singular values of Σ give the matrix's strongest directions. Keeping only the k largest gives the best k-dimensional approximation of the matrix. Shrinking a [[pmi|PPMI]] matrix this way gives every word a dense vector of k numbers (LSA, Deerwester et al. 1990).",
+    },
+    see: ["pmi", "embedding", "procrustes"],
+    link: { chapter: "embeddings", tab: "theory", section: "e-count" },
+  },
+  embedding: {
+    group: "text",
+    name: { tr: "Gömme (embedding)", en: "Embedding" },
+    aka: ["embedding", "word embedding", "kelime vektörü", "word vector", "gömme katmanı", "nn.embedding", "yoğun vektör"],
+    def: {
+      tr: "Her [[token|token'a]] birkaç düzine ya da yüz sayılık yoğun bir vektör vermek; benzer bağlamlarda geçen kelimelerin vektörleri birbirine yakın düşer. Gömme katmanı, [[one-hot|one-hot]] vektörün bir matrisle çarpımıdır, yani matristen bir satır seçer: Bölüm 2'deki doğrusal katmanın özel bir hâli. Vektörler sayımla ([[pmi|PMI]] ve [[svd|SVD]]) ya da tahminle ([[word2vec|word2vec]]) öğrenilir.",
+      en: "Giving every [[token|token]] a dense vector of a few dozen or a hundred numbers; words that occur in similar contexts get vectors close to each other. An embedding layer is a [[one-hot|one-hot]] vector times a matrix, so it picks a row of the matrix: a special case of chapter 2's linear layer. The vectors are learned by counting ([[pmi|PMI]] and [[svd|SVD]]) or by prediction ([[word2vec|word2vec]]).",
+    },
+    model: {
+      tr: "6.775 kelime, her biri 50 sayı; word2vec iki tohumla ve sayım Python'da eğitildi, bu sayfada çalışıyor.",
+      en: "6,775 words, 50 numbers each; word2vec with two seeds and counting were trained in Python and run on this page.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["word2vec", "cosine-similarity", "one-hot"],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-w2v" }, { chapter: "embeddings", tab: "space" }],
+  },
+  word2vec: {
+    group: "text",
+    name: { tr: "word2vec (skip-gram)", en: "word2vec (skip-gram)" },
+    aka: ["word2vec", "skip-gram", "skipgram", "cbow", "mikolov", "sgns"],
+    def: {
+      tr: "Kelime vektörlerini tahminle öğrenen yöntem (Mikolov ve ark. 2013). Skip-gram ortadaki kelimeden komşularını tahmin eder: her kelimenin bir kelime vektörü v, bir de bağlam vektörü u vardır; bir çiftin puanı u·v. Tam softmax yerine [[negative-sampling|negatif örnekleme]] kullanılır; sık kelimeler seyreltilir.",
+      en: "The method that learns word vectors by prediction (Mikolov et al. 2013). Skip-gram predicts a word's neighbours from the word: every word has a word vector v and a context vector u; a pair's score is u·v. Instead of a full softmax it uses [[negative-sampling|negative sampling]]; frequent words are thinned out.",
+    },
+    model: {
+      tr: "50 boyut, ±5 kelimelik pencere, çift başına 5 gürültü kelimesi, 30 tur; bir turda yaklaşık 1,17 milyon çift. PyTorch'la eğitildi; Eğitim sekmesi aynısını tarayıcıda yapar.",
+      en: "50 dimensions, a window of ±5 words, 5 noise words per pair, 30 epochs; about 1.17 million pairs per epoch. Trained with PyTorch; the Training tab does the same in the browser.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["negative-sampling", "embedding", "fasttext"],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-w2v" }, { chapter: "embeddings", tab: "train" }],
+  },
+  "negative-sampling": {
+    group: "text",
+    name: { tr: "Negatif örnekleme", en: "Negative sampling" },
+    aka: ["negative sampling", "gürültü kelimesi", "noise words", "sgns", "örnekleme"],
+    def: {
+      tr: "Tam softmax'ın sözlüğün bütün kelimeleri üzerinden toplamı yerine her gerçek (kelime, bağlam) çifti için birkaç rastgele \"gürültü\" kelimesi çekmek ve modele \"bu çift gerçek mi, rastgele mi?\" diye sormak: kayıp −log σ(u_o·v) − Σ log σ(−u_k·v). Gürültü kelimeleri sayı^0,75 ile orantılı çekilir.",
+      en: "Instead of the full softmax's sum over every word of the vocabulary, drawing a few random \"noise\" words for every real (word, context) pair and asking the model \"is this pair real or random?\": the loss is −log σ(u_o·v) − Σ log σ(−u_k·v). Noise words are drawn in proportion to count^0.75.",
+    },
+    see: ["word2vec", "sigmoid"],
+    link: { chapter: "embeddings", tab: "theory", section: "e-w2v" },
+  },
+  fasttext: {
+    group: "text",
+    name: { tr: "fastText", en: "fastText" },
+    aka: ["fasttext", "n-gram", "harf parçası", "character n-gram", "bojanowski"],
+    def: {
+      tr: "[[word2vec|word2vec]]'in, bir kelimenin vektörünü harf parçalarının (3–6 harflik n-gram'lar) vektörlerinin toplamı olarak öğrenen biçimi (Bojanowski ve ark. 2017). Hiç görülmemiş bir Türkçe biçime de parçalarından bir vektör verir.",
+      en: "A form of [[word2vec|word2vec]] that learns a word's vector as the sum of the vectors of its letter pieces (n-grams of 3–6 letters) (Bojanowski et al. 2017). It gives even an unseen Turkish form a vector from its pieces.",
+    },
+    see: ["word2vec", "oov"],
+    link: { chapter: "embeddings", tab: "theory", section: "e-w2v" },
+  },
+  procrustes: {
+    group: "text",
+    name: { tr: "Procrustes hizalaması", en: "Procrustes alignment" },
+    aka: ["procrustes", "döndürme", "rotation", "hizalama", "alignment", "ortogonal"],
+    def: {
+      tr: "İki nokta kümesini en iyi üst üste getiren dönmeyi bulmak: BᵀA = UΣVᵀ ise R = UVᵀ. Gömme uzayında eksenlerin kendi başına anlamı olmadığı için iki eğitim farklı yönlere düşer; Procrustes onları hizalar. Dönme açıları ve uzaklıkları korur, komşulukları değiştirmez.",
+      en: "Finding the rotation that best lays one set of points on another: if BᵀA = UΣVᵀ, then R = UVᵀ. In an embedding space the axes mean nothing by themselves, so two trainings fall in different directions; Procrustes aligns them. A rotation keeps angles and distances and changes no neighbourhood.",
+    },
+    model: {
+      tr: "İki word2vec tohumunda aynı kelimenin iki vektörünün kosinüsü ortalamada −0,07; bir dönmeden sonra 0,91.",
+      en: "In two word2vec seeds, the cosine between a word's two vectors is −0.07 on average; after one rotation, 0.91.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["svd", "embedding"],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-space" }, { chapter: "embeddings", tab: "train" }],
+  },
+  polysemy: {
+    group: "text",
+    name: { tr: "Çok anlamlılık", en: "Polysemy" },
+    aka: ["polysemy", "çok anlamlı", "eş sesli", "homonym", "bağlam", "context"],
+    def: {
+      tr: "Bir kelimenin birden çok anlamı olması. Statik gömmeler her kelimeye tek vektör verdiği için anlamlar bir vektörde karışır. Bağlama göre değişen vektörler (dikkat ve Transformer) bu yüzden geliştirildi.",
+      en: "A word having more than one meaning. Static embeddings give every word one vector, so its meanings mix in one vector. That is why vectors that change with the context (attention and the Transformer) were developed.",
+    },
+    model: {
+      tr: "\"şerit\" hem taşıt şeridi hem şerit metre; \"kemer\" hem emniyet kemeri hem taşıyıcı kemer; \"şiddet\" hem riskin şiddeti hem deprem şiddeti.",
+      en: "\"şerit\" is both a traffic lane and a measuring tape; \"kemer\" both a safety harness and an arch; \"şiddet\" both a risk's severity and an earthquake's intensity.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["embedding"],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-space" }, { chapter: "embeddings", tab: "space" }],
+  },
+  "word-analogy": {
+    group: "text",
+    name: { tr: "Benzetme (a : b = c : ?)", en: "Analogy (a : b = c : ?)" },
+    aka: ["analogy", "benzetme", "king queen", "kral kraliçe", "3cosadd", "vektör aritmetiği"],
+    def: {
+      tr: "\"Kral − erkek + kadın ≈ kraliçe\": a, b ve c dışlanarak b − a + c vektörüne en yakın kelime aranır. İyi bir [[embedding|gömme uzayında]] bazı ilişkiler aynı yöndedir. Benzetmeler küçük bir derlemde kırılgandır; girişler dışlanmazsa cevap çoğu zaman girişlerden biridir.",
+      en: "\"King − man + woman ≈ queen\": the word nearest the vector b − a + c is sought, with a, b and c left out. In a good [[embedding|embedding space]] some relations point the same way. Analogies are fragile in a small corpus; with the inputs kept, the answer is often one of them.",
+    },
+    model: {
+      tr: "62 benzetmenin 7'si sayımda ve iki word2vec tohumunda birinci: basınç − beton + donatı = çekme, korozyon − çelik + ahşap = çürüme…",
+      en: "7 of 62 analogies come first with counting and both word2vec seeds: basınç − beton + donatı = çekme, korozyon − çelik + ahşap = çürüme…",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["cosine-similarity", "embedding"],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-space" }, { chapter: "embeddings", tab: "space" }],
   },
 };
 

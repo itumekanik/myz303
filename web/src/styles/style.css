@@ -2180,3 +2180,13 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
   .eb-input.eb-short { width: 7.5em; }
 }
 .eb-analogies, .eb-card > .yo-table-wrap { min-width: 0; }
+.eb-demo { display: grid; gap: 10px; min-width: 0; }
+.eb-demo .eb-cps { max-width: 100%; }
+.eb-toy td, .eb-toy th { vertical-align: middle; }
+.eb-toy .eb-tokens { gap: 4px; }
+.eb-cm { table-layout: fixed; font-size: 12px; }
+.eb-cm th, .eb-cm td { text-align: center; padding: 3px 4px; }
+.eb-cm tbody th { text-align: left; white-space: nowrap; }
+.eb-cm td.eb-cm-diag { outline: 1px solid var(--axis); outline-offset: -1px; }
+.eb-cooc { table-layout: auto; }
+.eb-cooc thead th { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-weight: 500; }

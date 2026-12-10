@@ -679,6 +679,16 @@ export const PLACE_TITLES = {
   "ri-state": { tr: "Aktivasyonsuz RNN'in iki nöronu binanın durumudur", en: "The linear RNN's two neurons are the building's state" },
   "ri-weights": { tr: "Ağırlıklar", en: "The weights" },
   "ri-sat": { tr: "Doyma: tanh ve σ nerede düzleşir?", en: "Saturation: where do tanh and σ go flat?" },
+  // Chapter 6: Theory sections of embeddings.html (the glossary links to them from every page)
+  "e-intro": { tr: "Tokenizasyon ve gömmeler: metinden vektöre", en: "Tokenization and embeddings: from text to vectors" },
+  "e-text": { tr: "Metin bir sayı dizisidir", en: "Text is a sequence of numbers" },
+  "e-words": { tr: "Kelimeler ve sözlük", en: "Words and the vocabulary" },
+  "e-bpe": { tr: "Harften alt-kelimeye: BPE", en: "From letters to subwords: BPE" },
+  "e-cost": { tr: "Tokenizer'ın bedeli", en: "What a tokenizer costs" },
+  "e-tfidf": { tr: "One-hot, kelime torbası ve TF-IDF", en: "One-hot, bag of words and TF-IDF" },
+  "e-count": { tr: "Dağılım hipotezi ve sayım", en: "The distributional hypothesis and counting" },
+  "e-w2v": { tr: "Tahminle öğrenmek: word2vec", en: "Learning by prediction: word2vec" },
+  "e-space": { tr: "Gömme uzayını okumak", en: "Reading the embedding space" },
   // Chapter 2: Theory, Math and Coding sections of mlp.html
   "ml-intro": { tr: "Çok katmanlı ağ: gizli katmanlar ve geri yayılım", en: "The multilayer network: hidden layers and backpropagation" },
   "ml-act": { tr: "Basamaktan yumuşak eşiğe: aktivasyonlar", en: "From the step to a soft threshold: activations" },

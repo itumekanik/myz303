@@ -241,52 +241,66 @@ export interface Cost {
   "tr/big": number;
 }
 
+/** What tokenCostSteps() learned, for a page that wants to show it. */
+export interface CostRun {
+  cost: Cost;
+  /** the translated documents, (Turkish, English), and the half each fell in */
+  pairs: [Doc, Doc][];
+  half: number[];
+  /** the two languages' BPEs learned on half 0 and on half 1, and the Turkish BPE of the untranslated documents */
+  learned: { tr: BPE; en: BPE }[];
+  big: BPE;
+}
+
 /**
  * The translated documents are split in two halves (by branch, one translation to each half); each language's
  * BPE learns from one half, the same content in both languages, and is measured on the other; then the halves
- * swap. Also a Turkish BPE trained on all the other documents, measured on the translated ones.
+ * swap. Also a Turkish BPE trained on all the documents that were not translated, measured on the translated ones.
+ * Yields while it learns (five BPEs), so a page can draw in between.
  */
-export function tokenCost(tr: readonly Doc[], en: readonly Doc[], merges = 2000): Cost {
+export function* tokenCostSteps(tr: readonly Doc[], en: readonly Doc[], merges = 2000): Generator<number, CostRun> {
   const byName = new Map(tr.map((d) => [`${d.branch}/${d.file}`, d]));
   const pairs: [Doc, Doc][] = [];
   for (const e of en) {
     const t = byName.get(`${e.branch}/${e.source}`);
     if (t) pairs.push([t, e]);
   }
-  const half: [Doc, Doc][][] = [[], []];
-  for (const b of branchesOf(pairs.map((p) => p[0]))) pairs.filter((p) => p[0].branch === b).forEach((p, k) => half[k % 2].push(p));
+  const half = new Array<number>(pairs.length).fill(0);
+  for (const b of branchesOf(pairs.map((p) => p[0])))
+    pairs.forEach((p, i) => {
+      if (p[0].branch === b) half[i] = pairs.slice(0, i).filter((q) => q[0].branch === b).length % 2;
+    });
   const cost: Cost = { "tr words": 0, "en words": 0, "tr/tr": 0, "en/en": 0, "tr/en": 0, "tr/big": 0 };
-  for (const [train, test] of [
-    [half[0], half[1]],
-    [half[1], half[0]],
-  ]) {
-    const trBpe = new BPE(
-      trainBPE(
-        train.flatMap(([t]) => t.words),
-        merges,
-      ),
-    );
-    const enBpe = new BPE(
-      trainBPE(
-        train.flatMap(([, e]) => e.words),
-        merges,
-      ),
-    );
-    for (const [t, e] of test) {
+  const learned: { tr: BPE; en: BPE }[] = [];
+  for (const h of [0, 1]) {
+    const train = pairs.filter((_, i) => half[i] === h);
+    learned.push({
+      tr: new BPE(yield* bpeSteps(countWords(train.map(([t]) => t.words)), merges)),
+      en: new BPE(yield* bpeSteps(countWords(train.map(([, e]) => e.words)), merges)),
+    });
+  }
+  for (const h of [0, 1]) {
+    const { tr: trBpe, en: enBpe } = learned[h];
+    pairs.forEach(([t, e], i) => {
+      if (half[i] === h) return; // measured on the other half
       cost["tr words"] += t.words.length;
       cost["en words"] += e.words.length;
       cost["tr/tr"] += trBpe.tokens(t.words);
       cost["en/en"] += enBpe.tokens(e.words);
       cost["tr/en"] += enBpe.tokens(t.words);
-    }
+    });
   }
   const translated = new Set(pairs.map(([t]) => `${t.branch}/${t.file}`));
-  const big = new BPE(
-    trainBPE(
-      tr.filter((d) => !translated.has(`${d.branch}/${d.file}`)).flatMap((d) => d.words),
-      merges,
-    ),
-  );
+  const big = new BPE(yield* bpeSteps(countWords(tr.filter((d) => !translated.has(`${d.branch}/${d.file}`)).map((d) => d.words)), merges));
   for (const [t] of pairs) cost["tr/big"] += big.tokens(t.words);
-  return cost;
+  return { cost, pairs, half, learned, big };
+}
+
+/** The same at once. */
+export function tokenCost(tr: readonly Doc[], en: readonly Doc[], merges = 2000): Cost {
+  const gen = tokenCostSteps(tr, en, merges);
+  for (;;) {
+    const r = gen.next();
+    if (r.done) return r.value.cost;
+  }
 }
