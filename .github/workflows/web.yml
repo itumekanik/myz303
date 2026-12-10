@@ -63,7 +63,7 @@ jobs:
           python Embeddings_Corpus.py bpe --merges 300
           python Embeddings_Corpus.py ppmi
           python Embeddings_Corpus.py train --epochs 1 --device cpu
-          python Embeddings_Corpus.py analogy beton basınç donatı
+          python Embeddings_Corpus.py analogy beton basınç donatı --epochs 1
 
       - name: The dashboard starts and speaks the page's API version
         run: |

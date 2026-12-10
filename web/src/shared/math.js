@@ -20,8 +20,33 @@ export const MATH_OPTIONS = {
 /** A formatted number, ready to go inside a TeX formula. */
 export const texNum = (text) => String(text).replace(/,/g, "{,}");
 
+/**
+ * A formula wider than its box (.m-eq) scrolls sideways; a box that scrolls must be reachable with the keyboard,
+ * so it takes the focus (tabindex 0) while it is too narrow, and gives it up when it is wide enough again.
+ */
+function markWide(box) {
+  const wide = box.scrollWidth > box.clientWidth + 1;
+  if (wide && !box.hasAttribute("tabindex")) {
+    box.tabIndex = 0;
+    box.dataset.wide = "";
+  } else if (!wide && "wide" in box.dataset) {
+    box.removeAttribute("tabindex");
+    delete box.dataset.wide;
+  }
+}
+const wideObserver = typeof ResizeObserver === "function" ? new ResizeObserver((entries) => entries.forEach((e) => markWide(e.target))) : null;
+
 export function typesetMath(root) {
   renderMathInElement(root, MATH_OPTIONS);
+  if (!root.querySelectorAll) return;
+  const boxes = [...root.querySelectorAll(".m-eq")];
+  if (root.classList?.contains("m-eq")) boxes.push(root);
+  const inside = root.closest?.(".m-eq");
+  if (inside) boxes.push(inside);
+  for (const box of boxes) {
+    markWide(box);
+    wideObserver?.observe(box);
+  }
 }
 
 export const hasMath = (node) => (node.nodeType === Node.TEXT_NODE ? node.data : node.textContent || "").includes("\\(");

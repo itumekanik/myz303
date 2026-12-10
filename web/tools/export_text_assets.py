@@ -311,7 +311,7 @@ def main():
     pick = np.array([i for i in range(len(vocab)) if lab[i] in (names.index("betonarme"), names.index("hidrolik"),
                                                                  names.index("ulastirma-trafik")) and counts[i] >= 10])
     P = E.pca2(E.unit(shipped["sgns-0"][pick]))
-    reading["pca"] = {"rows": pick.tolist(), "first": np.abs(P[:10]).tolist()}
+    reading["pca"] = {"rows": pick.tolist(), "first": P[:10].tolist()}
     reading["labels"] = {"branch words": int(np.sum(lab >= 0)), "first": lab[:50].tolist()}
     # scores u·v of (word, context) pairs with the shipped vectors of the main model
     pairs = [("kolon", "kiriş"), ("beton", "donatı"), ("debi", "kanal"), ("otobüs", "durak"), ("kolon", "debi")]

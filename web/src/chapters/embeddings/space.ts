@@ -136,7 +136,7 @@ function drawMap(): void {
     legend(state.slots, state.shared || extra.size ? T({ tr: "başka dal ya da ortak", en: "another branch or shared" }) : undefined),
   );
   mapNote.textContent = T({
-    tr: `Seçilen dalların en az 10 kez geçen ${int(fit.length)} kelimesi; iki eksen bu kelimelerin ana bileşenleri ve vektörlerdeki değişimin ${pct(P.variance[0] + P.variance[1])}'ini gösteriyor. Eksenlerin kendi başına anlamı yok: yalnızca yakınlıklar okunur. Bir kelimeye tıklayınca en yakın komşularına çizgi çekilir; haritanın yalnızca iki boyut olduğunu, komşuların ise ${d} boyutta bulunduğunu unutmayın.`,
+    tr: `Seçilen dalların en az 10 kez geçen ${int(fit.length)} kelimesi; iki eksen bu kelimelerin ana bileşenleri ve vektörlerdeki değişimin bir kısmını gösteriyor: ${pct(P.variance[0] + P.variance[1])}. Eksenlerin kendi başına anlamı yok: yalnızca yakınlıklar okunur. Bir kelimeye tıklayınca en yakın komşularına çizgi çekilir; haritanın yalnızca iki boyut olduğunu, komşuların ise ${d} boyutta bulunduğunu unutmayın.`,
     en: `The ${int(fit.length)} words of the chosen branches that occur at least 10 times; the two axes are their principal components and show ${pct(P.variance[0] + P.variance[1])} of the variation in the vectors. The axes mean nothing by themselves: only nearness can be read. Click a word to draw lines to its nearest neighbours; remember the map has two dimensions, while the neighbours are found in ${d}.`,
   });
 }
@@ -224,7 +224,16 @@ function drawWord(): void {
           "ol",
           { class: "eb-near" },
           ...near.map((n) => {
-            const b = button(n.word, () => selectWord(n.word), "eb-link");
+            const b = button(
+              n.word,
+              () => {
+                const focused = wordBox!.contains(document.activeElement);
+                selectWord(n.word);
+                // the list is new: the keyboard focus goes to the first neighbour of the word just chosen
+                if (focused) (wordBox!.querySelector(".eb-near .eb-link") as HTMLElement | null)?.focus();
+              },
+              "eb-link",
+            );
             return h(
               "li",
               {},
@@ -535,33 +544,43 @@ function drawSearch(): void {
     return out;
   })();
   const qWords = words(state.query);
-  const lexical = tfidfSearch(ix.X, ix.tfidf.vector(qWords), 5);
+  const lexical = tfidfSearch(ix.X, ix.tfidf.vector(qWords), 5).filter((hit) => hit.score > 0);
   const q = meanVector(m, ix.tfidf, qWords);
   const scores = cosines(ix.vectors[state.model]!, m.dim, q);
   const semantic = topK(scores, 5).map((row) => ({ row, score: scores[row] }));
   const known = qWords.filter((w) => ix.tfidf.index.has(w));
   const unknown = qWords.filter((w) => !ix.tfidf.index.has(w));
+  // with no word of the query in the vocabulary, every score is 0: there is nothing to list
+  const none = h("p", {
+    class: "sub",
+    text: T({
+      tr: "Eşleşen bir şey yok: sorgunun hiçbir kelimesi paragraflarda geçmiyor.",
+      en: "Nothing matches: none of the query's words occurs in the paragraphs.",
+    }),
+  });
   const list = (hits: { row: number; score: number }[]) =>
-    h(
-      "ol",
-      { class: "eb-hits" },
-      ...hits.map(({ row, score }) => {
-        const u = ix.units[row];
-        const d = data!.c.docs[u.doc];
-        return h(
-          "li",
-          {},
-          h(
-            "div",
-            { class: "eb-hit-head" },
-            h("strong", { text: bname(d.branch) }),
-            h("span", { class: "eb-muted", text: ` · ${d.title}` }),
-            h("span", { class: "eb-num", text: nf(score, 3) }),
-          ),
-          h("p", { text: plain(u.text).length > 260 ? `${plain(u.text).slice(0, 260)}…` : plain(u.text) }),
+    !known.length || !hits.length
+      ? none.cloneNode(true)
+      : h(
+          "ol",
+          { class: "eb-hits" },
+          ...hits.map(({ row, score }) => {
+            const u = ix.units[row];
+            const d = data!.c.docs[u.doc];
+            return h(
+              "li",
+              {},
+              h(
+                "div",
+                { class: "eb-hit-head" },
+                h("strong", { text: bname(d.branch) }),
+                h("span", { class: "eb-muted", text: ` · ${d.title}` }),
+                h("span", { class: "eb-num", text: nf(score, 3) }),
+              ),
+              h("p", { text: plain(u.text).length > 260 ? `${plain(u.text).slice(0, 260)}…` : plain(u.text) }),
+            );
+          }),
         );
-      }),
-    );
   searchBox.replaceChildren(
     h("p", {
       class: "sub",

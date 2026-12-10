@@ -5,8 +5,8 @@ fifteen branches of civil engineering, written for this course by Claude and rea
 From text to tokens: Turkish lower case, words, Zipf's and Heaps' laws, BPE written from scratch, and what Turkish
 costs in tokens. From tokens to vectors: TF-IDF search, which branch a paragraph comes from (softmax regression),
 counting (co-occurrence, PPMI, SVD) and prediction (word2vec: skip-gram with negative sampling, in PyTorch).
-Reading the space: nearest neighbours, analogies (b − a + c), two trainings laid on each other by a rotation
-(Procrustes), a map. The chapter's web page runs the same algorithms with the same random numbers.
+Reading the space: nearest neighbours, analogies (b − a + c), two trainings laid on each other by an orthogonal
+transformation (Procrustes: a rotation, with a reflection if needed), a map. The chapter's web page runs the same algorithms with the same random numbers.
 
 Run:  python Embeddings_Corpus.py stats                      words, Zipf and Heaps, the vocabulary branch by branch
       python Embeddings_Corpus.py bpe                        train BPE: its first merges and the suffixes it finds
@@ -23,7 +23,8 @@ Run:  python Embeddings_Corpus.py stats                      words, Zipf and Hea
       python Embeddings_Corpus.py hf                         the same BPE with Hugging Face's tokenizers
       python Embeddings_Corpus.py gensim                     gensim's Word2Vec and FastText; words never seen
 Options: --corpus FOLDER (your own texts instead: .txt files, in subfolders by topic), --dim, --window, --epochs,
-         --min-count, --merges, --seed, --device cpu|cuda
+         --min-count, --merges, --seed, --device cpu|cuda. A model's file name holds its settings, so a quick test
+         (--epochs 1, --min-count 2) never overwrites the default model.
 
 Needs: pip install torch numpy matplotlib   (a CPU is enough: ppmi takes seconds, train about four minutes)
        hf needs  pip install tokenizers,  gensim needs  pip install gensim
@@ -179,9 +180,30 @@ def header(text):
     return {}, text
 
 
-def read_corpus(root=CORPUS, lang="tr"):
-    """The documents of one language. root is our corpus, or a folder of your own .txt files: each subfolder is
-    a branch, and files directly in the folder form a branch named after it; or a single file."""
+def read_text(path):
+    """A file's text: UTF-8, or Windows' Turkish code page (cp1254) for files saved by older editors; newlines as \n."""
+    data = path.read_bytes()
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        text = data.decode("cp1254", errors="replace")
+        print(f"note: {path.name} is not UTF-8; read as Windows Turkish (cp1254)", file=sys.stderr)
+    text = text[1:] if text.startswith("\ufeff") else text
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def texts_in(folder):
+    """The documents in a folder: its .txt files, and its .md files that start with a --- header (so a README.md or
+    other notes are left out)."""
+    if not folder.is_dir():
+        return []
+    return [f for f in sorted(folder.glob("*.md")) if read_text(f).startswith("---")] + sorted(folder.glob("*.txt"))
+
+
+def read_corpus(root=CORPUS, lang="tr", required=True):
+    """The documents of one language. root is our corpus, or a folder of your own texts: each subfolder is a branch
+    (a subfolder named en/ holds translations), and the files directly in the folder form a branch named after it;
+    or a single file. Documents without a word are left out."""
     root = Path(root)
     archive = root.parent / "corpus.zip"
     if not root.exists() and root == CORPUS and archive.exists():
@@ -191,25 +213,29 @@ def read_corpus(root=CORPUS, lang="tr"):
     if not root.exists():
         raise SystemExit(f"{root} is not there. The corpus comes with the course: download corpus.zip from the Coding "
                          "tab of the chapter's page and put it next to this file (it is unpacked on the first run).")
+    folders = sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
+    if [f.name for f in folders] == ["corpus"] and not texts_in(root):
+        root = folders[0]     # corpus.zip unpacked by hand into a folder of its own name: corpus/corpus/...
     if root.is_file():
         groups = [(root.stem, [root])]
     else:
         groups = []
-        for folder in sorted(p for p in root.iterdir() if p.is_dir() and p.name != "dallar"):
-            where = folder / "en" if lang == "en" else folder
-            groups.append((folder.name, sorted(where.glob("*.md")) + sorted(where.glob("*.txt"))))
-        if sorted(root.glob("*.txt")):
-            groups.append((root.name, sorted(root.glob("*.txt"))))
+        for folder in sorted(p for p in root.iterdir() if p.is_dir() and p.name not in ("dallar", "en")):
+            groups.append((folder.name, texts_in(folder / "en" if lang == "en" else folder)))
+        own = texts_in(root / "en" if lang == "en" else root)
+        if own:
+            groups.append((root.name, own))
     docs = []
     for branch, paths in groups:
         for path in paths:
-            meta, body = header(path.read_text(encoding="utf-8"))
+            meta, body = header(read_text(path))
             doc = Doc(branch, path.name, meta.get("tur", ""), meta.get("baslik", path.stem), lang, body,
                       meta.get("kaynak", ""))
             doc.words = words(body, lang)
-            docs.append(doc)
-    if not docs:
-        raise SystemExit(f"no documents in {root}")
+            if doc.words:
+                docs.append(doc)
+    if not docs and required:
+        raise SystemExit(f"no documents with words in {root} (.txt files, or .md files with a --- header)")
     return docs
 
 
@@ -237,12 +263,13 @@ def paragraphs(docs, min_words=10):
 
 def split_documents(docs, test=3, seed=SEED):
     """test documents of every branch, chosen at random, are kept apart: the classifier never reads a paragraph of
-    them, so it cannot simply recognise a document. Returns the numbers of the test documents."""
+    them, so it cannot simply recognise a document. A small branch gives at most a third of its documents.
+    Returns the numbers of the test documents."""
     rand = Rand(seed)
     held = set()
     for b in branches(docs):
         ids = [i for i, d in enumerate(docs) if d.branch == b]
-        held |= {ids[j] for j in shuffled(len(ids), rand)[:test]}
+        held |= {ids[j] for j in shuffled(len(ids), rand)[:min(test, len(ids) // 3)]}
     return held
 
 
@@ -280,6 +307,8 @@ def heaps(docs, seed=SEED):
                 points.append((n, len(seen)))
     if not points or points[-1][0] != n:
         points.append((n, len(seen)))
+    if len(points) < 2:
+        return None      # under 1,000 words there is one point only: nothing to fit
     beta, log_k = line_fit(np.log([p[0] for p in points]), np.log([p[1] for p in points]))
     return beta, math.exp(log_k), points
 
@@ -290,10 +319,15 @@ def stats(docs):
     once = sum(1 for v in c.values() if v == 1)
     print(f"{len(docs)} documents, {n} words, {len(c)} different words; {once} of them ({once / len(c):.0%}) occur once")
     print("most frequent:", ", ".join(f"{w} {k}" for w, k in c.most_common(15)))
-    print(f"Zipf: the frequency of the r-th word falls like 1/r^{zipf(c):.2f}")
-    beta, k, points = heaps(docs)
-    print(f"Heaps: after N words, about {k:.1f}·N^{beta:.2f} different words "
-          f"({', '.join(f'{a}: {b}' for a, b in points[-3:])})")
+    if len(c) > 1:
+        print(f"Zipf: the frequency of the r-th word falls like 1/r^{zipf(c):.2f}")
+    fit = heaps(docs)
+    if fit:
+        beta, k, points = fit
+        print(f"Heaps: after N words, about {k:.1f}·N^{beta:.2f} different words "
+              f"({', '.join(f'{a}: {b}' for a, b in points[-3:])})")
+    else:
+        print("Heaps: too little text for a fit (under 1,000 words)")
     print("\nthe vocabulary, branch by branch:")
     seen = set()
     for b in branches(docs):
@@ -303,10 +337,14 @@ def stats(docs):
               f"  -> {len(seen | mine):6d}")
         seen |= mine
     held = split_documents(docs)
+    if not held:
+        print("\ntoo few documents per branch to keep some apart (it takes 3 in a branch)")
+        return
     known = {w for i, d in enumerate(docs) if i not in held for w in d.words}
     test = [w for i in sorted(held) for w in docs[i].words]
     unseen = [w for w in test if w not in known]
-    print(f"\n{len(held)} documents kept apart (3 per branch): {len(unseen) / len(test):.1%} of their {len(test)} words "
+    each = "3 per branch" if len(held) == 3 * len(branches(docs)) else "up to 3 per branch, a third of a small one"
+    print(f"\n{len(held)} documents kept apart ({each}): {len(unseen) / len(test):.1%} of their {len(test)} words "
           f"never occur in the other documents, e.g. {', '.join(sorted(set(unseen))[:8])}")
 
 
@@ -414,7 +452,10 @@ def show_bpe(docs, merges, word=None):
     print("the first 30:", " ".join((a + b).replace(END, "_") for a, b, _ in learned[:30]))
     bpe = BPE(learned)
     print("pieces at the end of words (_ marks the end of a word):", " ".join(p + "_" for p in suffix_pieces(all_words, bpe)))
-    born = {(a + b)[:-len(END)]: i + 1 for i, (a, b, _) in enumerate(learned) if b.endswith(END)}
+    born = {}
+    for i, (a, b, _) in enumerate(learned):
+        if b.endswith(END):
+            born.setdefault((a + b)[:-len(END)], i + 1)     # the first merge that makes it, as on the web page
     print("where common suffixes were born:", ", ".join(f"-{s} merge {born[s]}" for s in ("lar", "ler", "ları", "dır", "nın")
                                                           if s in born))
     print(f"tokens per word: {bpe.tokens(all_words) / len(all_words):.2f}")
@@ -509,6 +550,8 @@ def sparse_times(rows, cols, vals, n_rows, M):
 
 def search(docs, query, k=5):
     units = paragraphs(docs)
+    if not units:
+        raise SystemExit("no paragraph of at least 10 words to search in")
     tfidf = TfIdf([u[2] for u in units])
     rows, cols, vals = tfidf.matrix([u[2] for u in units])
     q = np.zeros((len(tfidf.vocab), 1))
@@ -517,13 +560,18 @@ def search(docs, query, k=5):
     score = sparse_times(rows, cols, vals, len(units), q)[:, 0]
     print(f"{len(units)} paragraphs; the query's words in the vocabulary: "
           f"{', '.join(tfidf.vocab[i] for i in idx) or '(none)'}")
+    if not len(idx):
+        print("none of the query's words occurs in a paragraph: TF-IDF has nothing to match")
+        return
     for r in np.argsort(-score, kind="stable")[:k]:
+        if score[r] <= 0:
+            break
         d = docs[units[r][0]]
         print(f"\n{score[r]:.3f}  {branch_name(d.branch)} / {d.title}\n  {units[r][1][:300]}")
 
 
 def softmax_regression(X, y, n_classes, epochs=200, lr=0.05, l2=1e-4):
-    """Chapter 2's linear layer and softmax on TF-IDF vectors: logits = X·W + b, the mean cross-entropy plus
+    """A linear layer (chapter 2) and softmax (chapter 3) on TF-IDF vectors: logits = X·W + b, the mean cross-entropy plus
     l2/2·|W|², full-batch Adam from zero weights (so the web page gets the same weights). X is (rows, cols, vals,
     n, features)."""
     rows, cols, vals, n, n_feat = X
@@ -559,7 +607,12 @@ def classify(docs):
     held = split_documents(docs)
     train = [u for u in units if u[0] not in held]
     test = [u for u in units if u[0] in held]
+    if len(names) < 2 or not train or not test:
+        raise SystemExit("classify needs at least two branches, and a branch of at least 3 documents for the test "
+                         "(a third of its documents is kept apart)")
     tfidf = TfIdf([u[2] for u in train], min_df=2)
+    if not tfidf.vocab:
+        raise SystemExit("too little text to classify: no word occurs in two training paragraphs")
     label = {b: i for i, b in enumerate(names)}
     y_train = np.array([label[docs[u[0]].branch] for u in train])
     y_test = np.array([label[docs[u[0]].branch] for u in test])
@@ -649,16 +702,23 @@ def fix_signs(U):
     return U * np.where(U[big, np.arange(U.shape[1])] < 0, -1.0, 1.0)
 
 
+def enough_words(vocab, min_count, dim):
+    if len(vocab) <= dim:
+        raise SystemExit(f"only {len(vocab)} words occur at least {min_count} times, and a vector has {dim} numbers: "
+                         "give more text, a smaller --min-count or a smaller --dim")
+
+
 def ppmi_embeddings(docs, dim=DIM, window=WINDOW, min_count=MIN_COUNT, seed=SEED):
     vocab, counts = vocabulary(docs, min_count)
+    enough_words(vocab, min_count, dim)
     index = {w: i for i, w in enumerate(vocab)}
     started = time.time()
     rows, cols, n = cooccurrence(id_streams(docs, index), len(vocab), window)
     vals = ppmi(rows, cols, n, len(vocab))
     keep = vals > 0
     U, S = randomized_svd(rows[keep], cols[keep], vals[keep], len(vocab), dim, seed=seed)
-    print(f"{len(vocab)} words; {len(n)} word pairs occur together within {window} words, "
-          f"{int(keep.sum())} of them more often than chance (PPMI > 0); SVD in {time.time() - started:.1f} s")
+    print(f"{len(vocab)} words; {len(n)} filled cells of the co-occurrence matrix (window {window}; every pair twice, "
+          f"a b and b a), {int(keep.sum())} of them above chance (PPMI > 0); SVD in {time.time() - started:.1f} s")
     print("the largest singular values:", ", ".join(f"{s:.1f}" for s in S[:10]), "…", f"{S[-1]:.1f}")
     return {"vocab": vocab, "counts": counts, "vectors": U * np.sqrt(S), "singular": S,
             "settings": {"method": "ppmi", "dim": dim, "window": window, "min_count": min_count, "seed": seed}}
@@ -733,6 +793,8 @@ def train_sgns(streams, counts, dim=DIM, window=WINDOW, negative=NEGATIVE, epoch
     started = time.time()
     for epoch in range(1, epochs + 1):
         c, o = epoch_pairs(streams, keep, window, rand)
+        if not len(c):
+            raise SystemExit("no (word, context) pairs: the text is too short for skip-gram")
         noise = np.searchsorted(cdf, rand.uniform(len(c) * negative)).reshape(len(c), negative)
         if total is None:
             total, done = len(c) * epochs, 0     # the step reaches its smallest value at the end of the last epoch
@@ -755,6 +817,7 @@ def train_sgns(streams, counts, dim=DIM, window=WINDOW, negative=NEGATIVE, epoch
 
 def sgns_embeddings(docs, dim=DIM, window=WINDOW, epochs=EPOCHS, min_count=MIN_COUNT, seed=SEED, device="cpu"):
     vocab, counts = vocabulary(docs, min_count)
+    enough_words(vocab, min_count, dim)
     index = {w: i for i, w in enumerate(vocab)}
     print(f"{len(vocab)} words with at least {min_count} occurrences; {dim} dimensions, window {window}, "
           f"{NEGATIVE} noise words per pair, seed {seed}, on {device}")
@@ -766,9 +829,15 @@ def sgns_embeddings(docs, dim=DIM, window=WINDOW, epochs=EPOCHS, min_count=MIN_C
                          "seconds": round(time.time() - started, 1)}}
 
 
-def run_path(method, dim, window, seed, tag="corpus"):
-    name = f"{method}_w{window}_d{dim}" + (f"_s{seed}" if method == "sgns" else "")
-    return RUNS / (name + ("" if tag == "corpus" else f"_{tag}") + ".npz")
+def run_path(method, dim, window, seed, tag=None, min_count=MIN_COUNT, epochs=EPOCHS):
+    """A training's file: its settings are in its name (those left at their defaults are left out), so a quick test
+    with other settings never overwrites the default model. tag names a corpus of your own."""
+    name = f"{method}_w{window}_d{dim}" + (f"_s{seed}" if method == "sgns" or seed != SEED else "")
+    if min_count != MIN_COUNT:
+        name += f"_m{min_count}"
+    if method == "sgns" and epochs != EPOCHS:
+        name += f"_e{epochs}"
+    return RUNS / (name + (f"_{tag}" if tag else "") + ".npz")
 
 
 def save_run(run, path):
@@ -779,13 +848,18 @@ def save_run(run, path):
     print(f"saved {path}")
 
 
-def load_run(path):
+def load_run(path, want):
+    """A saved training; want holds the settings it must have been trained with."""
     if not path.exists():
-        raise SystemExit(f"{path} is not there yet: run  python Embeddings_Corpus.py "
-                         f"{'train' if path.name.startswith('sgns') else 'ppmi'}  first (with the same options)")
+        what = f"train --seed {want['seed']}" if path.name.startswith("sgns") else "ppmi"
+        raise SystemExit(f"{path} is not there yet: run  python Embeddings_Corpus.py {what}  first (with the same "
+                         "options)")
     z = np.load(path)
-    return {"vocab": z["words"].tolist(), "counts": z["counts"], "vectors": z["vectors"],
-            "settings": json.loads(str(z["settings"]))}
+    settings = json.loads(str(z["settings"]))
+    other = {k: settings[k] for k, v in want.items() if k in settings and settings[k] != v}
+    if other:
+        raise SystemExit(f"{path} was trained with other settings ({other}): train it again")
+    return {"vocab": z["words"].tolist(), "counts": z["counts"], "vectors": z["vectors"], "settings": settings}
 
 
 # =====================================================================
@@ -819,14 +893,15 @@ def analogy(E, index, a, b, c, k=5):
 
 
 def procrustes(A, B):
-    """The rotation R that lays the vectors B on A (B·R as close to A as possible, R orthogonal): from the SVD
-    BᵀA = UΣVᵀ, R = UVᵀ. A rotation keeps every angle, so the neighbours inside B do not change."""
+    """The orthogonal R that lays the vectors B on A (B·R as close to A as possible): from the SVD BᵀA = UΣVᵀ,
+    R = UVᵀ. R is a rotation, or a rotation with a reflection (det R = −1). Either keeps every angle, so the
+    neighbours inside B do not change."""
     U, _, Vt = np.linalg.svd(B.T @ A)
     return U @ Vt
 
 
 def compare_spaces(run_a, run_b, rows=None, k=10, seed=SEED):
-    """How alike two spaces are: the cosine of a word's two vectors, before and after the rotation (fitted on a
+    """How alike two spaces are: the cosine of a word's two vectors, before and after Procrustes (fitted on a
     random half of the words and measured on the other half, so that it cannot learn the words by heart), and the
     overlap of the 10 nearest neighbours (which no rotation changes)."""
     words_b = {w: i for i, w in enumerate(run_b["vocab"])}
@@ -847,10 +922,13 @@ def compare_spaces(run_a, run_b, rows=None, k=10, seed=SEED):
 
 
 def pca2(X):
-    """The two directions along which the points spread the most (principal components), and the points on them."""
+    """The two directions along which the points spread the most (principal components), and the points on them.
+    Each axis is turned so that its point farthest from the middle lies on the positive side, as on the web page."""
     X = X - X.mean(0)
     _, _, Vt = np.linalg.svd(X, full_matrices=False)
-    return X @ Vt[:2].T
+    P = X @ Vt[:2].T
+    far = np.argmax(np.abs(P), 0)
+    return P * np.where(P[far, [0, 1]] < 0, -1.0, 1.0)
 
 
 def word_branches(docs, vocab, share=0.75):
@@ -877,6 +955,9 @@ def draw_map(docs, run, chosen):
     import matplotlib.pyplot as plt
 
     label, names = word_branches(docs, run["vocab"])
+    if not all(b in names for b in chosen):
+        chosen = [b for b in chosen if b in names] or names[:3]
+        print(f"map: the branches {', '.join(chosen)}")
     want = [names.index(b) for b in chosen]
     rows = np.array([i for i in range(len(run["vocab"])) if label[i] in want and run["counts"][i] >= 10])
     if len(rows) < 3:
@@ -936,15 +1017,16 @@ def hf_bpe(docs, merges=MERGES):
               f" | HF {' '.join(p.replace(END, '_') for p in tok.encode(w).tokens)}")
 
 
-def gensim_models(docs, dim=DIM, window=WINDOW, epochs=EPOCHS, seed=SEED):
+def gensim_models(docs, dim=DIM, window=WINDOW, epochs=EPOCHS, seed=SEED, min_count=MIN_COUNT):
     """gensim's Word2Vec (skip-gram with negative sampling, as above) and FastText, which also learns pieces of 3–6
     letters, so that a form it never saw still gets a vector from its pieces."""
     try:
         from gensim.models import FastText, Word2Vec
     except ImportError:
         raise SystemExit("this step needs gensim:  pip install gensim")
+    enough_words(vocabulary(docs, min_count)[0], min_count, 1)
     sentences = [d.words for d in docs]
-    common = dict(vector_size=dim, window=window, min_count=MIN_COUNT, sg=1, negative=NEGATIVE, sample=SUBSAMPLE,
+    common = dict(vector_size=dim, window=window, min_count=min_count, sg=1, negative=NEGATIVE, sample=SUBSAMPLE,
                   epochs=epochs, seed=seed, workers=1)
     started = time.time()
     w2v = Word2Vec(sentences, **common)
@@ -957,6 +1039,8 @@ def gensim_models(docs, dim=DIM, window=WINDOW, epochs=EPOCHS, seed=SEED):
         nw = ", ".join(n for n, _ in w2v.wv.most_similar(w, topn=5)) if known else "not in its vocabulary"
         nf = ", ".join(n for n, _ in ft.wv.most_similar(w, topn=5))
         print(f"  {w}: Word2Vec {nw} | FastText{'' if w in ft.wv.key_to_index else ' (from its pieces)'} {nf}")
+    if not all(w in w2v.wv.key_to_index for w in ("basınç", "donatı", "beton")):
+        return      # a corpus of your own without these words
     for model, name in ((w2v, "Word2Vec"), (ft, "FastText")):
         top = model.wv.most_similar(positive=["basınç", "donatı"], negative=["beton"], topn=3)
         print(f"  {name}: basınç - beton + donatı = {', '.join(f'{n} {s:.2f}' for n, s in top)}")
@@ -967,6 +1051,7 @@ def gensim_models(docs, dim=DIM, window=WINDOW, epochs=EPOCHS, seed=SEED):
 # =====================================================================
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")     # Turkish letters also when the output goes to a file or a pipe
+    sys.stderr.reconfigure(encoding="utf-8")     # ... and in the error messages
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["stats", "bpe", "cost", "search", "classify", "ppmi", "train",
                                             "neighbors", "analogy", "align", "map", "hf", "gensim"])
@@ -983,28 +1068,31 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
-    tag = "corpus" if Path(args.corpus).resolve() == CORPUS else Path(args.corpus).stem
+    tag = None if Path(args.corpus).resolve() == CORPUS else Path(args.corpus).stem
     docs = read_corpus(args.corpus)
 
     def model(seed=args.seed, method=args.model):
-        return load_run(run_path(method, args.dim, args.window, seed, tag))
+        want = {"dim": args.dim, "window": args.window, "min_count": args.min_count, "seed": seed}
+        if method == "sgns":
+            want["epochs"] = args.epochs
+        return load_run(run_path(method, args.dim, args.window, seed, tag, args.min_count, args.epochs), want)
 
     if args.command == "stats":
         stats(docs)
     elif args.command == "bpe":
         show_bpe(docs, args.merges, args.word)
     elif args.command == "cost":
-        token_cost(docs, read_corpus(args.corpus, "en"), args.merges)
+        token_cost(docs, read_corpus(args.corpus, "en", required=False), args.merges)
     elif args.command == "search":
         search(docs, " ".join(args.what) or "kolon donatısı paslanırsa ne olur")
     elif args.command == "classify":
         classify(docs)
     elif args.command == "ppmi":
         save_run(ppmi_embeddings(docs, args.dim, args.window, args.min_count, args.seed),
-                 run_path("ppmi", args.dim, args.window, args.seed, tag))
+                 run_path("ppmi", args.dim, args.window, args.seed, tag, args.min_count))
     elif args.command == "train":
         save_run(sgns_embeddings(docs, args.dim, args.window, args.epochs, args.min_count, args.seed, args.device),
-                 run_path("sgns", args.dim, args.window, args.seed, tag))
+                 run_path("sgns", args.dim, args.window, args.seed, tag, args.min_count, args.epochs))
     elif args.command == "neighbors":
         run = model()
         index = {w: i for i, w in enumerate(run["vocab"])}
@@ -1031,11 +1119,11 @@ if __name__ == "__main__":
         rows = np.where(runs[names[0]]["counts"] >= 10)[0]      # the words with at least 10 occurrences
         for x, y in ((names[0], names[1]), (names[0], names[2])):
             before, after, overlap = compare_spaces(runs[x], runs[y], rows)
-            print(f"{x} and {y}: cosine of a word's two vectors {before:.2f}, after the rotation {after:.2f}; "
+            print(f"{x} and {y}: cosine of a word's two vectors {before:.2f}, after Procrustes {after:.2f}; "
                   f"the 10 nearest neighbours overlap {overlap:.0%}")
     elif args.command == "map":
         draw_map(docs, model(), args.branches)
     elif args.command == "hf":
         hf_bpe(docs, args.merges)
     elif args.command == "gensim":
-        gensim_models(docs, args.dim, args.window, args.epochs, args.seed)
+        gensim_models(docs, args.dim, args.window, args.epochs, args.seed, args.min_count)

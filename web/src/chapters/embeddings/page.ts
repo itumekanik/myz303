@@ -232,7 +232,13 @@ export function branchPicker(slots: (string | null)[], onChange: (slots: (string
         const slot = slots.indexOf(b.id);
         const chip = h(
           "button",
-          { type: "button", class: "eb-chip", "aria-pressed": String(slot >= 0), "data-slot": slot >= 0 ? String(slot) : null },
+          {
+            type: "button",
+            class: "eb-chip",
+            "aria-pressed": String(slot >= 0),
+            "data-slot": slot >= 0 ? String(slot) : null,
+            "data-branch": b.id,
+          },
           slot >= 0 ? swatch(slot) : null,
           h("span", { text: lang() === "en" ? b.en : b.tr }),
         );
@@ -246,7 +252,10 @@ export function branchPicker(slots: (string | null)[], onChange: (slots: (string
             if (free < 0) free = 0; // all slots full: the first one makes room
             slots[free] = b.id;
           }
+          const focused = box.contains(document.activeElement);
           draw();
+          // the chips are new: the keyboard focus goes to the same branch's chip again
+          if (focused) (box.querySelector(`[data-branch="${b.id}"]`) as HTMLElement | null)?.focus();
           onChange(slots);
         });
         return chip;
@@ -257,19 +266,31 @@ export function branchPicker(slots: (string | null)[], onChange: (slots: (string
   return box;
 }
 
-/** A small mark in a slot's colour and shape (for chips and legends). */
-export function swatch(slot: number, size = 12): HTMLCanvasElement {
-  const c = h("canvas", { class: "eb-swatch", width: size * 2, height: size * 2, "aria-hidden": "true" }) as HTMLCanvasElement;
-  c.style.width = c.style.height = `${size}px`;
-  const paint = () => {
-    const ctx = c.getContext("2d")!;
-    ctx.setTransform(2, 0, 0, 2, 0, 0);
-    ctx.clearRect(0, 0, size, size);
-    marker(ctx, size / 2, size / 2, size * 0.38, slot < 0 ? null : GROUP_SHAPES[slot], color(slot < 0 ? "--muted" : GROUP_COLORS[slot]));
-  };
-  paint();
-  onThemeChange(c, paint);
-  return c;
+const SVG = "http://www.w3.org/2000/svg";
+
+function svgEl(tag: string, attrs: Record<string, string | number>): SVGElement {
+  const el = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  return el;
+}
+
+/**
+ * A small mark in a slot's colour and shape (for chips and legends), the same shapes as marker() draws on the map.
+ * An SVG filled with the colour's CSS variable: it follows the theme by itself, with no listener to keep.
+ */
+export function swatch(slot: number, size = 12): SVGSVGElement {
+  const svg = svgEl("svg", { class: "eb-swatch", width: size, height: size, viewBox: "0 0 12 12", "aria-hidden": "true" }) as SVGSVGElement;
+  const fill = `fill: var(${slot < 0 ? "--muted" : GROUP_COLORS[slot]})`;
+  const shape = slot < 0 ? null : GROUP_SHAPES[slot];
+  const r = 12 * 0.38;
+  svg.append(
+    shape === "square"
+      ? svgEl("rect", { x: 6 - r * 0.9, y: 6 - r * 0.9, width: r * 1.8, height: r * 1.8, style: fill })
+      : shape === "triangle"
+        ? svgEl("polygon", { points: `6,${6 - r * 1.15} ${6 + r * 1.05},${6 + r * 0.75} ${6 - r * 1.05},${6 + r * 0.75}`, style: fill })
+        : svgEl("circle", { cx: 6, cy: 6, r: shape ? r : r * 0.7, style: fill }),
+  );
+  return svg;
 }
 
 export const color = (name: string): string => cssVar(name) || "#888";
@@ -310,21 +331,18 @@ export function lineLegend(items: { color: string; text: string; dash?: number[]
     "div",
     { class: "rq-legend" },
     ...items.map((it) => {
-      const c = h("canvas", { class: "rq-swatch", width: 56, height: 12, "aria-hidden": "true" }) as HTMLCanvasElement;
-      const paint = () => {
-        const ctx = c.getContext("2d")!;
-        ctx.clearRect(0, 0, 56, 12);
-        ctx.strokeStyle = color(it.color);
-        ctx.lineWidth = 2.4;
-        ctx.setLineDash(it.dash ?? []);
-        ctx.beginPath();
-        ctx.moveTo(2, 6);
-        ctx.lineTo(54, 6);
-        ctx.stroke();
-      };
-      paint();
-      onThemeChange(c, paint);
-      return h("span", { class: "rq-key" }, c, h("span", { text: it.text }));
+      // an SVG stroked with the colour's CSS variable: it follows the theme without a listener
+      const svg = svgEl("svg", { class: "rq-swatch", width: 56, height: 12, viewBox: "0 0 56 12", "aria-hidden": "true" });
+      svg.append(
+        svgEl("line", {
+          x1: 2,
+          y1: 6,
+          x2: 54,
+          y2: 6,
+          style: `stroke: var(${it.color}); stroke-width: 2.4${it.dash ? `; stroke-dasharray: ${it.dash.join(" ")}` : ""}`,
+        }),
+      );
+      return h("span", { class: "rq-key" }, svg, h("span", { text: it.text }));
     }),
   );
 }

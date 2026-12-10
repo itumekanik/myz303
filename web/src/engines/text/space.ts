@@ -1,8 +1,9 @@
 /**
- * Reading an embedding space: cosines, nearest neighbours, analogies (b − a + c), the rotation that lays one space
- * on another (Procrustes), a two-dimensional map (principal components) and the branch of every word. The same
+ * Reading an embedding space: cosines, nearest neighbours, analogies (b − a + c), the orthogonal transformation that
+ * lays one space on another (Procrustes), a two-dimensional map (principal components) and the branch of every word. The same
  * as section 7 of Embeddings_Corpus.py.
  */
+import { finish } from "../run.ts";
 import { Rand, shuffled } from "../rand.ts";
 import { eigenSymmetric, svdSmall, times, transposeTimes } from "./linalg.ts";
 import { topK } from "./tfidf.ts";
@@ -83,8 +84,8 @@ export function analogy(
 }
 
 /**
- * The rotation R (d × d) that lays the rows of B on those of A, both n × d: B·R as close to A as possible
- * (R orthogonal). From the SVD BᵀA = U·S·Vᵀ: R = U·Vᵀ.
+ * The orthogonal R (d × d) that lays the rows of B on those of A, both n × d: B·R as close to A as possible. From
+ * the SVD BᵀA = U·S·Vᵀ: R = U·Vᵀ, a rotation or a rotation with a reflection (det R = −1).
  */
 export function procrustes(A: ArrayLike<number>, B: ArrayLike<number>, n: number, d: number): Float64Array {
   const M = transposeTimes(B, A, n, d, d);
@@ -131,12 +132,21 @@ export function compareSpaces(
 
 /** The share of the k nearest neighbours that two spaces (unit rows, the same n words) have in common. */
 export function neighbourOverlap(A: Float64Array, B: Float64Array, n: number, d: number, k = 10): number {
+  return finish(neighbourOverlapSteps(A, B, n, d, k));
+}
+
+/**
+ * neighbourOverlap() in steps: it yields every few words, so that runSliced() keeps the page drawing (thousands of
+ * words take a few seconds).
+ */
+export function* neighbourOverlapSteps(A: Float64Array, B: Float64Array, n: number, d: number, k = 10): Generator<void, number> {
   let total = 0;
   for (let i = 0; i < n; i++) {
     const a = new Set(topK(cosines(A, d, A.subarray(i * d, (i + 1) * d)), k, (j) => j === i));
     let same = 0;
     for (const j of topK(cosines(B, d, B.subarray(i * d, (i + 1) * d)), k, (j) => j === i)) if (a.has(j)) same++;
     total += same / k;
+    if (i % 16 === 15) yield;
   }
   return total / n;
 }

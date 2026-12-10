@@ -25,7 +25,7 @@ export interface SgnsOptions {
 }
 
 /** The settings of Embeddings_Corpus.py. */
-export const SGNS_DEFAULTS: SgnsOptions = { dim: 50, window: 5, negative: 5, epochs: 30, lr: 0.025, batch: 128, subsample: 1e-3, seed: 0 };
+export const SGNS_DEFAULTS: SgnsOptions = { dim: 50, window: 5, negative: 5, epochs: 30, lr: 0.025, batch: 512, subsample: 1e-3, seed: 0 };
 
 export const sigmoid = (x: number): number => 1 / (1 + Math.exp(-x));
 /** log σ(x), without overflow */

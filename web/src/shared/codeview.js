@@ -260,7 +260,8 @@ export function copyButton(text, cls, label = { tr: "Kopyala", en: "Copy" }) {
  * shown after the prompt: "PS>" for PowerShell, "$" for a macOS or Linux shell.
  */
 export function terminal(title, lines, prompt = "PS>") {
-  const body = h("div", { class: "term-body" });
+  // a long line scrolls sideways: the box takes the keyboard focus, as the code box does
+  const body = h("div", { class: "term-body", tabindex: 0, role: "group", "aria-label": L({ tr: "Terminal çıktısı", en: "Terminal output" }) });
   for (const line of lines) {
     if (line.startsWith("$ ")) body.append(h("div", { class: "term-cmd" }, h("span", { class: "term-prompt", text: prompt }), " ", line.slice(2)));
     else body.append(h("div", { class: "term-out", text: line || " " }));

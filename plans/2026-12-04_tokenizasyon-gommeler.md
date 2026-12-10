@@ -6,8 +6,9 @@
   `corpus/` klasörüne alındı; sonuçları "1. aşama, ilk parti: sonuçlar"da. İkinci parti de bitti (2026-12-10, 14.
   karar); sonuçları "1. aşama, ikinci parti: sonuçlar"da. Üçüncü parti de bitti (2026-12-10, 15. karar): derlem 15
   dalda 277 bin kelime; sonuçları "1. aşama, üçüncü parti: sonuçlar"da. 2. aşama (motor, Python dosyası ve testler)
-  bitti (2026-12-10, 16. karar); sonuçları "2. aşama: sonuçlar"da. 3.–7. aşamalar (sayfa, Teori, Matematik ve İç
-  yapı, Kodlama, Alıştırma) bitti (2026-12-10, 17. karar); sonuçları "3.–7. aşamalar: sonuçlar"da. Kararlar aşağıda.
+  bitti (2026-12-10, 16. karar); sonuçları "2. aşama: sonuçlar"da. 3.–8. aşamalar (sayfa, Teori, Matematik ve İç
+  yapı, Kodlama, Alıştırma, inceleme) bitti (2026-12-10, 17. karar); sonuçları "3.–8. aşamalar: sonuçlar"da. Sürüm
+  (9. aşama) öğretim üyesi isteyince. Kararlar aşağıda.
 - **Öğretim üyesinin isteği (2026-12-04):**
   - Dikkat mekanizmasına ve Transformer'a geçmeden önce ayrı bir bölüm: tokenizer'lar, gömmeler (embedding) ve gömme
     uzayının nasıl belirlendiği. NLP'nin temeli bunlar.
@@ -571,7 +572,7 @@ Bölümün bütün hesapları iki dilde yazıldı ve birbiriyle karşılaştır�
 
 **3. aşama için:** bölüm iskeleti; Tokenizer, Gömme uzayı ve Eğitim sekmeleri; Dikkat 7., Transformer 8. bölüm olur.
 
-## 3.–7. aşamalar: sonuçlar (bölümün sayfası, 2026-12-10)
+## 3.–8. aşamalar: sonuçlar (bölümün sayfası, 2026-12-10)
 
 17. kararla aşamalar arada gösterilmeden yapıldı; her biri ayrı bir yerel commit.
 
@@ -619,6 +620,21 @@ Bölümün bütün hesapları iki dilde yazıldı ve birbiriyle karşılaştır�
   - Telefonda iki taşma bulundu ve düzeltildi: İç yapı'da BPE tablosunun kartı ve gürültü kelimeleri tablosu 375
     px'te sayfayı genişletiyordu. e2e'ye bütün sekmeleri telefon genişliğinde deneyen bir test eklendi; 360 px'te de
     hepsi sığıyor.
+- **8. aşama, inceleme ✓:** [reviews/9_2026-12-10_tokenizasyon-gommeler-bolumu.md](../reviews/9_2026-12-10_tokenizasyon-gommeler-bolumu.md).
+  Otomatik denetim (8 sekme, iki dil, üç genişlik, axe iki temada) ve bölümü yazmamış üç Claude ajanıyla kod ve
+  içerik taraması. 26 bulgu; 24'ü tamamen, ikisi büyük ölçüde çözüldü. En önemlileri:
+  - Eğitim sekmesinde ikinci tohum o anki ayarlarla eğitiliyordu (boyut değişince NaN). Artık ilk eğitimin
+    ayarlarıyla eğitiliyor.
+  - Python dosyası öğrencinin kendi derlemine karşı sağlamlaştı: Windows'ta elle açılan zip (`corpus/corpus`),
+    README, az belgeli dallar, boş ya da cp1254 dosyalar artık çökmüyor. Model dosyalarının adı ayarlarını
+    taşıyor: kısa bir deneme varsayılan modelin üstüne yazmıyor.
+  - Procrustes'in R'si bizim tohumlarda bir yansıma da içeriyor (det R = −1): metinler "ortogonal dönüşüm"
+    diyor, "dönme" kısaltması tanımlandı.
+  - Softmax Bölüm 3'e atfedildi; Matematik formüllerinin İngilizceleri eklendi; on kadar sayı ve ifade düzeltildi.
+  - Erişilebilirlik: kontrast, boş tablo başlıkları; kaydırılan terminal ve geniş formül kutuları artık bütün
+    bölümlerde klavyeyle odak alıyor.
+  - Açık kalan iki küçük iş: dil değişince Teori demolarının durumu sıfırlanıyor; 15 dal ve 10'luk pencereyle
+    sayım sayfayı 2,2 s donduruyor.
 - **Testler:** her aşamanın sonunda `npm run check` (lint, tipler, birim testleri, derleme, Chrome'da http ve
   file:// e2e) geçti: 3. aşamada 173, 4.'de 177, 5.'de 181, 6.'da 183, 7.'de 187 e2e testi (7.'de 330 birim
   testi). Kodlama testi 8 tarayıcı

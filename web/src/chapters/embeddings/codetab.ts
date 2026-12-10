@@ -152,7 +152,7 @@ const OUT = {
   ],
   ppmi: [
     "$ python Embeddings_Corpus.py ppmi",
-    "6775 words; 1143355 word pairs occur together within 5 words, 1075180 of them more often than chance (PPMI > 0); SVD in 2.6 s",
+    "6775 words; 1143355 filled cells of the co-occurrence matrix (window 5; every pair twice, a b and b a), 1075180 of them above chance (PPMI > 0); SVD in 2.1 s",
     "the largest singular values: 599.7, 215.5, 201.4, 180.1, 178.0, 163.0, 155.5, 152.2, 141.0, 132.6 … 88.1",
     "saved runs\\embeddings\\ppmi_w5_d50.npz",
   ],
@@ -216,8 +216,8 @@ const OUT = {
   ],
   align: [
     "$ python Embeddings_Corpus.py align",
-    "skip-gram, seed 0 and skip-gram, seed 1: cosine of a word's two vectors -0.07, after the rotation 0.91; the 10 nearest neighbours overlap 58%",
-    "skip-gram, seed 0 and counting (PPMI + SVD): cosine of a word's two vectors -0.03, after the rotation 0.73; the 10 nearest neighbours overlap 36%",
+    "skip-gram, seed 0 and skip-gram, seed 1: cosine of a word's two vectors -0.07, after Procrustes 0.91; the 10 nearest neighbours overlap 58%",
+    "skip-gram, seed 0 and counting (PPMI + SVD): cosine of a word's two vectors -0.03, after Procrustes 0.73; the 10 nearest neighbours overlap 36%",
   ],
   map: ["$ python Embeddings_Corpus.py map --branches betonarme hidrolik ulastirma-trafik", "saved runs\\embeddings\\map.png"],
 };
@@ -539,9 +539,23 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
       },
       {
         file: {
-          from: "def read_corpus(",
+          from: "def read_text(path):",
           to: "    return docs",
           notes: [
+            {
+              at: 'text = data.decode("cp1254", errors="replace")',
+              text: {
+                tr: "Eski Windows düzenleyicileri Türkçe metni cp1254 ile kaydeder: dosya UTF-8 değilse onu dener.",
+                en: "Older Windows editors save Turkish text in cp1254: if a file is not UTF-8, that is tried.",
+              },
+            },
+            {
+              at: 'return [f for f in sorted(folder.glob("*.md")) if read_text(f).startswith("---")] + sorted(folder.glob("*.txt"))',
+              text: {
+                tr: "Başında --- başlığı olmayan .md dosyaları (README gibi) belge sayılmaz; .txt dosyalarının hepsi belgedir.",
+                en: "A .md file without a --- header at the top (a README, say) is not a document; every .txt file is.",
+              },
+            },
             {
               at: "if not root.exists() and root == CORPUS and archive.exists():",
               text: {
@@ -550,10 +564,17 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
               },
             },
             {
-              at: 'for folder in sorted(p for p in root.iterdir() if p.is_dir() and p.name != "dallar"):',
+              at: 'if [f.name for f in folders] == ["corpus"] and not texts_in(root):',
               text: {
-                tr: "Klasörler alfabe sırasıyla okunur; dallar/ yazarlara verilen yönergelerdir, derleme girmez.",
-                en: "The folders are read in alphabetical order; dallar/ holds the briefs given to the writers and is not part of the corpus.",
+                tr: "Windows'un \"Tümünü ayıkla\"sı zip'i kendi adında bir klasöre açar ve corpus/corpus/ oluşur: dosya bunu da tanır.",
+                en: 'Windows\' "Extract All" unpacks the zip into a folder of its own name, which gives corpus/corpus/: the file recognises that too.',
+              },
+            },
+            {
+              at: 'for folder in sorted(p for p in root.iterdir() if p.is_dir() and p.name not in ("dallar", "en")):',
+              text: {
+                tr: "Klasörler alfabe sırasıyla okunur. dallar/ yazarlara verilen yönergeler, en/ çevirilerdir; ikisi de dal değildir.",
+                en: "The folders are read in alphabetical order. dallar/ holds the briefs given to the writers, en/ the translations; neither is a branch.",
               },
             },
             {
@@ -846,8 +867,8 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
     blocks: [
       {
         p: {
-          tr: R`Bölüm 2'nin doğrusal katmanı ve softmax'ı, TF-IDF vektörlerinin üzerinde: 15 dal için 15 çıktı. Her daldan ayrılan 3 belgenin paragrafları test içindir; model onları hiç görmez, bu yüzden bir belgeyi tanıyarak doğru bilemez. Ağırlıklar sıfırdan başlar ve bütün veriyle 200 Adam adımı atılır: sayfa da aynı ağırlıkları bulur.`,
-          en: R`Chapter 2's linear layer and softmax, on TF-IDF vectors: 15 outputs for 15 branches. The paragraphs of the 3 documents set aside from every branch are for testing; the model never sees them, so it cannot be right by recognising a document. The weights start at zero and take 200 Adam steps on all the data at once: the page finds the same weights.`,
+          tr: R`Bölüm 2'nin doğrusal katmanı ve Bölüm 3'ün softmax'ı, TF-IDF vektörlerinin üzerinde: 15 dal için 15 çıktı. Her daldan ayrılan 3 belgenin paragrafları test içindir; model onları hiç görmez, bu yüzden bir belgeyi tanıyarak doğru bilemez. Ağırlıklar sıfırdan başlar ve bütün veriyle 200 Adam adımı atılır: sayfa da aynı ağırlıkları bulur.`,
+          en: R`Chapter 2's linear layer and chapter 3's softmax, on TF-IDF vectors: 15 outputs for 15 branches. The paragraphs of the 3 documents set aside from every branch are for testing; the model never sees them, so it cannot be right by recognising a document. The weights start at zero and take 200 Adam steps on all the data at once: the page finds the same weights.`,
         },
       },
       {
@@ -915,8 +936,8 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
     blocks: [
       {
         p: {
-          tr: R`Bir kelimeyi komşularıyla tanımlamanın en doğrudan yolu saymaktır: hangi kelime, hangisinin 5 kelime yakınında kaç kez geçti? Vektör alan 6.775 kelime için bu 6.775 × 6.775'lik bir matristir; ama çiftlerin yalnızca 1,14 milyonu (%2,5) sıfırdan farklıdır, bu yüzden matris seyrek tutulur.`,
-          en: R`The most direct way to describe a word by its neighbours is to count: which word occurred how often within 5 words of which? For the 6,775 words that get a vector this is a 6,775 × 6,775 matrix, but only 1.14 million of its pairs (2.5%) are non-zero, so the matrix is kept sparse.`,
+          tr: R`Bir kelimeyi komşularıyla tanımlamanın en doğrudan yolu saymaktır: hangi kelime, hangisinin 5 kelime yakınında kaç kez geçti? Vektör alan 6.775 kelime için bu 6.775 × 6.775'lik bir matristir; ama hücrelerinin yalnızca 1,14 milyonu (%2,5) doludur (her kelime çifti iki kez: (a, b) ve (b, a)), bu yüzden matris seyrek tutulur.`,
+          en: R`The most direct way to describe a word by its neighbours is to count: which word occurred how often within 5 words of which? For the 6,775 words that get a vector this is a 6,775 × 6,775 matrix, but only 1.14 million of its cells (2.5%) are filled (every pair of words twice: (a, b) and (b, a)), so the matrix is kept sparse.`,
         },
       },
       {
@@ -1000,8 +1021,8 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
       { term: "PowerShell", lines: OUT.ppmi },
       {
         p: {
-          tr: R`Hepsi 2,6 saniye. Çiftlerin %94'ü şanstan sık birlikte geçiyor; PPMI'ın sıfırladığı az. İlk tekil değer (600) öbürlerinden çok büyük: o yön kelimelerin sıklığını taşıyor (ilk tekil vektörle kelime sayısının logaritması arasındaki korelasyon 0,95). Sonrakiler yavaşça iniyor (215, 201, … 88); bilgi tek bir yöne değil, 50 yönün hepsine yayılmış.`,
-          en: R`All in 2.6 seconds. 94% of the pairs occur together more often than chance; PPMI sets few of them to zero. The first singular value (600) is much larger than the others: that direction carries the words' frequency (the correlation between the first singular vector and the logarithm of the word counts is 0.95). The next ones fall slowly (215, 201, … 88); the information is spread over all 50 directions, not one.`,
+          tr: R`Hepsi 2,1 saniye. Dolu hücrelerin %94'ü şanstan sık birlikte geçmeyi gösteriyor; PPMI'ın sıfırladığı az. İlk tekil değer (600) öbürlerinden çok büyük: o yön kelimelerin sıklığını taşıyor (ilk tekil vektörle kelime sayısının logaritması arasındaki korelasyon 0,95). Sonrakiler yavaşça iniyor (215, 201, … 88); bilgi tek bir yöne değil, 50 yönün hepsine yayılmış.`,
+          en: R`All in 2.1 seconds. 94% of the filled cells show pairs that occur together more often than chance; PPMI sets few of them to zero. The first singular value (600) is much larger than the others: that direction carries the words' frequency (the correlation between the first singular vector and the logarithm of the word counts is 0.95). The next ones fall slowly (215, 201, … 88); the information is spread over all 50 directions, not one.`,
         },
       },
       {
@@ -1169,7 +1190,7 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
           to: "basınç - beton + donatı = {",
           notes: [
             {
-              at: "common = dict(vector_size=dim, window=window, min_count=MIN_COUNT, sg=1, negative=NEGATIVE, sample=SUBSAMPLE,",
+              at: "common = dict(vector_size=dim, window=window, min_count=min_count, sg=1, negative=NEGATIVE, sample=SUBSAMPLE,",
               text: {
                 tr: "sg=1 skip-gram demektir (0 olsaydı CBOW). Öbür ayarlar bizim word2vec'imizinkiler.",
                 en: "sg=1 means skip-gram (0 would be CBOW). The other settings are those of our word2vec.",
@@ -1271,8 +1292,8 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
     blocks: [
       {
         p: {
-          tr: R`Aynı ayarlarla, yalnızca tohumu değiştirerek iki kez eğitilen word2vec'in vektörleri birbirine benzemez: kayıp yalnızca iç çarpımlara bakar ve uzayın bütünüyle dönmesi iç çarpımları değiştirmez. Procrustes bir uzayı öbürünün üstüne getiren dönmeyi bulur: \(B^{\top}A\)'nın SVD'si \(U\Sigma V^{\top}\) ise \(R = UV^{\top}\). Dönme kelimelerin rastgele bir yarısıyla bulunur ve öbür yarısında ölçülür; yoksa kelimeleri ezberleyebilirdi.`,
-          en: R`Trained twice with the same settings and only the seed changed, word2vec's vectors look nothing alike: the loss only looks at dot products, and turning the whole space does not change them. Procrustes finds the rotation that lays one space on the other: if the SVD of \(B^{\top}A\) is \(U\Sigma V^{\top}\), then \(R = UV^{\top}\). The rotation is fitted on a random half of the words and measured on the other half; otherwise it could learn the words by heart.`,
+          tr: R`Aynı ayarlarla, yalnızca tohumu değiştirerek iki kez eğitilen word2vec'in vektörleri birbirine benzemez: kayıp yalnızca iç çarpımlara bakar ve uzayın bütünüyle dönmesi iç çarpımları değiştirmez. Procrustes bir uzayı öbürünün üstüne getiren ortogonal dönüşümü (bir dönme, gerekirse bir yansımayla) bulur: \(B^{\top}A\)'nın SVD'si \(U\Sigma V^{\top}\) ise \(R = UV^{\top}\). Dönüşüm kelimelerin rastgele bir yarısıyla bulunur ve öbür yarısında ölçülür; yoksa kelimeleri ezberleyebilirdi.`,
+          en: R`Trained twice with the same settings and only the seed changed, word2vec's vectors look nothing alike: the loss only looks at dot products, and turning the whole space does not change them. Procrustes finds the orthogonal transformation (a rotation, with a reflection if needed) that lays one space on the other: if the SVD of \(B^{\top}A\) is \(U\Sigma V^{\top}\), then \(R = UV^{\top}\). The transformation is fitted on a random half of the words and measured on the other half; otherwise it could learn the words by heart.`,
         },
       },
       {
@@ -1304,8 +1325,8 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
       { term: "PowerShell", lines: OUT.align },
       {
         p: {
-          tr: R`Bir kelimenin iki tohumdaki vektörlerinin kosinüsü ortalamada −0,07: ilişkisiz. Bir dönmeden sonra 0,91: iki uzay neredeyse aynı biçimde, yalnızca farklı yönlere bakıyor. Yine de en yakın 10 komşunun ancak %58'i ortak; komşuluklar tohuma duyarlı. Sayma ile tahmin arasında dönmeden sonra 0,73 ve %36: iki yöntem benzer ama aynı olmayan uzaylar kuruyor. Kelimeler en az 10 kez geçenlerdir; daha nadir kelimelerin vektörleri daha gürültülüdür.`,
-          en: R`The cosine of a word's two vectors from the two seeds is −0.07 on average: unrelated. After a rotation it is 0.91: the two spaces have almost the same shape, only facing other ways. Still, only 58% of the 10 nearest neighbours are shared; neighbourhoods are sensitive to the seed. Between counting and prediction, after the rotation, 0.73 and 36%: the two methods build alike but different spaces. The words are those with at least 10 occurrences; rarer words have noisier vectors.`,
+          tr: R`Bir kelimenin iki tohumdaki vektörlerinin kosinüsü ortalamada −0,07: ilişkisiz. Procrustes'le hizalandıktan sonra 0,91: iki uzay neredeyse aynı biçimde, yalnızca farklı yönlere bakıyor (bulunan R'de bir yansıma da var: det R = −1). Yine de en yakın 10 komşunun ancak %58'i ortak; komşuluklar tohuma duyarlı. Sayma ile tahmin arasında hizalamadan sonra 0,73 ve %36: iki yöntem benzer ama aynı olmayan uzaylar kuruyor. Kelimeler en az 10 kez geçenlerdir; daha nadir kelimelerin vektörleri daha gürültülüdür.`,
+          en: R`The cosine of a word's two vectors from the two seeds is −0.07 on average: unrelated. After aligning with Procrustes it is 0.91: the two spaces have almost the same shape, only facing other ways (the R found includes a reflection: det R = −1). Still, only 58% of the 10 nearest neighbours are shared; neighbourhoods are sensitive to the seed. Between counting and prediction, after the alignment, 0.73 and 36%: the two methods build alike but different spaces. The words are those with at least 10 occurrences; rarer words have noisier vectors.`,
         },
       },
       {
@@ -1357,8 +1378,8 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
             en: "★★ Set <code>SUBSAMPLE = 1</code> (no subsampling) or <code>ALPHA = 1</code> and train again: how do the neighbours and analogies change? How much longer does training take?",
           },
           {
-            tr: "★★ <code>train --min-count 2</code>: sözlük kaç kelimeye çıkıyor? Yalnızca 2–4 kez geçen kelimelerin komşuları ne kadar anlamlı?",
-            en: "★★ <code>train --min-count 2</code>: how many words does the vocabulary grow to? How much sense do the neighbours of words with only 2–4 occurrences make?",
+            tr: "★★ <code>train --min-count 2</code>, sonra <code>neighbors … --min-count 2</code>: sözlük kaç kelimeye çıkıyor? Yalnızca 2–4 kez geçen kelimelerin komşuları ne kadar anlamlı?",
+            en: "★★ <code>train --min-count 2</code>, then <code>neighbors … --min-count 2</code>: how many words does the vocabulary grow to? How much sense do the neighbours of words with only 2–4 occurrences make?",
           },
           {
             tr: "★★ <code>--corpus</code> ile kendi metinlerinizi verin (örneğin ders notlarınızı <code>.txt</code> olarak, her konu bir klasörde ve her klasörde birkaç belge): <code>stats</code>, <code>bpe</code>, <code>classify</code> ve <code>train</code> ne gösteriyor?",
@@ -1378,8 +1399,8 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
         callout: "info",
         title: { tr: "Modellerin dosya adları", en: "The models' file names" },
         text: {
-          tr: "<code>train</code> ve <code>ppmi</code> modeli yöntemine, penceresine, boyutuna ve tohumuna göre adlandırır (örneğin <code>sgns_w5_d50_s0.npz</code>). Başka ayarlarla (<code>--min-count</code>, <code>--epochs</code>, dosyadaki sabitler) eğitince aynı adlı dosyanın üstüne yazılır; varsayılan modele dönmek için <code>train</code>'i yeniden çalıştırın.",
-          en: "<code>train</code> and <code>ppmi</code> name a model after its method, window, dimension and seed (for example <code>sgns_w5_d50_s0.npz</code>). Trained with other settings (<code>--min-count</code>, <code>--epochs</code>, the constants in the file), it overwrites the file of the same name; to get the default model back, run <code>train</code> again.",
+          tr: "<code>train</code> ve <code>ppmi</code> modeli ayarlarıyla adlandırır: yöntem, pencere, boyut, tohum ve varsayılandan farklıysa <code>--min-count</code> ile <code>--epochs</code> (örneğin <code>sgns_w5_d50_s0.npz</code>, <code>sgns_w5_d50_s0_m2_e5.npz</code>); kendi derleminiz klasörünün adını ekler. Kısa bir deneme varsayılan modelin üstüne yazmaz. <code>neighbors</code>, <code>analogy</code>, <code>align</code> ve <code>map</code>'e eğitirken verdiğiniz ayarları verin. Dosyadaki sabitleri (<code>SUBSAMPLE</code>, <code>ALPHA</code>…) değiştirirseniz ad değişmez: varsayılan modele dönmek için <code>train</code>'i yeniden çalıştırın.",
+          en: "<code>train</code> and <code>ppmi</code> name a model after its settings: method, window, dimension, seed, and <code>--min-count</code> and <code>--epochs</code> when they are not the defaults (for example <code>sgns_w5_d50_s0.npz</code>, <code>sgns_w5_d50_s0_m2_e5.npz</code>); a corpus of your own adds its folder's name. A quick test never overwrites the default model. Give <code>neighbors</code>, <code>analogy</code>, <code>align</code> and <code>map</code> the settings you trained with. If you change the constants in the file (<code>SUBSAMPLE</code>, <code>ALPHA</code>…), the name stays the same: to get the default model back, run <code>train</code> again.",
         },
       },
     ],

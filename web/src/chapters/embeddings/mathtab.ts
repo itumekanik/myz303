@@ -113,8 +113,8 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
         ),
         why(
           T({
-            tr: "Derlemin en sık 1000 kelimesi; eğim en küçük karelerle. Doğrunun altında kalan kuyruk, Türkçenin çok biçimli seyrek kelimeleri.",
-            en: "The corpus's 1000 most frequent words; the slope by least squares. The tail below the line is Turkish's many rare forms.",
+            tr: "Derlemin en sık 1000 kelimesi; eğim en küçük karelerle. En sık birkaç kelime doğrunun biraz altında kalıyor: Zipf kabaca tutar. Bir kez geçen 13.296 kelime grafikte yok; yalnızca ilk 1000 sıra çizildi.",
+            en: "The corpus's 1000 most frequent words; the slope by least squares. The few most frequent words lie a little below the line: Zipf holds roughly. The 13,296 words that occur once are not on the plot; only the top 1000 ranks are drawn.",
           }),
         ),
       );
@@ -160,8 +160,8 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
           ),
           why(
             T({
-              tr: `${steps.length - 1} birleştirme uygulandı, öğrenildikleri sırayla (numaralar hep artıyor); sonunda ${steps[steps.length - 1].pieces.length} token.`,
-              en: `${steps.length - 1} merges applied, in the order they were learned (the numbers keep rising); ${steps[steps.length - 1].pieces.length} tokens at the end.`,
+              tr: `${steps.length - 1} birleştirme uygulandı, öğrenildikleri sırayla (numaralar hiç azalmıyor); sonunda ${steps[steps.length - 1].pieces.length} token.`,
+              en: `${steps.length - 1} merges applied, in the order they were learned (the numbers never decrease); ${steps[steps.length - 1].pieces.length} tokens at the end.`,
             }),
           ),
         );
@@ -202,7 +202,7 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
           h(
             "table",
             { class: "yo-table" },
-            h("thead", {}, h("tr", {}, h("th", { text: "" }), ...vocab.map((w) => h("th", { scope: "col", text: w })))),
+            h("thead", {}, h("tr", {}, h("td", {}), ...vocab.map((w) => h("th", { scope: "col", text: w })))),
             h(
               "tbody",
               {},
@@ -318,8 +318,8 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
         eq(R`L: ${tx(before, 4)} \;\to\; ${tx(after, 4)} \quad (\eta = ${tx(lr, 2)})`),
         why(
           T({
-            tr: `Bir adımda gerçek çiftin puanı ${nf(dot(0, 1, W, C), 3)}'e çıkar (σ = ${nf(sigmoid(dot(0, 1, W, C)), 3)}), gürültü kelimelerininki düşer. Adım çok büyükse kayıp artabilir; word2vec 0,025 ile başlar.`,
-            en: `After one step the real pair's score rises to ${nf(dot(0, 1, W, C), 3)} (σ = ${nf(sigmoid(dot(0, 1, W, C)), 3)}) and the noise words' fall. With too large a step the loss can grow; word2vec starts at 0.025.`,
+            tr: `Bir adımdan sonra gerçek çiftin puanı yükselir: ${nf(dot(0, 1, W, C), 3)} (σ = ${nf(sigmoid(dot(0, 1, W, C)), 3)}); gürültü kelimelerininki düşer. Bu çiftin kaybı kaydırıcının her değerinde azalır; ama bir adım öbür çiftlerin puanlarını da değiştirir ve çok büyük adımlar toplam kaybı artırabilir. word2vec 0,025 ile başlar.`,
+            en: `After one step the real pair's score rises to ${nf(dot(0, 1, W, C), 3)} (σ = ${nf(sigmoid(dot(0, 1, W, C)), 3)}) and the noise words' fall. This pair's loss falls for every value of the slider; but a step also changes the scores of other pairs, and too large steps can make the total loss grow. word2vec starts at 0.025.`,
           }),
         ),
       );
@@ -390,8 +390,8 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
       box.replaceChildren(
         why(
           T({
-            tr: `En sık 300 kelimenin en az 20 kez birlikte geçen ${xs.length} çifti. Korelasyon ${nf(r, 2)}: ilişki açık ama tam değil. Teori sonsuz boyutlu ve tam bir çözüm içindir; burada 50 boyut, değişken pencere ve seyreltme var.`,
-            en: `The ${xs.length} pairs of the 300 most frequent words that occur together at least 20 times. Correlation ${nf(r, 2)}: the relation is clear but not exact. The theory is for unlimited dimensions and an exact optimum; here there are 50 dimensions, a varying window and thinning.`,
+            tr: `En sık 300 kelimenin en az 20 kez birlikte geçen ${xs.length} çifti. Korelasyon ${nf(r, 2)}: ilişki açık ama tam değil. Teori sonsuz boyutlu ve tam bir çözüm içindir; burada 50 boyut, değişken pencere ve seyreltme var, gürültü kelimeleri de sayının kendisiyle değil 0,75. kuvvetiyle çekiliyor.`,
+            en: `The ${xs.length} pairs of the 300 most frequent words that occur together at least 20 times. Correlation ${nf(r, 2)}: the relation is clear but not exact. The theory is for unlimited dimensions and an exact optimum; here there are 50 dimensions, a varying window and thinning, and noise words are drawn by their counts raised to 0.75, not by the counts themselves.`,
           }),
         ),
       );
@@ -453,8 +453,8 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
         ),
         why(
           T({
-            tr: "Mavi: A. Turuncu: A'nın döndürülüp gürültü eklenmiş kopyası B. Siyah noktalar B·R: Procrustes dönmeyi geri buluyor ve B'yi A'nın üstüne getiriyor.",
-            en: "Blue: A. Orange: B, a rotated copy of A with noise added. Black dots: B·R; Procrustes finds the rotation again and lays B on A.",
+            tr: "Mavi: A. Turuncu: A'nın döndürülüp gürültü eklenmiş kopyası B. Küçük noktalar B·R: Procrustes dönmeyi geri buluyor ve B'yi A'nın üstüne getiriyor.",
+            en: "Blue: A. Orange: B, a rotated copy of A with noise added. The small dots: B·R; Procrustes finds the rotation again and lays B on A.",
           }),
         ),
       );
@@ -591,21 +591,30 @@ const MATH = [
               },
             },
             {
-              tex: R`\text{sayı}(a, b) = \sum_{w} f(w)\cdot \#\{\text{w'de yan yana } a\,b\}`,
+              tex: {
+                tr: R`\text{sayı}(a, b) = \sum_{w} f(w)\cdot \#\{\text{w'de yan yana } a\,b\}`,
+                en: R`\text{count}(a, b) = \sum_{w} f(w)\cdot \#\{a\,b \text{ side by side in } w\}`,
+              },
               why: {
                 tr: "Her yan yana çift, kelimenin derlemdeki sıklığıyla ağırlıklı sayılır.",
                 en: "Every neighbouring pair is counted with the word's frequency in the corpus as weight.",
               },
             },
             {
-              tex: R`(a^*, b^*) = \operatorname*{arg\,max}_{(a,\,b)} \text{sayı}(a, b)`,
+              tex: {
+                tr: R`(a^*, b^*) = \operatorname*{arg\,max}_{(a,\,b)} \text{sayı}(a, b)`,
+                en: R`(a^*, b^*) = \operatorname*{arg\,max}_{(a,\,b)} \text{count}(a, b)`,
+              },
               why: {
                 tr: "Eşitlikte alfabede önce gelen çift: Python ile sayfa aynı birleştirmeleri öğrenir.",
                 en: "On a tie the pair that sorts first: Python and the page learn the same merges.",
               },
             },
             {
-              tex: R`a^*\,b^* \to a^*b^* \ \text{(her yerde)}, \qquad \text{tekrar}`,
+              tex: {
+                tr: R`a^*\,b^* \to a^*b^* \ \text{(her yerde)}, \qquad \text{tekrar}`,
+                en: R`a^*\,b^* \to a^*b^* \ \text{(everywhere)}, \qquad \text{repeat}`,
+              },
               why: {
                 tr: "Birleştirme tabloya eklenir ve derlemin her yerinde uygulanır; yalnızca değişen kelimelerin çiftleri yeniden sayılır.",
                 en: "The merge joins the table and is applied everywhere; only the pairs of the words that changed are counted again.",
@@ -616,8 +625,8 @@ const MATH = [
       },
       {
         p: {
-          tr: R`<b>Bölmek:</b> yeni bir kelime yine harflerinden başlar; yan yana çiftlerden, tabloda en önce öğrenilmiş olan birleştirilir ve bu tekrarlanır. Bir birleştirmeyle doğan parçayı kullanan her birleştirme ondan sonra öğrenildiği için uygulanan birleştirmelerin numaraları hep artar; tablonun ilk k birleştirmesi, bölmenin ilk adımlarıdır.`,
-          en: R`<b>Splitting:</b> a new word again starts as letters; of the neighbouring pairs, the merge learned earliest in the table is applied, again and again. Every merge that uses a piece born from another merge was learned after it, so the numbers of the merges applied keep rising; the table's first k merges are the first steps of the split.`,
+          tr: R`<b>Bölmek:</b> yeni bir kelime yine harflerinden başlar; yan yana çiftlerden, tabloda en önce öğrenilmiş olan birleştirilir ve bu tekrarlanır. Bir birleştirmeyle doğan parçayı kullanan her birleştirme ondan sonra öğrenildiği için uygulanan birleştirmelerin numaraları hiç azalmaz (aynı çift kelimede iki kez geçerse aynı numara art arda gelir); tablonun ilk k birleştirmesi, bölmenin ilk adımlarıdır.`,
+          en: R`<b>Splitting:</b> a new word again starts as letters; of the neighbouring pairs, the merge learned earliest in the table is applied, again and again. Every merge that uses a piece born from another merge was learned after it, so the numbers of the merges applied never decrease (a pair that occurs twice in the word gets the same number twice in a row); the table's first k merges are the first steps of the split.`,
         },
       },
       { widget: "bpeword" },
@@ -650,7 +659,10 @@ const MATH = [
           steps: [
             {
               tex: R`z = \hat x^{\mathsf T} W + b \in \mathbb{R}^{15}, \qquad p = \operatorname{softmax}(z)`,
-              why: { tr: "Bölüm 2'nin doğrusal katmanı ve softmax: 15 dal.", en: "Chapter 2's linear layer and softmax: 15 branches." },
+              why: {
+                tr: "Bölüm 2'nin doğrusal katmanı ve Bölüm 3'ün softmax'ı: 15 dal.",
+                en: "Chapter 2's linear layer and chapter 3's softmax: 15 branches.",
+              },
             },
             {
               tex: R`J = -\frac{1}{n}\sum_{i=1}^{n} \log p_{i,\,y_i} + \frac{\lambda}{2}\lVert W\rVert^2`,
@@ -729,7 +741,10 @@ const MATH = [
     title: { tr: "Skip-gram ve negatif örnekleme", en: "Skip-gram and negative sampling" },
     blocks: [
       {
-        eq: R`L(w, c) = -\log \sigma(u_c \cdot v_w) - \sum_{k=1}^{K} \log \sigma(-u_{n_k} \cdot v_w), \qquad n_k \sim P_n(w) \propto f(w)^{0{,}75}`,
+        eq: {
+          tr: R`L(w, c) = -\log \sigma(u_c \cdot v_w) - \sum_{k=1}^{K} \log \sigma(-u_{n_k} \cdot v_w), \qquad n_k \sim P_n(w) \propto f(w)^{0{,}75}`,
+          en: R`L(w, c) = -\log \sigma(u_c \cdot v_w) - \sum_{k=1}^{K} \log \sigma(-u_{n_k} \cdot v_w), \qquad n_k \sim P_n(w) \propto f(w)^{0.75}`,
+        },
       },
       {
         derive: {
@@ -751,7 +766,10 @@ const MATH = [
               why: { tr: "Yalnızca bu satırlar değişir: 1 + 1 + K satır.", en: "Only these rows change: 1 + 1 + K rows." },
             },
             {
-              tex: R`\theta \leftarrow \theta - \eta_t \sum_{\text{parti}} \nabla L, \qquad \eta_t = \eta_0 \max\!\big(10^{-4},\, 1 - t/T\big)`,
+              tex: {
+                tr: R`\theta \leftarrow \theta - \eta_t \sum_{\text{parti}} \nabla L, \qquad \eta_t = \eta_0 \max\!\big(10^{-4},\, 1 - t/T\big)`,
+                en: R`\theta \leftarrow \theta - \eta_t \sum_{\text{batch}} \nabla L, \qquad \eta_t = \eta_0 \max\!\big(10^{-4},\, 1 - t/T\big)`,
+              },
               why: {
                 tr: "512 çiftlik parti, kayıplar toplanır; adım 0,025'ten doğrusal düşer (T: bütün turların çift sayısı).",
                 en: "Batches of 512 pairs, losses summed; the step falls linearly from 0.025 (T: the pairs of all epochs).",
@@ -763,8 +781,8 @@ const MATH = [
       { widget: "step" },
       {
         p: {
-          tr: R`<b>Seyreltme:</b> sıklığı \(f\) olan bir kelime metinde \(\min\big(1, \sqrt{t/f} + t/f\big)\) olasılıkla kalır (\(t = 10^{-3}\)). "ve" (f ≈ 0,027) zamanın yaklaşık %22'sinde kalır, seyrek kelimeler hep. <b>Pencere:</b> her kelime 1 ile 5 arasında bir pencere çeker; yakın komşular daha sık sayılır.`,
-          en: R`<b>Thinning:</b> a word of frequency \(f\) stays in the text with probability \(\min\big(1, \sqrt{t/f} + t/f\big)\) (\(t = 10^{-3}\)). "ve" (f ≈ 0.027) stays about 22% of the time, rare words always. <b>Window:</b> every word draws a window between 1 and 5; near neighbours are counted more often.`,
+          tr: R`<b>Seyreltme:</b> sıklığı \(f\) olan bir kelime metinde \(\min\big(1, \sqrt{t/f} + t/f\big)\) olasılıkla kalır (\(t = 10^{-3}\)). "ve" (eğitim metninde f ≈ 0,032) zamanın yaklaşık %21'inde kalır, seyrek kelimeler hep. <b>Pencere:</b> her kelime 1 ile 5 arasında bir pencere çeker; yakın komşular daha sık sayılır.`,
+          en: R`<b>Thinning:</b> a word of frequency \(f\) stays in the text with probability \(\min\big(1, \sqrt{t/f} + t/f\big)\) (\(t = 10^{-3}\)). "ve" (f ≈ 0.032 in the training text) stays about 21% of the time, rare words always. <b>Window:</b> every word draws a window between 1 and 5; near neighbours are counted more often.`,
         },
       },
       { links: [{ tab: "theory", section: "e-w2v" }, { tab: "train" }] },
@@ -805,8 +823,8 @@ const MATH = [
       { widget: "bridge" },
       {
         p: {
-          tr: R`Bu yüzden sayım ve tahmin benzer uzaylar verir: bir döndürmeden sonra aynı kelimenin iki vektörü ortalama 0,73 kosinüsle örtüşüyor. Fark ağırlıklandırmada: skip-gram sık çiftlere daha çok önem verir, PPMI negatifleri keser.`,
-          en: R`That is why counting and prediction give similar spaces: after a rotation, a word's two vectors overlap with a mean cosine of 0.73. They differ in weighting: skip-gram gives frequent pairs more weight, PPMI cuts the negatives.`,
+          tr: R`Bu yüzden sayım ve tahmin benzer uzaylar verir: Procrustes'le hizalandıktan sonra aynı kelimenin iki vektörü ortalama 0,73 kosinüsle örtüşüyor. Fark ağırlıklandırmada: skip-gram sık çiftlere daha çok önem verir, PPMI negatifleri keser.`,
+          en: R`That is why counting and prediction give similar spaces: after aligning with Procrustes, a word's two vectors overlap with a mean cosine of 0.73. They differ in weighting: skip-gram gives frequent pairs more weight, PPMI cuts the negatives.`,
         },
       },
       { links: [{ tab: "theory", section: "e-w2v" }] },
@@ -814,7 +832,7 @@ const MATH = [
   },
   {
     id: "em-space",
-    title: { tr: "Uzayı okumak: kosinüs, benzetme, dönme", en: "Reading the space: cosine, analogy, rotation" },
+    title: { tr: "Uzayı okumak: kosinüs, benzetme, hizalama", en: "Reading the space: cosine, analogy, alignment" },
     blocks: [
       {
         eq: R`\cos(a, b) = \frac{a \cdot b}{\lVert a\rVert\,\lVert b\rVert}, \qquad d^* = \operatorname*{arg\,max}_{x \notin \{a,\,b,\,c\}} \cos\!\big(\hat x,\ \hat b - \hat a + \hat c\big)`,
@@ -824,7 +842,10 @@ const MATH = [
           title: { tr: "Eksenler neden serbest?", en: "Why are the axes free?" },
           steps: [
             {
-              tex: R`L \text{ yalnızca } x_{wc} = u_c \cdot v_w \text{ sayılarına bağlı}, \qquad X = W C^{\mathsf T}`,
+              tex: {
+                tr: R`L \text{ yalnızca } x_{wc} = u_c \cdot v_w \text{ sayılarına bağlı}, \qquad X = W C^{\mathsf T}`,
+                en: R`L \text{ depends only on the numbers } x_{wc} = u_c \cdot v_w, \qquad X = W C^{\mathsf T}`,
+              },
               why: { tr: "Bütün puanlar W ile C'nin çarpımında.", en: "All scores are in the product of W and C." },
             },
             {
@@ -846,11 +867,14 @@ const MATH = [
       },
       {
         derive: {
-          title: { tr: "Procrustes: en iyi dönme", en: "Procrustes: the best rotation" },
+          title: { tr: "Procrustes: en iyi ortogonal dönüşüm", en: "Procrustes: the best orthogonal transformation" },
           steps: [
             {
-              tex: R`\min_{R^{\mathsf T}R = I} \lVert B R - A \rVert_F^2 = \lVert A\rVert^2 + \lVert B\rVert^2 - 2\operatorname{tr}(R^{\mathsf T} B^{\mathsf T} A)`,
-              why: { tr: "‖BR‖ = ‖B‖: yalnızca iz terimi R'ye bağlı.", en: "‖BR‖ = ‖B‖: only the trace term depends on R." },
+              tex: R`\lVert B R - A \rVert_F^2 = \lVert A\rVert^2 + \lVert B\rVert^2 - 2\operatorname{tr}(R^{\mathsf T} B^{\mathsf T} A), \qquad R^{\mathsf T}R = I`,
+              why: {
+                tr: "‖BR‖ = ‖B‖: yalnızca iz terimi R'ye bağlı. Hatayı en küçük yapmak, iz terimini en büyük yapmaktır.",
+                en: "‖BR‖ = ‖B‖: only the trace term depends on R. Making the error smallest means making the trace term largest.",
+              },
             },
             {
               tex: R`B^{\mathsf T} A = U \Sigma V^{\mathsf T} \;\Rightarrow\; \operatorname{tr}(R^{\mathsf T} U \Sigma V^{\mathsf T}) = \operatorname{tr}(V^{\mathsf T} R^{\mathsf T} U\, \Sigma) \le \operatorname{tr}\Sigma`,
@@ -859,8 +883,8 @@ const MATH = [
             {
               tex: R`R = U V^{\mathsf T}`,
               why: {
-                tr: "Vᵀ Rᵀ U = I olunca en büyük: tek bir SVD ile bulunur (Schönemann 1966).",
-                en: "The largest when Vᵀ Rᵀ U = I: found with a single SVD (Schönemann 1966).",
+                tr: "Vᵀ Rᵀ U = I olunca en büyük: tek bir SVD ile bulunur (Schönemann 1966). R ortogonaldir: bir dönme ya da (det R = −1 ise) yansımayla bir dönme. Bizim iki tohumda det R = −1; yansıma da açıları korur.",
+                en: "The largest when Vᵀ Rᵀ U = I: found with a single SVD (Schönemann 1966). R is orthogonal: a rotation, or (if det R = −1) a rotation with a reflection. With our two seeds det R = −1; a reflection keeps angles too.",
               },
             },
           ],

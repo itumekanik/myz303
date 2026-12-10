@@ -36,7 +36,7 @@ test.describe("chapter 6: embeddings", () => {
       .getByRole("button", { name: /Sınıflandırıcıyı eğit/ })
       .click();
     await expect(page.locator("#e-tfidf .rq-readout")).toContainText("%79,4", { timeout: 60_000 });
-    await expect(page.locator("#e-tfidf .rq-readout")).toContainText("18'i Mekanik sanıldı");
+    await expect(page.locator("#e-tfidf .rq-readout")).toContainText("18 tanesi Mekanik sanıldı");
     // 6: PPMI shows the branches as blocks
     await page.locator("#e-count").getByRole("button", { name: "PPMI" }).click();
     await expect(page.locator("#e-count .rq-caption")).toContainText("Bloklar dalları ayırıyor");
@@ -44,9 +44,11 @@ test.describe("chapter 6: embeddings", () => {
     await page.locator("#e-w2v").getByRole("button", { name: /Eğit/ }).click();
     await expect(page.locator("#e-w2v .rq-readout")).toContainText("Tur 5 / 5", { timeout: 60_000 });
     // 8: two seeds and a rotation, with Python's numbers
-    await expect(page.locator("#e-space .rq-readout")).toContainText("ortalamada -0,07; bir dönmeden sonra 0,91", { timeout: 30_000 });
+    await expect(page.locator("#e-space .rq-readout")).toContainText("ortalamada -0,07; Procrustes'le hizalandıktan sonra 0,91", {
+      timeout: 30_000,
+    });
     await page.locator("#e-space").getByRole("button", { name: "Döndürerek" }).click();
-    await expect(page.locator("#e-space .rq-caption")).toContainText("Tek bir dönmeden sonra");
+    await expect(page.locator("#e-space .rq-caption")).toContainText("Procrustes'in bulduğu tek bir dönmeden");
     await expect(page.locator(".gl-term[data-term=bpe]").first()).toBeVisible();
     expect(await overflows(page)).toBe(false);
     void errors;
@@ -135,6 +137,12 @@ test.describe("chapter 6: embeddings", () => {
     await root.getByRole("button", { name: "sayım (PPMI + SVD)" }).click();
     await expect(root.locator(".eb-hits").first().locator("li")).toHaveCount(5);
     await expect(root).toContainText("olmayanlar: paslanırsa");
+    // a query with no known word lists nothing, instead of the first paragraphs with a score of 0
+    const query = root.getByRole("textbox", { name: "Soru" });
+    await query.fill("paslanırsa");
+    await query.press("Enter");
+    await expect(root.locator(".eb-hits")).toHaveCount(0);
+    await expect(root).toContainText("Eşleşen bir şey yok");
     expect(await overflows(page)).toBe(false);
     void errors;
   });
@@ -144,14 +152,25 @@ test.describe("chapter 6: embeddings", () => {
     await open(page, "embeddings.html#egitim");
     const root = page.locator("#ew-root");
     await expect(root.getByRole("button", { name: "▶ Eğit" })).toBeVisible({ timeout: 30_000 });
+    // a branch chip keeps the keyboard focus although the card is rebuilt
+    const chip = root.getByRole("button", { name: "Hidrolik", exact: true });
+    await chip.focus();
+    await page.keyboard.press("Enter");
+    await expect(root.getByRole("button", { name: "Hidrolik", exact: true })).toBeFocused();
+    await expect(root.getByRole("button", { name: "Hidrolik", exact: true })).toHaveAttribute("aria-pressed", "false");
+    await page.keyboard.press("Enter");
+    await expect(root.getByRole("button", { name: "Hidrolik", exact: true })).toHaveAttribute("aria-pressed", "true");
     const epochs = root.getByRole("slider", { name: "Tur (epoch)" });
     await epochs.fill("3");
     await root.getByRole("button", { name: "▶ Eğit" }).click();
     await expect(root.locator(".rq-status")).toContainText("tur 3 / 3 bitti", { timeout: 60_000 });
     await expect(root.locator(".eb-near li")).toHaveCount(8);
-    await root.getByRole("button", { name: /İkinci tohumla eğit/ }).click();
-    await expect(root.locator(".rq-readout")).toContainText("Bir dönmeden sonra", { timeout: 60_000 });
-    await expect(root.getByRole("button", { name: "Üst üste, döndürerek" })).toHaveAttribute("aria-pressed", "true");
+    // the second seed is trained with the first one's settings, whatever the sliders say now
+    await root.getByRole("slider", { name: "Boyut" }).fill("20");
+    await root.getByRole("button", { name: /İkinci tohumla eğit .*ilk eğitimin ayarlarıyla/ }).click();
+    await expect(root.locator(".rq-readout")).toContainText("Procrustes'le hizalandıktan sonra", { timeout: 60_000 });
+    await expect(root.locator(".rq-readout")).not.toContainText("NaN");
+    await expect(root.getByRole("button", { name: "Üst üste, hizalayarak" })).toHaveAttribute("aria-pressed", "true");
     void errors;
   });
 

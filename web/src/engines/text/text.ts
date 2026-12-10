@@ -96,7 +96,8 @@ export function paragraphs(docs: readonly Doc[], minWords = 10): Paragraph[] {
 
 /**
  * `test` documents of every branch, chosen at random, are kept apart (the classifier never reads a paragraph of
- * them): split_documents() in Embeddings_Corpus.py. Returns the numbers of the test documents.
+ * them); a small branch gives at most a third of its documents: split_documents() in Embeddings_Corpus.py.
+ * Returns the numbers of the test documents.
  */
 export function splitDocuments(docs: readonly Doc[], test = 3, seed = 0): Set<number> {
   const rand = new Rand(seed);
@@ -107,7 +108,7 @@ export function splitDocuments(docs: readonly Doc[], test = 3, seed = 0): Set<nu
       if (d.branch === b) ids.push(i);
     });
     const order = shuffled(ids.length, rand);
-    for (let j = 0; j < Math.min(test, ids.length); j++) held.add(ids[order[j]]);
+    for (let j = 0; j < Math.min(test, Math.floor(ids.length / 3)); j++) held.add(ids[order[j]]);
   }
   return held;
 }

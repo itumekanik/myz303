@@ -60,6 +60,15 @@ const state = {
 let learned: Learned | null = null;
 let started = false;
 let playing = 0;
+/** The merge player's button on the page now (the card is rebuilt on a language switch). */
+let playButton: HTMLButtonElement | null = null;
+
+/** Stops the merge player, wherever it is, and gives its button the Play label again. */
+function stopPlaying(): void {
+  if (playing) cancelAnimationFrame(playing);
+  playing = 0;
+  if (playButton) playButton.textContent = T({ tr: "▶ Oynat", en: "▶ Play" });
+}
 
 const root = (): HTMLElement => document.getElementById("et-root")!;
 const card = (...children: (Node | null)[]): HTMLElement => h("section", { class: "card eb-card" }, ...children);
@@ -74,6 +83,7 @@ function ownText(L: Learned): HTMLElement {
   const area = h("textarea", {
     class: "eb-text",
     rows: 3,
+    maxlength: 2000, // a longer text would take seconds to split again at every key
     "aria-label": T({ tr: "Bölünecek metin", en: "Text to split" }),
   }) as HTMLTextAreaElement;
   area.value = state.text;
@@ -150,7 +160,12 @@ function ownText(L: Learned): HTMLElement {
       ),
     );
   };
-  area.addEventListener("input", draw);
+  // split again once typing pauses, not at every key
+  let pause = 0;
+  area.addEventListener("input", () => {
+    clearTimeout(pause);
+    pause = window.setTimeout(draw, 120);
+  });
   const examples = h(
     "div",
     { class: "rq-buttons" },
@@ -278,12 +293,7 @@ function mergePlayer(L: Learned): HTMLElement {
     draw();
   };
   const play = button(T({ tr: "▶ Oynat", en: "▶ Play" }), () => {
-    if (playing) {
-      cancelAnimationFrame(playing);
-      playing = 0;
-      play.textContent = T({ tr: "▶ Oynat", en: "▶ Play" });
-      return;
-    }
+    if (playing) return stopPlaying();
     if (state.k >= L.tr.merges.length) go(0);
     play.textContent = T({ tr: "■ Durdur", en: "■ Stop" });
     const step = () => {
@@ -293,6 +303,7 @@ function mergePlayer(L: Learned): HTMLElement {
     };
     playing = requestAnimationFrame(step);
   });
+  playButton = play;
   sampleInput.addEventListener("input", () => {
     state.sample = sampleInput.value;
     draw();
@@ -617,11 +628,10 @@ function begin(): void {
 
 document.addEventListener("tab-shown", (e) => {
   if ((e as CustomEvent).detail === "tokenizer") begin();
-  else if (playing) {
-    cancelAnimationFrame(playing);
-    playing = 0;
-  }
+  else stopPlaying();
 });
 document.addEventListener("lang-change", () => {
-  if (learned) render();
+  if (!learned) return;
+  stopPlaying(); // the card is rebuilt: the old player would go on in a card that is gone
+  render();
 });

@@ -5,7 +5,8 @@
  */
 import { BPE, END, trainBPE, type Merge } from "../../engines/text/bpe.ts";
 import type { AnalogyRow } from "../../engines/text/corpus.ts";
-import { analogy, neighbourOverlap, neighbours, pick } from "../../engines/text/space.ts";
+import { analogy, neighbourOverlapSteps, neighbours, pick } from "../../engines/text/space.ts";
+import { runSliced } from "../../engines/run.ts";
 import { trLower } from "../../engines/text/text.ts";
 import type { PracticeSection } from "../../shared/practice.ts";
 
@@ -978,8 +979,8 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
       id: "ex-space",
       title: { tr: "Gömme uzayını okumak", en: "Reading the embedding space" },
       intro: {
-        tr: "Gömme uzayında yalnızca komşuluklar ve açılar anlamlıdır; eksenler bir dönme kadar serbesttir. Benzetmeler vektör farklarından okunur ve her kelimeye tek bir vektör düşer.",
-        en: "In an embedding space only neighbourhoods and angles mean something; the axes are free up to a rotation. Analogies are read from differences of vectors, and every word gets a single vector.",
+        tr: "Gömme uzayında yalnızca komşuluklar ve açılar anlamlıdır; eksenler bir dönme (ya da yansıma) kadar serbesttir. Benzetmeler vektör farklarından okunur ve her kelimeye tek bir vektör düşer.",
+        en: "In an embedding space only neighbourhoods and angles mean something; the axes are free up to a rotation (or a reflection). Analogies are read from differences of vectors, and every word gets a single vector.",
       },
       read: { tab: "theory", section: "e-space" },
       questions: [
@@ -1061,15 +1062,15 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
           id: "r-seeds",
           kind: "choice",
           q: {
-            tr: "İki tohumla eğitilen word2vec'te bir kelimenin iki vektörünün kosinüsü ortalamada −0,07; bir dönmeden sonra 0,91. −0,07 ne demektir?",
-            en: "In word2vec trained with two seeds, the cosine of a word's two vectors is −0.07 on average, and 0.91 after a rotation. What does −0.07 mean?",
+            tr: "İki tohumla eğitilen word2vec'te bir kelimenin iki vektörünün kosinüsü ortalamada −0,07; Procrustes'le hizalandıktan sonra 0,91. −0,07 ne demektir?",
+            en: "In word2vec trained with two seeds, the cosine of a word's two vectors is −0.07 on average, and 0.91 after aligning with Procrustes. What does −0.07 mean?",
           },
           options: [
             {
               text: { tr: "Eğitimlerden biri başarısız olmuş", en: "One of the trainings failed" },
               why: {
-                tr: "Dönmeden sonra 0,91 ve komşuların %58'i ortak: ikisi de anlamlı bir uzay kurmuş.",
-                en: "After the rotation it is 0.91, and 58% of the neighbours are shared: both built a meaningful space.",
+                tr: "Hizalandıktan sonra 0,91 ve komşuların %58'i ortak: ikisi de anlamlı bir uzay kurmuş.",
+                en: "After the alignment it is 0.91, and 58% of the neighbours are shared: both built a meaningful space.",
               },
             },
             {
@@ -1095,8 +1096,8 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
           ],
           answer: 3,
           explain: {
-            tr: "Her eğitim aynı biçimde bir uzay kurar ama başka bir yöne dönük: eksenlerin kendi başına anlamı yoktur. Procrustes dönmeyi bulunca iki vektör neredeyse üst üste gelir (0,91).",
-            en: "Each training builds a space of the same shape, but facing another way: the axes mean nothing by themselves. Once Procrustes finds the rotation, a word's two vectors almost coincide (0.91).",
+            tr: "Her eğitim aynı biçimde bir uzay kurar ama başka bir yöne dönük: eksenlerin kendi başına anlamı yoktur. Procrustes dönüşümü (burada bir dönme ve bir yansıma) bulunca iki vektör neredeyse üst üste gelir (0,91).",
+            en: "Each training builds a space of the same shape, but facing another way: the axes mean nothing by themselves. Once Procrustes finds the transformation (here a rotation and a reflection), a word's two vectors almost coincide (0.91).",
           },
         },
         {
@@ -1314,7 +1315,7 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
             for (let i = 0; i < L.words.length; i++) if (L.counts[i] >= 10) rows.push(i);
             const A = pick(L.units["sgns-0"], L.dim, rows);
             const B = pick(L.units["sgns-1"], L.dim, rows);
-            const share = neighbourOverlap(A, B, rows.length, L.dim, 10);
+            const share = (await runSliced(neighbourOverlapSteps(A, B, rows.length, L.dim, 10)))!; // a few seconds, in slices
             return { answer: share >= 0.9 ? 0 : share >= 0.5 ? 1 : share >= 0.1 ? 2 : 3, values: [share, rows.length] };
           },
           describe: ([share, n]) => ({

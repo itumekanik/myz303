@@ -2119,7 +2119,8 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .eb-tok.t0 { background: var(--accent-soft); }
 .eb-tok.t1 { background: var(--surface-2); }
 .eb-tok.t2 { background: color-mix(in srgb, var(--series-3) 18%, var(--surface)); }
-.eb-tok-id { font-size: 10px; line-height: 1.1; color: var(--muted); }
+/* darker than --muted: the numbers are small and sit on tinted chips */
+.eb-tok-id { font-size: 10px; line-height: 1.1; color: color-mix(in srgb, var(--muted) 70%, var(--text)); }
 .eb-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 20px; }
 .eb-merges { margin: 0; padding-left: 3.2em; display: grid; gap: 3px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
 .eb-merges code, .eb-new { font-family: var(--mono); }
@@ -2206,6 +2207,14 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .eb-left td:first-child, .eb-left th:first-child { text-align: left; }
 @media (max-width: 720px) {
   .ei-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The text on the darkest cells of a shaded table: the page's ink in the light theme (white on the mid blue
+   would be too faint), white in the dark theme */
+:root { --cm-strong: var(--text); }
+:root[data-theme="dark"] { --cm-strong: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { --cm-strong: #ffffff; }
 }
 
 /* Chapter 6, Coding tab: the corpus.zip button */

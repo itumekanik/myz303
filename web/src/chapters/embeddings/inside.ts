@@ -59,7 +59,11 @@ function lookupCard(): HTMLElement {
     }
     const d = m.dim;
     const near = neighbours(m.unit, d, m.words, i, 4);
-    const far = m.index.get(state.word === "otobüs" ? "kolon" : "otobüs")!;
+    // the unrelated row: of a few words from far-apart branches, the one least like the chosen word
+    const far = ["otobüs", "kolon", "debi", "iskele", "kil", "koordinat"]
+      .map((w) => m.index.get(w))
+      .filter((j): j is number => j !== undefined && j !== i)
+      .reduce((best, j) => (dotUnit(m, i, j) < dotUnit(m, i, best) ? j : best));
     const rows = [i, ...near.map((n) => n.index), far];
     const scale = maxAbs(...rows.map((r) => rowOf(m.vectors, r, d)));
     box.replaceChildren(

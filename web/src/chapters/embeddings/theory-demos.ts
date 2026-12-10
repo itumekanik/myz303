@@ -39,8 +39,9 @@ const caption = (): HTMLElement => h("p", { class: "sub rq-caption", "aria-live"
 const readout = (): HTMLElement => h("div", { class: "rq-readout", "aria-live": "polite" });
 const head = (text: string): HTMLElement => h("div", { class: "rq-demo-head", text });
 /** A table cell shaded by a share (0–1) in the first series colour; light text on the dark end. */
+/** A cell shaded by its share; the darkest cells take --cm-strong (dark ink in the light theme, white in the dark one). */
 const shade = (share: number): string =>
-  `background: color-mix(in srgb, var(--series-1) ${Math.round(share * 85)}%, transparent);${share > 0.55 ? " color: var(--on-accent);" : ""}`;
+  `background: color-mix(in srgb, var(--series-1) ${Math.round(share * 85)}%, transparent);${share > 0.55 ? " color: var(--cm-strong);" : ""}`;
 
 /** The map's three branches in the Theory demos: far apart, and sharing a few words. */
 const THREE = ["betonarme", "hidrolik", "ulastirma-trafik"];
@@ -217,7 +218,14 @@ export function wordsDemo(): HTMLElement {
     const counts = countWords(c.docs.map((d) => d.words));
     const draw = () => {
       const r = trLower(root.value.trim());
-      const list = [...counts].filter(([w]) => r.length >= 2 && w.startsWith(r)).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
+      if ([...r].length < 2) {
+        // one letter starts far too many words to be a root
+        forms.replaceChildren(
+          h("p", { class: "sub", text: T({ tr: "En az iki harflik bir kök yazın.", en: "Type a root of at least two letters." }) }),
+        );
+        return;
+      }
+      const list = [...counts].filter(([w]) => w.startsWith(r)).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1));
       forms.replaceChildren(
         h("p", {
           class: "sub",
@@ -454,6 +462,7 @@ export function costDemo(): HTMLElement {
           yield;
         }
       })(),
+      () => !host.isConnected, // the tab was rebuilt (a language switch): this demo is gone
     );
     if (!result) return;
     run = result;
@@ -489,8 +498,8 @@ export function costDemo(): HTMLElement {
     choose.replaceChildren(
       head(
         T({
-          tr: "Bir belgenin ilk paragrafı (o belgeyi görmemiş BPE'lerle):",
-          en: "A document's first paragraph (with the BPEs that never saw it):",
+          tr: "Bir belgenin iki dilde de en az 12 kelimelik ilk paragrafı (o belgeyi görmemiş BPE'lerle):",
+          en: "A document's first paragraph with at least 12 words in both languages (with the BPEs that never saw it):",
         }),
       ),
       select,
@@ -531,7 +540,20 @@ export function tfidfDemo(): HTMLElement {
   let idx: { units: ReturnType<typeof paragraphs>; tfidf: TfIdf; X: ReturnType<TfIdf["matrix"]>; docs: Doc[] } | null = null;
   const find = () => {
     if (!idx) return;
-    const res = search(idx.X, idx.tfidf.vector(words(input.value)), 3);
+    const res = search(idx.X, idx.tfidf.vector(words(input.value)), 3).filter((hit) => hit.score > 0);
+    if (!res.length) {
+      // no word of the query occurs in a paragraph: every score is 0, and the first rows would only be the first
+      hits.replaceChildren(
+        h("li", {
+          class: "eb-muted",
+          text: T({
+            tr: "Sorgunun hiçbir kelimesi paragraflarda geçmiyor: TF-IDF'in eşleştirecek bir şeyi yok.",
+            en: "None of the query's words occurs in a paragraph: TF-IDF has nothing to match.",
+          }),
+        }),
+      );
+      return;
+    }
     hits.replaceChildren(
       ...res.map(({ row, score }) => {
         const u = idx!.units[row];
@@ -587,6 +609,7 @@ export function tfidfDemo(): HTMLElement {
           yield;
         }
       })(),
+      () => !host.isConnected,
     );
     if (!model) return;
     const truth = te.map(label);
@@ -598,7 +621,7 @@ export function tfidfDemo(): HTMLElement {
     out.replaceChildren(
       h("p", {
         text: T({
-          tr: `Hiç görmediği ${held.size} belgenin ${te.length} paragrafından ${right}'i doğru: ${pct(right / te.length, 1)}. En çok karışan: ${bname(names[worst[0]])} paragraflarının ${worst[2]}'i ${bname(names[worst[1]])} sanıldı.`,
+          tr: `Hiç görmediği ${held.size} belgenin ${te.length} paragrafından doğru bilinen: ${right} (${pct(right / te.length, 1)}). En çok karışan: ${bname(names[worst[0]])} paragraflarından ${worst[2]} tanesi ${bname(names[worst[1]])} sanıldı.`,
           en: `Of the ${te.length} paragraphs of ${held.size} documents it never saw, ${right} are right: ${pct(right / te.length, 1)}. Most confused: ${worst[2]} paragraphs of ${bname(names[worst[0]])} were taken for ${bname(names[worst[1]])}.`,
         }),
       }),
@@ -614,11 +637,7 @@ export function tfidfDemo(): HTMLElement {
             en: "Confusion matrix: rows are the true branch, columns the predicted one",
           }),
         },
-        h(
-          "thead",
-          {},
-          h("tr", {}, h("th", { scope: "col", text: "" }), ...names.map((b) => h("th", { scope: "col", title: bname(b), text: short(b) }))),
-        ),
+        h("thead", {}, h("tr", {}, h("td", {}), ...names.map((b) => h("th", { scope: "col", title: bname(b), text: short(b) })))),
         h(
           "tbody",
           {},
@@ -695,7 +714,7 @@ export function countDemo(): HTMLElement {
       h(
         "table",
         { class: "yo-table eb-cm eb-cooc" },
-        h("thead", {}, h("tr", {}, h("th", { scope: "col", text: "" }), ...COUNT_WORDS.map((w) => h("th", { scope: "col", text: w })))),
+        h("thead", {}, h("tr", {}, h("td", {}), ...COUNT_WORDS.map((w) => h("th", { scope: "col", text: w })))),
         h(
           "tbody",
           {},
@@ -796,7 +815,7 @@ export function w2vDemo(): HTMLElement {
     for (let i = 0; i < v.words.length; i++) if (v.counts[i] >= 10 && slotOf(i) >= 0) fit.push(i);
     const probe = v.index.get("beton")!;
     for (let e = 0; e < 5; e++) {
-      const loss = await runSliced(sg.epochSteps());
+      const loss = await runSliced(sg.epochSteps(), () => !host.isConnected);
       if (loss === null) return;
       const U = unitRows(sg.W, v.words.length, 30);
       const P = pca2(pick(U, 30, fit), fit.length, 30);
@@ -879,8 +898,8 @@ export function spaceDemo(): HTMLElement {
     out.replaceChildren(
       h("p", {
         text: T({
-          tr: `En az 10 kez geçen ${int(rows.length)} kelimede aynı kelimenin iki vektörü arasındaki kosinüs ortalamada ${nf(cmp.before, 2)}; bir dönmeden sonra ${nf(cmp.after, 2)} (dönme kelimelerin yarısıyla bulundu, öbür yarısında ölçüldü).`,
-          en: `Over the ${int(rows.length)} words that occur at least 10 times, the cosine between a word's two vectors is ${nf(cmp.before, 2)} on average; after one rotation, ${nf(cmp.after, 2)} (the rotation was fitted on half of the words and measured on the other half).`,
+          tr: `En az 10 kez geçen ${int(rows.length)} kelimede aynı kelimenin iki vektörü arasındaki kosinüs ortalamada ${nf(cmp.before, 2)}; Procrustes'le hizalandıktan sonra ${nf(cmp.after, 2)} (dönüşüm kelimelerin yarısıyla bulundu, öbür yarısında ölçüldü).`,
+          en: `Over the ${int(rows.length)} words that occur at least 10 times, the cosine between a word's two vectors is ${nf(cmp.before, 2)} on average; after aligning with Procrustes, ${nf(cmp.after, 2)} (the transformation was fitted on half of the words and measured on the other half).`,
         }),
       }),
     );
@@ -921,16 +940,16 @@ export function spaceDemo(): HTMLElement {
       note.textContent = {
         s0: T({ tr: "Tohum 0'ın vektörleri, kendi iki ana bileşeninde.", en: "Seed 0's vectors on its own two principal components." }),
         s1: T({
-          tr: "Tohum 1 aynı derlemden aynı ayarlarla öğrendi; harita başka yönlere dönük ama dallar ve komşuluklar aynı.",
-          en: "Seed 1 learned from the same corpus with the same settings; the map faces other directions, but the branches and neighbourhoods are the same.",
+          tr: "Tohum 1 aynı derlemden aynı ayarlarla öğrendi; harita başka yönlere dönük ama dallar aynı, komşuluklar büyük ölçüde aynı.",
+          en: "Seed 1 learned from the same corpus with the same settings; the map faces other directions, but the branches are the same and the neighbourhoods largely so.",
         }),
         before: T({
           tr: "Tohum 1'in vektörleri (içi boş halkalar) tohum 0'ın eksenlerinde: çizgiler aynı kelimeyi birleştiriyor. Yerleri bambaşka.",
           en: "Seed 1's vectors (hollow rings) on seed 0's axes: the lines join the same word. They lie somewhere else entirely.",
         }),
         after: T({
-          tr: "Tek bir dönmeden sonra tohum 1 tohum 0'ın üstüne oturuyor. Eksenlerin anlamı yok; anlam, komşuluklarda ve açılarda.",
-          en: "After a single rotation seed 1 sits on seed 0. The axes mean nothing; the meaning is in the neighbourhoods and the angles.",
+          tr: "Procrustes'in bulduğu tek bir dönmeden (burada bir de yansımadan) sonra tohum 1 tohum 0'ın üstüne oturuyor. Eksenlerin anlamı yok; anlam, komşuluklarda ve açılarda.",
+          en: "After the single rotation Procrustes finds (here with a reflection too), seed 1 sits on seed 0. The axes mean nothing; the meaning is in the neighbourhoods and the angles.",
         }),
       }[view];
     };

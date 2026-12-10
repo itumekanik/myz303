@@ -1718,8 +1718,8 @@ export const GLOSSARY = {
       en: "The logarithm of how much more often two words occur together than they would if they were independent: log P(w, c) / (P(w) P(c)). Positive: the words occur together more often than expected. Setting the negative values to 0 gives PPMI. Turning a co-occurrence matrix into PPMI and shrinking it with [[svd|SVD]] gives dense word vectors.",
     },
     model: {
-      tr: "6.775 kelimelik sözlükte ±5 kelimelik pencerede 1.143.355 kelime çifti birlikte geçiyor; 1.075.180'inin PPMI'ı 0'dan büyük.",
-      en: "In the 6,775-word vocabulary, 1,143,355 word pairs occur together within ±5 words; 1,075,180 of them have a PPMI above 0.",
+      tr: "6.775 kelimelik sözlükte ±5 kelimelik pencerede 572.486 farklı kelime çifti birlikte geçiyor. Matristeki 1.143.355 dolu hücrede (her çift iki kez: (a, b) ve (b, a)) 1.075.180 hücrenin PPMI'ı 0'dan büyük.",
+      en: "In the 6,775-word vocabulary, 572,486 different word pairs occur together within ±5 words. Of the matrix's 1,143,355 filled cells (every pair twice: (a, b) and (b, a)), 1,075,180 have a PPMI above 0.",
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["svd", "distributional-hypothesis"],
@@ -1741,8 +1741,8 @@ export const GLOSSARY = {
     name: { tr: "Gömme (embedding)", en: "Embedding" },
     aka: ["embedding", "word embedding", "kelime vektörü", "word vector", "gömme katmanı", "nn.embedding", "yoğun vektör"],
     def: {
-      tr: "Her [[token|token'a]] birkaç düzine ya da yüz sayılık yoğun bir vektör vermek; benzer bağlamlarda geçen kelimelerin vektörleri birbirine yakın düşer. Gömme katmanı, [[one-hot|one-hot]] vektörün bir matrisle çarpımıdır, yani matristen bir satır seçer: Bölüm 2'deki doğrusal katmanın özel bir hâli. Vektörler sayımla ([[pmi|PMI]] ve [[svd|SVD]]) ya da tahminle ([[word2vec|word2vec]]) öğrenilir.",
-      en: "Giving every [[token|token]] a dense vector of a few dozen or a hundred numbers; words that occur in similar contexts get vectors close to each other. An embedding layer is a [[one-hot|one-hot]] vector times a matrix, so it picks a row of the matrix: a special case of chapter 2's linear layer. The vectors are learned by counting ([[pmi|PMI]] and [[svd|SVD]]) or by prediction ([[word2vec|word2vec]]).",
+      tr: "Her [[token|token'a]] yoğun bir vektör vermek (kelime gömmelerinde genellikle 50 ile 300 sayı, bu bölümde 50; Transformer'larda yüzlerce, binlerce); benzer bağlamlarda geçen kelimelerin vektörleri birbirine yakın düşer. Gömme katmanı, [[one-hot|one-hot]] vektörün bir matrisle çarpımıdır, yani matristen bir satır seçer: Bölüm 2'deki doğrusal katmanın özel bir hâli. Vektörler sayımla ([[pmi|PMI]] ve [[svd|SVD]]) ya da tahminle ([[word2vec|word2vec]]) öğrenilir.",
+      en: "Giving every [[token|token]] a dense vector (for word embeddings usually 50 to 300 numbers, 50 in this chapter; hundreds or thousands in Transformers); words that occur in similar contexts get vectors close to each other. An embedding layer is a [[one-hot|one-hot]] vector times a matrix, so it picks a row of the matrix: a special case of chapter 2's linear layer. The vectors are learned by counting ([[pmi|PMI]] and [[svd|SVD]]) or by prediction ([[word2vec|word2vec]]).",
     },
     model: {
       tr: "6.775 kelime, her biri 50 sayı; word2vec iki tohumla ve sayım Python'da eğitildi, bu sayfada çalışıyor.",
@@ -1795,12 +1795,12 @@ export const GLOSSARY = {
     name: { tr: "Procrustes hizalaması", en: "Procrustes alignment" },
     aka: ["procrustes", "döndürme", "rotation", "hizalama", "alignment", "ortogonal"],
     def: {
-      tr: "İki nokta kümesini en iyi üst üste getiren dönmeyi bulmak: BᵀA = UΣVᵀ ise R = UVᵀ. Gömme uzayında eksenlerin kendi başına anlamı olmadığı için iki eğitim farklı yönlere düşer; Procrustes onları hizalar. Dönme açıları ve uzaklıkları korur, komşulukları değiştirmez.",
-      en: "Finding the rotation that best lays one set of points on another: if BᵀA = UΣVᵀ, then R = UVᵀ. In an embedding space the axes mean nothing by themselves, so two trainings fall in different directions; Procrustes aligns them. A rotation keeps angles and distances and changes no neighbourhood.",
+      tr: "İki nokta kümesini en iyi üst üste getiren ortogonal dönüşümü bulmak: bir dönme, gerekirse bir yansımayla. BᵀA = UΣVᵀ ise R = UVᵀ. Gömme uzayında eksenlerin kendi başına anlamı olmadığı için iki eğitim farklı yönlere düşer; Procrustes onları hizalar. Ortogonal bir dönüşüm açıları ve uzaklıkları korur, komşulukları değiştirmez.",
+      en: "Finding the orthogonal transformation that best lays one set of points on another: a rotation, with a reflection if needed. If BᵀA = UΣVᵀ, then R = UVᵀ. In an embedding space the axes mean nothing by themselves, so two trainings fall in different directions; Procrustes aligns them. An orthogonal transformation keeps angles and distances and changes no neighbourhood.",
     },
     model: {
-      tr: "İki word2vec tohumunda aynı kelimenin iki vektörünün kosinüsü ortalamada −0,07; bir dönmeden sonra 0,91.",
-      en: "In two word2vec seeds, the cosine between a word's two vectors is −0.07 on average; after one rotation, 0.91.",
+      tr: "İki word2vec tohumunda aynı kelimenin iki vektörünün kosinüsü ortalamada −0,07; Procrustes'le hizalandıktan sonra 0,91. Bulunan R'de bir yansıma da var (det R = −1).",
+      en: "In two word2vec seeds, the cosine between a word's two vectors is −0.07 on average; after aligning with Procrustes, 0.91. The R found includes a reflection (det R = −1).",
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["svd", "embedding"],
@@ -1811,8 +1811,8 @@ export const GLOSSARY = {
     name: { tr: "Çok anlamlılık", en: "Polysemy" },
     aka: ["polysemy", "çok anlamlı", "eş sesli", "homonym", "bağlam", "context"],
     def: {
-      tr: "Bir kelimenin birden çok anlamı olması. Statik gömmeler her kelimeye tek vektör verdiği için anlamlar bir vektörde karışır. Bağlama göre değişen vektörler (dikkat ve Transformer) bu yüzden geliştirildi.",
-      en: "A word having more than one meaning. Static embeddings give every word one vector, so its meanings mix in one vector. That is why vectors that change with the context (attention and the Transformer) were developed.",
+      tr: "Bir kelimenin birden çok anlamı olması. Statik gömmeler her kelimeye tek vektör verdiği için anlamlar bir vektörde karışır. Cümleye göre değişen gömmeler (ELMo ve BERT, 2018) bu sınırı aşar; BERT, dikkat mekanizmasına dayanan Transformer'la çalışır (Bölüm 7 ve 8).",
+      en: "A word having more than one meaning. Static embeddings give every word one vector, so its meanings mix in one vector. Contextual embeddings, which change with the sentence (ELMo and BERT, 2018), get past this limit; BERT works with the Transformer, which is built on attention (chapters 7 and 8).",
     },
     model: {
       tr: "\"şerit\" hem taşıt şeridi hem şerit metre; \"kemer\" hem emniyet kemeri hem taşıyıcı kemer; \"şiddet\" hem riskin şiddeti hem deprem şiddeti.",

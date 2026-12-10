@@ -11,10 +11,11 @@ server and no Python: everything, including training the networks, runs in the b
   (`dist/`) and answers the CNN chapter's requests itself, so training runs in PyTorch on this
   computer instead of in the browser (see "The Python dashboard" below).
 
-Five chapters are ready: 1 the perceptron, 2 the multilayer network (MLP), 3 the convolutional
+Six chapters are ready: 1 the perceptron, 2 the multilayer network (MLP), 3 the convolutional
 network (CNN, SimpleCNN on MNIST), 4 object detection and segmentation (YOLO26 on aerial images),
-5 recurrent networks (RNN, GRU and LSTM learning a building's response to earthquakes). Two more are
-listed as "coming soon": 6 the attention mechanism, 7 the Transformer.
+5 recurrent networks (RNN, GRU and LSTM learning a building's response to earthquakes), 6 tokenization
+and embeddings (BPE and word2vec on a corpus of Turkish civil-engineering texts). Two more are listed
+as "coming soon": 7 the attention mechanism, 8 the Transformer.
 
 ## For students
 
@@ -34,6 +35,11 @@ eight trained models come with the site (trained with `RNN_Earthquake.py` in PyT
 tab trains a model again in your browser, on the CPU: the linear RNN in a few seconds, a GRU or an
 LSTM in a minute or two.
 
+In the embeddings chapter the page learns its two BPE tokenizers from the corpus (about a second) and
+trains word2vec itself, on the CPU: an epoch takes under a second on three branches, about five seconds
+on all fifteen. The three models of the Embedding space tab come with the site (trained with
+`Embeddings_Corpus.py` in PyTorch).
+
 ## Development
 
 Requires Node.js 22.18 or newer (the unit tests run the TypeScript files directly).
@@ -51,7 +57,7 @@ npm run check        # what CI runs: lint, typecheck, unit tests, build, end-to-
 | `npm run lint` | ESLint and the Prettier format check |
 | `npm run format` | formats the TypeScript, CSS, scripts and tests with Prettier |
 | `npm run typecheck` | TypeScript (`tsc --noEmit`) |
-| `npm test` | unit tests (`node:test`): the MLP engine's gradients, SimpleCNN's forward pass against PyTorch, the YOLO and RNN engines against Python, every Practice answer, chapter discovery |
+| `npm test` | unit tests (`node:test`): the MLP engine's gradients, SimpleCNN's forward pass against PyTorch, the YOLO, RNN and text engines against Python, every Practice answer, chapter discovery |
 | `npm run test:e2e` | Playwright: every page, both served over http and opened from `file://` (and a short training run on TensorFlow.js) |
 | `npm run test:browsers` | the same tests in Firefox and WebKit (http and `file://`) and on an emulated Android phone and iPhone |
 | `npm run preview` | serves `dist/` at http://127.0.0.1:4173/ |
@@ -157,6 +163,27 @@ python RNN_Earthquake.py train linear            # and rnn, gru, lstm; again wit
 python web/tools/export_rnn_assets.py
 ```
 
+### The embeddings chapter's data
+
+The corpus is in the repository ([corpus/](../corpus/)): 210 Turkish documents on fifteen branches and
+English translations of 30 of them. The page splits words, learns BPE, counts and trains with
+`engines/text/`, which gives the same numbers as `Embeddings_Corpus.py` (the same random generator,
+the same tie rules, sums in the same order). [tools/export_text_assets.py](tools/export_text_assets.py)
+trains what is missing with `Embeddings_Corpus.py` (kept in `runs/embeddings/`) and writes:
+
+| File | Content | Size |
+|---|---|---|
+| `text-corpus.js` | every document's branch, kind, title and text (gzip); the Coding tab rebuilds `corpus.zip` from it | 1.1 MB |
+| `text-models.js` | word2vec with two seeds and counting (PPMI + SVD): 6,775 words × 50 numbers of 8 bits each, the first model's context vectors, the training histories, and the 62 analogies with each model's answers | 2.0 MB |
+
+and `tests/fixtures/text-parity.json`: words, BPE merges, TF-IDF, the classifier, co-occurrence, PPMI,
+SVD and a small word2vec training computed in Python, which `tests/unit/text.test.ts` compares with
+`engines/text/`.
+
+```bash
+python web/tools/export_text_assets.py            # from the repository root; trains what is missing
+```
+
 ## How it works
 
 ```
@@ -182,17 +209,30 @@ src/
                     train.ts     training in slices (the page keeps drawing), with a cosine learning rate
                     metrics.ts   NRMSE, peaks, permanent drift, eigenvalues → period and damping
                     signals.ts   every signal inside a cell, one neuron's sums, weight blocks, saturation
+    text/         tokenization and embeddings (chapter 6), matching Embeddings_Corpus.py:
+                    text.ts      Turkish lower case, words, paragraphs, the documents kept apart
+                    stats.ts     Zipf and Heaps
+                    bpe.ts       BPE (learning with a heap, splitting), the token cost of two languages
+                    tfidf.ts     TF-IDF, search, the branch classifier (softmax regression, Adam)
+                    count.ts     co-occurrence, PPMI, a randomized SVD
+                    sgns.ts      word2vec: skip-gram with negative sampling, trained in slices
+                    space.ts     neighbours, analogies, Procrustes, PCA, the branch of every word
+                    linalg.ts    the small dense linear algebra they need
+                    corpus.ts    loading the corpus and the trained models
+    rand.ts       mulberry32, the random generator of chapters 5 and 6 (the same numbers as in Python)
+    run.ts        long computations in slices, so the page keeps drawing
     data.ts       loading the data files in public/data/
   shared/         what every chapter page uses: i18n, core (navigation, charts, chapter menu),
                   kit (planes, graphs, controls), lesson (Math and Coding tabs), codeview,
                   glossary/, math (KaTeX), switches (theme, language), page (tabs and hooks)
   styles/         app.css = KaTeX + style.css + landing.css
-public/data/      the data files of the CNN, YOLO and RNN chapters (tools/export_*.py)
+public/data/      the data files of the CNN, YOLO, RNN and embeddings chapters (tools/export_*.py)
 scripts/          build.mjs, dev.mjs, serve.mjs, chapters.mjs (chapter discovery),
                   release.mjs (the version, from CHANGELOG.md)
 tools/            export_assets.py (Python: checkpoint and MNIST → public/data/),
                   export_yolo_assets.py (Python: the YOLO models and tiles → public/data/),
-                  export_rnn_assets.py (Python: the RNN chapter's models → public/data/)
+                  export_rnn_assets.py (Python: the RNN chapter's models → public/data/),
+                  export_text_assets.py (Python: chapter 6's corpus and models → public/data/)
 tests/            unit/ (node:test), e2e/ (Playwright), fixtures/
 ```
 
@@ -253,3 +293,8 @@ The RNN chapter brings in no other license: its earthquake records are synthetic
 code, and its models were trained with PyTorch (BSD-style license) on them. Real records (AFAD, ESM)
 are not distributed with the site, because no terms allowing it were found; the Coding tab shows how
 to load a record downloaded by the reader.
+
+The embeddings chapter brings in no other license either: its corpus was written for this course by
+Claude (Anthropic) and is shared under the repository's MIT license, and its models were trained on it
+with PyTorch. Hugging Face's tokenizers (Apache 2.0) and gensim (LGPL-2.1) are used only by two optional
+commands of `Embeddings_Corpus.py` (`hf`, `gensim`) and are not part of the site.

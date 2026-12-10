@@ -327,7 +327,7 @@ describe("text: the whole corpus and the shipped vectors", () => {
     assert.ok(Math.abs(neighbourOverlap(A, B, rows.length, d) - al.overlap) < 1e-12);
     const sel = fx.reading.pca.rows as number[];
     const P = pca2(unitRows(pick(units["sgns-0"], d, sel), sel.length, d), sel.length, d);
-    assert.ok(relDiff(Array.from(P.points.subarray(0, 20), Math.abs), fx.reading.pca.first.flat()) < 1e-9);
+    assert.ok(relDiff(Array.from(P.points.subarray(0, 20)), fx.reading.pca.first.flat()) < 1e-9);
     const main = await modelOf(modelsFile, "sgns-0");
     for (const { pair, score } of fx.reading.scores) {
       const [i, j] = pair.map((w: string) => main.index.get(w)!);
