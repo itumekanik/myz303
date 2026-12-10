@@ -6,7 +6,8 @@
   `corpus/` klasörüne alındı; sonuçları "1. aşama, ilk parti: sonuçlar"da. İkinci parti de bitti (2026-12-10, 14.
   karar); sonuçları "1. aşama, ikinci parti: sonuçlar"da. Üçüncü parti de bitti (2026-12-10, 15. karar): derlem 15
   dalda 277 bin kelime; sonuçları "1. aşama, üçüncü parti: sonuçlar"da. 2. aşama (motor, Python dosyası ve testler)
-  bitti (2026-12-10, 16. karar); sonuçları "2. aşama: sonuçlar"da. Kararlar aşağıda.
+  bitti (2026-12-10, 16. karar); sonuçları "2. aşama: sonuçlar"da. 3.–6. aşamalar (sayfa, Teori, Matematik ve İç
+  yapı, Kodlama) bitti (2026-12-10, 17. karar); sonuçları "3.–6. aşamalar: sonuçlar"da. Kararlar aşağıda.
 - **Öğretim üyesinin isteği (2026-12-04):**
   - Dikkat mekanizmasına ve Transformer'a geçmeden önce ayrı bir bölüm: tokenizer'lar, gömmeler (embedding) ve gömme
     uzayının nasıl belirlendiği. NLP'nin temeli bunlar.
@@ -569,6 +570,47 @@ Bölümün bütün hesapları iki dilde yazıldı ve birbiriyle karşılaştır�
   klasöründe (`ch_eval_*.log`, `export*.log`, `engine_timing.log`).
 
 **3. aşama için:** bölüm iskeleti; Tokenizer, Gömme uzayı ve Eğitim sekmeleri; Dikkat 7., Transformer 8. bölüm olur.
+
+## 3.–6. aşamalar: sonuçlar (bölümün sayfası, 2026-12-10)
+
+17. kararla aşamalar arada gösterilmeden yapıldı; her biri ayrı bir yerel commit.
+
+- **3. aşama, iskelet ve üç sekme ✓ (5557bd8):** `embeddings.html`, 6. bölüm; Dikkat 7., Transformer 8. bölüm oldu.
+  - **Tokenizer:** yazdığınız metin dört satırda (kelimeler, iki BPE, kod noktaları); BPE'nin birleştirmelerini
+    adım adım oynatan bir oynatıcı ve eklerin doğduğu birleştirmeler (-lar 84.); Türkçe büyük-küçük harf tablosu;
+    derlemin Zipf ve Heaps çizimleri, dal dal sözlük ve hiç görülmemiş kelimeler.
+  - **Gömme uzayı:** üç model (iki word2vec tohumu, PPMI); kelime kartı (komşular, dallardaki sayılar, çok
+    anlamlı kelimeler); dalları seçilen harita (en çok 3 dal, renk ve şekille); 62 benzetmenin tablosu; TF-IDF ile
+    gömme ortalamasıyla aramanın karşılaştırması.
+  - **Eğitim:** word2vec ya da PPMI tarayıcıda, seçilen dallarla; ikinci tohum ve Procrustes'le üst üste.
+  - Paylaşılan parçalar: `engines/run.ts` (dilimli çalışma) ve `shared/ui.ts`, 5. bölümden taşındı.
+- **4. aşama, Teori ✓ (6ebe71e):** 8 kısım ve 8 demo; giriş tablosu, köprü, özet ve dört soru. Sözlüğe 26 terim
+  ("Metin, token'lar ve gömmeler" grubu). Demolardaki sayılar sayfada hesaplanıyor (0,96 ve 2,12 kat token, %79,4
+  doğru sınıflandırma, iki tohum −0,07 → 0,91).
+- **5. aşama, Matematik ve İç yapı ✓ (cd04895):** Matematik 8 kısım ve 8 widget (Zipf uydurması s = 0,767; BPE ile
+  bir kelime; TF-IDF; 6 × 6 oyuncak PPMI ve tekil değerleri; bir SGNS adımı; u·v ile PMI − ln 5 arasında 0,90
+  korelasyon; dönme ve Procrustes). İç yapı: E'nin bir satırı, bir çiftin puanı bağlam vektörleriyle, bir SGD adımı,
+  bir kelimenin birleştirmeleri. Bunun için sgns-0'ın bağlam vektörleri de `text-models.js`'e girdi (1,99 MB).
+- **6. aşama, Kodlama ✓:** 15 adım (plandaki 14'e "Ayarlar ve rastgele sayılar" eklendi), gerçek terminal
+  çıktılarıyla (bu dizüstünün işlemcisinde; word2vec'in 30 turu 195 s).
+  - **Python dosyasına iki komut:** `hf`, aynı BPE'yi Hugging Face `tokenizers` ile eğitiyor: 2000 birleştirmenin
+    ilk 188'i aynı sırada, 1977'si iki listede de var; fark eşitliklerin bozulmasından. Kütüphane 6 kat hızlı (0,35
+    s ve 2,2 s). `gensim`, Word2Vec ve FastText'i (3–6 harflik parçalar) eğitiyor: derlemde hiç geçmeyen
+    "kolonlarımızdakiler" ve "paslanırsa"ya FastText parçalarından vektör kuruyor (komşuları kolonları, kolonlar…;
+    paslanır, paslanmaz, paslı). İkisi de basınç − beton + donatı = çekme.
+  - Plandaki scikit-learn ve SciPy gerekmedi: TF-IDF, sınıflandırma ve SVD dosyada yazılı, `requirements.txt`
+    değişmedi. `tokenizers` ve `gensim` yalnızca bu iki komut için. Bu makinede kullanıcının Python'una değil,
+    `embed-spike/pylib` klasörüne kuruldu (`pip --target`).
+  - **corpus.zip:** Kodlama sekmesindeki düğme derlemi tarayıcıda `text-corpus.js`'ten yeniden kuruyor (240 belge ve
+    kısa bir README, 2,4 MB), internetsiz de. Dosyalar `corpus/`dakilerle bayt bayt aynı (birim testi). Python dosyası
+    yanında corpus.zip bulursa ilk çalıştırmada açıyor: Colab'da zip'i yüklemek yetiyor. Boş bir klasörde denendi:
+    `stats` çıktısı depodakiyle aynı.
+  - **Yorumlar çıktılarla doğrulandı:** "öğrenci" Betonarme'nin en ağır kelimelerinden, çünkü soru–cevap
+    belgelerinde geçiyor (Betonarme'nin ikisinde 18 kez); Mekanik'teki "ı" atalet momentinin I'sı; PPMI'ın ilk tekil
+    vektörü kelime sayısının logaritmasıyla 0,95 korelasyonlu; seyreltme yalnızca en sık 31 kelimeye dokunuyor.
+- **Testler:** her aşamanın sonunda `npm run check` (lint, tipler, birim testleri, derleme, Chrome'da http ve
+  file:// e2e) geçti: 3. aşamada 173, 4.'de 177, 5.'de 181, 6.'da 183 e2e testi. Kodlama testi 8 tarayıcı
+  profilinin hepsinde geçiyor. Kontrol kayıtları `embed-spike/parti3/check_phase*.log`.
 
 ## Özet: öğretim üyesine
 

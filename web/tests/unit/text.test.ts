@@ -21,6 +21,7 @@ import { analogy, compareSpaces, neighbours, neighbourOverlap, pca2, pick, unitR
 import { heaps, zipf } from "../../src/engines/text/stats.ts";
 import { confusion, predict, search, softmaxSteps, TfIdf } from "../../src/engines/text/tfidf.ts";
 import { branchesOf, byCodePoint, countWords, paragraphs, splitDocuments, trLower, trUpper, words } from "../../src/engines/text/text.ts";
+import { corpusArchive, crc32, README } from "../../src/chapters/embeddings/zip.ts";
 
 const web = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -98,6 +99,31 @@ describe("text: words and the corpus", () => {
     );
     assert.equal(paragraphs(docs).length, c.paragraphs);
     assert.deepEqual(branchesOf(docs), corpusFile.branches);
+  });
+});
+
+describe("text: corpus.zip", () => {
+  it("rebuilds every file of corpus/ byte for byte, in a valid ZIP", () => {
+    assert.equal(crc32(new TextEncoder().encode("hello")), 0x3610a686);
+    const zip = corpusArchive(corpusFile);
+    const view = new DataView(zip.buffer);
+    const dec = new TextDecoder();
+    let at = 0;
+    let n = 0;
+    while (view.getUint32(at, true) === 0x04034b50) {
+      const size = view.getUint32(at + 18, true);
+      const nameLength = view.getUint16(at + 26, true);
+      const name = dec.decode(zip.subarray(at + 30, at + 30 + nameLength));
+      const data = zip.subarray(at + 30 + nameLength, at + 30 + nameLength + size);
+      assert.equal(crc32(data), view.getUint32(at + 14, true), name);
+      const original = name === "corpus/README.md" ? README : readFileSync(join(web, "..", name), "utf8").replace(/\r\n?/g, "\n");
+      assert.equal(dec.decode(data), original, name);
+      at += 30 + nameLength + size;
+      n++;
+    }
+    assert.equal(n, corpusFile.docs.length + 1);
+    assert.equal(view.getUint32(zip.length - 22, true), 0x06054b50, "the end record");
+    assert.equal(view.getUint16(zip.length - 12, true), n);
   });
 });
 

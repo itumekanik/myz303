@@ -2205,3 +2205,7 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
 @media (max-width: 720px) {
   .ei-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Chapter 6, Coding tab: the corpus.zip button */
+.ec-zip { align-items: center; }
+.ec-zip-status { color: var(--muted); font-size: 0.9em; }

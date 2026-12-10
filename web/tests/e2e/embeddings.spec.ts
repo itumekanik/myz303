@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, open, overflows, test } from "./fixtures";
 
 /**
@@ -151,6 +152,39 @@ test.describe("chapter 6: embeddings", () => {
     await root.getByRole("button", { name: /İkinci tohumla eğit/ }).click();
     await expect(root.locator(".rq-readout")).toContainText("Bir dönmeden sonra", { timeout: 60_000 });
     await expect(root.getByRole("button", { name: "Üst üste, döndürerek" })).toHaveAttribute("aria-pressed", "true");
+    void errors;
+  });
+
+  test("coding: fifteen steps cut from Embeddings_Corpus.py, and corpus.zip made on the page", async ({ page, errors }) => {
+    test.setTimeout(90_000); // about 1,000 highlighted lines of code; all eight browser profiles at once take a while
+    const missing: string[] = [];
+    page.on("console", (m) => m.text().includes("note not found") && missing.push(m.text()));
+    await open(page, "embeddings.html#kodlama");
+    await expect(page.locator("#ec-toc li")).toHaveCount(15);
+    await expect(page.locator("#ec-main .code-line").first()).toBeVisible();
+    await expect(page.locator("#ec-main")).not.toContainText("Kod parçası bulunamadı");
+    await expect(page.locator("#ec-main")).not.toContainText("bu derlemede yok");
+    await expect(page.locator(".run-box")).toContainText("Embeddings_Corpus.py");
+    // the corpus, rebuilt from data/text-corpus.js: 240 documents and a README (text.test.ts checks every byte)
+    const [download] = await Promise.all([page.waitForEvent("download"), page.locator(".ec-zip-button").click()]);
+    expect(download.suggestedFilename()).toBe("corpus.zip");
+    const zip = readFileSync(await download.path());
+    expect(zip.subarray(0, 4).toString("latin1")).toBe("PK\x03\x04");
+    expect(zip.length).toBeGreaterThan(2_000_000);
+    expect(zip.includes(Buffer.from("corpus/betonarme/en/"))).toBe(true);
+    await expect(page.locator(".ec-zip-status")).toContainText("240 belge ve README");
+    await open(page, "embeddings.html#kodlama/ec-bpe");
+    await expect(page.locator("#ec-bpe")).toContainText("def train_bpe(word_list, merges=MERGES):");
+    await expect(page.locator("#ec-bpe")).toContainText("-lar merge 84");
+    await open(page, "embeddings.html#kodlama/ec-exercises");
+    await expect(page.locator("#ec-exercises")).toContainText("def gensim_models(");
+    // every note found its line in every step
+    for (const id of ["ec-plan", "ec-settings", "ec-corpus", "ec-zipf", "ec-bpe", "ec-hf", "ec-cost", "ec-tfidf"])
+      await page.locator(`#${id}`).scrollIntoViewIfNeeded();
+    for (const id of ["ec-classify", "ec-ppmi", "ec-sgns", "ec-gensim", "ec-read", "ec-map"])
+      await page.locator(`#${id}`).scrollIntoViewIfNeeded();
+    expect(missing).toEqual([]);
+    expect(await overflows(page)).toBe(false);
     void errors;
   });
 });

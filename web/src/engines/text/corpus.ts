@@ -35,9 +35,14 @@ export function corpusOf(file: CorpusFile): Corpus {
   return { branches: file.branches, docs: all.filter((d) => d.lang === "tr"), english: all.filter((d) => d.lang === "en") };
 }
 
-export async function loadCorpus(): Promise<Corpus> {
+/** The corpus as the data file stores it: what corpus.zip is rebuilt from. */
+export async function loadCorpusFile(): Promise<CorpusFile> {
   const data = await loadData<{ json: Packed }>("text-corpus");
-  return corpusOf(JSON.parse(new TextDecoder().decode(await unpack(data.json))) as CorpusFile);
+  return JSON.parse(new TextDecoder().decode(await unpack(data.json))) as CorpusFile;
+}
+
+export async function loadCorpus(): Promise<Corpus> {
+  return corpusOf(await loadCorpusFile());
 }
 
 export interface ModelFile {

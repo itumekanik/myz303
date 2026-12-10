@@ -20,10 +20,14 @@ Run:  python Embeddings_Corpus.py stats                      words, Zipf and Hea
       python Embeddings_Corpus.py analogy beton basınç donatı      beton : basınç = donatı : ?
       python Embeddings_Corpus.py align                      two seeds, and counting against prediction (Procrustes)
       python Embeddings_Corpus.py map --branches betonarme hidrolik ulastirma-trafik     a map of their words (PCA)
+      python Embeddings_Corpus.py hf                         the same BPE with Hugging Face's tokenizers
+      python Embeddings_Corpus.py gensim                     gensim's Word2Vec and FastText; words never seen
 Options: --corpus FOLDER (your own texts instead: .txt files, in subfolders by topic), --dim, --window, --epochs,
          --min-count, --merges, --seed, --device cpu|cuda
 
 Needs: pip install torch numpy matplotlib   (a CPU is enough: ppmi takes seconds, train about four minutes)
+       hf needs  pip install tokenizers,  gensim needs  pip install gensim
+       the corpus: the folder corpus/ next to this file, or corpus.zip from the chapter's Coding tab put there
 """
 import argparse
 import heapq
@@ -179,6 +183,14 @@ def read_corpus(root=CORPUS, lang="tr"):
     """The documents of one language. root is our corpus, or a folder of your own .txt files: each subfolder is
     a branch, and files directly in the folder form a branch named after it; or a single file."""
     root = Path(root)
+    archive = root.parent / "corpus.zip"
+    if not root.exists() and root == CORPUS and archive.exists():
+        import zipfile
+        zipfile.ZipFile(archive).extractall(root.parent)
+        print(f"unpacked {archive.name}: {root.name}/ is ready")
+    if not root.exists():
+        raise SystemExit(f"{root} is not there. The corpus comes with the course: download corpus.zip from the Coding "
+                         "tab of the chapter's page and put it next to this file (it is unpacked on the first run).")
     if root.is_file():
         groups = [(root.stem, [root])]
     else:
@@ -887,13 +899,77 @@ def draw_map(docs, run, chosen):
 
 
 # =====================================================================
-# 8. The command line
+# 8. The same with libraries: Hugging Face tokenizers and gensim
+# =====================================================================
+def hf_bpe(docs, merges=MERGES):
+    """The same BPE with Hugging Face's tokenizers library (written in Rust, used by most language models): the
+    same words, the same end-of-word mark, as many merges. How many of its merges are ours?"""
+    try:
+        from tokenizers import Tokenizer, models, pre_tokenizers, trainers
+    except ImportError:
+        raise SystemExit("this step needs Hugging Face's tokenizers:  pip install tokenizers")
+    all_words = [w for d in docs for w in d.words]
+    alphabet = {s for w in set(all_words) for s in list(w[:-1]) + [w[-1] + END]}
+    started = time.time()
+    ours = train_bpe(all_words, merges)
+    t_ours = time.time() - started
+
+    def train_hf(vocab_size):
+        tok = Tokenizer(models.BPE(end_of_word_suffix=END))
+        tok.pre_tokenizer = pre_tokenizers.WhitespaceSplit()
+        trainer = trainers.BpeTrainer(vocab_size=vocab_size, min_frequency=2, end_of_word_suffix=END, show_progress=False)
+        tok.train_from_iterator((" ".join(d.words) for d in docs), trainer)
+        return tok, json.loads(tok.to_str())["model"]["merges"]
+
+    started = time.time()
+    tok, theirs = train_hf(2 * len(alphabet) + merges)            # its vocabulary counts its own alphabet too:
+    tok, theirs = train_hf(len(tok.get_vocab()) - len(theirs) + merges)   # find that, then train with exactly `merges`
+    t_hf = (time.time() - started) / 2
+    theirs = [tuple(m.split(" ")) if isinstance(m, str) else tuple(m) for m in theirs]
+    same_order = next((k for k, (a, b) in enumerate(zip(ours, theirs)) if (a[0], a[1]) != b), len(theirs))
+    common = len({(a, b) for a, b, _ in ours} & set(theirs))
+    print(f"our BPE: {len(ours)} merges in {t_ours:.1f} s; Hugging Face: {len(theirs)} merges in {t_hf:.2f} s")
+    print(f"the first {same_order} merges are the same, in the same order; {common} of {len(ours)} are in both lists")
+    print("(the two break ties between pairs of equal count differently, so the order drifts apart, not the pieces)")
+    for w in ["kolonlarımızdakiler", "debisinin", "şantiyedeki"]:
+        print(f"  {w}: ours {' '.join(p.replace(END, '_') for p in BPE(ours).split(w))}"
+              f" | HF {' '.join(p.replace(END, '_') for p in tok.encode(w).tokens)}")
+
+
+def gensim_models(docs, dim=DIM, window=WINDOW, epochs=EPOCHS, seed=SEED):
+    """gensim's Word2Vec (skip-gram with negative sampling, as above) and FastText, which also learns pieces of 3–6
+    letters, so that a form it never saw still gets a vector from its pieces."""
+    try:
+        from gensim.models import FastText, Word2Vec
+    except ImportError:
+        raise SystemExit("this step needs gensim:  pip install gensim")
+    sentences = [d.words for d in docs]
+    common = dict(vector_size=dim, window=window, min_count=MIN_COUNT, sg=1, negative=NEGATIVE, sample=SUBSAMPLE,
+                  epochs=epochs, seed=seed, workers=1)
+    started = time.time()
+    w2v = Word2Vec(sentences, **common)
+    print(f"Word2Vec: {len(w2v.wv)} words, {time.time() - started:.0f} s")
+    started = time.time()
+    ft = FastText(sentences, min_n=3, max_n=6, **common)
+    print(f"FastText: {len(ft.wv)} words and their letter pieces, {time.time() - started:.0f} s")
+    for w in ["kolon", "kolonlarımızdakiler", "paslanırsa"]:
+        known = w in w2v.wv.key_to_index
+        nw = ", ".join(n for n, _ in w2v.wv.most_similar(w, topn=5)) if known else "not in its vocabulary"
+        nf = ", ".join(n for n, _ in ft.wv.most_similar(w, topn=5))
+        print(f"  {w}: Word2Vec {nw} | FastText{'' if w in ft.wv.key_to_index else ' (from its pieces)'} {nf}")
+    for model, name in ((w2v, "Word2Vec"), (ft, "FastText")):
+        top = model.wv.most_similar(positive=["basınç", "donatı"], negative=["beton"], topn=3)
+        print(f"  {name}: basınç - beton + donatı = {', '.join(f'{n} {s:.2f}' for n, s in top)}")
+
+
+# =====================================================================
+# 9. The command line
 # =====================================================================
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")     # Turkish letters also when the output goes to a file or a pipe
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["stats", "bpe", "cost", "search", "classify", "ppmi", "train",
-                                            "neighbors", "analogy", "align", "map"])
+                                            "neighbors", "analogy", "align", "map", "hf", "gensim"])
     parser.add_argument("what", nargs="*", help="the query, the words, or the three words of an analogy")
     parser.add_argument("--corpus", default=str(CORPUS), help="a folder of your own texts (default: our corpus)")
     parser.add_argument("--model", choices=["sgns", "ppmi"], default="sgns")
@@ -959,3 +1035,7 @@ if __name__ == "__main__":
                   f"the 10 nearest neighbours overlap {overlap:.0%}")
     elif args.command == "map":
         draw_map(docs, model(), args.branches)
+    elif args.command == "hf":
+        hf_bpe(docs, args.merges)
+    elif args.command == "gensim":
+        gensim_models(docs, args.dim, args.window, args.epochs, args.seed)
