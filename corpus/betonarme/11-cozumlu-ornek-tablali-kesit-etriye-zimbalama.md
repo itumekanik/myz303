@@ -1,0 +1,56 @@
+---
+dal: betonarme
+tur: cozumlu-ornek
+baslik: Tablalı kiriş, deprem bölgesindeki kiriş ve kirişsiz döşeme için üç çözümlü örnek
+dil: tr
+---
+
+# Tablalı kiriş, deprem bölgesindeki kiriş ve kirişsiz döşeme için üç çözümlü örnek
+
+Üç problemde de C30 beton ve B420C donatı kullanılmıştır. Tasarım dayanımları fcd = 20 MPa, fyd = 365,2 MPa ve fctd = 0,35·√30/1,5 = 1,278 MPa'dır. Es = 200.000 MPa, betonun ezilme birim kısalması 0,003, eşdeğer blok katsayısı k1 = 0,82 alınmıştır. Hesap yükleri 1,4G + 1,6Q birleşiminden bulunmuştur; kesme dayanımı bağıntıları TS 500'ün yaklaşımıdır.
+
+## Problem 1: Tablalı kirişte eğilme donatısı
+
+**Verilenler:** Açıklık ortasında pozitif moment altında çalışan bir T kesit. Etkili tabla genişliği b = 700 mm (yönetmelik kurallarıyla bulunmuş, verilmiştir), tabla kalınlığı hf = 100 mm, gövde genişliği bw = 250 mm, kesit yüksekliği h = 600 mm. Hesap momenti Md = 620 kN·m. Çekme donatısının ağırlık merkezinin alt yüzden 70 mm yukarıda olacağı varsayılmıştır; faydalı yükseklik d = 530 mm.
+
+**İstenen:** Basınç bloğunun tablanın içinde kalıp kalmadığı, gerekli çekme donatısı, çubuk seçimi, faydalı yüksekliğin denetimi ve kesitin sünekliği.
+
+**Çözüm:** Önce kesiti genişliği b = 700 mm olan dikdörtgen sayalım. Basınç kuvveti Fc = 0,85 × 20 × 700 × a = 11.900·a olur (a mm, Fc N). Moment dengesi 620 × 10⁶ = 11.900·a·(530 − a/2) yazılırsa a·(530 − a/2) = 52.101 ve a² − 1060·a + 104.202 = 0 bulunur. Küçük kök a = 530 − √(280.900 − 104.202) = 530 − √176.698 = 530 − 420,35 = 109,6 mm'dir. Bu, tabla kalınlığı olan 100 mm'den büyüktür; blok tablayı aşıyor, kesit gerçek bir T kesit gibi hesaplanmalıdır.
+
+Basınç alanını iki parçaya ayıralım: tablanın gövdeden taşan çıkıntıları (b − bw = 450 mm genişliğinde, 100 mm kalınlığında) ve yüksekliği a olan, genişliği bw = 250 mm'lik gövde dikdörtgeni. Çıkıntıların basınç kuvveti Cf = 0,85 × 20 × 450 × 100 = 765.000 N, yani 765 kN'dir. Kolu d − hf/2 = 530 − 50 = 480 mm olduğundan taşıdığı moment Mf = 765 × 0,480 = 367,2 kN·m olur. Gövde dikdörtgenine Mw = 620 − 367,2 = 252,8 kN·m kalır:
+
+4250·a·(530 − a/2) = 252,8 × 10⁶, yani a² − 1060·a + 118.965 = 0
+
+a = 530 − √(280.900 − 118.965) = 530 − √161.935 = 530 − 402,41 = 127,6 mm. Bu değer 100 mm'den büyüktür, varsayım tutarlıdır. Gövde dikdörtgeninin basınç kuvveti Cw = 4250 × 127,6 = 542.300 N = 542,3 kN, toplam çekme kuvveti T = 765 + 542,3 = 1307,3 kN ve gerekli donatı As = 1.307.300/365,2 = 3580 mm² çıkar.
+
+Donatının aktığını denetleyelim. Tarafsız eksen derinliği c = 127,6/0,82 = 155,6 mm, donatıdaki birim uzama εs = 0,003 × (530 − 155,6)/155,6 = 0,00722'dir; akma birim uzaması 0,001826 olduğundan εs yaklaşık 3,95 katıdır ve donatı akmıştır. Dengeli durumda cb = 530 × 0,003/0,004826 = 329,5 mm'dir; c/cb = 0,47 olduğu için kesit az donatılıdır.
+
+Çubuk seçimi: 6Φ28 alınırsa As = 6 × 615,8 = 3695 mm² olur ve 3580 mm² karşılanır. Gövdenin 250 mm'lik genişliğinde paspayı 25 mm ve etriye Φ10 ile her yanda 35 mm gider; kalan 180 mm'ye bir sırada ancak üç Φ28 sığar (aralarında (180 − 84)/2 = 48 mm net boşluk kalır). Altı çubuk iki sıraya dizilir ve sıralar arasında 28 mm net aralık bırakılır. Alt sıranın ağırlık merkezi alt yüzden 25 + 10 + 14 = 49 mm, üst sıranınki 49 + 28 + 28 = 105 mm yukarıdadır; iki sıranın ortalaması 77 mm'dir ve gerçek faydalı yükseklik d = 600 − 77 = 523 mm'dir, yani varsayımdan 7 mm azdır. Kapasiteyi bu d ile yeniden hesaplayalım. T = 3695 × 365,2 = 1349,4 kN, Cf = 765 kN olduğundan Cw = 584,4 kN ve a = 584.400/4250 = 137,5 mm olur. Mr = 765 × (523 − 50) + 584,4 × (523 − 137,5/2) = 361,8 + 265,5 = 627,3 kN·m ≥ 620 kN·m. Tarafsız eksen c = 137,5/0,82 = 167,7 mm, εs = 0,003 × (523 − 167,7)/167,7 = 0,00636'dır; donatı yine akmıştır.
+
+**Yorum:** Yeni hesapta pay çok küçük kaldı (yüzde 1,2); kesit bu moment için sınıra yakın çalışıyor. Gövdeye göre donatı oranı ρ = 3695/(250 × 523) = %2,8'dir; kirişler için yönetmeliklerin koyduğu üst sınırlarla ayrıca karşılaştırılmalı, sınır aşılıyorsa gövde genişletilmelidir. Basınç kuvvetinin büyük bölümünü tabla taşır: 0,85 × 20 × 700 × 100 = 1190 kN, toplam 1349 kN'luk basıncın yüzde 88'idir; gövdenin tablanın altında kalan 37,5 mm'lik kısmı yalnızca 159 kN taşır. Tabla olmasaydı durum çok farklı olurdu. Genişliği yalnızca 250 mm olan dikdörtgen bir kesitte a² − 1060·a + 291.765 = 0 denkleminin diskriminantı eksi çıkar: kesit bu momenti tek donatıyla taşıyamaz, basınç donatısı koymak ya da kesiti büyütmek gerekir. Aynı kirişin mesnetlerinde moment negatiftir; tabla çekme tarafında kalır, hesap bw = 250 mm'lik bir dikdörtgen kesit gibi yapılır. Eğilme için konan boyuna donatı iki sıraya taştığı için faydalı yükseklik düştü ve hesap yinelendi; d = 530 mm ile devam edilseydi kapasite 637 kN·m bulunurdu, yani gerçek değerden yaklaşık yüzde 1,5 fazla ve güvenli olmayan tarafta kalınırdı.
+
+## Problem 2: Deprem bölgesindeki kirişte etriye aralığı
+
+**Verilenler:** Dikdörtgen kesitli bir kiriş: bw = 300 mm, h = 550 mm, d = 500 mm. Net açıklık ln = 5,0 m. Kolon yüzündeki kesitlerde üstte 4Φ20 (1257 mm²), altta 3Φ20 (942 mm²) boyuna donatı vardır. Düşey yüklerden (sabit yük ile hareketli yükün bir bölümü) kiriş ucunda oluşan kesme kuvveti analizden alınmış ve Vdy = 90 kN'dur. Etriyeler iki kollu Φ10, Asw = 157,1 mm². Hesapta döşemenin kirişe katkısı ihmal edilmiştir. Pekleşmeli moment kapasiteleri, tasarım dayanımlarıyla bulunan Mr değerlerinin 1,4 katı alınmıştır; bu katsayı, donatının gerçek akma dayanımının karakteristik değerden yüksek olmasını ve pekleşmeyi kabaca karşılar. Katsayı bu örnek için kabul edilmiştir, yönetmelikler kendi değerlerini ve tanımlarını verir. Sarılma bölgesinde betonun kesmeye katkısı sıfır alınmıştır, çünkü tekrarlı yükte çatlaklar iki yönde açılır.
+
+**İstenen:** Kiriş uçlarının moment kapasiteleri, kapasiteye dayalı kesme kuvveti Ve, sarılma bölgesinde etriye aralığı ve denetimler.
+
+**Çözüm:** Deprem yönü değiştikçe kirişin bir ucunda üst, öbür ucunda alt donatı çekme taşır. Üst donatı çekmedeyken Fs = 1256,6 × 365,2 = 458,9 kN, basınç bloğu a = 458.900/(0,85 × 20 × 300) = 90,0 mm ve Mr⁻ = 458,9 × (500 − 45,0) = 208,8 kN·m olur. Alt donatı çekmedeyken Fs = 942,5 × 365,2 = 344,2 kN, a = 67,5 mm ve Mr⁺ = 344,2 × (500 − 33,7) = 160,5 kN·m bulunur. İki ucun büyütülmüş kapasiteleri toplamı 1,4 × (208,8 + 160,5) = 517,0 kN·m'dir. Kesme kuvveti Ve = Vdy + 517,0/ln = 90 + 517,0/5,0 = 90 + 103,4 = 193,4 kN olur. Kesit boyutları için üst sınır 0,22 × fcd × bw × d = 0,22 × 20 × 300 × 500 = 660 kN'dur; Ve bunun çok altındadır.
+
+Betonun payı sıfır alındığı için etriyelerin hepsi Vw = Ve = 193,4 kN taşımalıdır. Aralık s = Asw·fywd·d/Vw = 157,1 × 365,2 × 500/193.400 = 28.686.500/193.400 = 148 mm çıkar. Sarılma bölgesinde aralık ayrıca sınırlanır; yönetmelikler bu bölgede aralığın kesit yüksekliğinin dörtte biri (h/4 = 137,5 mm) ve 150 mm gibi değerlerin altında kalmasını ister. Bu yüzden Φ10/125 seçilmiştir. Seçilen düzenle Vw = 28.686.500/125 = 229.492 N = 229,5 kN olur ve Vr = 229,5 kN ≥ Ve = 193,4 kN'dir. En az etriye koşulu: (Asw/s)min = 0,3 × 1,278/365,2 × 300 = 0,315 mm²/mm; seçilen düzende 157,1/125 = 1,257 mm²/mm bulunur ve koşul rahatça sağlanır. Sarılma bölgesinin uzunluğu kolon yüzünden başlayarak 2h = 1,10 m alınmıştır.
+
+**Yorum:** Vr/Ve = 1,19 olduğu için kirişin kesme dayanımı, eğilme kapasitesinin doğurabileceği kesme kuvvetinden büyüktür. Kiriş uçlarında önce boyuna donatı akacak ve plastik mafsal oluşacaktır; kesme kırılması bu sıranın önüne geçemez. Kapasite tasarımının aradığı sıra böylece sağlanmış olur. Bu kirişte etriye aralığını kapasite hesabı değil sarılma kuralı belirlemiştir: hesap 148 mm verdi, ayrıntı kuralı 125 mm'ye indirdi. Büyütme katsayısı kullanılmasaydı Ve = 90 + 369,3/5,0 = 163,9 kN ve hesap aralığı 175 mm bulunurdu; yine de aralık 125 mm'de kalırdı. Boyuna donatının eğilme kapasitesi ile etriye ihtiyacı birbirine bağlıdır. Alt donatı da 4Φ20'ye çıkarılırsa Mr⁺ = 208,8 kN·m olur, Ve = 206,9 kN'a yükselir ve gereken aralık 139 mm'ye düşer. Kirişe eğilme için fazla donatı koymak, etriyeleri de ağırlaştırır. Sarılma bölgesinin dışında da tasarım kesme kuvveti aynı kapasite bağıntısından bulunur (düşey yüklerden gelen kesme kuvvetinin o kesitteki değeri artı 517,0/5,0 = 103,4 kN); orada betonun katkısı hesaba katılabilir ve ayrıntı kuralının aralık sınırı daha geniştir, ama en az etriye koşulu ve en büyük aralık sınırı yine geçerlidir.
+
+## Problem 3: Kirişsiz döşemede zımbalama kontrolü
+
+**Verilenler:** Kirişsiz bir döşemenin iç kolonu: kare panel 6,5 × 6,5 m, kolon 400 × 400 mm, döşeme kalınlığı 200 mm. İki doğrultudaki donatının ortalama faydalı yüksekliği d = 170 mm. Kaplama ve tesisat yükü 1,5 kN/m², hareketli yük 2,0 kN/m², betonarmenin birim hacim ağırlığı 25 kN/m³'tür. Kritik çevre kolon yüzünden d/2 uzaktadır. Kare kolon için zımbalama dayanımı Vpr = fctd·up·d alınmıştır; dikdörtgen kolonlar ve kolondan moment aktarılması için yönetmeliklerin uyguladığı azaltma katsayıları bu örnekte hesaba katılmamıştır.
+
+**İstenen:** Zımbalama kuvveti ve gerilmesi, kontrol; yetersizse iki çözüm.
+
+**Çözüm:** Sabit yük g = 0,20 × 25 + 1,5 = 6,5 kN/m², hesap yükü pd = 1,4 × 6,5 + 1,6 × 2,0 = 9,1 + 3,2 = 12,3 kN/m²'dir. Kolonun taşıdığı alan 6,5 × 6,5 = 42,25 m²'dir. Kritik çevre, kenarı 400 + 170 = 570 mm olan bir kare, uzunluğu up = 4 × 570 = 2280 mm ve içinde kalan alan 0,57² = 0,3249 m²'dir. Çevrenin içindeki yük zımbalamaya zorlamadığı için zımbalama kuvveti Vd = 12,3 × (42,25 − 0,3249) = 12,3 × 41,925 = 515,7 kN olur. Gerilme vd = 515.700/(2280 × 170) = 515.700/387.600 = 1,330 MPa'dır ve fctd = 1,278 MPa'dan büyüktür. Dayanım Vpr = 1,278 × 2280 × 170 = 495.400 N = 495,4 kN < 515,7 kN; kontrol sağlanmıyor (oran 1,04).
+
+Birinci çözüm kalınlığı 240 mm'ye (d = 210 mm) çıkarmaktır. g = 0,24 × 25 + 1,5 = 7,5 kN/m², pd = 10,5 + 3,2 = 13,7 kN/m², kritik çevrenin kenarı 610 mm, up = 2440 mm, içindeki alan 0,3721 m². Vd = 13,7 × (42,25 − 0,3721) = 573,7 kN, vd = 573.700/(2440 × 210) = 1,120 MPa < 1,278 MPa (oran 0,88). Dayanım Vpr = 654,9 kN'a çıkmıştır.
+
+İkinci çözüm kolonu 500 × 500 mm yapmaktır, kalınlık 200 mm kalır. Kritik çevrenin kenarı 670 mm, up = 2680 mm, içindeki alan 0,4489 m²; Vd = 12,3 × (42,25 − 0,4489) = 514,2 kN, vd = 514.200/(2680 × 170) = 1,129 MPa < 1,278 MPa (oran 0,88). Bu durumda Vpr = 582,3 kN'dur.
+
+**Yorum:** Kalınlığı 4 cm artırmak yükü yalnızca yüzde 11 büyüttü (515,7'den 573,7 kN'a), dayanımı ise yüzde 32 artırdı (495,4'ten 654,9 kN'a), çünkü kalınlık hem d'yi hem kritik çevrenin uzunluğunu büyütür. Kolonu büyütmek de çevreyi uzatır, ama kolon kalıbını ve mimariyi etkiler. Üçüncü bir yol zımbalama donatısı ya da kolon başlığıdır; fark küçükse donatı çoğu zaman yeterlidir. Başlangıçtaki 200 mm, 6,5 m'lik açıklık için ilk tahmin aralığının (yaklaşık 220–260 mm) altında kalıyordu; kontrolün kalınlığı artırmayı istemesi şaşırtıcı değildir. Bu hesabın kapsamı dardır. Kolon plağa moment de aktarır ve bu, zımbalama gerilmesini artırır; kenar ve köşe kolonlarında artış çok daha büyüktür. Sehim ayrıca denetlenmelidir. Bu iç kolon, yalnızca bu katın döşemesinden yaklaşık 520 kN'luk bir yük alır (12,3 × 42,25 = 519,7 kN); kolonun alt katlara ileteceği eksenel yük, üst katlardan gelen payla toplandığında bunun birkaç katıdır.

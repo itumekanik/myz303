@@ -8,10 +8,11 @@ tokenizers and word embeddings on. The plan is in
 
 A language model wrote every document. Claude (Anthropic) wrote them for this project in December 2026, one agent
 per branch, following the writing rules in [YAZIM_KURALLARI.md](YAZIM_KURALLARI.md) and the branch briefs in
-[dallar/](dallar/). Claude Opus wrote reinforced concrete and hydraulics. Claude Sonnet wrote transport and traffic
-and the ten branches of phase 1's first two batches: mechanics, structural analysis, steel structures, timber and
-masonry structures, building materials; construction management, soil mechanics, earthquake engineering, water
-resources, and highway and railway engineering.
+[dallar/](dallar/). Claude Opus wrote documents 01–08 of reinforced concrete and hydraulics. Claude Sonnet wrote
+everything else: documents 01–08 of transport and traffic; the ten branches of phase 1's first two batches
+(mechanics, structural analysis, steel structures, timber and masonry structures, building materials; construction
+management, soil mechanics, earthquake engineering, water resources, highway and railway engineering); and in the
+third batch occupational health and safety, surveying, and documents 09–14 of the three pilot branches.
 
 - **Review:** another agent (Claude Opus), which had not written the branch, read every branch for technical
   errors and recomputed the numbers of the worked examples, field notes and reports. The high-severity findings
@@ -27,13 +28,13 @@ resources, and highway and railway engineering.
 
 ## Status
 
-Pilot (phase 0 of the plan):
+Pilot (phase 0 of the plan, documents 01–08), grown in phase 1's third batch (documents 09–14):
 
 | Branch | Folder | Documents | Words (`wc -w`) |
 | --- | --- | --- | --- |
-| Betonarme (reinforced concrete) | `betonarme/` | 8, and an English translation of the case story | 10,613 and 1,368 |
-| Hidrolik (hydraulics) | `hidrolik/` | 8, and an English translation of the case story | 10,225 and 1,307 |
-| Ulaştırma ve trafik (transport and traffic) | `ulastirma-trafik/` | 8, and an English translation of the case story | 10,408 and 1,481 |
+| Betonarme (reinforced concrete) | `betonarme/` | 14, and English translations of 08 and 14 | 19,037 and 2,759 |
+| Hidrolik (hydraulics) | `hidrolik/` | 14, and English translations of 08 and 14 | 18,521 and 2,593 |
+| Ulaştırma ve trafik (transport and traffic) | `ulastirma-trafik/` | 14, and English translations of 08 and 14 | 19,133 and 2,851 |
 
 Phase 1, first batch (about 20,000 words per branch):
 
@@ -55,7 +56,14 @@ Phase 1, second batch:
 | Su kaynakları (water resources and hydrology) | `su-kaynaklari/` | 14, and English translations of 12 and 14 | 18,450 and 3,156 |
 | Yol ve demiryolu (highway and railway engineering) | `yol/` | 14, and English translations of 12 and 14 | 18,287 and 3,036 |
 
-Together 214,276 Turkish and 34,529 English words in thirteen branches.
+Phase 1, third batch:
+
+| Branch | Folder | Documents | Words (`wc -w`) |
+| --- | --- | --- | --- |
+| İş sağlığı ve güvenliği (occupational health and safety) | `is-guvenligi/` | 14, and English translations of 12 and 14 | 18,818 and 2,995 |
+| Ölçme bilgisi (surveying) | `olcme/` | 14, and English translations of 12 and 14 | 18,699 and 3,008 |
+
+Together 277,238 Turkish and 44,579 English words in fifteen branches.
 
 ## Layout
 

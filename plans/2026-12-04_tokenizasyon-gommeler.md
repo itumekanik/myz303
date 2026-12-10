@@ -4,7 +4,8 @@
 - **Durum:** onaylandı (2026-12-04). 0. aşama (pilot derlem) bitti (2026-12-04); sonuçları "0. aşamanın
   sonuçları"nda. 1. aşamanın ilk partisi bitti (2026-12-04, 13. karar): beş dal yazıldı, okundu, düzeltildi ve
   `corpus/` klasörüne alındı; sonuçları "1. aşama, ilk parti: sonuçlar"da. İkinci parti de bitti (2026-12-10, 14.
-  karar); sonuçları "1. aşama, ikinci parti: sonuçlar"da. Kararlar aşağıda.
+  karar); sonuçları "1. aşama, ikinci parti: sonuçlar"da. Üçüncü parti de bitti (2026-12-10, 15. karar): derlem 15
+  dalda 277 bin kelime; sonuçları "1. aşama, üçüncü parti: sonuçlar"da. Kararlar aşağıda.
 - **Öğretim üyesinin isteği (2026-12-04):**
   - Dikkat mekanizmasına ve Transformer'a geçmeden önce ayrı bir bölüm: tokenizer'lar, gömmeler (embedding) ve gömme
     uzayının nasıl belirlendiği. NLP'nin temeli bunlar.
@@ -79,6 +80,13 @@
     - Yalnızca okuyucunun çalışma sırası değişir: bütün belgeleri okuduktan sonra bulgularını belge belge dosyaya
       ekler. İlk partide üç okuyucu bütün bulguları tek bir düşünme yanıtında toplamaya çalıştı, yaklaşık bir saat
       süren bu yanıtlar 128 bin token'lık sınıra dayandı; bağlantı kesildiğinde de iş kayboluyordu.
+15. **Üçüncü parti (öğretim üyesi, 2026-12-10):** "İkinci parti: sonuçlar"daki öneri onaylandı ("Başlayalım"):
+    - iki yeni dal, yapı işlerinde iş sağlığı ve güvenliği (`is-guvenligi`) ve ölçme bilgisi (`olcme`), dal başına
+      yaklaşık 20 bin kelime;
+    - pilotun üç dalı (betonarme, hidrolik, ulaştırma ve trafik) altışar yeni belgeyle (09–14) yaklaşık 19 bin
+      kelimeye büyür; yazar mevcut sekiz belgeyi okur ama değiştirmez, konuları tekrarlamaz; yeni soru–cevap (14)
+      İngilizceye çevrilir; ilişki çiftleri dalın bütün belgelerinde sayılır;
+    - okuma 14. karardaki gibi tam kapsamlı; büyütülen dallarda yalnızca yeni belgeler okunur.
 
 3–9. kararları öğretim üyesi bana bıraktı ("Uygun kararları sen ver, pilot derlemle başla", 2026-12-04); §11'deki
 önerilerim karar olarak yazıldı. Ön denemenin sonucu bir kararı değiştirirse burada yazılır ve öğretim üyesine
@@ -389,13 +397,79 @@ arttı (sayımda 11'den 15–16'ya); sağlam liste derlem büyüdükçe değişi
 (tohumlanmış çiftlerin %48'i sayımda en yakın 10'da), benzetmede henüz zayıf. Çok anlamlı kelimeler artık bölümün
 en iyi örneklerinden.
 
-**Üçüncü parti için öneri:**
+**Üçüncü parti için öneri** (öğretim üyesi onayladı, 2026-12-10; 15. karar):
 
 - **Dallar:** §2'nin kalan iki dalı (yapı işlerinde iş sağlığı ve güvenliği, ölçme bilgisi) ve pilotun üç dalının 20
   bin kelimeye büyütülmesi (betonarme, hidrolik, ulaştırma ve trafik; dal başına altı yeni belge). Derlem böylece 15
   dalda yaklaşık 290 bin kelimeye çıkar.
 - **Okuma:** ikinci partideki gibi tam kapsamlı (14. karar).
 - **Sitede gösterilecek benzetmeler** son derlemle, iki yöntemde ve iki tohumda yeniden seçilir.
+
+## 1. aşama, üçüncü parti: sonuçlar (2026-12-10)
+
+İki yeni dal (iş sağlığı ve güvenliği, ölçme bilgisi) ve pilotun üç dalının 09–14 belgeleri `corpus/` klasöründe
+(15. karar). Yeni dallar 18.818 ve 18.699 kelime; betonarme 19.037, hidrolik 18.521, ulaştırma ve trafik 19.133
+kelimeye çıktı. Derlem on beş dalda 277.238 Türkçe ve 44.579 İngilizce kelime; Türkçenin 252.092'si yalnızca
+harflerden oluşuyor. Ölçüm kayıtları `embed-spike/parti3/` klasöründe.
+
+- **Yazım ✓:** beş Sonnet yazarı aynı anda çalıştı; yeni dallar 33–38, büyütmeler 22–26 dakika sürdü. Büyütmeyi
+  yazanlar mevcut sekiz belgeyi okudu; hiçbiri değişmedi (her dosyayı repo'dakiyle karşılaştırdım).
+- **Teknik okuma ✓ (tam kapsam):**
+
+  | Dal | Okunan | Bulgular: yüksek / orta / düşük | Okuma süresi |
+  | --- | --- | --- | --- |
+  | İş sağlığı ve güvenliği | 14 belge ve iki çeviri | 3 / 24 / 84 | 19 dk |
+  | Ölçme bilgisi | 14 belge ve iki çeviri | 5 / 19 / 93 (yüksek bulgulardan 1'i çeviride) | 22 dk |
+  | Betonarme | 09–14 ve bir çeviri | 3 / 22 / 51 | 17 dk |
+  | Hidrolik | 09–14 ve bir çeviri | 1 / 13 / 55 | 17 dk |
+  | Ulaştırma ve trafik | 09–14 ve bir çeviri | 3 / 21 / 60 (yüksek bulgulardan 1'i çeviride) | 18 dk |
+
+  - Hesaplar yine neredeyse hep doğru. Yüksek önemdeki bulgulardan örnekler: "düşmenin sonucu yüksekliğe değil
+    yüzeye bağlıdır", kısıtlama sisteminde payın sırttaki halkadan ölçülmesi (iş güvenliği); dik açının "90 grad"
+    yazılması, rakam karışmasının sayfa kontrolünde yakalandığı, vakada kaymanın kendi dönme hesabından dört kat
+    küçük verilmesi (ölçme); en az etriyenin çatlama kesmesinin tamamını taşıdığı, kapasite kesmesinin yalnız sargı
+    bölgesinde geçerli sayılması, kalıp alma kuralında küp ile silindirin karışması (betonarme); betonun su altında
+    "14,2 kN hafiflemesi" (hidrolik); otobüs kümelenmesinde arkadaki yerine öndeki otobüsün bekletilmesi
+    (ulaştırma). Hepsini metinde doğruladım, hepsi gerçek hataydı; düzeltmeleri kontrol ettim.
+  - Bu kez okuyucuların hiçbiri 128 bin token'lık düşünme yanıtına girmedi (en uzun yanıt 26–73 bin); okumalar 17–22
+    dakika sürdü.
+- **Benzetme ilişkileri:** yeni dallarda ve betonarme ile ulaştırmada bütün çiftler eşiğin üstünde; pilotta 2
+  cümlede geçen kiriş – eğilme 24'e, 0 cümlede geçen trafik – şok 11'e çıktı. Hidrolikte okuyucu çift sayısını
+  artırmak için sokulmuş cümleler buldu; yazar onları çıkarınca beş çift eşiğin altında kaldı (kanal – manning 3,
+  kanal – froude 2, laminer – türbülanslı 6, boru – darcy 7, boru – reynolds 8). Zorlama cümle yerine bunu kabul
+  ettim.
+- **Otomatik denetim ✓:** 240 dosyanın hepsinde başlık bloğu tam; yeni metinlerde dolgu kalıbı ve yinelenen cümle
+  yok; belgeler arasında ortak sekiz kelimelik dizilerin hepsi formül ya da veri satırı.
+- **Sözlük ve BPE ✓:** 252.092 kelimede 28.224 farklı kelime, %47'si bir kez geçiyor; Heaps üssü 0,71. Kelime başına
+  1,79 token. Çevrilmiş 30 belgede İngilizce BPE'yle Türkçe metin 1,86 kat çok token tutuyor.
+- **Çok anlamlı kelimeler ✓:** "şerit"in komşuları şeridin, şeritte, sıcaklık, metre, elektronik (taşıt şeridi ile
+  şerit metre); "kemer"inkiler düşmeyi, yaşam, ankraj, çaprazlar (emniyet kemeri ile taşıyıcı kemer); "şiddet"te
+  artık iş güvenliğindeki anlam baskın (olasılık, puanı, tehlikenin; 50 geçiş), deprem anlamı arkada (büyüklük).
+- **İlişkili çiftler ✓:** sözlük 6.826 kelime. Tohumlanmış 108 çiftin ortanca sırası sayımda 13, word2vec'te 16; en
+  yakın 10'da %47 ve %41. Pilot çiftlerinde ortanca sıra 28–29, en yakın 10'da %31.
+- **Dallar ve döndürme ✓:** bir dala özgü kelimelerin 10 komşusunun %93–98'i aynı daldan (rastgele %8). İki tohum
+  döndürmeden sonra 0,91, sayım ile word2vec 0,76 kosinüsle örtüşüyor.
+- **Harita:** on beş dalda PCA haritası okunmuyor (`map_15.png`); sitede başka bir çözüm gerekiyor ⟨denenecek⟩.
+- **Benzetmeler ✓:** 62 benzetmeden birinci çıkanlar sayımda 18 ve 14, word2vec'te 8–11. Onuncu kararın ölçütüyle
+  sağlam yedi benzetme:
+  - basınç − beton + donatı = çekme ve uzama − çekme + basınç = kısalma: altı ölçümün altısında da birinci;
+  - basınç − beton + çelik = çekme (2'lik pencerede), korozyon − çelik + ahşap = çürüme, kirişin − kiriş + kolon =
+    kolonun, betonun − beton + donatı = donatının ve reynolds − boru + kanal = froude (5'lik pencerede; bu sonuncusu
+    yeni, kanal – froude çifti az geçse de).
+  - Az farkla kalanlar: gevrek − beton + çelik = sünek, teklif − ihale + hakediş = ödeme, kulaklık − gürültü + toz
+    = maske (yeni; 5'lik pencerede 2., 1., 1.), dönme − moment + kuvvet = öteleme, açı − teodolit + nivo = yükseklik
+    (2'lik pencerede sayımda ve bir tohumda birinci).
+  - 1. aşamanın üç ölçümünde de (8, 13 ve 15 dal) sağlam olan üç benzetme var: basınç − beton + donatı = çekme,
+    basınç − beton + çelik = çekme, kirişin − kiriş + kolon = kolonun. Korozyon − çelik + ahşap = çürüme ve uzama −
+    çekme + basınç = kısalma son iki ölçümde sağlam; sekiz dalda az farkla kalıyorlardı.
+- **Kök ✓:** pilot çiftleri en yakın 10'da yüzeyde %31–38, 6 harfli kökte %38–41, 5 harfli kökte %43–57. 6 harfli
+  kökte benzetmelerden birinci çıkanlar 13–20 (yüzeyde 8–18).
+- **Maliyet:** API liste fiyatıyla beş iş 55–67 dolar; yazarlar 30–38, okuyucular 25–30 dolar (okumalar maliyetin
+  %45'i). Okuma başına 4–6 dolar, önceki partilerde 9–16 dolardı.
+
+**Sonuç:** derlem planın 15 dalına ve hedefin alt sınırına yaklaştı (277 bin kelime; hedef 300–500 bin). Benzetmeler
+derlem büyüdükçe değişse de üç beş benzetme her ölçümde birinci; site bunları gösterebilir. 1. aşama burada
+bitebilir; 2. aşama (sitede bölüm) bu derlemle başlayabilir, derlem gerekirse sonra büyür.
 
 ## Özet: öğretim üyesine
 

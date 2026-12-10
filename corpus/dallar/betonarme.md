@@ -37,3 +37,29 @@ basınç, akma (donatının akması).
 | 08 | vaka | Eski bir binada kolon diplerinde çatlak ve pas izi: inceleme, karot, donatı korozyonu, mantolama kararı | 1.000 |
 
 İngilizce: `en/` altında 08'in çevirisi.
+
+## 1. aşama: büyütme (2026-12-10)
+
+Dal, 01–08'e altı yeni belgeyle (09–14) yaklaşık 19.500 kelimeye büyüyor. Mevcut sekiz belgeyi oku ama değiştirme;
+orada anlatılanı (eğilmede eşdeğer basınç bloğu, kolonlarda sargı, şantiye günlüğü, beton basınç deneyi, kolon
+diplerinde korozyon) yeniden anlatma, gerekirse bir cümleyle an. Yeni belgeler özellikle kesmeyi, döşemeleri ve
+temelleri işlesin.
+
+Benzetme ilişkileri (kuralların 9. bölümü; çiftler dalın bütün belgelerinde, 01–14, sayılır):
+
+- **beton – basınç** ve **donatı – çekme:** beton basıncı, donatı çekmeyi taşır.
+- **kolon – eksenel** ve **kiriş – eğilme:** kolon çoğunlukla eksenel kuvvetle, kiriş eğilmeyle çalışır. Pilotta
+  kiriş ile eğilme yalnızca iki cümlede birlikte geçiyordu; yeni belgelerde doğal bağlamlarda çoğalsın.
+- **etriye – kesme** ve **boyuna – eğilme:** etriyeler kesmeyi, boyuna donatı eğilmeyi karşılar.
+- **beton – ezilme** ve **donatı – akma:** kirişin kırılmasında beton ezilir, donatı akar.
+
+| Dosya | Tür | Konu | Hedef |
+| --- | --- | --- | --- |
+| 09 | ders-notu | Kesme ve burulma: kesme çatlakları, etriyeler, kesme dayanımının bileşenleri, kesme kırılmasının gevrekliği | 2.000 |
+| 10 | ders-notu | Döşemeler ve temeller: bir ve iki doğrultuda çalışan plaklar, dişli ve kirişsiz döşeme, zımbalama, tekil ve sürekli temeller, radye | 2.000 |
+| 11 | cozumlu-ornek | 3 problem: tablalı kesitte eğilme donatısı, kirişte etriye hesabı, kirişsiz döşemede zımbalama kontrolü | 1.800 |
+| 12 | saha-notu | Kışın bir döşeme dökümü: soğuk hava önlemleri, kür, kalıp sökme kararı, ilk sehim ölçümleri | 900 |
+| 13 | rapor | Laboratuvarda iki betonarme kirişin kırılma deneyi: etriyeli ve etriyesiz kiriş, çatlakların gelişimi, eğilme ve kesme kırılması | 1.200 |
+| 14 | soru-cevap | Öğrenci soruları: kiriş neden kolondan önce akmalı, döşeme neden sehim yapar, zımbalama neden tehlikelidir, kesme kırılması neden ani olur… | 1.000 |
+
+İngilizce: `en/` altında 14'ün çevirisi de.

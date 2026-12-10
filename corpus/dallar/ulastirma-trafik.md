@@ -44,3 +44,29 @@ metro ve istasyon; sinyal ve kavşak; kapasite ve hizmet düzeyi; akım, hız ve
 | 08 | vaka | Bir koridorda otobüs şeridi uygulaması ya da sıkışan bir dönel kavşağın yeniden düzenlenmesi | 1.000 |
 
 İngilizce: `en/` altında 08'in çevirisi.
+
+## 1. aşama: büyütme (2026-12-10)
+
+Dal, 01–08'e altı yeni belgeyle (09–14) yaklaşık 19.300 kelimeye büyüyor. Mevcut sekiz belgeyi oku ama değiştirme;
+orada anlatılanı (akım, hız ve yoğunluk; sinyalize kavşak; sabah zirvesi sayımı; okul önü trafik etüdü; otobüs
+şeridi) yeniden anlatma, gerekirse bir cümleyle an. Yeni belgeler özellikle ulaştırma planlamasını, toplu taşımayı ve
+trafik güvenliğini işlesin. Yol ve demiryolu üstyapısı ayrı bir dal.
+
+Benzetme ilişkileri (kuralların 9. bölümü; çiftler dalın bütün belgelerinde, 01–14, sayılır):
+
+- **otobüs – durak** ve **metro – istasyon:** yolcu otobüse durakta, metroya istasyonda biner.
+- **yaya – geçit** ve **taşıt – şerit:** yaya geçitten, taşıt şeritten geçer.
+- **sinyal – kavşak** ve **kapasite – hizmet:** sinyal kavşağı denetler; kapasite ve hizmet düzeyi birlikte
+  değerlendirilir.
+- **akım – yoğunluk** ve **trafik – şok:** akım ile yoğunluk arasındaki ilişki; trafikte şok dalgası.
+
+| Dosya | Tür | Konu | Hedef |
+| --- | --- | --- | --- |
+| 09 | ders-notu | Ulaştırma planlaması: yolculuk talebi, dört aşamalı model, hane anketi, türel ayrım, atama, talep yönetimi ve otopark | 2.000 |
+| 10 | ders-notu | Toplu taşıma: hat planlama, sefer aralığı, otobüs ve raylı sistem kapasitesi, durak ve istasyon aralığı, aktarma, erişilebilirlik | 2.000 |
+| 11 | cozumlu-ornek | 3 problem: bir otobüs hattında sefer aralığı ve gereken araç sayısı, bir raylı sistem hattının kapasitesi, basit bir türel ayrım (lojit) hesabı | 1.800 |
+| 12 | saha-notu | Bir metro istasyonunda ve iki otobüs durağında yolcu sayımı: binen ve inen yolcular, bekleme süreleri, aktarma, bir arıza | 900 |
+| 13 | rapor | Bir kavşağın trafik güvenliği raporu: kaza kayıtları, kaza türleri, hız ölçümleri, yaya geçidi, önlemler | 1.200 |
+| 14 | soru-cevap | Öğrenci soruları: metro pahalıyken neden yapılır, otobüsler neden peş peşe gelir, yaya geçidi nereye konmalı, trafikte şok dalgası nedir… | 1.000 |
+
+İngilizce: `en/` altında 14'ün çevirisi de.

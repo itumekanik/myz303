@@ -37,3 +37,31 @@ kanal.
 | 08 | vaka | Şehir içinde bir derenin sağanakta taşması: menfezin kesiti, sediment, kapasite hesabı ve çözüm | 1.000 |
 
 İngilizce: `en/` altında 08'in çevirisi.
+
+## 1. aşama: büyütme (2026-12-10)
+
+Dal, 01–08'e altı yeni belgeyle (09–14) yaklaşık 19.100 kelimeye büyüyor. Mevcut sekiz belgeyi oku ama değiştirme;
+orada anlatılanı (boru akımı ve kayıplar, açık kanal akımı, taşkın sonrası dere, üçgen savak kalibrasyonu, menfez
+taşkını) yeniden anlatma, gerekirse bir cümleyle an. Yeni belgeler özellikle hidrostatiği, pompaları ve su darbesini,
+hidrolik sıçramayı işlesin. Su kaynakları ve hidroloji ayrı bir dal.
+
+Benzetme ilişkileri (kuralların 9. bölümü; çiftler dalın bütün belgelerinde, 01–14, sayılır):
+
+- **boru – darcy** ve **kanal – manning:** boruda kayıp Darcy–Weisbach, kanalda akım Manning denklemiyle hesaplanır.
+- **boru – reynolds** ve **kanal – froude:** boru akımının rejimini Reynolds sayısı, kanal akımınınkini Froude sayısı
+  belirler.
+- **laminer – türbülanslı** ve **nehir – sel:** boru akımında laminer ve türbülanslı rejim, kanal akımında nehir ve
+  sel rejimi.
+- **pompa – kavitasyon** ve **basınç – derinlik:** pompada düşük basınç kavitasyona yol açar; durgun suda basınç
+  derinlikle artar.
+
+| Dosya | Tür | Konu | Hedef |
+| --- | --- | --- | --- |
+| 09 | ders-notu | Hidrostatik: basınç dağılımı, manometreler, kapaklara etkiyen kuvvetler, kaldırma kuvveti ve yüzme dengesi | 2.000 |
+| 10 | ders-notu | Pompalar ve boru şebekeleri: pompa karakteristiği ve işletme noktası, seri ve paralel pompalar, kavitasyon, su darbesi, şebeke hesabının mantığı | 2.000 |
+| 11 | cozumlu-ornek | 3 problem: dikdörtgen bir kapağa etkiyen hidrostatik kuvvet ve etki noktası, bir pompanın işletme noktası, hidrolik sıçramada eşlenik derinlik ve enerji kaybı | 1.800 |
+| 12 | saha-notu | Bir terfi merkezinde işletme günleri: pompa değişimi, kavitasyon sesi, ani vana kapanmasında su darbesi, basınç okumaları | 900 |
+| 13 | rapor | Laboratuvar deney raporu: kanalda hidrolik sıçrama, eşlenik derinlikler, enerji kaybı, kuramla karşılaştırma | 1.200 |
+| 14 | soru-cevap | Öğrenci soruları: çelik gemi neden batmaz, baraj kapağı neden altta daha güçlü yapılır, pompa neden kavitasyon yapar, musluk hızlı kapanınca boru neden vurur… | 1.000 |
+
+İngilizce: `en/` altında 14'ün çevirisi de.
