@@ -229,7 +229,9 @@ test("retrieval: the sentence ID renders only the actual sentence in the matched
 test("retrieval: the run buttons keep focus, and a language switch keeps the replies and the nested labs", async ({ page, errors }) => {
   await open(page, "retrieval.html#deneme");
   const panel = page.locator("#panel-play");
-  await panel.getByRole("button", { name: "Cümle kimliği örneği · Montaj kaydı" }).click();
+  // the keyboard, since a click does not focus a button in WebKit (as in Safari)
+  await panel.getByRole("button", { name: "Cümle kimliği örneği · Montaj kaydı" }).focus();
+  await page.keyboard.press("Enter");
   await expect(panel.locator("#rr-pointer-example")).toBeFocused();
   const gen = panel.locator("#rr-generation");
   await gen.locator("#rr-prediction").selectOption("gold");
@@ -238,7 +240,8 @@ test("retrieval: the run buttons keep focus, and a language switch keeps the rep
   const lab = gen.locator("#rr-pointer");
   await expect(lab.getByRole("combobox", { name: "Karşılaştırma kaynağı" })).toHaveValue("gold", { timeout: 60_000 });
   await expect(gen.locator("#rr-generate")).toBeFocused();
-  await lab.getByRole("button", { name: "Cümle kimliğiyle çalıştır" }).click();
+  await lab.getByRole("button", { name: "Cümle kimliğiyle çalıştır" }).focus();
+  await page.keyboard.press("Enter");
   await expect(lab.locator("[data-source-id]")).toHaveAttribute("data-source-id", "P1.2", { timeout: 60_000 });
   await expect(lab.getByRole("button", { name: "Cümle kimliğiyle çalıştır" })).toBeFocused();
   const first = lab.locator("#rr-evidence-first");
