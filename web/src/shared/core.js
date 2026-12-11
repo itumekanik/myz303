@@ -689,6 +689,16 @@ export const PLACE_TITLES = {
   "e-count": { tr: "Dağılım hipotezi ve sayım", en: "The distributional hypothesis and counting" },
   "e-w2v": { tr: "Tahminle öğrenmek: word2vec", en: "Learning by prediction: word2vec" },
   "e-space": { tr: "Gömme uzayını okumak", en: "Reading the embedding space" },
+  // Chapter 7: Theory sections of attention.html (the glossary links to them from every page)
+  "a-intro": { tr: "Dikkat mekanizması: kelimeler birbirine bakar", en: "The attention mechanism: words look at each other" },
+  "a-limit": { tr: "Tek vektörün sınırı", en: "The limit of one vector" },
+  "a-dict": { tr: "Yumuşak sözlük: sorgu, anahtar, değer", en: "A soft dictionary: query, key, value" },
+  "a-pool": { tr: "Dikkatle ortalama: hangi kelime sayılır?", en: "Averaging with attention: which word counts?" },
+  "a-scale": { tr: "Ölçekli iç çarpım ve softmax", en: "Scaled dot product and softmax" },
+  "a-self": { tr: "Öz-dikkat: her kelime hem soran hem cevaplayan", en: "Self-attention: every word asks and answers" },
+  "a-train": { tr: "Boşluk doldurma: ağırlıklar nasıl öğrenilir?", en: "Filling blanks: how the weights are learned" },
+  "a-order": { tr: "Sıra ve konum", en: "Order and position" },
+  "a-heads": { tr: "Çok başlı dikkat ve bağlama göre anlam", en: "Multi-head attention and meaning in context" },
   // Chapter 2: Theory, Math and Coding sections of mlp.html
   "ml-intro": { tr: "Çok katmanlı ağ: gizli katmanlar ve geri yayılım", en: "The multilayer network: hidden layers and backpropagation" },
   "ml-act": { tr: "Basamaktan yumuşak eşiğe: aktivasyonlar", en: "From the step to a soft threshold: activations" },

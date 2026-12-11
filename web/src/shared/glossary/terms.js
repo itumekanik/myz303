@@ -26,6 +26,7 @@ export const GLOSSARY_GROUPS = [
   { key: "detect", title: { tr: "Nesne tespiti ve segmentasyon", en: "Object detection and segmentation" } },
   { key: "sequence", title: { tr: "Diziler ve tekrarlayan ağlar", en: "Sequences and recurrent networks" } },
   { key: "text", title: { tr: "Metin, token'lar ve gömmeler", en: "Text, tokens and embeddings" } },
+  { key: "attention", title: { tr: "Dikkat", en: "Attention" } },
 ];
 
 /*
@@ -1820,7 +1821,7 @@ export const GLOSSARY = {
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["embedding"],
-    link: [{ chapter: "embeddings", tab: "theory", section: "e-space" }, { chapter: "embeddings", tab: "space" }],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-space" }, { chapter: "embeddings", tab: "space" }, { chapter: "attention", tab: "senses" }],
   },
   "word-analogy": {
     group: "text",
@@ -1837,6 +1838,121 @@ export const GLOSSARY = {
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["cosine-similarity", "embedding"],
     link: [{ chapter: "embeddings", tab: "theory", section: "e-space" }, { chapter: "embeddings", tab: "space" }, { chapter: "embeddings", tab: "math", section: "em-space" }],
+  },
+  // ------------------------------------------------------------------ attention (chapter 7)
+  attention: {
+    group: "attention",
+    name: { tr: "Dikkat mekanizması", en: "Attention mechanism" },
+    aka: ["attention", "dikkat", "bahdanau", "ağırlıklı ortalama"],
+    def: {
+      tr: "Bir vektörün, başka vektörlerin ağırlıklı ortalamasıyla hesaplanması; ağırlıklar içeriğe bağlıdır ve öğrenilir. Bir [[query-key-value|sorgu]] her anahtarla karşılaştırılır, benzerlikler [[softmax|softmax]]la ağırlığa çevrilir, değerler bu ağırlıklarla toplanır. Bahdanau, Cho ve Bengio 2014'te çeviride, kod çözücünün kaynak cümlenin hangi kelimesine bakacağını öğrenmesi için önerdi; Transformer (2017) yalnızca dikkatle kuruldu.",
+      en: "Computing a vector as a weighted average of other vectors, with weights that depend on the content and are learned. A [[query-key-value|query]] is compared with every key, the similarities are turned into weights by [[softmax|softmax]], and the values are summed with these weights. Bahdanau, Cho and Bengio proposed it in 2014 for translation, so that the decoder learns which word of the source sentence to look at; the Transformer (2017) was built from attention alone.",
+    },
+    model: {
+      tr: "Tek bir dikkat katmanı, derlemin cümlelerinde gizlenen kelimeyi tahmin ediyor: test boşluklarında ilk beş isabet %19,8 (yalnızca sıklıkla %9,4).",
+      en: "A single attention layer guesses the hidden word in the corpus's sentences: 19.8% top-5 on the test blanks (9.4% with frequency alone).",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["self-attention", "scaled-dot-product"],
+    link: [{ chapter: "attention", tab: "theory", section: "a-dict" }, { chapter: "attention", tab: "attend" }],
+  },
+  "query-key-value": {
+    group: "attention",
+    name: { tr: "Sorgu, anahtar, değer", en: "Query, key, value" },
+    aka: ["query", "key", "value", "qkv", "sorgu", "anahtar", "değer", "q k v"],
+    def: {
+      tr: "Dikkatin üç rolü, bir sözlüğe benzetilerek: sorgu aranan şey, anahtarlar karşılaştırılan etiketler, değerler geri verilen içerik. Python sözlüğü yalnızca tam eşleşen anahtarın değerini verir; dikkat her anahtarla benzerliği ölçer ve değerlerin ağırlıklı ortalamasını verir (yumuşak sözlük). [[self-attention|Öz-dikkatte]] üçü de aynı kelime vektörlerinden, öğrenilen üç matrisle üretilir: \\(q = xW_Q\\), \\(k = xW_K\\), \\(v = xW_V\\).",
+      en: "The three roles of attention, compared to a dictionary: the query is what is sought, the keys are the labels compared with it, the values the content given back. A Python dictionary gives only the value of the key that matches exactly; attention measures the similarity with every key and gives the weighted average of the values (a soft dictionary). In [[self-attention|self-attention]] all three are made from the same word vectors with three learned matrices: \\(q = xW_Q\\), \\(k = xW_K\\), \\(v = xW_V\\).",
+    },
+    see: ["attention", "scaled-dot-product"],
+    link: [{ chapter: "attention", tab: "theory", section: "a-dict" }, { chapter: "attention", tab: "theory", section: "a-self" }],
+  },
+  "scaled-dot-product": {
+    group: "attention",
+    name: { tr: "Ölçekli iç çarpım dikkati", en: "Scaled dot-product attention" },
+    aka: ["scaled dot product", "√d", "kök d", "sqrt d", "softmax sıcaklığı", "temperature"],
+    def: {
+      tr: "Transformer'ın dikkati: \\(\\mathrm{softmax}(QK^{\\mathsf T}/\\sqrt d)\\,V\\). Bileşenleri bağımsız ve varyansı 1 olan vektörlerde iç çarpımın varyansı d'dir; \\(\\sqrt d\\)'ye bölmek onu 1'e indirir. Bölünmezse büyük boyutta [[softmax|softmax]] tek bir kelimeye kilitlenir ve öbür kelimelerin gradyanı sıfıra yaklaşır.",
+      en: "The Transformer's attention: \\(\\mathrm{softmax}(QK^{\\mathsf T}/\\sqrt d)\\,V\\). For vectors with independent components of variance 1, the dot product has variance d; dividing by \\(\\sqrt d\\) brings it back to 1. Undivided, at large dimensions the [[softmax|softmax]] locks onto a single word and the gradients of the others get close to zero.",
+    },
+    see: ["attention", "softmax"],
+    link: [{ chapter: "attention", tab: "theory", section: "a-scale" }, { chapter: "attention", tab: "math", section: "am-scale" }],
+  },
+  "self-attention": {
+    group: "attention",
+    name: { tr: "Öz-dikkat", en: "Self-attention" },
+    aka: ["self attention", "öz dikkat", "iç dikkat", "dikkat matrisi", "attention matrix"],
+    def: {
+      tr: "Bir dizinin her öğesinin aynı dizinin bütün öğelerine baktığı dikkat: sorgu, anahtar ve değer aynı cümleden gelir. Sonuç bir dikkat matrisidir; satır i, öğe i'nin nereye baktığı. Bütün öğeler aynı anda hesaplanır (tekrarlayan ağdaki gibi sırayla değil) ama maliyet uzunluğun karesiyle büyür. Sırayı kendisi görmez; [[positional-encoding|konum kodlaması]] gerekir.",
+      en: "Attention in which every element of a sequence looks at all the elements of the same sequence: the query, the keys and the values come from the same sentence. The result is an attention matrix; row i is where element i looks. All elements are computed at once (not in order, as in a recurrent network), but the cost grows with the square of the length. It does not see the order by itself; it needs [[positional-encoding|positional encoding]].",
+    },
+    see: ["query-key-value", "multi-head-attention"],
+    link: [{ chapter: "attention", tab: "theory", section: "a-self" }, { chapter: "attention", tab: "attend" }, { chapter: "attention", tab: "inside" }],
+  },
+  "multi-head-attention": {
+    group: "attention",
+    name: { tr: "Çok başlı dikkat", en: "Multi-head attention" },
+    aka: ["multi head", "başlık", "head", "heads", "çok kafalı"],
+    def: {
+      tr: "Dikkatin birkaç kez, vektörün farklı parçalarıyla yapılması: her başlık kendi sorgu, anahtar ve değer sütunlarıyla bakar; sonuçlar yan yana konup bir matrisle (\\(W_O\\)) karıştırılır. Başlıklar farklı ilişkilere bakmayı öğrenebilir: biri yakın komşulara, biri bütün cümleye.",
+      en: "Doing attention several times, with different parts of the vector: every head looks with its own query, key and value columns; the results are put side by side and mixed by a matrix (\\(W_O\\)). The heads can learn to look at different relations: one at the near neighbours, one at the whole sentence.",
+    },
+    model: {
+      tr: "İki başlık, her biri 25 sayıyla: 0. başlık kendisine (%25) ve komşularına, 1. başlık bütün cümleye bakıyor.",
+      en: "Two heads of 25 numbers each: head 0 looks at itself (25%) and its neighbours, head 1 at the whole sentence.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["self-attention"],
+    link: [{ chapter: "attention", tab: "theory", section: "a-heads" }, { chapter: "attention", tab: "attend" }],
+  },
+  "positional-encoding": {
+    group: "attention",
+    name: { tr: "Konum kodlaması", en: "Positional encoding" },
+    aka: ["positional encoding", "position", "konum", "sinüs", "sinusoid", "sıra"],
+    def: {
+      tr: "[[self-attention|Öz-dikkat]] kelimelerin sırasını görmediği için her kelimenin vektörüne konumunu anlatan bir vektör eklenir. Transformer sinüs dalgaları kullanır: \\(P_{p,2i} = \\sin(p/10000^{2i/d})\\), \\(P_{p,2i+1} = \\cos(p/10000^{2i/d})\\); hızlı dalgalar komşuları, yavaş dalgalar uzak konumları ayırır. Öğrenilen konum vektörleri de kullanılır.",
+      en: "Since [[self-attention|self-attention]] does not see the order of the words, a vector telling its position is added to every word's vector. The Transformer uses sine waves: \\(P_{p,2i} = \\sin(p/10000^{2i/d})\\), \\(P_{p,2i+1} = \\cos(p/10000^{2i/d})\\); fast waves tell neighbours apart, slow waves far positions. Learned position vectors are used too.",
+    },
+    model: {
+      tr: "Konumsuz modelde test boşluklarında ilk beş isabet %15,9, konum kodlarıyla %19,8.",
+      en: "Without positions the model's top-5 on the test blanks is 15.9%, with position codes 19.8%.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["self-attention"],
+    link: [{ chapter: "attention", tab: "theory", section: "a-order" }, { chapter: "attention", tab: "math", section: "am-perm" }],
+  },
+  "masked-language-model": {
+    group: "attention",
+    name: { tr: "Maskeli dil modeli (boşluk doldurma)", en: "Masked language model (filling blanks)" },
+    aka: ["mlm", "masked language model", "mask", "[mask]", "bert", "boşluk doldurma", "cloze"],
+    def: {
+      tr: "Cümlenin kelimelerinin bir kısmı (BERT'te %15) gizlenir ve model onları geri kalanından tahmin eder. Etiket gerekmez: metnin kendisi cevaptır. BERT (Devlin ve ark. 2018) böyle eğitildi; öğrendiği vektörler sonra başka işler için ince ayarlanır.",
+      en: "Part of a sentence's words (15% in BERT) are hidden and the model guesses them from the rest. No labels are needed: the text itself is the answer. BERT (Devlin et al. 2018) was trained this way; the vectors it learns are then fine-tuned for other jobs.",
+    },
+    see: ["attention", "cross-entropy"],
+    link: [{ chapter: "attention", tab: "theory", section: "a-train" }, { chapter: "attention", tab: "train" }],
+  },
+  "contextual-embedding": {
+    group: "attention",
+    name: { tr: "Bağlama göre gömme", en: "Contextual embedding" },
+    aka: ["contextual", "bağlamsal", "elmo", "bert vektörü", "bağlam"],
+    def: {
+      tr: "Bir kelimenin, geçtiği cümleye göre değişen vektörü. [[embedding|Statik gömme]] (word2vec) her kelimeye tek vektör verir; dikkat katmanının çıktısı ise cümlenin öbür kelimelerinden toplananı da taşır, bu yüzden [[polysemy|çok anlamlı]] bir kelime farklı cümlelerde farklı vektör alır.",
+      en: "A word's vector that changes with the sentence it is in. A [[embedding|static embedding]] (word2vec) gives every word one vector; the output of an attention layer also carries what was gathered from the sentence's other words, so a [[polysemy|polysemous]] word gets different vectors in different sentences.",
+    },
+    see: ["polysemy", "self-attention"],
+    link: [{ chapter: "attention", tab: "theory", section: "a-heads" }, { chapter: "attention", tab: "senses" }],
+  },
+  "residual-connection": {
+    group: "attention",
+    name: { tr: "Artık bağlantı", en: "Residual connection" },
+    aka: ["residual", "skip connection", "atlama bağlantısı", "kalıntı", "resnet"],
+    def: {
+      tr: "Bir katmanın çıktısına girdisinin eklenmesi: \\(h = x + f(x)\\). Katman yalnızca eklenecek farkı öğrenir; girdi kaybolmaz ve gradyan doğrudan geri akar. ResNet'te (He ve ark. 2015) derin ağları eğitilebilir kıldı; Transformer'da her alt katmanın etrafındadır.",
+      en: "Adding a layer's input to its output: \\(h = x + f(x)\\). The layer only learns the difference to add; the input is not lost and the gradient flows straight back. In ResNet (He et al. 2015) it made deep networks trainable; in the Transformer it is around every sub-layer.",
+    },
+    see: ["self-attention"],
+    link: [{ chapter: "attention", tab: "theory", section: "a-self" }],
   },
 };
 

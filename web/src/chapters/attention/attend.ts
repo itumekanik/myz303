@@ -9,6 +9,7 @@ import {
   bname,
   button,
   encode,
+  EXAMPLES,
   guesses,
   guessList,
   hide,
@@ -30,24 +31,6 @@ import {
   type Lab,
   type ModelName,
 } from "./page.ts";
-
-/**
- * Sentences of the 45 test documents (the models never read them), and the word worth hiding: the main model's
- * first guess is right and both companions rank it third or lower (found on all test sentences of 5–13 words).
- */
-export const EXAMPLES: { text: string; hide: number; branch: string }[] = [
-  { text: "buna güçlü kolon zayıf kiriş denir", hide: 3, branch: "celik" },
-  { text: "bir kirişte eğilme momenti m kesitin üst yarısında basınç alt yarısında çekme doğurur", hide: 2, branch: "celik" },
-  { text: "gövde kesme kuvvetini taşır başlıklar eğilmeyi", hide: 1, branch: "celik" },
-  { text: "problem kritik derinlik froude sayısı ve hidrolik sıçrama", hide: 4, branch: "hidrolik" },
-  { text: "sönüm oranı ξ c c cr boyutsuzdur", hide: 0, branch: "deprem" },
-  { text: "iki ucu ankastre kirişin sehimi ise basit mesnetli kirişin yalnızca beşte biridir", hide: 6, branch: "celik" },
-  { text: "gidiş dönüş fark sınırı bu iş için mm", hide: 1, branch: "olcme" },
-  { text: "yürüme yolunda dağınık atık takılma tehlikesi olasılık şiddet", hide: 7, branch: "is-guvenligi" },
-  { text: "üç büyüklükten akım ve hız doğrudan ölçülür yoğunluk ise çoğu zaman dolaylı bulunur", hide: 10, branch: "ulastirma-trafik" },
-  { text: "narinlik basınç çubuğunun burkulma boyunun atalet yarıçapına oranıdır boyutsuzdur", hide: 4, branch: "mekanik" },
-  { text: "yeraltı suyu zeminden geçerken çevresindeki mineralleri çözer", hide: 0, branch: "su-kaynaklari" },
-];
 
 const state = {
   example: 0 as number | null,

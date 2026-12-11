@@ -7,6 +7,58 @@ import { expect, open, overflows, test } from "./fixtures";
  * in "güçlü kolon [MASK] kiriş").
  */
 test.describe("chapter 7: attention", () => {
+  test("theory: eight sections, and every demo computes on the page", async ({ page, errors }) => {
+    test.setTimeout(180_000);
+    await open(page, "attention.html");
+    await expect(page.locator("#tab-theory")).toHaveAttribute("aria-selected", "true");
+    for (const id of ["a-intro", "a-limit", "a-dict", "a-pool", "a-scale", "a-self", "a-train", "a-order", "a-heads", "a-recap"])
+      await expect(page.locator(`#${id}`)).toBeVisible();
+    await expect(page.locator("#panel-theory .katex").first()).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    // 1: chapter 6's one vector, and the sentences the text quotes
+    await expect(page.locator("#a-limit .rq-readout")).toContainText("çekme", { timeout: 60_000 });
+    await expect(page.locator("#a-limit")).toContainText("Öbür kelimelerin ortalamasına en yakın: alt");
+    // 2: the soft dictionary: "profil" goes to steel
+    await expect(page.locator("#a-dict .rq-readout")).toContainText("çelik → 78,5 kN/m³");
+    await page.locator("#a-dict").getByRole("button", { name: "çakıl" }).click();
+    await expect(page.locator("#a-dict .rq-readout")).toContainText("kum → 19,0 kN/m³");
+    // 3: the branch classifier, trained on the page as in Python
+    await page.locator("#a-pool").getByRole("button", { name: "İki sınıflandırıcıyı eğit" }).click();
+    await expect(page.locator("#a-pool .rq-readout")).toContainText("düz ortalama %60,6, dikkat %63,1", { timeout: 120_000 });
+    // 4: without √d the largest weight approaches 1
+    await expect(page.locator("#a-scale .rq-readout")).toContainText("d = 128");
+    await expect(page.locator("#a-scale .rq-readout")).toContainText("Ortalamada (300 çekiliş) en büyük ağırlık %3");
+    await page.locator("#a-scale").getByRole("button", { name: "Bölme" }).click();
+    await expect(page.locator("#a-scale .rq-readout")).toContainText("Ortalamada (300 çekiliş) en büyük ağırlık %9");
+    // 5, 6: the matrix, and "zayıf" as the first guess
+    await expect(page.locator("#a-self .at-matrix")).toBeVisible();
+    await expect(page.locator("#a-train .at-model").nth(2).locator("li").first()).toContainText("zayıf");
+    // 7: shuffling changes nothing for the model without positions
+    await page.locator("#a-order").getByRole("button", { name: "Kelimeleri karıştır" }).click();
+    await expect(page.locator("#a-order .rq-readout")).toContainText("konumsuz modelde");
+    // 8: the heads' distances
+    await expect(page.locator("#a-heads .rq-caption")).toContainText("kendisine %25");
+    await expect(page.locator(".gl-term[data-term=attention]").first()).toBeVisible();
+    expect(await overflows(page)).toBe(false);
+    void errors;
+  });
+
+  test("theory: a language switch keeps the demos, and the classifiers' training goes on", async ({ page, errors }) => {
+    test.setTimeout(120_000);
+    await open(page, "attention.html");
+    await expect(page.locator("#a-dict .rq-readout")).toContainText("çelik", { timeout: 60_000 });
+    await page.locator("#a-dict").getByRole("button", { name: "harç" }).click();
+    await page.locator("#a-self").getByRole("button", { name: "1. başlık" }).click();
+    await page.evaluate(() => {
+      (document.querySelector("#a-pool .btn") as HTMLButtonElement).click();
+      (document.querySelector('#lang-switch [data-lang="en"]') as HTMLButtonElement).click();
+    });
+    await expect(page.locator("#a-pool .rq-readout")).toContainText("plain average 60.6%, attention 63.1%", { timeout: 120_000 });
+    await expect(page.locator("#a-dict input[type=text]")).toHaveValue("harç");
+    await expect(page.locator("#a-self").getByRole("button", { name: "head 1" })).toHaveAttribute("aria-pressed", "true");
+    void errors;
+  });
+
   test("attention map: a test sentence, where a word looks, and the three models' guesses for a blank", async ({ page, errors }) => {
     test.setTimeout(90_000);
     await open(page, "attention.html#dikkat");
