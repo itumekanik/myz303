@@ -5,7 +5,7 @@ import { loadChat, promptWithRoles, replySteps, type ChatPrompt, type Reply } fr
 import { gptOf, loadTransformer, type Gpt } from "../../engines/transformer/data.ts";
 import type { Tokenizer } from "../../engines/transformer/tokens.ts";
 import type { Text } from "../../shared/chapters.ts";
-import type { Passage } from "./cases.ts";
+import { goldPassage, type Passage, type RagExample } from "./cases.ts";
 
 const REPLY_TOKENS = 32;
 const STAGES: Text[] = [
@@ -14,6 +14,18 @@ const STAGES: Text[] = [
   { tr: "Modele verilen bağlam", en: "Context sent to the model" },
   { tr: "Üretilen cevap", en: "Generated answer" },
 ];
+const CONDITIONS = {
+  plain: { tr: "Yalnız soru", en: "Question only" },
+  retrieved: { tr: "Aramanın getirdiği pasajlarla", en: "With retrieved passages" },
+  gold: { tr: "Doğrulanmış pasajla", en: "With the verified passage" },
+} satisfies Record<string, Text>;
+type Condition = keyof typeof CONDITIONS;
+const VERDICTS = [
+  ["support", { tr: "Cevap kaynakla destekleniyor", en: "The source supports the reply" }],
+  ["conflict", { tr: "Cevap kaynakla çelişiyor", en: "The source contradicts the reply" }],
+  ["insufficient", { tr: "Verilen kanıt yetersiz", en: "The supplied evidence is insufficient" }],
+  ["abstained", { tr: "Asistan kanıt yetersiz dedi", en: "The assistant reported insufficient evidence" }],
+] as const;
 let loaded: Promise<Gpt> | undefined;
 
 function model(): Promise<Gpt> {
@@ -26,30 +38,93 @@ function model(): Promise<Gpt> {
   return loaded;
 }
 
-/** Fill the window in rank order with whole passages, keeping the question and reply budget intact. */
-export function retrievalPrompts(tok: Tokenizer, question: string, passages: readonly Passage[], window: number) {
+function fits(prompt: ChatPrompt, window: number): boolean {
+  return 1 + prompt.ids.length + REPLY_TOKENS <= window;
+}
+
+function withPassages(tok: Tokenizer, question: string, passages: readonly Passage[]): ChatPrompt {
+  const context = passages.map((p) => `${p.id}: ${p.text.tr}`).join(" ");
+  return promptWithRoles(tok, `${context} ${question}`);
+}
+
+/** Fit whole passages in retrieval order, with the same reply budget for the independently chosen source. */
+export function retrievalPrompts(
+  tok: Tokenizer,
+  question: string,
+  passages: readonly Passage[],
+  window: number,
+  gold: Passage | null = null,
+) {
   const plain = promptWithRoles(tok, question);
   const included: Passage[] = [];
   let grounded: ChatPrompt | null = null;
   for (const next of passages) {
-    const text = [...included, next].map((p) => `${p.id}: ${p.text.tr}`).join(" ");
-    const candidate = promptWithRoles(tok, `${text} ${question}`);
-    if (1 + candidate.ids.length + REPLY_TOKENS > window) break;
+    const candidate = withPassages(tok, question, [...included, next]);
+    if (!fits(candidate, window)) break;
     included.push(next);
     grounded = candidate;
   }
-  return { plain, grounded, included };
+  const oracle = gold ? withPassages(tok, question, [gold]) : null;
+  return { plain, grounded, included, oracle: oracle && fits(oracle, window) ? oracle : null };
 }
 
-function panel(title: Text, prompt: ChatPrompt, answer: Reply, m: Gpt): HTMLElement {
+function evidenceReview(kind: Condition, passages: readonly Passage[]): HTMLElement {
+  const verdict = h(
+    "select",
+    { class: "eb-input" },
+    h("option", { value: "", text: T({ tr: "Bir değerlendirme seçin", en: "Choose an assessment" }) }),
+    ...VERDICTS.map(([value, label]) =>
+      h("option", { value, disabled: !passages.length && (value === "support" || value === "conflict"), text: T(label) }),
+    ),
+  ) as HTMLSelectElement;
+  const quotes = passages.flatMap((p) => p.sentences.map((sentence, i) => ({ id: `${p.id}-${i + 1}`, label: `${p.id} · ${T(sentence)}` })));
+  const quote = h(
+    "select",
+    { class: "eb-input", disabled: true },
+    h("option", { value: "", text: T({ tr: "Bir kaynak cümlesi seçin", en: "Choose a source sentence" }) }),
+    ...quotes.map(({ id, label }) => h("option", { value: id, text: label })),
+  ) as HTMLSelectElement;
+  const record = h("p", { role: "status", class: "sub", "data-verdict": kind });
+  function update(): void {
+    const picked = VERDICTS.find(([key]) => key === verdict.value);
+    const needsQuote = verdict.value === "support" || verdict.value === "conflict";
+    quote.disabled = !needsQuote;
+    if (!needsQuote) quote.value = "";
+    const selected = quotes.find(({ id }) => id === quote.value);
+    record.textContent = !picked
+      ? ""
+      : needsQuote && !selected
+        ? T({ tr: "Kararınızı dayandırdığınız bir kaynak cümlesi seçin.", en: "Choose the source sentence your assessment relies on." })
+        : selected
+          ? `${T(picked[1])} · ${selected.label}`
+          : T(picked[1]);
+  }
+  verdict.addEventListener("change", update);
+  quote.addEventListener("change", update);
+  return h(
+    "details",
+    { class: "rag-evidence-review" },
+    h("summary", { text: T({ tr: "Cevabı kaynakla sınayın", en: "Check the reply against its sources" }) }),
+    h("label", {}, h("span", { text: T({ tr: "Cevabın kaynakla durumu", en: "How the reply relates to the sources" }) }), verdict),
+    quotes.length
+      ? h("label", {}, h("span", { text: T({ tr: "Karara dayanak olan cümle", en: "Sentence that supports your assessment" }) }), quote)
+      : h("p", {
+          class: "sub",
+          text: T({ tr: "Bu koşulda modele pasaj verilmedi.", en: "This condition did not give passages to the model." }),
+        }),
+    record,
+  );
+}
+
+function panel(kind: Condition, prompt: ChatPrompt, answer: Reply, m: Gpt, passages: readonly Passage[]): HTMLElement {
   const body = m.tok.decode(answer.ids).trim();
   const end = answer.stopped
     ? T({ tr: "Model bitiş token’ını üretti.", en: "The model produced the end token." })
     : T({ tr: `${REPLY_TOKENS} tokenlık üretim sınırına ulaştı.`, en: `Reached the ${REPLY_TOKENS}-token reply limit.` });
   return h(
-    "div",
-    { class: "rag-response" },
-    h("h3", { text: T(title) }),
+    "section",
+    { class: "rag-response", "data-condition": kind },
+    h("h3", { text: T(CONDITIONS[kind]) }),
     h("p", { class: "rag-answer", text: body || T({ tr: "Görünür cevap üretmedi.", en: "The model produced no visible answer." }) }),
     h("p", { class: "sub", text: end }),
     h(
@@ -65,10 +140,45 @@ function panel(title: Text, prompt: ChatPrompt, answer: Reply, m: Gpt): HTMLElem
         }),
       }),
     ),
+    evidenceReview(kind, passages),
   );
 }
 
-export function generationCard(question: string) {
+function unavailable(kind: Condition, explanation: Text): HTMLElement {
+  return h(
+    "section",
+    { class: "rag-response", "data-condition": kind },
+    h("h3", { text: T(CONDITIONS[kind]) }),
+    h("p", { class: "sub", text: T(explanation) }),
+  );
+}
+
+function diagnose(gold: Passage | null, retrieved: readonly Passage[], included: readonly Passage[]): string {
+  if (!gold)
+    return T({
+      tr: "Derlemde bu soruya cevap veren bir kaynak belirlenmedi. Bu durumda bir cevap için kanıt yetersizdir.",
+      en: "The collection has no verified passage that answers this question. There is insufficient evidence for an answer.",
+    });
+  const matches = included.some((p) => p.id === gold.id);
+  const fetched = retrieved.some((p) => p.id === gold.id);
+  return matches
+    ? T({
+        tr: `Aramanın gönderdiği girdide ${gold.id} vardı. Cevap kaynakla uyuşmuyorsa modelin metni nasıl kullandığına bakın.`,
+        en: `The retrieved input included ${gold.id}. If the reply disagrees with it, inspect how the model used the passage.`,
+      })
+    : fetched
+      ? T({
+          tr: `Arama ${gold.id} pasajını buldu, fakat pasaj bağlam bütçesine sığmadı. Cevabı doğrudan kaynakla verilen koşulla karşılaştırın.`,
+          en: `Search found passage ${gold.id}, but it did not fit the context budget. Compare the reply with the direct-source condition.`,
+        })
+      : T({
+          tr: `Arama ${gold.id} pasajını getirmedi. Doğrulanmış kaynağı doğrudan vermek, cevabın arama sonucuna ne kadar bağlı olduğunu sınar.`,
+          en: `Search did not retrieve passage ${gold.id}. Providing it directly tests how much the reply depends on the retrieval result.`,
+        });
+}
+
+export function generationCard(example: RagExample) {
+  const gold = goldPassage(example);
   const readouts = STAGES.map(() => h("span", { class: "rag-step-value" }));
   const steps = STAGES.map((label, i) => h("li", {}, h("strong", { text: T(label) }), readouts[i]));
   const flow = h(
@@ -76,43 +186,81 @@ export function generationCard(question: string) {
     { class: "rag-flow", "aria-label": T({ tr: "Getirim destekli üretim akışı", en: "Retrieval-augmented generation flow" }) },
     ...steps,
   );
+  const predictions = [
+    ...Object.entries(CONDITIONS),
+    ["none", { tr: "Hiçbirinde kanıt yeterli olmayacak", en: "None will have enough evidence" }],
+    ["undecided", { tr: "Emin değilim", en: "I am not sure" }],
+  ] as const;
+  const prediction = h(
+    "select",
+    { class: "eb-input", id: "rr-prediction" },
+    h("option", { value: "", text: T({ tr: "Bir tahmin seçin", en: "Choose a prediction" }) }),
+    ...predictions.map(([value, label]) => h("option", { value, text: T(label) })),
+  ) as HTMLSelectElement;
   const status = h("p", { role: "status", class: "sub" });
+  const diagnosis = h("p", { id: "rr-diagnosis", class: "sub" });
+  const sourceKey = h("details", { id: "rr-source-key", class: "rag-evidence-review", hidden: true }) as HTMLDetailsElement;
+  const sentence = gold && example.goldEvidence ? gold.sentences[example.goldEvidence.sentenceIndex] : null;
+  if (gold && sentence) {
+    sourceKey.append(
+      h("summary", { text: T({ tr: "Dersin kanıt anahtarını aç", en: "Open the lesson’s evidence key" }) }),
+      h("p", { text: `${gold.id} · ${T(sentence)}` }),
+    );
+  }
+  const predictionNote = h("p", { id: "rr-prediction-note", class: "sub" });
   const output = h("div", { class: "rag-responses", id: "rr-model-results" });
   const compare = h("button", {
     id: "rr-generate",
     type: "button",
     class: "btn primary",
-    text: T({ tr: "Pasajsız ve pasajla üret", en: "Generate without and with passages" }),
+    text: T({ tr: "Üç koşulu karşılaştır", en: "Compare the three conditions" }),
   }) as HTMLButtonElement;
   const element = h(
     "article",
     { class: "card eb-card", id: "rr-generation" },
-    h("h2", { text: T({ tr: "Aynı asistan, iki farklı girdi", en: "Same assistant, two different inputs" }) }),
+    h("h2", { text: T({ tr: "Aynı asistan, üç farklı girdi", en: "Same assistant, three different inputs" }) }),
     h("p", {
       class: "sub",
       text: T({
-        tr: "Sohbet için ince ayarlanan Türkçe modeli tarayıcıda iki kez çalıştırın. Soru ve ağırlıklar sabit kalır. İkinci koşuda getirilen Türkçe pasajlar girdiye eklenir. Akıcılığı, soruya uygunluğu ve kaynakla desteği ayrı ayrı kontrol edin.",
-        en: "Run the Turkish chat-tuned model twice in your browser. The question and weights stay fixed. The second run adds the retrieved Turkish passages to the input. Check fluency, relevance and source support separately.",
+        tr: "Aynı Türkçe soru ve model ağırlıklarıyla çalışın. Aramanın getirdiği pasajı ve ders için önceden doğrulanan pasajı ayrı koşullarda ekleyin. Her koşulda model en olası token’ı seçer ve en çok 32 token üretir. Doğrulanmış pasajla gelen cevabı da kaynak cümlesiyle sınayın.",
+        en: "Use the same Turkish question and model weights. Add the retrieved passages and the passage verified in advance for the lesson in separate conditions. Each condition chooses the most likely token and generates at most 32 tokens. Check the verified-passage reply against the source sentence as well.",
       }),
     }),
     flow,
-    h("div", { class: "eb-tools" }, compare),
+    h(
+      "div",
+      { class: "eb-tools rag-prediction" },
+      h("label", {
+        for: "rr-prediction",
+        text: T({
+          tr: "Hangi koşulda en iyi desteklenen cevabı beklersiniz?",
+          en: "Which condition do you expect to give the best-supported reply?",
+        }),
+      }),
+      prediction,
+      compare,
+    ),
     status,
+    predictionNote,
     output,
+    diagnosis,
+    sourceKey,
   );
   let revision = 0;
-  let selected: Passage[] = [];
+  let selected: readonly Passage[] = [];
 
-  const stage = (at: number) => {
+  function stage(at: number): void {
     steps.forEach((step, i) => {
       step.toggleAttribute("data-complete", i < at);
       if (i === at) step.setAttribute("aria-current", "step");
       else step.removeAttribute("aria-current");
     });
-  };
-  const list = (items: readonly Passage[]) => items.map((p) => p.id).join(", ") || T({ tr: "Pasaj yok", en: "No passages" });
+  }
+  function list(items: readonly Passage[]): string {
+    return items.map((p) => p.id).join(", ") || T({ tr: "Pasaj yok", en: "No passages" });
+  }
 
-  function setRetrieved(query: string, passages: Passage[]): void {
+  function setRetrieved(query: string, passages: readonly Passage[]): void {
     revision++;
     selected = passages;
     readouts[0].textContent = query || T({ tr: "Boş sorgu", en: "Empty query" });
@@ -120,55 +268,92 @@ export function generationCard(question: string) {
     readouts[2].textContent = T({ tr: "Üretim bekliyor", en: "Waiting to generate" });
     readouts[3].textContent = "—";
     status.textContent = "";
+    diagnosis.textContent = "";
+    sourceKey.hidden = true;
+    sourceKey.open = false;
+    predictionNote.textContent = "";
+    prediction.value = "";
+    prediction.disabled = false;
     output.replaceChildren();
     compare.disabled = false;
     stage(1);
   }
 
   compare.addEventListener("click", async () => {
+    const chosen = predictions.find(([value]) => value === prediction.value);
+    if (!chosen) {
+      status.textContent = T({ tr: "Cevapları görmeden önce bir tahmin seçin.", en: "Choose a prediction before seeing the replies." });
+      prediction.focus();
+      return;
+    }
     const request = ++revision;
     const isOutdated = () => revision !== request || !element.isConnected;
     compare.disabled = true;
+    prediction.disabled = true;
     status.textContent = T({ tr: "Model hazırlanıyor…", en: "Preparing the model…" });
+    diagnosis.textContent = "";
+    sourceKey.hidden = true;
+    sourceKey.open = false;
+    predictionNote.textContent = "";
     output.replaceChildren();
     try {
       const m = await model();
       if (isOutdated()) return;
-      const inputs = retrievalPrompts(m.tok, question, selected, m.w.cfg.context);
-      readouts[2].textContent = list(inputs.included);
+      const inputs = retrievalPrompts(m.tok, example.question.tr, selected, m.w.cfg.context, gold);
+      if (!fits(inputs.plain, m.w.cfg.context)) {
+        status.textContent = T({
+          tr: "Soru ve ayrılan cevap alanı bağlam penceresine sığmadı.",
+          en: "The question and reserved reply space did not fit the context window.",
+        });
+        return;
+      }
+      const goldInput = inputs.oracle && gold ? [gold] : [];
+      readouts[2].textContent = T({
+        tr: `Aramadan · ${list(inputs.included)}. Doğrulanmış · ${list(goldInput)}.`,
+        en: `Retrieved · ${list(inputs.included)}. Verified · ${list(goldInput)}.`,
+      });
       readouts[3].textContent = T({ tr: "Üretiliyor…", en: "Generating…" });
       status.textContent = T({ tr: "Cevaplar hesaplanıyor…", en: "Computing the replies…" });
       stage(2);
-      const plain = await runSliced(replySteps(m.w, inputs.plain, REPLY_TOKENS), isOutdated);
-      if (isOutdated() || !plain) return;
-      output.append(panel({ tr: "Yalnız soru", en: "Question only" }, inputs.plain, plain, m));
-      if (inputs.grounded) {
-        const grounded = await runSliced(replySteps(m.w, inputs.grounded, REPLY_TOKENS), isOutdated);
-        if (isOutdated() || !grounded) return;
-        output.append(panel({ tr: "Soru ve pasajlar", en: "Question and passages" }, inputs.grounded, grounded, m));
-      } else {
-        output.append(
-          h("p", {
-            class: "rag-response",
-            text: selected.length
-              ? T({
-                  tr: "İlk sıradaki pasaj kalan bağlam alanına sığmadı.",
-                  en: "The highest-ranked passage did not fit in the remaining context.",
-                })
-              : T({ tr: "Pasajlı cevap için önce bir kaynak bulun.", en: "Retrieve a source to generate with passages." }),
-          }),
-        );
+      const noRetrieved = selected.length
+        ? { tr: "İlk sıradaki pasaj kalan bağlam alanına sığmadı.", en: "The highest-ranked passage did not fit in the remaining context." }
+        : { tr: "Bu koşul için arama sonuçlarında pasaj yok.", en: "Search returned no passages for this condition." };
+      const noGold = gold
+        ? { tr: "Doğrulanmış pasaj kalan bağlam alanına sığmadı.", en: "The verified passage did not fit in the remaining context." }
+        : {
+            tr: "Bu soruyu cevaplayan doğrulanmış bir pasaj yok. Bu koşulda üretim yapılmadı.",
+            en: "There is no verified passage that answers this question. This condition was not run.",
+          };
+      const conditions = [
+        { kind: "plain", prompt: inputs.plain, passages: [] },
+        { kind: "retrieved", prompt: inputs.grounded, passages: inputs.included, missing: noRetrieved },
+        { kind: "gold", prompt: inputs.oracle, passages: goldInput, missing: noGold },
+      ] as const;
+      const replies: HTMLElement[] = [];
+      for (const condition of conditions) {
+        if (!condition.prompt && "missing" in condition) {
+          replies.push(unavailable(condition.kind, condition.missing));
+          continue;
+        }
+        if (!condition.prompt) continue;
+        const answer = await runSliced(replySteps(m.w, condition.prompt, REPLY_TOKENS), isOutdated);
+        if (isOutdated() || !answer) return;
+        replies.push(panel(condition.kind, condition.prompt, answer, m, condition.passages));
       }
+      output.replaceChildren(...replies);
+      predictionNote.textContent = T({
+        tr: `Üretimden önceki tahmininiz · ${T(chosen[1])}. Cevapları okuyup her birinin kaynakla durumunu belirleyin.`,
+        en: `Your prediction before generation · ${T(chosen[1])}. Read the replies and assess each against its sources.`,
+      });
+      diagnosis.textContent = diagnose(gold, selected, inputs.included);
+      sourceKey.hidden = !sentence;
       const omitted = selected.slice(inputs.included.length);
       status.textContent = omitted.length
         ? T({
             tr: `Bağlam sınırı nedeniyle dışarıda kalan pasajlar: ${list(omitted)}.`,
             en: `Passages left out because of the context limit: ${list(omitted)}.`,
           })
-        : T({
-            tr: "Üretim tamamlandı. Cevaptaki ayrıntıları pasajlarla kontrol edin.",
-            en: "Generation is complete. Check the answer details against the passages.",
-          });
+        : T({ tr: "Üretim tamamlandı.", en: "Generation complete." });
       readouts[3].textContent = T({ tr: "İncelemeye hazır", en: "Ready to check" });
       stage(3);
     } catch {
@@ -179,7 +364,10 @@ export function generationCard(question: string) {
       });
       readouts[3].textContent = T({ tr: "Yeniden denenebilir", en: "Retry available" });
     } finally {
-      if (!isOutdated()) compare.disabled = false;
+      if (!isOutdated()) {
+        compare.disabled = false;
+        prediction.disabled = false;
+      }
     }
   });
 

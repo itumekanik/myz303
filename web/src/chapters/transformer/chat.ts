@@ -12,7 +12,9 @@ import {
   type Reply,
 } from "../../engines/transformer/chat.ts";
 import { gptOf, type Gpt } from "../../engines/transformer/data.ts";
+import { assessmentCard, type AssessmentView } from "./assessment.ts";
 import { gptLab, int, keepFocus, nf, pct, showToken, T } from "./page.ts";
+import { chatRouteTask, takeWritingDraft } from "./route-task.ts";
 
 interface Study {
   file: ChatFile;
@@ -21,6 +23,7 @@ interface Study {
 }
 
 interface Result {
+  input: string;
   base: { prompt: ChatPrompt; reply: Reply };
   chat: { prompt: ChatPrompt; reply: Reply };
   rolesOnBase: boolean;
@@ -28,6 +31,7 @@ interface Result {
 }
 
 const root = () => document.getElementById("tc-root")!;
+const INPUT_CHAR_LIMIT = 420;
 let study: Study | null = null;
 let loading = false;
 let loadingFailed = false;
@@ -40,6 +44,8 @@ let detailsOpen = false;
 let referenceOpen = false;
 let tokenStep = 0;
 let animation = 0;
+let writingDraft: ReturnType<typeof takeWritingDraft> = null;
+const assessmentView: AssessmentView = { open: false, caseId: null, rubricOpen: false };
 
 const splitLabels = {
   train: { tr: "Eğitimden", en: "From training" },
@@ -51,6 +57,45 @@ const baseName = () => T({ tr: "Temel GPT", en: "Base GPT" });
 const chatName = () => T({ tr: "Sohbet için eğitilen GPT", en: "Chat-tuned GPT" });
 const tokenLimit = () => study!.base.w.cfg.context - MAX_REPLY_TOKENS;
 const inputSize = (text: string) => 1 + promptWithRoles(study!.base.tok, text).ids.length;
+const fitsInput = (text: string) => text.length <= INPUT_CHAR_LIMIT && inputSize(text) <= tokenLimit();
+
+function changeInput(text: string): void {
+  if (phase === "running") runNumber++;
+  phase = "idle";
+  question = text;
+}
+
+function receiveDraft(): void {
+  const draft = takeWritingDraft();
+  if (!draft) return;
+  writingDraft = draft;
+  changeInput(draft.prompt);
+}
+
+function draftCard(): HTMLElement | null {
+  if (!writingDraft) return null;
+  return h(
+    "section",
+    { class: "tc-prompt eb-row", id: "tc-writing-draft" },
+    h("h3", { class: "tc-draft-title", text: T({ tr: "Üretim sekmesindeki taslak", en: "Draft from the Generate tab" }) }),
+    h("p", { class: "tf-text" }, h("strong", { text: writingDraft.prompt }), writingDraft.continuation),
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Başlangıç aşağıdaki alana aktarıldı. Onu bir soruya dönüştürüp iki modeli çalıştırın.",
+        en: "The prompt is in the field below. Turn it into a question and run both models.",
+      }),
+    }),
+  );
+}
+
+function useAssessmentInput(input: string): void {
+  if (!fitsInput(input)) return;
+  changeInput(input);
+  rolesOnBase = true;
+  render();
+  document.getElementById("tc-question")?.focus();
+}
 
 function inputMessage(tokens: number): string {
   const count = int(tokens);
@@ -88,7 +133,7 @@ function form(): HTMLElement {
     id: "tc-question",
     class: "eb-text",
     rows: 2,
-    maxlength: 420,
+    maxlength: INPUT_CHAR_LIMIT,
     required: true,
     readonly: running,
     "aria-describedby": "tc-token-budget",
@@ -107,7 +152,7 @@ function form(): HTMLElement {
   function updateDraft(): void {
     const size = inputSize(question);
     count.textContent = inputMessage(size);
-    const over = size > tokenLimit();
+    const over = size > tokenLimit() || question.length > INPUT_CHAR_LIMIT;
     field.setCustomValidity(
       over ? T({ tr: "İşaretli girdi çok uzun. Metni kısaltın.", en: "The formatted prompt is too long. Shorten it." }) : "",
     );
@@ -308,15 +353,7 @@ function results(): HTMLElement {
     }),
     reference,
     tokenWalk(result),
-    h(
-      "div",
-      { class: "eb-tools" },
-      h("a", {
-        class: "btn small",
-        href: "retrieval.html#deneme",
-        text: T({ tr: "Bir sonraki deneyde yanıta kaynak ekleyin", en: "Add sources in the next experiment" }),
-      }),
-    ),
+    chatRouteTask(result.input, study!.base.tok.decode(chat.reply.ids)),
   );
 }
 
@@ -350,7 +387,7 @@ function comparisonTable(caption: string, scores: ChatFile["evaluation"]): HTMLE
 }
 
 function evidence(study: Study): HTMLElement {
-  const { evaluation, paraphrases, training } = study.file;
+  const { evaluation, paraphrases, training, archived_evaluation: archive } = study.file;
   const caption = (score: typeof evaluation.base, scope: { tr: string; en: string }) =>
     T({
       tr: `${scope.tr} · ${int(score.examples)} soru ve ${int(score.targets)} ortak cevap hedefi`,
@@ -359,7 +396,7 @@ function evidence(study: Study): HTMLElement {
   const evidence = h(
     "details",
     { class: "card tc-evidence", id: "tc-evidence", open: detailsOpen },
-    h("summary", { text: T({ tr: "Eğitim ve ayrı test ölçümü", en: "Training and held-out evaluation" }) }),
+    h("summary", { text: T({ tr: "İlk test kümeleri ve arşiv koşusu", en: "Original test splits and archived run" }) }),
     h(
       "div",
       { class: "tc-evidence-body" },
@@ -370,8 +407,24 @@ function evidence(study: Study): HTMLElement {
           en: `Fine-tuning used ${int(training.train_questions)} questions. ${int(training.validation_questions)} validation examples rephrased the taught topics and selected step ${int(training.selected_step)}. Both tables give the same Question and Answer markers to both models.`,
         }),
       }),
-      comparisonTable(caption(paraphrases.base, { tr: "Bilinen konu, yeni soru biçimi", en: "Taught topics, new wording" }), paraphrases),
-      comparisonTable(caption(evaluation.base, { tr: "Ayrı test konuları", en: "Held-out topics" }), evaluation),
+      comparisonTable(
+        caption(paraphrases.base, { tr: "İlk küme · Bilinen konu, yeni soru biçimi", en: "Original split · Taught topics, new wording" }),
+        paraphrases,
+      ),
+      comparisonTable(
+        caption(evaluation.base, { tr: "İlk küme · Ayrı test konuları", en: "Original split · Held-out topics" }),
+        evaluation,
+      ),
+      archive
+        ? h("p", {
+            id: "tc-archived-evaluation",
+            class: "sub",
+            text: T({
+              tr: `Arşiv koşusu · Önceki sohbet modeli, ilk konu testinde ${int(archive.chat.examples)} soruda ${int(archive.chat.exact_matches)} birebir eşleşme ve token başına ${nf(archive.chat.loss, 2)} nat cevap kaybı kaydetti.`,
+              en: `Archived run · On the original held-out topics, the previous chat model recorded ${int(archive.chat.exact_matches)} exact matches across ${int(archive.chat.examples)} questions and an answer loss of ${nf(archive.chat.loss, 2)} nats/token.`,
+            }),
+          })
+        : null,
       h("p", {
         class: "sub",
         text: T({
@@ -388,7 +441,7 @@ function evidence(study: Study): HTMLElement {
 async function compare(): Promise<void> {
   if (!study) return;
   const text = questionText(question);
-  if (!text.trim() || inputSize(text) > tokenLimit()) return;
+  if (!text.trim() || !fitsInput(text)) return;
   const { base, chat, file } = study;
   const formatted = promptWithRoles(base.tok, text);
   const matched = rolesOnBase;
@@ -403,6 +456,7 @@ async function compare(): Promise<void> {
     const second = await runSliced(replySteps(chat.w, formatted), cancelled);
     if (!second || cancelled()) return;
     lastResult = {
+      input: text,
       base: { prompt: plain, reply: first },
       chat: { prompt: formatted, reply: second },
       rolesOnBase: matched,
@@ -445,10 +499,19 @@ function render(): void {
           en: "How does one prompt change across two models? After the first run, give both models the Question and Answer markers. Both pick the most likely token. The weights run in your browser and the small models write in Turkish.",
         }),
       }),
+      draftCard(),
       form(),
       results(),
     );
-    root().replaceChildren(h("div", { class: "eb-tab" }, experiment, evidence(study)));
+    root().replaceChildren(
+      h(
+        "div",
+        { class: "eb-tab" },
+        experiment,
+        study.file.assessment ? assessmentCard(study.file.assessment, assessmentView, fitsInput, useAssessmentInput) : null,
+        evidence(study),
+      ),
+    );
   });
 }
 
@@ -464,6 +527,7 @@ async function start(): Promise<void> {
     const chat = await gptOf({ ...main.gpt, weights: file.weights });
     study = { file, base, chat };
     question = file.examples[0].question;
+    receiveDraft();
   } catch {
     loadingFailed = true;
   } finally {
@@ -474,8 +538,10 @@ async function start(): Promise<void> {
 
 document.addEventListener("tab-shown", (event) => {
   if ((event as CustomEvent).detail === "chat") {
-    if (study) render();
-    else void start();
+    if (study) {
+      receiveDraft();
+      render();
+    } else void start();
   } else stopAnimation();
 });
 document.addEventListener("lang-change", () => {

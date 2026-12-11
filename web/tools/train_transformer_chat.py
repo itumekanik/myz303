@@ -7,8 +7,9 @@ Train the lesson's small Turkish question-answer model from the shipped GPT.
 The base tokenizer and GPT architecture stay fixed. Each training sequence has
 one user question and one assistant reply. The causal model reads the entire
 prefix, while cross-entropy scores only the reply and its end token. New wordings
-of taught questions select a checkpoint. Two separate test sets measure new
-question families and another set of paraphrases of taught questions.
+of taught questions and held-back source exercises select a checkpoint. A
+separate, frozen assessment checks new concepts, claims supported by a source,
+and abstentions when the supplied source leaves the question unanswered.
 
 This command uses the quantized base weights already in web/public/data,
 so reproducing the comparison does not require an unpublished checkpoint.
@@ -28,12 +29,13 @@ from pathlib import Path
 import torch
 from torch.nn import functional as F
 
+from chat_assessment import PREVIOUS, SUITE, read_suite, report, source_prompt
 from export_transformer_assets import E, ROOT, T, pack, r, read_export, twin_of, unpack_weights
 
 
 DATA = Path(__file__).with_name("chat_curriculum.json")
 OUT = ROOT / "web" / "public" / "data" / "transformer-chat.js"
-RUN = ROOT / "runs" / "transformer-chat" / "chat.pt"
+RUN = ROOT / "runs" / "transformer-chat-lab" / "chat.pt"
 EOS = 0
 ANSWER_LIMIT = 48
 IGNORE = -100
@@ -49,6 +51,11 @@ def prompt_ids(tok, question):
 
 def sha256(content):
     return hashlib.sha256(content).hexdigest()
+
+
+def json_file_hash(path):
+    """Keep the fingerprints stable across LF and CRLF checkouts."""
+    return sha256(path.read_text(encoding="utf-8").encode("utf-8"))
 
 
 @dataclass(frozen=True)
@@ -97,6 +104,14 @@ def read_dataset(path, tok, context):
             if family["split"] != "train":
                 raise SystemExit("Reworded questions must belong to training families")
             add(part, family["id"], item["question"], family["answer"])
+
+    grounded = dataset.get("grounded", [])
+    grounded_training = {item["family"] for item in grounded if item["split"] == "train"}
+    for item in grounded:
+        part, family = item["split"], item["family"]
+        if part not in ("train", "validation") or family not in grounded_training or family in families:
+            raise SystemExit(f"Invalid source-exercise split or family: {family}")
+        add(part, family, source_prompt(item["source"], item["question"]), item["answer"])
 
     if any(not turns for turns in parts.values()):
         raise SystemExit("Every question split needs at least one turn")
@@ -233,11 +248,52 @@ def example_results(dataset, parts, base, chat, tok, outputs):
     return results
 
 
+def assess_model(model, cases, tok):
+    decoded = {}
+    for case in cases:
+        question = source_prompt(case["source"], case["question"])
+        prompt = prompt_ids(tok, question)
+        if 1 in prompt or len(prompt) + ANSWER_LIMIT > model.s["context"]:
+            raise SystemExit(f"Assessment prompt cannot be decoded with the shared reply budget: {case['id']}")
+        turn = Turn(case["family"], question, case["reference"], prompt, [])
+        tokens, stopped = answer(model, turn)
+        decoded[case["id"]] = {"text": tok.decode(tokens), "stopped": stopped}
+    return decoded
+
+
+def previous_outputs(args, cases, build, tok, suite_digest, base_digest):
+    if args.previous:
+        text = args.previous.read_text(encoding="utf-8-sig")
+        payload = json.loads(text.split('["transformer-chat"] = ', 1)[1].strip().removesuffix(";"))
+        if payload["training"]["base_sha256"] != base_digest:
+            raise SystemExit("Previous chat asset used a different base model")
+        previous = twin_of(build, unpack_weights(payload["weights"]))
+        replies = assess_model(previous, cases, tok)
+        archive = {"suite_sha256": suite_digest, "base_sha256": base_digest,
+                   "previous_asset_sha256": sha256(args.previous.read_bytes()),
+                   "archive_dataset": payload["training"]["dataset"],
+                   "archive_evaluation": payload["evaluation"], "replies": replies}
+        args.previous_results.write_text(json.dumps(archive, ensure_ascii=False, indent=2) + "\n",
+                                         encoding="utf-8", newline="\n")
+        return archive
+
+    archive = json.loads(args.previous_results.read_text(encoding="utf-8"))
+    if archive["suite_sha256"] != suite_digest or archive["base_sha256"] != base_digest:
+        raise SystemExit("Archived previous-model replies do not match this assessment or base model")
+    if set(archive["replies"]) != {case["id"] for case in cases}:
+        raise SystemExit("Archived previous-model replies do not cover the assessment")
+    return archive
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", type=Path, default=DATA)
     parser.add_argument("--output", type=Path, default=OUT)
     parser.add_argument("--checkpoint", type=Path, default=RUN)
+    parser.add_argument("--assessment", type=Path, default=SUITE)
+    parser.add_argument("--previous", type=Path, help="score the earlier packed chat export")
+    parser.add_argument("--previous-results", type=Path, default=PREVIOUS,
+                        help="frozen replies of the earlier model, regenerated with --previous")
     parser.add_argument("--export-only", action="store_true", help="export from the saved chat checkpoint")
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--steps", type=int, default=700)
@@ -259,8 +315,16 @@ def main():
     settings = T.settings(**base_file["settings"])
     tok = T.Tokenizer(base_file["chars"], base_file["merges"])
     dataset, parts = read_dataset(args.dataset, tok, settings["context"])
+    cases = read_suite(args.assessment)
+    seen_families = {turn.family for part in ("train", "validation") for turn in parts[part]}
+    seen_inputs = {question_text(turn.question).casefold().rstrip("?!.")
+                   for part in ("train", "validation") for turn in parts[part]}
+    if any(case["family"] in seen_families or
+           question_text(source_prompt(case["source"], case["question"])).casefold().rstrip("?!.") in seen_inputs
+           for case in cases):
+        raise SystemExit("Assessment families and examples must be held out")
     base_numbers = unpack_weights(base_file["weights"])
-    fingerprints = {"dataset_sha256": sha256(args.dataset.read_bytes()),
+    fingerprints = {"dataset_sha256": json_file_hash(args.dataset),
                     "base_sha256": sha256(json.dumps(base_file["weights"], sort_keys=True).encode())}
     for part, turns in parts.items():
         print(f"{part}: {len(turns)} questions, {len({turn.family for turn in turns})} families", flush=True)
@@ -283,11 +347,21 @@ def main():
     packed, numbers = pack({name: checkpoint["state"][name] for name in base_numbers})
     build = lambda dtype: T.GPT(len(tok.vocab), settings, E.Rand(0), dtype)
     base, chat = twin_of(build, base_numbers), twin_of(build, numbers)
+    print("Measuring the original test splits and the frozen assessment", flush=True)
     outputs = {}
     evaluation = compare(base, chat, tok, parts["test"], outputs)
     paraphrases = compare(base, chat, tok, parts["paraphrase"], outputs)
+    suite_digest = json_file_hash(args.assessment)
+    previous = previous_outputs(args, cases, build, tok, suite_digest, fingerprints["base_sha256"])
+    assessment = report(cases, {
+        "base": assess_model(base, cases, tok),
+        "previous": previous["replies"],
+        "chat": assess_model(chat, cases, tok),
+    })
+    assessment.update({"suite_sha256": suite_digest,
+                       "previous_asset_sha256": previous["previous_asset_sha256"]})
     training = {"dataset": dataset["id"], "dataset_provenance": dataset["provenance"],
-                "loss": "assistant-only", "validation_protocol": "new-wordings-of-training-families",
+                "loss": "assistant-only", "validation_protocol": "new-wordings-and-held-back-source-exercises",
                 **fingerprints, "history": checkpoint["history"]}
     for key in ("selected_step", "steps", "seed", "learning_rate", "batch"):
         training[key] = checkpoint[key]
@@ -296,7 +370,8 @@ def main():
         training[f"{part}_topics"] = len({turn.family for turn in turns})
     results = {"version": 1, "weights": packed, "training": training, "evaluation": evaluation,
                "paraphrases": paraphrases, "examples": example_results(dataset, parts, base, chat, tok, outputs),
-               "answer_limit": ANSWER_LIMIT, "end_token": EOS}
+               "answer_limit": ANSWER_LIMIT, "end_token": EOS, "assessment": assessment,
+               "archived_evaluation": previous["archive_evaluation"]}
     data = json.dumps(results, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     text = ('/* Generated by web/tools/train_transformer_chat.py. Do not edit. */\n'
             '(window.__AI_DATA__ ||= {})["transformer-chat"] = ' + data + ';\n')
@@ -306,6 +381,7 @@ def main():
     pending.replace(args.output)
     print(f"wrote {args.output} ({len(text.encode('utf-8')) / 1e6:.2f} MB)", flush=True)
     print(f"test: {evaluation}; paraphrases: {paraphrases}", flush=True)
+    print(f"assessment: {assessment['models']}", flush=True)
 
 
 if __name__ == "__main__":

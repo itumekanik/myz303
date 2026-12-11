@@ -285,6 +285,29 @@ taught concepts to select the checkpoint. Separate test sets measure new questio
 concepts and questions about unseen topics. The tab shows the reference-answer loss and actual
 greedy outputs so students can inspect an answer even when its format looks convincing.
 
+The separate answer and abstention assessment uses `web/tools/chat_assessment.json`. Questions in
+this file come from families outside the training and validation data. The same inputs are shown to
+the base GPT, the previous chat checkpoint and the current one. The rubric checks for required
+phrases, known contradictions and a standalone admission that the source is insufficient. Open a
+case to inspect the full answer and the rules behind its label. A reply marked unverified needs
+reading by a person. The earlier model's generated replies are archived in
+`web/tools/chat_assessment_previous.json`. Supply its packed export with `--previous` to regenerate
+that archive.
+
+### From a completion to checking a claim
+
+After generating a continuation, open **Turn this beginning into a question**. The Chat tab keeps the
+original text visible while you rewrite the beginning as a question. After generating a reply, choose
+one claim and open the RAG exit task. You can look up a passage in the course corpus or add an excerpt
+from a source you have read. Record which words support or contradict the claim, or mark the available
+evidence as insufficient. The worksheet records the reader's judgment.
+
+The prepared RAG experiment keeps the question, assistant weights and reply budget fixed. Forecast
+which condition will help, then compare replies without context, with retrieved context and with the
+known relevant passage supplied directly. The exact prompts show which passages fit. A case without
+a known relevant passage has no direct-passage run. Separate source and answer checks show where the
+pipeline went wrong.
+
 ## How it works
 
 ```

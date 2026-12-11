@@ -20,3 +20,20 @@ Denetim, kaynak ağacının ilk durumunu kayda alıyor. Aşağıdaki tablo Astra
 - Manuel ekran okuyucu ve öğrenci oturumları sonraki turda. YOLO arşivini baştan üretmek için ham SpaceNet/OSM verisi ve eğitim koşusunun ağırlıkları gerekiyor.
 
 [Transformer](../web/src/chapters/transformer/theory.ts) · [Sohbet veri kümesi](../web/tools/chat_curriculum.json) · [Sohbet eğitim komutu](../web/tools/train_transformer_chat.py) · [RAG üretim deneyi](../web/src/chapters/retrieval/generation.ts)
+
+## Tamamlamadan kanıt denetimine
+
+RAG deneyinde soru, asistan ve üretim ayarları sabit. Öğrenci önce beklentisini seçiyor. Ardından
+pasajsız, aramanın getirdiği pasajla ve dersin bilinen kanıt pasajı doğrudan verildiğinde çıkan
+cevapları inceliyor. Bilinen pasajın bulunmadığı örnekte üçüncü koşulun neden çalıştırılamadığı
+gösteriliyor.
+
+Kapanış görevinde Üretim sekmesindeki metin Sohbet'e taşınıyor. Öğrenci başlangıcı soruya dönüştürüyor.
+Sohbetten seçtiği tek iddiayı RAG'de derlemden bulduğu veya kendisinin eklediği bir alıntıyla
+karşılaştırıyor. İddia, alıntı ve değerlendirme ekranda birlikte izlenebiliyor.
+
+Sohbet eğitimine kaynaklı cevaplar, çelişen bilgiyi ayırt etme ve kaynak yetersizken çekimser
+kalma örnekleri eklendi. Ayrı değerlendirmede 14 cevaplanabilir ve 8 cevaplanamaz soru bulunuyor.
+Yeni model, cevaplanamaz 8 sorunun 4'ünde uygun çekimserlik gösterdi. Cevaplanabilir 14 soruda
+ölçütün aradığı kavramları doğrulayan cevap üretmedi. Derste bu iki sonuç ayrı tablolarda ve
+modelin gerçek çıktılarıyla gösteriliyor.

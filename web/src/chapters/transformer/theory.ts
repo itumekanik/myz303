@@ -324,8 +324,8 @@ const RECAP = {
     en: R`(1) The addition provides a direct gradient path around the sub-layer. (2) With a fixed position, no: neighbouring token content cannot flow. (3) The same context selects the same most likely token and can form a loop. (4) Without position vectors and a mask, the [CLS] result is unchanged.`,
   },
   next: {
-    tr: R`Çıkış görevi. <a href="#" data-go="chat">GPT ve Sohbet</a>'te bir cevap alın. Doğrulanabilir bir iddia seçin ve <a href="retrieval.html#deneme">RAG laboratuvarı</a>nda o iddiayı destekleyen bir pasaj arayın. Pasajın hangi cümlesinin iddiayı desteklediğini gösterin. Dayanak bulamazsanız cevabın hangi kısmı açıkta kaldı?`,
-    en: R`Exit task. Get an answer in <a href="#" data-go="chat">GPT and Chat</a>. Choose a claim you can check and search for evidence in the <a href="retrieval.html#deneme">RAG lab</a>. Identify the sentence that supports the claim. If you find no evidence, which part of the answer remains unsupported?`,
+    tr: R`Çıkış görevi. <a href="#" data-go="generate">Üretim</a>'de kendi başlangıcınızı devam ettirin. Çıkan metinden bir soru kurup Sohbet'e sorun. Ardından cevaptaki tek bir iddiayı RAG'deki kanıt alanına taşıyın. Alıntı iddiayı destekliyor mu, çürütüyor mu, yoksa kanıt yetersiz mi?`,
+    en: R`Exit task. Continue your own beginning in <a href="#" data-go="generate">Generate</a>. Turn something in the result into a question and ask it in Chat. Then take one claim from the answer to the evidence worksheet in RAG. Does your quotation support the claim, contradict it, or leave it open?`,
   },
 };
 

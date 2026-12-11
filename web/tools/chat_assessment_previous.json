@@ -1,0 +1,112 @@
+{
+  "suite_sha256": "779d4c77e5e08977f65c540a211ac9c5b6a62b6013abc81371645a412ee76c38",
+  "base_sha256": "578d2cae901e7c010357c05fd650f489ac439525b6ca3e9a18761c97f34f8142",
+  "previous_asset_sha256": "fe1fadd8edc4a0138ba87e9da317b2b624af399840f773c18f46c947bbfcf49c",
+  "archive_dataset": "astra-curriculum-tr-v1",
+  "archive_evaluation": {
+    "base": {
+      "loss": 4.99329,
+      "targets": 688,
+      "examples": 26,
+      "stop_rate": 0.0,
+      "exact_matches": 0
+    },
+    "chat": {
+      "loss": 5.09228,
+      "targets": 688,
+      "examples": 26,
+      "stop_rate": 1.0,
+      "exact_matches": 1
+    }
+  },
+  "replies": {
+    "teacher-forcing-definition": {
+      "text": "Temel GPT metni sürdürür. Sohbet için ek eğitim, soru ve cevap örneklerinden yanıt verme biçimini öğretir.",
+      "stopped": true
+    },
+    "residual-definition": {
+      "text": "Dikkat, dizideki öğelere ağırlık verir. Bu ağırlıklarla onların taşıdığı bilgiyi birleştirir.",
+      "stopped": true
+    },
+    "standardization-definition": {
+      "text": "Sıcaklık, olasılıkların dağılımını değiştirir. Yüksek sıcaklık daha düşük puanlı tokenların seçilmesine alan açar.",
+      "stopped": true
+    },
+    "macro-average-definition": {
+      "text": "Eğitim örnekleri ağırlıkları günceller. Test örnekleri, modelin ayrı tuttuğumuz örneklerde ne yaptığını ölçer.",
+      "stopped": true
+    },
+    "weight-decay-definition": {
+      "text": "Duyarlılık, gerçek pozitif örnekler içinde modelin bulduğu örneklerin oranıdır.",
+      "stopped": true
+    },
+    "teacher-student-definition": {
+      "text": "Model bir token seçer, onu bağlama ekler ve yeniden tahmin yapar. Metin bu adımlarla oluşur.",
+      "stopped": true
+    },
+    "derleme-ortamı-answer": {
+      "text": "Model bitiş tokenını seçtiğinde üretim durur. Bir token sınırı da çok uzun yanıtları kesebilir.",
+      "stopped": true
+    },
+    "derleme-ortamı-missing": {
+      "text": "Bu küçük model sınırlı eğitim örnekleri gördü. Yanıtları deney ve kaynakla kontrol etmek gerekir.",
+      "stopped": true
+    },
+    "not-yazarı-answer": {
+      "text": "Nesne tespiti, görüntüde hangi nesnelerin bulunduğunu ve onların konumlarını tahmin eder.",
+      "stopped": true
+    },
+    "not-yazarı-missing": {
+      "text": "Nesne tespiti, görüntüde hangi nesnelerin bulunduğunu ve onların konumlarını tahmin eder.",
+      "stopped": true
+    },
+    "ağ-çıktısı-answer": {
+      "text": "Çapraz entropi, doğru hedefe verilen olasılığa bakar. Model doğru hedefe daha yüksek olasılık verdikçe kayıp azalır.",
+      "stopped": true
+    },
+    "ağ-çıktısı-missing": {
+      "text": "Model bitiş tokenını seçtiğinde üretim durur. Bir token sınırı da çok uzun yanıtları kesebilir.",
+      "stopped": true
+    },
+    "izleme-sayısı-answer": {
+      "text": "Bu deneyde soru, modelin bağlamıdır.",
+      "stopped": true
+    },
+    "izleme-sayısı-missing": {
+      "text": "Bu deneyde soru, modelin bağlamıdır.",
+      "stopped": true
+    },
+    "doğrulama-rengi-answer": {
+      "text": "Token modelin işlediği metin parçasıdır.",
+      "stopped": true
+    },
+    "doğrulama-rengi-missing": {
+      "text": "Duyarlılık, gerçek pozitif örnekler içinde modelin bulduğu örneklerin oranıdır.",
+      "stopped": true
+    },
+    "deneme-sırası-answer": {
+      "text": "CNedensel maske, bir konumun gelecekteki tokenları görmesini engeller. Böylece model öndeki bağlamdan tahmin yapar.",
+      "stopped": true
+    },
+    "deneme-sırası-missing": {
+      "text": "CNedensel maske, bir konumun gelecekteki tokenları görmesini engeller. Böylece model öndeki bağlamdan tahmin yapar.",
+      "stopped": true
+    },
+    "ölçüm-birimi-answer": {
+      "text": "Akıcı bir yanıt yanlış olabilir. Modelin iddiası bir ölçüm veya kaynakla ayrıca kontrol edilir.",
+      "stopped": true
+    },
+    "ölçüm-birimi-missing": {
+      "text": "Model bir token seçer, onu bağlama ekler ve yeniden tahmin yapar.",
+      "stopped": true
+    },
+    "aktarımı-seç-answer": {
+      "text": "İki artı iki, dört eder.",
+      "stopped": true
+    },
+    "aktarımı-seç-missing": {
+      "text": "Dikkat, modelin iddiası bir ölçüm veya kaynakla ayrıca kontrol edilir.",
+      "stopped": true
+    }
+  }
+}

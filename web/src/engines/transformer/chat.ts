@@ -21,11 +21,38 @@ export interface ChatExample {
   split: "train" | "paraphrase" | "test";
   question: string;
   reference: string;
+  base: string;
+  chat: string;
   prompt_ids: number[];
   base_ids: number[];
   chat_ids: number[];
   base_stopped: boolean;
   chat_stopped: boolean;
+}
+
+export type AssessmentOutcome = "correct" | "wrong" | "unverified" | "abstained" | "unnecessary_abstention" | "unsupported" | "no_answer";
+export type AssessmentModel = "base" | "previous" | "chat";
+
+export interface AssessmentCase {
+  id: string;
+  question: string;
+  input: string;
+  source: string | null;
+  reference: string;
+  expected: "answer" | "abstain";
+  required: string[][];
+  contradictions: string[];
+  outputs: Record<AssessmentModel, { text: string; stopped: boolean; outcome: AssessmentOutcome }>;
+}
+
+export interface ChatAssessment {
+  protocol: string;
+  answerable: number;
+  unanswerable: number;
+  families: number;
+  abstention_phrases: string[];
+  models: Record<AssessmentModel, Record<AssessmentOutcome, number>>;
+  cases: AssessmentCase[];
 }
 
 export interface ChatFile {
@@ -46,7 +73,9 @@ export interface ChatFile {
   };
   evaluation: { base: ChatScore; chat: ChatScore };
   paraphrases: { base: ChatScore; chat: ChatScore };
+  archived_evaluation?: { base: ChatScore; chat: ChatScore };
   examples: ChatExample[];
+  assessment?: ChatAssessment;
 }
 
 export function loadChat(): Promise<ChatFile> {

@@ -4,6 +4,7 @@ import { button, lang, nf, T } from "../../shared/plots.ts";
 import { keepFocus } from "../../shared/ui.ts";
 import type { Text } from "../../shared/chapters.ts";
 import { CASES, retrieve } from "./cases.ts";
+import { evidenceTask } from "./evidence-task.ts";
 import { generationCard } from "./generation.ts";
 
 Object.assign(TABS, {
@@ -49,8 +50,8 @@ function theory(panel: HTMLElement): void {
         }),
         h("li", {
           text: T({
-            tr: "Model cevabı üretir. Alıntıyı okuyup cevabın desteklendiğini, çeliştiğini veya kanıtın yetersiz olduğunu belirleyin.",
-            en: "The model generates an answer. Read the quotation and decide whether it supports or contradicts the answer, or provides insufficient evidence.",
+            tr: "Aynı asistanı önce kaynaksız, sonra bulunan pasajlarla, ardından doğru pasaj doğrudan verilerek çalıştırın. Doğru pasajı okuduğunda cevabı düzeltebiliyor mu?",
+            en: "Run the same assistant without sources, with retrieved passages, and with the known relevant passage supplied directly. Can it correct the answer when it reads the right source?",
           }),
         }),
       ),
@@ -119,7 +120,7 @@ function play(panel: HTMLElement): void {
   query.value = state.draft ?? issued();
   query.addEventListener("input", () => (state.draft = query.value));
   const results = h("div", { class: "card eb-card", id: "rr-results" });
-  const generation = generationCard(example.question.tr);
+  const generation = generationCard(example);
 
   const draw = () => {
     const found = retrieve(lang(), issued(), state.limit);
@@ -251,6 +252,10 @@ function play(panel: HTMLElement): void {
     results.replaceChildren(
       h("h2", { text: T({ tr: "Bulunan pasajlar", en: "Retrieved passages" }) }),
       h("p", {
+        class: "in-model",
+        text: `${T({ tr: "Alıştırma için hazırlanmış aday cevap", en: "Prepared candidate answer" })} · ${T(example.claim)}`,
+      }),
+      h("p", {
         role: "status",
         class: "sub",
         text: T({
@@ -297,18 +302,18 @@ function play(panel: HTMLElement): void {
         h("p", {
           class: "sub",
           text: T({
-            tr: "Arama üç kurgu belgeyi TF-IDF ile sıralar. Bu ilk alıştırmadaki aday cevap ve anahtar ders için hazırlandı.",
-            en: "Search ranks three fictional documents with TF-IDF. The candidate answer and answer key in this exercise were prepared for the lesson.",
+            tr: "Arama üç kurgu belgeyi TF-IDF ile sıralar. Önce modelin üç koşuldaki sonuçlarını karşılaştırın. Aşağıdaki ayrı alıştırmada ders için hazırlanmış bir iddiayı da kaynakla sınayabilirsiniz.",
+            en: "Search ranks three fictional documents with TF-IDF. Compare the model's three conditions first. In the separate exercise below, you can also check a prepared claim against a source.",
           }),
         }),
         h("div", { class: "eb-tools" }, h("label", { for: "rr-case", text: T({ tr: "Görev", en: "Task" }) }), scenarios),
         h("p", { class: "eb-intro", text: T(example.question) }),
-        h("p", { class: "in-model", text: `${T({ tr: "Aday cevap", en: "Candidate answer" })} · ${T(example.claim)}` }),
         searchForm,
         h("div", { class: "eb-tools" }, ...example.queries.map((q) => button(T(q), () => run(q), "btn small"))),
       ),
-      results,
       generation.element,
+      results,
+      evidenceTask(),
     ),
   );
 }

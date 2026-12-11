@@ -3,7 +3,13 @@ import { readFileSync } from "node:fs";
 import { it } from "node:test";
 import { runInNewContext } from "node:vm";
 import { finish } from "../../src/engines/run.ts";
-import { MAX_REPLY_TOKENS, promptWithRoles, replySteps, type ChatFile } from "../../src/engines/transformer/chat.ts";
+import {
+  MAX_REPLY_TOKENS,
+  promptWithRoles,
+  replySteps,
+  type AssessmentOutcome,
+  type ChatFile,
+} from "../../src/engines/transformer/chat.ts";
 import { gptOf, type TransformerFile } from "../../src/engines/transformer/data.ts";
 
 function exportOf<T>(name: string): T {
@@ -33,4 +39,32 @@ it("replays the trained chat export through the browser's tokenizer and inferenc
   assert.throws(() => finish(replySteps(chat.w, prompt, chat.w.cfg.context)), /context window/);
   assert.equal(fixture.evaluation.base.targets, fixture.evaluation.chat.targets);
   assert.equal(fixture.paraphrases.base.targets, fixture.paraphrases.chat.targets);
+
+  const assessment = fixture.assessment;
+  assert.ok(assessment);
+  const answerable = assessment.cases.filter((item) => item.expected === "answer");
+  const unanswerable = assessment.cases.filter((item) => item.expected === "abstain");
+  assert.equal(answerable.length, assessment.answerable);
+  assert.equal(unanswerable.length, assessment.unanswerable);
+  for (const model of ["base", "previous", "chat"] as const) {
+    const counts: Record<AssessmentOutcome, number> = assessment.models[model];
+    assert.equal(
+      Object.values(counts).reduce((sum, n) => sum + n, 0),
+      assessment.cases.length,
+    );
+    for (const outcome of Object.keys(counts) as (keyof typeof counts)[]) {
+      assert.equal(counts[outcome], assessment.cases.filter((item) => item.outputs[model].outcome === outcome).length);
+    }
+  }
+
+  for (const item of [answerable[0], unanswerable.find((item) => item.source)]) {
+    assert.ok(item);
+    const prompt = promptWithRoles(base.tok, item.input);
+    for (const model of ["base", "chat"] as const) {
+      const weights = model === "base" ? base.w : chat.w;
+      const reply = finish(replySteps(weights, prompt));
+      assert.equal(base.tok.decode(reply.ids).trim(), item.outputs[model].text.trim(), item.id + " " + model);
+      assert.equal(reply.stopped, item.outputs[model].stopped, item.id + " " + model);
+    }
+  }
 });

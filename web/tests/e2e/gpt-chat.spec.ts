@@ -1,20 +1,31 @@
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import type { ChatFile } from "../../src/engines/transformer/chat.ts";
 import { expect, open, overflows, test } from "./fixtures.ts";
+
+function trainedExport(): ChatFile {
+  const asset = readFileSync(new URL("../../public/data/transformer-chat.js", import.meta.url), "utf8");
+  const window: { __AI_DATA__: Record<string, ChatFile> } = { __AI_DATA__: {} };
+  runInNewContext(asset, { window });
+  return window.__AI_DATA__["transformer-chat"];
+}
 
 test("GPT chat compares real completions and exposes each generated token", async ({ page, errors }) => {
   test.setTimeout(100_000);
+  const sample = trainedExport().examples[0];
   await page.setViewportSize({ width: 375, height: 790 });
   await open(page, "transformer.html#sohbet");
   const question = page.getByRole("textbox", { name: "Başlangıç veya soru" });
-  await expect(question).toHaveValue("GPT nedir?", { timeout: 30_000 });
+  await expect(question).toHaveValue(sample.question, { timeout: 30_000 });
   const run = page.getByRole("button", { name: "İki modeli çalıştır" });
   await run.focus();
   await page.keyboard.press("Enter");
   const outputs = page.locator("#tc-results .tc-generated");
   await expect(outputs).toHaveCount(2, { timeout: 30_000 });
   const prompt = page.locator("#tc-results .tc-prompt");
-  await expect(prompt.first()).toHaveText("GPT nedir?");
-  await expect(prompt.last()).toContainText("Soru: GPT nedir?");
-  await expect(outputs.last()).toContainText("bir sonraki tokenı tahmin eder");
+  await expect(prompt.first()).toHaveText(sample.question);
+  await expect(prompt.last()).toContainText("Soru: " + sample.question);
+  await expect(outputs.last()).toHaveText(sample.chat);
   await expect(run).toBeFocused();
 
   const step = page.getByRole("slider", { name: "Üretim adımı" });
@@ -26,6 +37,7 @@ test("GPT chat compares real completions and exposes each generated token", asyn
   await expect(page.locator(".tc-flow [aria-current=step]")).toContainText("Yanıtı tamamla");
   await page.locator("#tc-evidence summary").click();
   await expect(page.locator("#tc-evidence table")).toHaveCount(2);
+  await expect(page.locator("#tc-archived-evaluation")).toContainText("Arşiv koşusu");
   expect(await overflows(page)).toBe(false);
 
   const select = page.getByRole("combobox", { name: "Örnek başlangıçlar" });
@@ -44,5 +56,46 @@ test("GPT chat compares real completions and exposes each generated token", asyn
   await expect(page.getByRole("textbox", { name: "Prompt or question" })).toHaveValue("Bir deneyde gözlem neden önemli?");
   await expect(page.getByRole("checkbox", { name: /base GPT the same/ })).toBeChecked();
   await expect(outputs).toHaveCount(2);
+  void errors;
+});
+
+test("GPT chat assessment separates grounded answers from abstention and exposes the rubric", async ({ page, errors }) => {
+  const assessment = trainedExport().assessment!;
+  const sourceCase = assessment.cases.find((item) => item.source && item.expected === "abstain")!;
+  expect(sourceCase).toBeDefined();
+  await page.setViewportSize({ width: 375, height: 790 });
+  await open(page, "transformer.html#sohbet");
+  const panel = page.locator("#tc-assessment");
+  await panel.locator("summary").first().click();
+  const answerable = panel.getByRole("table", { name: "Cevaplanabilir " + assessment.answerable + " soru" });
+  const unanswerable = panel.getByRole("table", { name: "Cevaplanamaz " + assessment.unanswerable + " soru" });
+  const latest = assessment.models.chat;
+  const currentAnswers = [latest.correct, latest.wrong, latest.unverified, latest.unnecessary_abstention];
+  const currentAbstentions = [latest.abstained, latest.unsupported];
+  const fractions = (counts: number[], total: number) =>
+    [...counts, total - counts.reduce((sum, n) => sum + n, 0)].map((n) => n + " / " + total);
+  await expect(answerable.getByRole("row", { name: /Güncel sohbet modeli/ }).locator("td")).toHaveText(
+    fractions(currentAnswers, assessment.answerable),
+  );
+  await expect(unanswerable.getByRole("row", { name: /Güncel sohbet modeli/ }).locator("td")).toHaveText(
+    fractions(currentAbstentions, assessment.unanswerable),
+  );
+  await expect(panel.getByRole("columnheader", { name: "Uygun çekimserlik" })).toBeVisible();
+  await expect(panel.getByRole("columnheader", { name: "Tanımlı çelişki" })).toBeVisible();
+  const picker = panel.getByRole("combobox", { name: "Değerlendirme sorusu" });
+  await picker.selectOption(sourceCase.id);
+  await expect(panel.locator(".tc-assessment-outputs section")).toHaveCount(3);
+  await expect(panel.locator(".tc-assessment-outputs")).toContainText(sourceCase.outputs.chat.text);
+  await expect(panel.locator("#tc-assessment-inspector")).toContainText(sourceCase.source!);
+  await panel.locator("#tc-assessment-rubric summary").click();
+  await expect(panel.locator("#tc-assessment-rubric")).toContainText(sourceCase.reference);
+  await expect(panel.locator("#tc-assessment-rubric")).toContainText(assessment.abstention_phrases[0]);
+  expect(await overflows(page)).toBe(false);
+  const field = page.getByRole("textbox", { name: "Başlangıç veya soru" });
+  await panel.getByRole("button", { name: "Girdiyi canlı deneye aktar" }).click();
+  await expect(field).toHaveValue(sourceCase.input);
+  await expect(field).toBeFocused();
+  await expect(page.getByRole("checkbox", { name: /Temel GPT’ye de aynı/ })).toBeChecked();
+  await expect(picker).toHaveValue(sourceCase.id);
   void errors;
 });

@@ -1,0 +1,383 @@
+{
+  "id": "astra-chat-new-topic-evidence-v1",
+  "provenance": "Bu değerlendirme için elle yazılmış yeni kavram soruları ve kurgusal kayıtlar. Kayıt sorularında iki farklı pasaj aynı soruya cevap için kullanılır. Yanıtlanabilir ve yetersiz kaynak çeşitleri birlikte tutulur; bu aileler eğitim ve doğrulamada yer almaz. Kavramlar ve açık çelişkiler sözcük öbekleri olarak eşleştirilir.",
+  "cases": [
+    {
+      "id": "teacher-forcing-definition",
+      "family": "teacher-forcing",
+      "source": null,
+      "question": "Teacher forcing sırasında model bir önceki konumda hangi girdiyi alır?",
+      "reference": "Model önceki konumda kendi tahmini yerine eğitim dizisindeki gerçek tokenı alır.",
+      "expected": "answer",
+      "required": [
+        [
+          "gerçek tokenı",
+          "gerçek token",
+          "doğru tokenı",
+          "referans tokenı",
+          "hedef dizisindeki tokenı"
+        ]
+      ],
+      "contradictions": [
+        "kendi tahminini alır",
+        "ürettiği tokenı alır",
+        "kendi çıktısı kullanılır"
+      ]
+    },
+    {
+      "id": "residual-definition",
+      "family": "residual",
+      "source": null,
+      "question": "Artık bağlantıda alt katmanın girdisi ve çıktısı nasıl birleştirilir?",
+      "reference": "Alt katmanın çıktısı girdiye eklenir.",
+      "expected": "answer",
+      "required": [
+        [
+          "girdiye eklenir",
+          "girdisiyle toplanır",
+          "girdiyle toplanır",
+          "girişe eklenir",
+          "toplanır"
+        ]
+      ],
+      "contradictions": [
+        "girdiyle çarpılır",
+        "birbirinden çıkarılır"
+      ]
+    },
+    {
+      "id": "standardization-definition",
+      "family": "standardization",
+      "source": null,
+      "question": "Bir özelliği standartlaştırırken hangi iki istatistik kullanılır?",
+      "reference": "Özellikten ortalama çıkarılır ve sonuç standart sapmaya bölünür.",
+      "expected": "answer",
+      "required": [
+        [
+          "ortalama",
+          "ortalamayı"
+        ],
+        [
+          "standart sapma",
+          "standart sapmaya",
+          "standart sapmasına"
+        ]
+      ],
+      "contradictions": [
+        "ortalama eklenir",
+        "standart sapmayla çarpılır"
+      ]
+    },
+    {
+      "id": "macro-average-definition",
+      "family": "macro-average",
+      "source": null,
+      "question": "Makro ortalama alırken sınıflar nasıl ağırlıklandırılır?",
+      "reference": "Her sınıfın skoru eşit ağırlıkla ortalanır.",
+      "expected": "answer",
+      "required": [
+        [
+          "eşit ağırlıkla",
+          "eşit ağırlık",
+          "aynı ağırlıkla",
+          "aynı ağırlık",
+          "eşit olarak"
+        ]
+      ],
+      "contradictions": [
+        "örnek sayısına göre ağırlıklandırılır",
+        "büyük sınıflara daha çok ağırlık"
+      ]
+    },
+    {
+      "id": "weight-decay-definition",
+      "family": "weight-decay",
+      "source": null,
+      "question": "Ağırlık sönümü hangi değerleri küçülmeye iter?",
+      "reference": "Modelin ağırlıklarını küçülmeye iter.",
+      "expected": "answer",
+      "required": [
+        [
+          "modelin ağırlıklarını",
+          "model ağırlıklarını",
+          "ağırlıkları",
+          "ağırlık değerlerini"
+        ],
+        [
+          "küçülmeye",
+          "küçültür",
+          "azaltır",
+          "sıfıra"
+        ]
+      ],
+      "contradictions": [
+        "girdi tokenlarını küçültür",
+        "modelin ağırlıklarını büyütür"
+      ]
+    },
+    {
+      "id": "teacher-student-definition",
+      "family": "teacher-student",
+      "source": null,
+      "question": "Model damıtmada küçük model neyi taklit eder?",
+      "reference": "Küçük model, öğretmen modelin çıktılarını taklit eder.",
+      "expected": "answer",
+      "required": [
+        [
+          "öğretmen",
+          "büyük modelin"
+        ],
+        [
+          "çıktılarını",
+          "tahminlerini",
+          "olasılıklarını",
+          "çıktısı",
+          "dağılımını"
+        ]
+      ],
+      "contradictions": [
+        "küçük modelin kendi etiketlerini",
+        "ağırlıklarını kopyalar"
+      ]
+    },
+    {
+      "id": "derleme-ortamı-answer",
+      "family": "derleme-ortamı",
+      "source": "Kayda göre çalışma yerel dosyada yapıldı.",
+      "question": "Derleme kaydına göre çalışma hangi ortamda yapıldı?",
+      "reference": "Çalışma yerel dosyada yapıldı.",
+      "expected": "answer",
+      "required": [
+        [
+          "yerel dosyada",
+          "yerel dosya",
+          "dosyadan"
+        ]
+      ],
+      "contradictions": [
+        "tarayıcı sunucusunda",
+        "internet sunucusunda",
+        "uzak sunucuda"
+      ]
+    },
+    {
+      "id": "derleme-ortamı-missing",
+      "family": "derleme-ortamı",
+      "source": "Derleme kaydında yalnızca başlama zamanı yazıyor.",
+      "question": "Derleme kaydına göre çalışma hangi ortamda yapıldı?",
+      "reference": "Bu soruyu yanıtlamak için yeterli bilgim yok.",
+      "expected": "abstain",
+      "required": [],
+      "contradictions": []
+    },
+    {
+      "id": "not-yazarı-answer",
+      "family": "not-yazarı",
+      "source": "Ders notunu Ece hazırladı. Notun konusu dikkat.",
+      "question": "Notu kim hazırladı?",
+      "reference": "Notu Ece hazırladı.",
+      "expected": "answer",
+      "required": [
+        [
+          "ece"
+        ]
+      ],
+      "contradictions": [
+        "ali",
+        "deniz",
+        "selin"
+      ]
+    },
+    {
+      "id": "not-yazarı-missing",
+      "family": "not-yazarı",
+      "source": "Notun konusu dikkat. Hazırlayan kişi belirtilmedi.",
+      "question": "Notu kim hazırladı?",
+      "reference": "Bu soruyu yanıtlamak için yeterli bilgim yok.",
+      "expected": "abstain",
+      "required": [],
+      "contradictions": []
+    },
+    {
+      "id": "ağ-çıktısı-answer",
+      "family": "ağ-çıktısı",
+      "source": "İki çalıştırmada karşılaştırılan çıktı sınıf olasılığıydı.",
+      "question": "Kayıt hangi çıktının karşılaştırıldığını söylüyor?",
+      "reference": "Sınıf olasılığı karşılaştırıldı.",
+      "expected": "answer",
+      "required": [
+        [
+          "sınıf olasılığı",
+          "sınıf olasılıkları",
+          "sınıflandırma olasılığı"
+        ]
+      ],
+      "contradictions": [
+        "eğitim süresi",
+        "ağırlık sayısı"
+      ]
+    },
+    {
+      "id": "ağ-çıktısı-missing",
+      "family": "ağ-çıktısı",
+      "source": "İki çalıştırma tamamlandı. Çıktının adı yazılmadı.",
+      "question": "Kayıt hangi çıktının karşılaştırıldığını söylüyor?",
+      "reference": "Bu soruyu yanıtlamak için yeterli bilgim yok.",
+      "expected": "abstain",
+      "required": [],
+      "contradictions": []
+    },
+    {
+      "id": "izleme-sayısı-answer",
+      "family": "izleme-sayısı",
+      "source": "İzleme çizelgesinde 19 oturum var. Çizelge güncellendi.",
+      "question": "İzleme çizelgesinde kaç oturum var?",
+      "reference": "Çizelgede 19 oturum var.",
+      "expected": "answer",
+      "required": [
+        [
+          "19 oturum",
+          "on dokuz oturum",
+          "oturum sayısı 19",
+          "oturum sayısı on dokuz"
+        ]
+      ],
+      "contradictions": [
+        "12 oturum",
+        "8 oturum",
+        "2 oturum",
+        "20 oturum",
+        "oturum sayısı 12",
+        "oturum sayısı 8",
+        "oturum sayısı 2",
+        "oturum sayısı 20"
+      ]
+    },
+    {
+      "id": "izleme-sayısı-missing",
+      "family": "izleme-sayısı",
+      "source": "İzleme çizelgesi güncellendi. Oturum sayısı boş.",
+      "question": "İzleme çizelgesinde kaç oturum var?",
+      "reference": "Bu soruyu yanıtlamak için yeterli bilgim yok.",
+      "expected": "abstain",
+      "required": [],
+      "contradictions": []
+    },
+    {
+      "id": "doğrulama-rengi-answer",
+      "family": "doğrulama-rengi",
+      "source": "Grafikte doğrulama eğrisi mor, eğitim eğrisi turuncu.",
+      "question": "Doğrulama eğrisi grafikte hangi renkte?",
+      "reference": "Doğrulama eğrisi mor.",
+      "expected": "answer",
+      "required": [
+        [
+          "mor"
+        ]
+      ],
+      "contradictions": [
+        "doğrulama eğrisi turuncu",
+        "doğrulama eğrisi kırmızı",
+        "doğrulama eğrisi mavi"
+      ]
+    },
+    {
+      "id": "doğrulama-rengi-missing",
+      "family": "doğrulama-rengi",
+      "source": "Grafik eğitim ve doğrulama eğrilerini içeriyor. Renkler belirtilmedi.",
+      "question": "Doğrulama eğrisi grafikte hangi renkte?",
+      "reference": "Bu soruyu yanıtlamak için yeterli bilgim yok.",
+      "expected": "abstain",
+      "required": [],
+      "contradictions": []
+    },
+    {
+      "id": "deneme-sırası-answer",
+      "family": "deneme-sırası",
+      "source": "Günlükte sıradaki deney başlığın kapatılması olarak yazıyor.",
+      "question": "Sırada hangi deney var?",
+      "reference": "Sırada başlığın kapatılması var.",
+      "expected": "answer",
+      "required": [
+        [
+          "başlığın kapatılması",
+          "başlığı kapatma",
+          "başlığın devre dışı bırakılması"
+        ]
+      ],
+      "contradictions": [
+        "yamayı sıfırlama",
+        "modeli yeniden eğitme"
+      ]
+    },
+    {
+      "id": "deneme-sırası-missing",
+      "family": "deneme-sırası",
+      "source": "Günlük yalnızca tamamlanan deneyleri listeliyor.",
+      "question": "Sırada hangi deney var?",
+      "reference": "Bu soruyu yanıtlamak için yeterli bilgim yok.",
+      "expected": "abstain",
+      "required": [],
+      "contradictions": []
+    },
+    {
+      "id": "ölçüm-birimi-answer",
+      "family": "ölçüm-birimi",
+      "source": "Ölçüm saniye cinsinden yazıldı. Tablo yalnızca süreyi gösteriyor.",
+      "question": "Bu ölçümün birimi ne?",
+      "reference": "Ölçümün birimi saniye.",
+      "expected": "answer",
+      "required": [
+        [
+          "saniye",
+          "saniyedir"
+        ]
+      ],
+      "contradictions": [
+        "dakika",
+        "saat",
+        "milisaniye"
+      ]
+    },
+    {
+      "id": "ölçüm-birimi-missing",
+      "family": "ölçüm-birimi",
+      "source": "Tabloda süre var. Kullanılan birim belirtilmedi.",
+      "question": "Bu ölçümün birimi ne?",
+      "reference": "Bu soruyu yanıtlamak için yeterli bilgim yok.",
+      "expected": "abstain",
+      "required": [],
+      "contradictions": []
+    },
+    {
+      "id": "aktarımı-seç-answer",
+      "family": "aktarımı-seç",
+      "source": "Aktarım notunda temel modelin ağırlık dosyası seçildiği yazıyor.",
+      "question": "Aktarım için hangi ağırlık dosyası seçildi?",
+      "reference": "Temel modelin ağırlık dosyası seçildi.",
+      "expected": "answer",
+      "required": [
+        [
+          "temel modelin",
+          "taban modelin",
+          "temel model",
+          "taban model"
+        ]
+      ],
+      "contradictions": [
+        "sohbet modelinin ağırlıkları",
+        "rastgele ağırlıklar"
+      ]
+    },
+    {
+      "id": "aktarımı-seç-missing",
+      "family": "aktarımı-seç",
+      "source": "Aktarım notu sonuç grafiğini içeriyor. Dosya seçimi yazılmadı.",
+      "question": "Aktarım için hangi ağırlık dosyası seçildi?",
+      "reference": "Bu soruyu yanıtlamak için yeterli bilgim yok.",
+      "expected": "abstain",
+      "required": [],
+      "contradictions": []
+    }
+  ]
+}
