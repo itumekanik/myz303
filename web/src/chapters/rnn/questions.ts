@@ -847,7 +847,10 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           mistakes: [
             {
               value: 4513,
-              why: { tr: "Bu LSTM'in sayısı. GRU'nun üç parametre bloğu var.", en: "That counts the LSTM. The GRU has three parameter blocks." },
+              why: {
+                tr: "Bu LSTM'in sayısı. GRU'nun üç parametre bloğu var.",
+                en: "That counts the LSTM. The GRU has three parameter blocks.",
+              },
             },
             { value: 3360, why: { tr: "Çıkış katmanı (32 + 1) unutulmuş.", en: "The output layer (32 + 1) is missing." } },
           ],
