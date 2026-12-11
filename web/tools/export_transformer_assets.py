@@ -198,7 +198,7 @@ def main():
     state = {k: v for k, v in model.state_dict().items() if not (k == "positions" and s["positions"] != "learned")}
     packed, numbers = pack(state)
     twin = twin_of(lambda dtype: T.GPT(V, s, E.Rand(0), dtype), numbers)
-    test_loss, _ = T.evaluate(twin, data.test)
+    test_loss, test_targets = T.evaluate(twin, data.test)
     float_loss, _ = T.evaluate(model.cpu().double(), data.test)
     model.float().to(DEVICE)
     out["gpt"] = {
@@ -211,7 +211,7 @@ def main():
         "tokens": {k: int(len(getattr(data, k))) for k in ("train", "valid", "test")},
         "chars_count": data.chars,
         "test": {"loss": r(test_loss), "bpc": r(T.bits_per_char(test_loss, data.test, data.chars["test"])),
-                 "float": r(float_loss)},
+                 "float": r(float_loss), "targets": test_targets},
         "weights": packed,
         "replay": replay,
     }
@@ -236,12 +236,13 @@ def main():
     for name, change in VARIANTS.items():
         vs = T.settings(**change)
         m, d, h = (model, data, history) if name == "main" else T.load_model(docs, ROOT / T.run_path(vs), vs, DEVICE)
-        loss, _ = T.evaluate(m, d.test, DEVICE)
+        loss, targets = T.evaluate(m, d.test, DEVICE)
         p, w = T.generate(m, d.tok, PROMPTS[0], 40, 0.8, 40, 1.0, 1, DEVICE)
         out["variants"].append({"name": name, "change": {k: v for k, v in change.items()},
                                 "parameters": sum(q.numel() for q in m.parameters()), "vocab": len(d.tok.vocab),
                                 "train": r(T.evaluate(m, d.train[:200_000], DEVICE)[0]),
                                 "test": r(loss), "bpc": r(T.bits_per_char(loss, d.test, d.chars["test"])),
+                                "targets": targets, "context": vs["context"],
                                 "best": m.best_step, "tokens_per_word": r(len(d.test) / sum(len(docs[i].words) for i in d.parts["test"]), 3),
                                 "sample": d.tok.decode(p + w)})
         print(f"  {name:14s} {out['variants'][-1]['bpc']:.3f} bits per character (kept step {m.best_step})")
@@ -252,8 +253,9 @@ def main():
     out["ngram"] = []
     for order in (1, 2, 3):
         ng = T.NGram(data.train, V, order)
-        loss = ng.loss(data.test)
-        out["ngram"].append({"order": order, "loss": r(loss), "bpc": r(T.bits_per_char(loss, data.test, data.chars["test"]))})
+        loss = ng.loss(data.test, window=s["context"])
+        out["ngram"].append({"order": order, "loss": r(loss), "bpc": r(T.bits_per_char(loss, data.test, data.chars["test"])),
+                             "targets": len(data.test) - 1, "context": s["context"]})
     print("counting: " + ", ".join(f"order {g['order']} {g['bpc']:.3f}" for g in out["ngram"]))
 
     # ------------------------------------------------------------------ heads, copying, facts

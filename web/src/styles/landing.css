@@ -35,15 +35,13 @@
 .lp-hero h2 {
   font-size: 22px;
 }
-.lp-tabs {
-  margin: 12px 0 18px;
-  padding-left: 20px;
-  display: grid;
-  gap: 4px;
-  color: var(--text-2);
-  line-height: 1.5;
+.lp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
 }
-.lp-start {
+.lp-actions a {
   display: inline-block;
   text-decoration: none;
 }

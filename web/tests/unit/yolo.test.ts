@@ -14,12 +14,29 @@ import { fromBase64 } from "../../src/engines/data.ts";
 import { aboveConfidence, anchorOf, boxIou, candidateCount, nms, type Candidate } from "../../src/engines/yolo/detect.ts";
 import { letterbox, letterboxParams, resizeLinear, roundHalfEven, toImageBox } from "../../src/engines/yolo/image.ts";
 import { areaSquareMetres } from "../../src/engines/yolo/masks.ts";
-import { averagePrecision, iouVariants, matchPredictions, precisionRecall } from "../../src/engines/yolo/metrics.ts";
+import { averagePrecision, compareLandCover, iouVariants, matchPredictions, precisionRecall } from "../../src/engines/yolo/metrics.ts";
 import { createModel, initRuntime, runInstances, runLandCover, type PackedYolo, type YoloModel } from "../../src/engines/yolo/model.ts";
 import { fillPolygon, maskIou, unionArea } from "../../src/engines/yolo/raster.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const WEB = join(here, "../..");
+
+describe("land-cover reference grid", () => {
+  it("excludes a no-data pixel from both model and reference shares", () => {
+    const box = letterboxParams(3, 1, 3);
+    const model = Uint8Array.from([0, 0, 0, 1, 1, 0, 0, 0, 0]);
+    const truth = Uint8Array.from([255, 0, 0]);
+    const result = compareLandCover(model, box, truth, 3, 1, 2);
+    assert.deepEqual(result, {
+      valid: 2,
+      ignored: 1,
+      predictedShare: [0.5, 0.5],
+      referenceShare: [1, 0],
+      iou: [0.5, 0],
+      accuracy: 0.5,
+    });
+  });
+});
 
 interface Fixture {
   resize: { src: string; width: number; height: number; dstWidth: number; dstHeight: number; dst: string }[];

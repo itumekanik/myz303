@@ -304,6 +304,18 @@ describe("progress (practice.ts)", () => {
     assert.deepEqual(chapterSummary("demo", store), { total: 3, done: 2 });
   });
 
+  it("preserves answers from another tab and does not restore cleared answers", () => {
+    const store = memoryStore();
+    const first = createProgress("demo", ["a", "b", "c"], store);
+    const second = createProgress("demo", ["a", "b", "c"], store);
+    first.set("a", { status: "correct" });
+    second.set("b", { status: "missed" });
+    assert.deepEqual(createProgress("demo", ["a", "b", "c"], store).summary(), { total: 3, done: 2, correct: 1 });
+    first.clear("b");
+    second.set("c", { status: "correct" });
+    assert.deepEqual(second.summary(), { total: 3, done: 2, correct: 2 });
+  });
+
   it("keeps the other chapters, and forgets a chapter when it is reset", () => {
     const store = memoryStore();
     createProgress("one", ["a"], store).set("a", { status: "correct" });

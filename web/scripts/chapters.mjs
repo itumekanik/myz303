@@ -45,6 +45,13 @@ export function validateChapter(c, folder) {
     if (p.brand !== undefined && !isText(p.brand)) fail(`"page.brand" must be { "tr": …, "en": … }`);
     if (!Array.isArray(p.tabs) || !p.tabs.length || p.tabs.some((t) => !TAB_IDS.includes(t)))
       fail(`"page.tabs" must list tabs from ${TAB_IDS.join(", ")}`);
+    if (c.route !== undefined) {
+      for (const key of ["question", "task", "takeaway"]) {
+        if (!isText(c.route?.[key])) fail(`"route.${key}" must be { "tr": …, "en": … }`);
+      }
+      if (!p.tabs.includes(c.route.tab)) fail(`"route.tab" must be one of this chapter's tabs`);
+      if (c.route.section !== undefined && !/^[a-z][a-z0-9-]*$/.test(c.route.section)) fail(`"route.section" must be a section identifier`);
+    }
   }
   return c;
 }
@@ -78,4 +85,4 @@ export function loadChapters(chaptersDir) {
 
 /** What the pages need at run time (shared/chapters.ts, __CHAPTERS__). */
 export const runtimeList = (chapters) =>
-  chapters.map(({ id, number, url, year, short, title, sub }) => ({ id, number, url, year, short, title, sub }));
+  chapters.map(({ id, number, url, year, short, title, sub, route }) => ({ id, number, url, year, short, title, sub, route }));

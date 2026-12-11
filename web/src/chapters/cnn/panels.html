@@ -3,7 +3,7 @@
   <div class="row row-top">
     <form class="card controls" id="train-form" autocomplete="off">
       <h2><span data-i18n="train.settings">Ayarlar</span> <button type="button" class="info-btn" data-info="settings" aria-expanded="false">i</button></h2>
-      <p class="sub" data-i18n="train.defaults">Varsayılanlar <code>SimpleCNN.py</code> ile aynı. <span data-engine="browser">Eğitim bu tarayıcıda çalışır; sonuç PyTorch'takine yakındır.</span><span data-engine="server">Eğitim bu bilgisayarda PyTorch ile çalışır; aynı seed aynı sonucu verir.</span></p>
+      <p class="sub" data-i18n="train.defaults">Varsayılanlar <code>SimpleCNN.py</code> ile aynı. <span data-engine="browser">Eğitim bu tarayıcıda çalışır. Model ayarlarını doğrulama sonuçlarıyla karşılaştırın.</span><span data-engine="server">Eğitim bu bilgisayarda PyTorch ile çalışır. Model ayarlarını doğrulama sonuçlarıyla karşılaştırın.</span></p>
       <div class="fields">
         <label><span class="label-row"><span data-i18n="train.f.epochs">Epoch sayısı</span> <button type="button" class="info-btn" data-info="epoch" aria-expanded="false">i</button></span><input name="epochs" type="number" min="1" max="50" step="1" value="10" required></label>
         <label><span class="label-row"><span data-i18n="train.f.lr">Öğrenme oranı</span> <button type="button" class="info-btn" data-info="lr" aria-expanded="false">i</button></span><input name="lr" type="number" min="0.00001" max="1" step="any" value="0.001" required></label>
@@ -26,8 +26,7 @@
         <li data-stage="loading"><span class="step-dot"><span>1</span></span><span class="step-label"><span data-i18n="stage.loading">Veri yükleme</span> <button type="button" class="info-btn" data-info="stage.loading" aria-expanded="false">i</button></span><span class="step-hint" data-hint>MNIST yüklenir, bölünür</span></li>
         <li data-stage="training"><span class="step-dot"><span>2</span></span><span class="step-label"><span data-i18n="stage.training">Eğitim</span> <button type="button" class="info-btn" data-info="stage.training" aria-expanded="false">i</button></span><span class="step-hint" data-hint>Ağırlıklar güncellenir</span></li>
         <li data-stage="validating"><span class="step-dot"><span>3</span></span><span class="step-label"><span data-i18n="stage.validating">Doğrulama</span> <button type="button" class="info-btn" data-info="stage.validating" aria-expanded="false">i</button></span><span class="step-hint" data-hint>Görülmemiş veride ölçüm</span></li>
-        <li data-stage="testing"><span class="step-dot"><span>4</span></span><span class="step-label"><span data-i18n="stage.testing">Test</span> <button type="button" class="info-btn" data-info="stage.testing" aria-expanded="false">i</button></span><span class="step-hint" data-hint>Son performans</span></li>
-        <li data-stage="saving"><span class="step-dot"><span>5</span></span><span class="step-label"><span data-i18n="stage.saving">Kayıt</span> <button type="button" class="info-btn" data-info="stage.saving" aria-expanded="false">i</button></span><span class="step-hint" data-hint></span></li>
+        <li data-stage="saving"><span class="step-dot"><span>4</span></span><span class="step-label"><span data-i18n="stage.saving">Kayıt</span> <button type="button" class="info-btn" data-info="stage.saving" aria-expanded="false">i</button></span><span class="step-hint" data-hint></span></li>
       </ol>
       <div class="loop-note" aria-hidden="true"><span data-i18n="train.loopnote">↻ 2 ve 3 her epoch'ta tekrarlanır</span></div>
 
@@ -66,7 +65,12 @@
     <div class="tile"><span class="tile-label">Epoch <button type="button" class="info-btn" data-info="epoch" aria-expanded="false">i</button></span><span class="tile-value" id="tile-epoch">—</span><span class="tile-sub" id="tile-epoch-sub">henüz başlamadı</span></div>
     <div class="tile"><span class="tile-label"><span data-i18n="tile.loss">Eğitim kaybı</span> <button type="button" class="info-btn" data-info="tile.loss" aria-expanded="false">i</button></span><span class="tile-value" id="tile-loss">—</span><span class="tile-sub" data-i18n="tile.loss.sub">son batch'lerin ortalaması</span></div>
     <div class="tile"><span class="tile-label"><span data-i18n="tile.val">Doğrulama doğruluğu</span> <button type="button" class="info-btn" data-info="tile.val" aria-expanded="false">i</button></span><span class="tile-value" id="tile-val">—</span><span class="tile-sub" id="tile-val-sub">her epoch sonunda</span></div>
-    <div class="tile"><span class="tile-label"><span data-i18n="tile.test">Test doğruluğu</span> <button type="button" class="info-btn" data-info="tile.test" aria-expanded="false">i</button></span><span class="tile-value" id="tile-test">—</span><span class="tile-sub" id="tile-test-sub">eğitim bitince ölçülür</span></div>
+    <div class="tile">
+      <span class="tile-label"><span data-i18n="tile.test">Test doğruluğu</span> <button type="button" class="info-btn" data-info="tile.test" aria-expanded="false">i</button></span>
+      <span class="tile-value" id="tile-test">—</span>
+      <span class="tile-sub" id="tile-test-sub" role="status" aria-atomic="true">model seçildikten sonra</span>
+      <button type="button" class="btn small" id="btn-final-test" hidden data-i18n data-en="Run the final test">Son testi çalıştır</button>
+    </div>
     <div class="tile"><span class="tile-label"><span data-i18n="tile.time">Süre</span> <button type="button" class="info-btn" data-info="tile.time" aria-expanded="false">i</button></span><span class="tile-value" id="tile-time">—</span><span class="tile-sub" id="tile-time-sub">&nbsp;</span></div>
   </div>
 
@@ -170,7 +174,7 @@
           <div class="pred-conf" id="pred-conf">Bir rakam çizin veya örnek seçin</div>
           <div class="pred-source" id="pred-source"></div>
         </div>
-        <figure class="model-input">
+        <figure class="model-input" hidden>
           <canvas class="px gray" id="input-view" width="28" height="28"></canvas>
           <figcaption data-i18n="infer.sees">Modelin gördüğü 28×28</figcaption>
         </figure>

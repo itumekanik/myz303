@@ -1024,8 +1024,8 @@ function saturationCard(): void {
               en: `This earthquake is ${nf(c.motion.pga, 2)} g. Scaled up to 0.8 g, the share of tanh inputs beyond |a| > ${FLAT.tanh} would be ${share(at08)} instead of ${share(s.tanhFlat)}${grows ? ": large inputs pile up in tanh's flat zone." : "."} `,
             })) +
         T({
-          tr: "Akan binanın modellerinde bu pay belirgin artar. Doğrusal binada girişlerin çoğu 2'nin altında kalır, ama tanh orada da düz bir doğru değildir (tanh 1 = 0,76): güçlü depremde tepeleri kaçırmanın nedeni yalnızca doyma değil, eğitim aralığının dışında ağın eğrisinin hiç sınanmamış olmasıdır. σ'nın doyması her zaman kötü değildir: 1'de doyan bir unutma kapısı belleği tam korur.",
-          en: "On the yielding building's models this share grows clearly. On the linear building most inputs stay below 2, but tanh is not a straight line there either (tanh 1 = 0.76): missing the peaks of a strong earthquake comes not only from saturation but from a curve never tried outside the training range. σ saturating is not always bad: a forget gate stuck at 1 keeps the memory whole.",
+          tr: "Akan binanın LSTM'inde bu pay büyüyebilir. Doğrusal binanın tanh RNN'inde 50 test ve 50 güçlü kayıtta eşik aşımları %0 iken tahmin hatası artıyor. Tanh, eşik altında da doğrusal davranmaz (tanh 1 = 0,76). Bu pay şiddetli doyumu ölçer. Tahmin hatasının nedenini incelemek için ayrıca kontrollü deney gerekir.",
+          en: "This share can grow in the yielding building's LSTM. On the linear building's tanh RNN, 50 test and 50 stronger records had 0% of inputs above the threshold, while prediction error grew. Tanh is nonlinear below the threshold too (tanh 1 = 0.76). This share measures strong saturation. Determining the cause of prediction error needs a separate controlled experiment.",
         }),
     }),
   );

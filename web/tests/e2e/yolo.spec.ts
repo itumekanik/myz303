@@ -65,7 +65,7 @@ test.describe("chapter 4: yolo", () => {
     await expect(pipeline).not.toContainText("107 güven eşiğini");
 
     // against the true labels: correct, wrong and missed
-    await page.getByLabel("Doğru etiketlerle karşılaştır").check();
+    await page.getByLabel("Referans etiketlerle karşılaştır").check();
     await expect(page.locator("#yd-legend")).toContainText("kaçan");
     await expect(page.locator("#yd-results")).toContainText("duyarlılık");
 
@@ -73,6 +73,7 @@ test.describe("chapter 4: yolo", () => {
     await page.getByRole("button", { name: "Arazi örtüsü" }).click();
     await expect(page.locator("#yd-results")).toContainText("Doğru sınıflanan piksel");
     await expect(page.locator("#yd-results tbody tr")).toHaveCount(6);
+    await expect(page.locator("#yd-results")).toContainText("aynı 422.500 referans pikselinden");
     void errors;
   });
 

@@ -181,6 +181,33 @@ html[data-engine="server"] [data-engine="browser"] { display: none !important; }
 /* ---------- Layout ---------- */
 main { max-width: 1320px; margin: 0 auto; padding: 20px 24px 48px; }
 .panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.skip-link {
+  position: fixed; z-index: 50; top: 8px; left: 8px;
+  padding: 8px 14px; border-radius: var(--radius);
+  background: var(--surface); color: var(--text);
+  clip-path: inset(50%);
+}
+.skip-link:focus { clip-path: none; outline: 2px solid var(--accent); }
+#lesson-main { scroll-margin-top: var(--topbar-h, 59px); }
+body:not([data-tab="theory"]) .lesson-route, .nav-notice:empty { display: none; }
+.lesson-route {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 16px 18px; margin-bottom: 16px;
+  border-inline-start: 3px solid var(--accent);
+}
+.lesson-route h2 { font-size: 1.18rem; }
+.lesson-route p { margin-top: 6px; max-width: 78ch; }
+.lesson-route a { text-decoration: none; }
+.lesson-takeaway { color: var(--text-2); }
+.lesson-takeaway strong { display: block; }
+.nav-notice { margin-bottom: 12px; color: var(--text-2); }
+.point-editor { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-block: 8px; }
+.point-editor label { display: inline-flex; align-items: center; gap: 4px; }
+.point-editor input { max-width: 5rem; padding: 5px; color: var(--text); background: var(--page); border: 1px solid var(--border); border-radius: 6px; }
+.point-editor output { flex-basis: 100%; }
+.point-editor output:empty { display: none; }
+.ml-probe { display: grid; gap: 6px; font-size: 13px; }
+.ml-probe select { max-width: 100%; color: var(--text); background: var(--surface-2); }
 .row { display: grid; gap: 16px; }
 .row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .row-top { grid-template-columns: 300px minmax(0, 1fr); }
@@ -230,7 +257,7 @@ main { max-width: 1320px; margin: 0 auto; padding: 20px 24px 48px; }
 .state-pill.error, .state-pill.stopped { background: var(--surface-2); color: var(--critical-text); }
 .stepper {
   list-style: none; margin: 4px 0 0; padding: 0;
-  display: grid; grid-template-columns: repeat(5, 1fr);
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .stepper li { position: relative; display: grid; justify-items: center; text-align: center; gap: 4px; padding: 0 4px; }
 .stepper li::before {
@@ -1325,7 +1352,7 @@ h2 > .info-btn { vertical-align: 2px; }
   .badges { gap: 6px; }
 }
 @media (max-width: 360px) {
-  .brand-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .brand-title { font-size: 14px; }
   .tabs button { padding: 6px 5px; font-size: 12.5px; }
 }
 @media (prefers-reduced-motion: reduce) { .topbar { transition: none; } }

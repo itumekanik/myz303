@@ -7,10 +7,11 @@
  */
 import { h } from "../../shared/core.js";
 import { runSliced } from "../../engines/run.ts";
-import { nextScores, trace } from "../../engines/transformer/gpt.ts";
+import { nextScores, softmaxInPlace, trace } from "../../engines/transformer/gpt.ts";
 import { lens } from "../../engines/transformer/read.ts";
 import { candidates, generate } from "../../engines/transformer/sample.ts";
 import { clsAttention, vitForward } from "../../engines/transformer/vit.ts";
+import { firstWrittenNumber } from "./facts.ts";
 import {
   button,
   EXAMPLES,
@@ -199,7 +200,13 @@ export function nextDemo(): HTMLElement {
                 "tr",
                 { class: r === i ? "mark" : null },
                 h("th", { scope: "row", text: showToken(p) }),
-                ...pieces.slice(0, n).map((_, c) => (c <= r ? h("td", { style: "--w: 40%", text: "✓" }) : h("td", { class: "tf-masked" }))),
+                ...pieces
+                  .slice(0, n)
+                  .map((_, c) =>
+                    c <= r
+                      ? h("td", { style: "--w: 40%", text: "✓", "aria-label": T({ tr: "Görünür", en: "Visible" }) })
+                      : h("td", { class: "tf-masked", text: "×", "aria-label": T({ tr: "Maskeli", en: "Masked" }) }),
+                  ),
                 h("td", { class: "eb-mono", text: showToken(pieces[r + 1]) }),
               ),
             ),
@@ -247,19 +254,22 @@ export function measureDemo(): HTMLElement {
       { name: "GPT", value: l.file.gpt.test.bpc, mark: true },
     ];
     const max = Math.max(...rows.map((r) => r.value));
+    const context = l.gpt.w.cfg.context;
+    const fullWindows = Math.floor((l.data.test.length - 1) / context) * context;
+    const newEvaluation = l.file.gpt.test.targets !== undefined;
     const plot = new XYPlot({
-      label: T({ tr: "Bir pencerenin her konumunda GPT'nin ortalama kaybı", en: "The GPT's mean loss at every place of a window" }),
+      label: T({ tr: "Girdi konumuna göre ortalama test kaybı", en: "Mean test loss by input position" }),
       height: 190,
-      xName: T({ tr: "konum (öncesinde kaç token var)", en: "place (how many tokens come before)" }),
+      xName: T({ tr: "görünen girdi token'ı", en: "visible input tokens" }),
       yName: T({ tr: "kayıp (nat)", en: "loss (nats)" }),
-      x: [0, 127],
+      x: [1, context],
       tip: (s, i) => ({
-        title: T({ tr: `konum ${s.x[i]}`, en: `place ${s.x[i]}` }),
+        title: T({ tr: `${s.x[i]} görünür girdi`, en: `${s.x[i]} visible inputs` }),
         rows: [{ value: nf(s.y[i], 2), label: T({ tr: "kayıp", en: "loss" }) }],
       }),
     });
     const by = l.file.gpt.by_position;
-    plot.set([{ x: by.map((_, i) => i), y: by, color: "--series-1", width: 2, name: "GPT" }]);
+    plot.set([{ x: by.map((_, i) => i + 1), y: by, color: "--series-1", width: 2, name: "GPT" }]);
     body.replaceChildren(
       bars(
         rows.map((r) => ({
@@ -271,21 +281,66 @@ export function measureDemo(): HTMLElement {
         max,
       ),
       caption(
-        T({
-          tr: "Test belgelerinde karakter başına bit, aynı token'larla (düşük olan iyi).",
-          en: "Bits per character on the test documents, with the same tokens (lower is better).",
-        }),
+        newEvaluation
+          ? T({
+              tr: `Karakter başına bit. Modeller aynı test akışındaki ${int(l.file.gpt.test.targets!)} hedefi ${context} token'lık pencerelerle puanlar. Son kısa pencere ve ilkinden sonraki [DOC] hedefleri dahildir.`,
+              en: `Bits per character. The models score the same ${int(l.file.gpt.test.targets!)} test targets in windows of ${context}, including the short tail and [DOC] targets after the first marker.`,
+            })
+          : T({
+              tr: `Arşiv puanları. 8 bit GPT ${int(fullWindows)} hedefi tam ${context} token'lık pencerelerde ölçtü ve ortalamayı testin tümüne uyguladı. Sayım modelleri ${int(l.data.test.length - 1)} hedefi kesintisiz ölçtü. Dikkatsiz GPT satırı Python'daki tam ağırlıklardan gelir.`,
+              en: `Archived scores. The 8-bit GPT measured ${int(fullWindows)} targets in full windows of ${context} and used the mean for the whole test stream. Counting models measured all ${int(l.data.test.length - 1)} targets continuously. The no-attention GPT row uses full Python weights.`,
+            }),
       ),
       plot.wrap,
       caption(
         T({
-          tr: `Bir pencerenin ilk token'ı (öncesi yok) ${nf(by[0], 2)} nat, 17. token (öncesinde 16 token) ${nf(by[16], 2)}, 128. token ${nf(by[127], 2)}: bağlamın en çok en yakın 10–16 token'ı işe yarıyor.`,
-          en: `A window's first token (nothing before it) ${nf(by[0], 2)} nats, the 17th (16 tokens before it) ${nf(by[16], 2)}, the 128th ${nf(by[127], 2)}: the nearest 10–16 tokens of context help most.`,
+          tr: `Python kaydında tek görünür girdiyle sonraki hedefin ortalama kaybı ${nf(by[0], 2)} nat, 17 girdiyle ${nf(by[16], 2)}. Her nokta başka hedefleri ortalar. Alttaki deneme aynı hedefleri sabit tutar.`,
+          en: `The Python record's mean next-token loss is ${nf(by[0], 2)} nats with one visible input and ${nf(by[16], 2)} with 17. Each point averages different targets. The experiment below holds its targets fixed.`,
         }),
       ),
+      contextExperiment(l),
     );
   });
   return demo(head(T({ tr: "Saymak ve öğrenmek", en: "Counting and learning" })), body);
+}
+
+function contextExperiment(l: Lab): HTMLElement {
+  const result = h("p", { class: "rq-readout", role: "status" });
+  const run = button(T({ tr: "Aynı hedefleri farklı bağlamla puanla", en: "Score the same targets with different contexts" }), async () => {
+    run.disabled = true;
+    const src = l.data.test;
+    const max = l.gpt.w.cfg.context;
+    const offsets: number[] = [];
+    for (let t = max; t < src.length; t += Math.max(1, Math.floor(src.length / 8))) {
+      if (!src.subarray(t - max, t + 1).includes(0)) offsets.push(t);
+    }
+    const lengths = [1, 4, 16, 32, max];
+    const scores = await runSliced(
+      (function* () {
+        const mean: number[] = [];
+        for (const n of lengths) {
+          let total = 0;
+          for (const t of offsets) {
+            const z = nextScores(l.gpt.w, src.subarray(t - n, t));
+            softmaxInPlace(z);
+            total -= Math.log(z[src[t]]);
+            yield;
+          }
+          mean.push(total / offsets.length);
+        }
+        return mean;
+      })(),
+    );
+    result.textContent =
+      scores && offsets.length
+        ? T({
+            tr: `Aynı ${offsets.length} test hedefinde ortalama kayıp (nat): ${scores.map((v, i) => `${lengths[i]} girdi → ${nf(v, 2)}`).join(" · ")}. Her önek 0. konumdan başlar.`,
+            en: `Mean loss (nats) for the same ${offsets.length} test targets: ${scores.map((v, i) => `${lengths[i]} inputs → ${nf(v, 2)}`).join(" · ")}. Each prefix starts at position 0.`,
+          })
+        : T({ tr: "Ölçüme uygun hedef bulunamadı.", en: "No eligible targets were found." });
+    run.disabled = false;
+  });
+  return h("div", {}, run, result);
 }
 
 // ---------------------------------------------------------------------
@@ -460,8 +515,8 @@ export function factsDemo(): HTMLElement {
   const body = h("div");
   withData(body, (l) => {
     const prompts = l.file.facts.slice(0, 3).map((f) => f.prompt);
-    const right = ["30", "200", "420"];
-    const inCorpus = [l.file.facts_in_corpus["fck = 30"], l.file.facts_in_corpus["Es = 200"], l.file.facts_in_corpus["fyk = 420"]];
+    const reference = [30, 200, 420];
+    const spellings = ["fck = 30", "Es = 200", "fyk = 420"];
     const out = h("div");
     const show = () => {
       const r = kept.factsRun;
@@ -469,9 +524,13 @@ export function factsDemo(): HTMLElement {
         out.replaceChildren();
         return;
       }
-      const first = r.samples.map((s) => s.match(/\d+(?:[.,]\d+)*/)?.[0] ?? "—");
-      const distinct = new Set(first.filter((x) => x !== "—"));
-      const hits = first.filter((x) => x === right[r.prompt] || x.startsWith(right[r.prompt] + ".")).length;
+      const first = r.samples.map(firstWrittenNumber);
+      const values = first.flatMap(({ value }) => (value === null ? [] : [value]));
+      const distinct = new Set(values);
+      const hits = values.filter((value) => value === reference[r.prompt]).length;
+      const spelling = spellings[r.prompt];
+      const read = values.length;
+      const sources = l.data.parts.train.map((i) => l.docs[i]).filter((doc) => doc.text.includes(spelling));
       out.replaceChildren(
         h(
           "ol",
@@ -482,7 +541,13 @@ export function factsDemo(): HTMLElement {
               {},
               h("span", { class: "eb-muted", text: prompts[r.prompt] }),
               h("strong", { text: s }),
-              h("span", { class: "eb-count", text: `  → ${first[k]}` }),
+              h("span", {
+                class: "eb-count",
+                text:
+                  first[k].value === null
+                    ? T({ tr: ` → ${first[k].display} (okunamadı)`, en: ` → ${first[k].display} (unreadable)` })
+                    : ` → ${first[k].display}`,
+              }),
             ),
           ),
         ),
@@ -490,10 +555,16 @@ export function factsDemo(): HTMLElement {
           class: "rq-readout",
           "aria-live": "polite",
           text: T({
-            tr: `20 örnekte yazılan ilk sayılardan ${distinct.size} tanesi farklı; doğru değer (${right[r.prompt]}) ${hits} kez. Bu olgu eğitim metninde ${inCorpus[r.prompt]} kez geçiyor.`,
-            en: `Among the first numbers written in 20 samples, ${distinct.size} are different; the right value (${right[r.prompt]}) appears ${hits === 1 ? "once" : `${hits} times`}. The fact stands ${inCorpus[r.prompt] === 1 ? "once" : `${inCorpus[r.prompt]} times`} in the training text.`,
+            tr: `${r.samples.length} örnekten ${read} ilk sayı okunabildi; ${distinct.size} farklı değer var. Referans sayı ${reference[r.prompt]} ile ${hits} eşleşme. Bu, birim ve bağlam denetimi içermeyen sayısal bir karşılaştırmadır.`,
+            en: `${read} of the ${r.samples.length} first numbers could be read; there are ${distinct.size} different values. ${hits} match the reference number ${reference[r.prompt]}. This numeric comparison does not check units or context.`,
           }),
         }),
+        caption(
+          T({
+            tr: `Dışa aktarımda “${spelling}” yazımının eğitim metnindeki birebir sayımı: ${l.file.facts_in_corpus[spelling]}. ${sources.map((doc) => doc.title).join(" · ")}`,
+            en: `Literal count for the spelling “${spelling}” in the exported training text: ${l.file.facts_in_corpus[spelling]}. ${sources.map((doc) => doc.title).join(" · ")}`,
+          }),
+        ),
       );
     };
     const run = button(
@@ -643,7 +714,7 @@ export function familyDemo(): HTMLElement {
           src,
           src,
           (i, j) => j <= i,
-          T({ tr: "Kod çözücü: herkes yalnızca öncekileri görür", en: "Decoder: everyone sees only the ones before" }),
+          T({ tr: "Kod çözücü: her konum kendisini ve solunu görür", en: "Decoder: each position sees itself and its left context" }),
         ),
       );
     else
@@ -672,8 +743,8 @@ export function familyDemo(): HTMLElement {
         en: "Encoder (BERT, chapter 7's layer): every token sees both sides. Good for understanding text, filling blanks, classifying; it cannot write.",
       },
       decoder: {
-        tr: "Kod çözücü (GPT, bu bölümün modeli): her token yalnızca öncekileri görür. Bir sonraki token'ı tahmin eder; bu yüzden yazabilir. Bugünkü büyük dil modellerinin çoğu böyledir.",
-        en: "Decoder (GPT, this chapter's model): every token sees only the ones before. It predicts the next token, so it can write. Most of today's large language models are like this.",
+        tr: "Kod çözücü (GPT, bu bölümün modeli): her konum kendisini ve solunu görür. Sağındaki ilk token'ı tahmin eder.",
+        en: "Decoder (GPT, this chapter's model): every position sees itself and its left context. It predicts the first token to its right.",
       },
       both: {
         tr: "İkisi birden (2017'nin asıl Transformer'ı, T5): kodlayıcı kaynak metni okur, kod çözücü hedef metni yazar ve çapraz dikkatle kaynağa bakar. Çeviri ve özetleme için tasarlandı.",

@@ -607,8 +607,8 @@ const MATH = [
       },
       {
         p: {
-          tr: R`PyTorch dört kapının ağırlıklarını alt alta tek bir matriste tutar: weight_ih_l0 (4H × n), satırlar sırayla i, f, g, o; weight_hh_l0 (4H × H); her biri için ayrı bir bias (4H). Bu sayfanın motoru da aynı düzeni kullanır, bu yüzden Python'da eğitilen ağırlıklar olduğu gibi yüklenir.`,
-          en: R`PyTorch keeps the weights of the four gates stacked in one matrix: weight_ih_l0 (4H × n), rows i, f, g, o in that order; weight_hh_l0 (4H × H); a bias for each (4H). This page's engine uses the same layout, so the weights trained in Python load as they are.`,
+          tr: R`PyTorch üç sigmoid kapısı ile tanh adayının ağırlıklarını i, f, g, o sırasıyla dört blokta tutar. weight_ih_l0 (4H × n) girdiden, weight_hh_l0 (4H × H) önceki gizli durumdan gelir. Her matrisin bir bias vektörü (4H) var. Sayfanın motoru aynı düzeni kullanır.`,
+          en: R`PyTorch stacks the three sigmoid gates and the tanh candidate in four blocks in i, f, g, o order. weight_ih_l0 (4H × n) is for the input and weight_hh_l0 (4H × H) for the previous hidden state. Each matrix has a bias vector (4H). This page's engine uses the same layout.`,
         },
       },
       {
@@ -631,8 +631,8 @@ const MATH = [
                 en: R`\frac{\partial c_t}{\partial c_k}\Big|_{\text{direct}} = \prod_{j=k+1}^{t} \operatorname{diag}(f_j)`,
               },
               why: {
-                tr: "Unutma kapısı 1'e yakın kaldıkça bu çarpım küçülmez: gradyan için bir otoyol. Kapıyı ağ kendisi açıp kapatır.",
-                en: "As long as the forget gate stays near 1, this product does not shrink: a highway for the gradient. The network itself opens and closes the gate.",
+                tr: "Unutma kapısı 1'e yaklaştıkça doğrudan yoldaki azalma yavaşlar. Tam gradyanda önceki gizli durumdan kapılara ve aday güncellemesine giden yollar da toplanır.",
+                en: "As the forget gate approaches 1, decay along the direct path slows. The full gradient also adds the routes through the previous hidden state into the gates and candidate update.",
               },
             },
             {
@@ -690,8 +690,8 @@ const MATH = [
             {
               tex: R`3H\,(n + H + 2) \quad\text{vs}\quad 4H\,(n + H + 2)`,
               why: {
-                tr: "Üç kapı (r, z, n), LSTM'in dördüne karşı: dörtte bir az parametre.",
-                en: "Three gates (r, z, n) against the LSTM's four: a quarter fewer parameters.",
+                tr: "GRU iki kapı ve bir aday güncellemesiyle üç parametre bloğu, LSTM üç kapı ve bir aday güncellemesiyle dört blok kullanır.",
+                en: "The GRU uses three parameter blocks for two gates and a candidate update. The LSTM uses four for three gates and a candidate update.",
               },
             },
           ],

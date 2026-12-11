@@ -304,8 +304,8 @@ const MATH = [
         ],
       } },
       { p: {
-        tr: R`<b>Ne anlatıyor?</b> Marj küçüldükçe sınır büyür: birbirine yakın sınıfları ayırmak daha çok düzeltme ister (Teori'deki deney). Veri ayrılabilir değilse \(\mathbf u\) yoktur, teorem bir şey söylemez ve kural gerçekten de sonsuza kadar döner.`,
-        en: R`<b>What does it say?</b> The smaller the margin, the bigger the bound: separating classes that are close together takes more corrections (the experiment in Theory). If the data is not separable there is no \(\mathbf u\), the theorem says nothing, and the rule really does cycle forever.`,
+        tr: R`<b>Ne anlatıyor?</b> \(R\) sabitken marj küçüldükçe üst sınır büyür. Tek bir koşuda yapılan gerçek düzeltme sayısı, Teori deneyindeki gibi örneklere ve sıraya bağlıdır. Veri ayrılabilir değilse pozitif marjlı bir \(\mathbf u\) yoktur, bu üst sınır uygulanamaz.`,
+        en: R`<b>What does it say?</b> With \(R\) fixed, a smaller margin gives a larger upper bound. The actual count in one run depends on the examples and their order, as you can see in Theory. Nonseparable data has no \(\mathbf u\) with positive margin, so this bound does not apply.`,
       } },
       { links: [{ tab: "theory", section: "p-converge" }] },
     ],

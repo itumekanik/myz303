@@ -482,21 +482,27 @@ def windows(src, n, context, rand):
 
 
 def evaluate(model, src, device="cpu", batch=64):
-    """The mean loss (−ln p of the right token) over windows of `context` tokens laid end to end; and the number of
-    tokens it was measured on."""
+    """Score each token after the first in consecutive windows, including the final short window."""
     L = model.s["context"]
-    n = (len(src) - 1) // L
-    if n <= 0:
+    targets = len(src) - 1
+    if targets <= 0:
         return math.nan, 0
+    n, tail = divmod(targets, L)
     X = torch.tensor(src[:n * L].reshape(n, L))
     Y = torch.tensor(src[1:n * L + 1].reshape(n, L))
     total = 0.0
+    def loss(x, y):
+        z = model(x.to(device))
+        return F.cross_entropy(z.reshape(-1, z.shape[-1]).double(), y.reshape(-1).to(device),
+                               reduction="sum").item()
+
     with evaluating(model), torch.no_grad():
         for a in range(0, n, batch):
-            z = model(X[a:a + batch].to(device))
-            total += F.cross_entropy(z.reshape(-1, z.shape[-1]).double(), Y[a:a + batch].reshape(-1).to(device),
-                                     reduction="sum").item()
-    return total / (n * L), n * L
+            total += loss(X[a:a + batch], Y[a:a + batch])
+        if tail:
+            start = n * L
+            total += loss(torch.tensor(src[start:-1]).unsqueeze(0), torch.tensor(src[start + 1:]).unsqueeze(0))
+    return total / targets, targets
 
 
 def bits_per_char(loss, src, chars):
@@ -533,7 +539,7 @@ def train(docs, log=print, device="cpu", dtype=torch.float32, tag=None, at=None,
         if at and step in at:
             at[step](model)
         if step % s["eval_every"] == 0 or step == s["steps"]:
-            checked = len(data.valid) > s["context"]
+            checked = len(data.valid) > 1
             valid, _ = evaluate(model, data.valid, device) if checked else (math.nan, 0)
             row = {"step": step, "train": float(np.mean(running)) if running else math.nan, "valid": valid}
             history.append(row)
@@ -759,10 +765,14 @@ class NGram:
             return self.p_middle(b, c)
         return (max(self.c3[(a, b, c)] - self.D, 0) + self.D * self.types2[(a, b)] * self.p_middle(b, c)) / n
 
-    def loss(self, src):
-        """The mean −ln p of every token of a stream after its first one."""
+    def loss(self, src, window=None):
+        """Mean −ln p after the first stream token, optionally resetting the input at each window like GPT."""
         s = [int(t) for t in src]
-        return -sum(math.log(self.p(s[max(0, i - 2):i], s[i])) for i in range(1, len(s))) / (len(s) - 1)
+        if len(s) < 2:
+            return math.nan
+        width = window or len(s)
+        return -sum(math.log(self.p(s[max(((i - 1) // width) * width, i - 2):i], s[i]))
+                    for i in range(1, len(s))) / (len(s) - 1)
 
 
 # =====================================================================
@@ -1099,7 +1109,7 @@ def compare_ngrams(model, data, device):
     print(f"test: {len(data.test):,} tokens, {data.chars['test']:,} characters")
     for order, name in ((1, "unigram (frequency)"), (2, "bigram"), (3, "trigram")):
         m = NGram(data.train, len(data.tok.vocab), order)
-        loss = m.loss(data.test)
+        loss = m.loss(data.test, window=model.s["context"])
         bpc = bits_per_char(loss, data.test, data.chars["test"])
         print(f"  {name:22s} loss {loss:.3f}  {bpc:.3f} bits per character")
     loss, _ = evaluate(model, data.test, device)
@@ -1189,6 +1199,8 @@ if __name__ == "__main__":
             print(data.tok.decode(prompt) + "⟨" + data.tok.decode(written) + "⟩")
         elif args.command == "score":
             ids = data.tok.encode(text or "Kolonlar düşey yükleri temele aktarır.")
+            if not ids:
+                raise SystemExit("Enter some text to score.")
             C = model.s["context"]
             if len(ids) > C:
                 print(f"the model sees at most {C} tokens: the last {len(ids) - C} are left out")

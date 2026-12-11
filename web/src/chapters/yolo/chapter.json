@@ -7,6 +7,12 @@
   "short": "YOLO",
   "title": { "tr": "Nesne tespiti ve segmentasyon (YOLO)", "en": "Object detection and segmentation (YOLO)" },
   "sub": { "tr": "Uydu görüntüsünde binalar, yollar, yeşil alanlar", "en": "Buildings, roads and green areas in satellite images" },
+  "route": {
+    "question": {"tr":"Bir görüntüde neler var ve nerede?","en":"What is in an image and where is it?"},
+    "task": {"tr":"Bir uydu karesinde güven eşiğini değiştirin. Hangi nesnelerin listeden çıktığını izleyin.","en":"Change the confidence threshold on a satellite tile. Watch which objects leave the list."},
+    "takeaway": {"tr":"Kutu ve maskenin hangi sorulara cevap verdiğini açıklayın.","en":"Explain what the box and the mask each tell you."},
+    "tab": "detect"
+  },
   "page": {
     "title": { "tr": "YOLO", "en": "YOLO" },
     "brand": { "tr": "Nesne tespiti (YOLO)", "en": "Object detection (YOLO)" },

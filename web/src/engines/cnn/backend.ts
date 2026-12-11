@@ -19,7 +19,7 @@ import { TrainingSession, DEFAULTS, parseConfig, deviceName, type RunRecord } fr
 import { clearSaved, loadSaved } from "./store.ts";
 import { loadModel, unpackWeights, type PackedModel } from "./weights.ts";
 
-const SERVER_VERSION = 5; // dashboard.py's SERVER_VERSION: the same API
+const SERVER_VERSION = 6; // dashboard.py's SERVER_VERSION: the same API
 const MODELS = ["trained", "initial"] as const;
 type Which = (typeof MODELS)[number];
 
@@ -73,7 +73,7 @@ function start(): Promise<void> {
     ) {
       loadState(saved.weights, "Kayıtlı model", saved.meta);
       setInitial(saved.initial, Number(saved.meta.seed ?? DEFAULTS.seed));
-      session.restore(saved.run, "this browser");
+      session.restore(saved.run, "this browser", saved);
       return;
     }
     await loadBundled();
@@ -102,7 +102,12 @@ async function initialModel(): Promise<{ weights: CnnWeights; seed: number }> {
 }
 
 function testSet(): Promise<ImageSet> {
-  engine.test ??= loadData<{ images: Packed; labels: Packed }>("mnist-test").then((d) => mnist(d.images, d.labels));
+  engine.test ??= loadData<{ images: Packed; labels: Packed }>("mnist-test")
+    .then((d) => mnist(d.images, d.labels))
+    .catch((error: unknown) => {
+      engine.test = null;
+      throw error;
+    });
   return engine.test;
 }
 
@@ -232,7 +237,7 @@ export async function localApi(path: string, body?: Record<string, unknown>): Pr
   }
   if (route === "/api/reset") {
     // Not in dashboard.py: forget this browser's model and go back to the one that comes with the site
-    if (session.snapshot().running) throw new ApiError("Eğitim zaten sürüyor.");
+    if (session.snapshot().running || session.evaluating) throw new ApiError("Eğitim zaten sürüyor.");
     resetting ??= (async () => {
       await clearSaved().catch(() => undefined);
       await loadBundled();
@@ -244,6 +249,11 @@ export async function localApi(path: string, body?: Record<string, unknown>): Pr
   }
   if (route === "/api/stop") {
     session.stop();
+    return { ok: true };
+  }
+  if (route === "/api/final-test") {
+    await resetting?.catch(() => undefined);
+    await session.finalTest(body.run_id, testSet);
     return { ok: true };
   }
   if (route === "/api/predict") {

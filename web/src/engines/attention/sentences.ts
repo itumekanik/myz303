@@ -132,8 +132,6 @@ export function corpusData(
   };
 }
 
-const BLANK = "qqboslukqq";
-
 /**
  * A sentence typed by hand as words and word numbers: [MASK] (or _) marks a blank, number V + 1; a word outside the
  * vocabulary is V. At most maxLen words (the model was trained on pieces of that length); `cut` counts the words
@@ -145,11 +143,11 @@ export function encodeText(
   V: number,
   maxLen = 32,
 ): { words: string[]; ids: Int32Array; cut: number } {
-  const all = words(text.replace(/\[mask\]|_+/gi, ` ${BLANK} `));
+  const all = text.split(/(\[mask\]|_+)/gi).flatMap((part, i) => (i % 2 === 0 ? words(part) : ["[MASK]"]));
   const ws = all.slice(0, maxLen);
   return {
-    words: ws.map((w) => (w === BLANK ? "[MASK]" : w)),
-    ids: Int32Array.from(ws, (w) => (w === BLANK ? V + 1 : (index.get(w) ?? V))),
+    words: ws,
+    ids: Int32Array.from(ws, (w) => (w === "[MASK]" ? V + 1 : (index.get(w) ?? V))),
     cut: all.length - ws.length,
   };
 }

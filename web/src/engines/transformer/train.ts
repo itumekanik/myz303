@@ -100,19 +100,20 @@ export const configOf = (s: Settings, V: number): Config => ({
   initPositions: s.initPositions,
 });
 
-/** The mean loss over windows of `context` tokens laid end to end (evaluate() in Python), and the tokens counted. */
+/** Score every target after the stream's first token, starting a new context at each window. */
 export function* evaluateSteps(w: Weights, src: ArrayLike<number>): Generator<number, { loss: number; tokens: number }> {
   const L = w.cfg.context;
-  const n = Math.floor((src.length - 1) / L);
-  if (n <= 0) return { loss: NaN, tokens: 0 };
+  const tokens = Math.max(0, src.length - 1);
+  if (!tokens) return { loss: NaN, tokens };
   let total = 0;
-  for (let a = 0; a < n; a++) {
-    const x = Array.prototype.slice.call(src, a * L, a * L + L) as number[];
-    const y = Array.prototype.slice.call(src, a * L + 1, a * L + L + 1) as number[];
+  for (let a = 0; a < tokens; a += L) {
+    const end = Math.min(tokens, a + L);
+    const x = Array.prototype.slice.call(src, a, end) as number[];
+    const y = Array.prototype.slice.call(src, a + 1, end + 1) as number[];
     total += sequenceLoss(w, x, y);
-    yield (a + 1) / n;
+    yield end / tokens;
   }
-  return { loss: total / (n * L), tokens: n * L };
+  return { loss: total / tokens, tokens };
 }
 
 export function evaluate(w: Weights, src: ArrayLike<number>): { loss: number; tokens: number } {
@@ -172,7 +173,7 @@ export class Trainer {
       const step = this.step;
       if (step % s.evalEvery === 0 || step === s.steps) {
         let valid = NaN;
-        const checked = this.valid.length > s.context;
+        const checked = this.valid.length > 1;
         if (checked) valid = yield* evalInline(w, this.valid);
         const mean = this.running.length ? this.running.reduce((a, b) => a + b, 0) / this.running.length : NaN;
         this.history.push({ step, train: mean, valid });

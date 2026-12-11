@@ -41,13 +41,13 @@ export const MODEL_NAMES: Record<ModelName, Text> = {
 /** The two companions differ from the main model in one thing each. */
 export const MODEL_NOTES: Record<ModelName, Text> = {
   attention: { tr: "öğrenilen ağırlıklar, sinüs konum kodları", en: "learned weights, sine position codes" },
-  uniform: { tr: "her öbür kelimeye aynı ağırlık (düz ortalama)", en: "every other word the same weight (the plain average)" },
+  uniform: { tr: "her öbür kelimeye aynı ağırlık, sinüs konum kodları", en: "the same weight for every other word, sine position codes" },
   nopos: { tr: "öğrenilen ağırlıklar, konum yok: sırayı görmez", en: "learned weights, no positions: it does not see the order" },
 };
 
 /**
- * Sentences of the 45 test documents (the models were never trained on them), and the word worth hiding: the main model's
- * first guess is right and both companions rank it third or lower (found on all test sentences of 5–13 words).
+ * Selected demonstrations from the test documents: the main model's first guess is right and both companions put
+ * it outside the first three. The shared initial embeddings were trained on the entire corpus, including these documents.
  */
 export const EXAMPLES: { text: string; hide: number; branch: string }[] = [
   { text: "buna güçlü kolon zayıf kiriş denir", hide: 3, branch: "celik" },

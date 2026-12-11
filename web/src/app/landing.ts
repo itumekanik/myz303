@@ -4,7 +4,7 @@
  */
 import { I18N, L, applyStaticTranslations } from "../shared/i18n.js";
 import { wireSwitches } from "../shared/switches.ts";
-import { CHAPTERS, type Text } from "../shared/chapters.ts";
+import { CHAPTERS, readingPlace, type Text } from "../shared/chapters.ts";
 import { onServer } from "../shared/engine.ts";
 import { chapterSummary } from "../shared/practice.ts";
 import { REPO, versionLine } from "../shared/version.ts";
@@ -19,20 +19,6 @@ function el(tag: string, attrs: Record<string, string> = {}, ...children: Child[
   for (const child of children) if (child) node.append(child);
   return node;
 }
-
-const TABS: Text[] = [
-  { tr: "<b>Teori</b>: kavramlar, her biri canlı bir demoyla", en: "<b>Theory</b>: the ideas, each with a live demo" },
-  {
-    tr: "<b>Deneme alanı</b>: kendi verinizle eğitin, ağın içine bakın",
-    en: "<b>Playground</b>: train on your own data, look inside the network",
-  },
-  { tr: "<b>Matematik</b>: formüller ve adım adım türetmeler", en: "<b>Math</b>: the formulas and step-by-step derivations" },
-  { tr: "<b>Kodlama</b>: aynı modeli Python'da sıfırdan yazmak", en: "<b>Coding</b>: writing the same model in Python from scratch" },
-  {
-    tr: "<b>Alıştırma</b>: anında geri bildirim veren kısa sorular ve gerçek modelle denenen tahminler",
-    en: "<b>Practice</b>: short questions with immediate feedback, and predictions tested on the real model",
-  },
-];
 
 function html(tag: string, text: Text, attrs: Record<string, string> = {}): HTMLElement {
   const node = el(tag, attrs);
@@ -50,8 +36,8 @@ function chapterCard(c: (typeof CHAPTERS)[number]): HTMLElement {
       "span",
       { class: "lp-text" },
       el("span", { class: "lp-title" }, L(c.title)),
-      el("span", { class: "lp-sub" }, L(c.sub)),
-      el("span", { class: "lp-meta" }, meta),
+      el("span", { class: "lp-sub" }, L(c.route?.question ?? c.sub)),
+      el("span", { class: "lp-meta" }, meta, practice ? ` ${L({ tr: "tamamlandı", en: "finished" })}` : null),
     ),
     c.url ? el("span", { class: "lp-go", "aria-hidden": "true" }, "→") : null,
   ];
@@ -106,23 +92,38 @@ function render(): void {
   if (!main) return;
   const offline = location.protocol === "file:";
   const first = CHAPTERS.find((c) => c.url);
+  const last = readingPlace();
   main.replaceChildren(
     el(
       "section",
       { class: "card lp-hero" },
       html("h2", { tr: "Tek bir nörondan derin ağlara", en: "From a single neuron to deep networks" }),
       html("p", {
-        tr: "Bu derste yapay sinir ağlarını tarihsel sırayla, her adımı tarayıcıda deneyerek öğreneceksiniz. Her bölüm bir öncekinin bıraktığı sorundan başlar ve şu sekmelerden oluşur:",
-        en: "In this course you learn neural networks in historical order, trying every step in the browser. Each chapter starts from the problem the previous one left open and is made of these tabs:",
+        tr: "Bir çizginin hangi noktaları ayırabildiğini test edin. Sonra bir ağın bir rakamı nasıl tanıdığına ve bir dil modelinin bir sonraki token’ı nasıl seçtiğine bakın.",
+        en: "Test which points a line can separate. Then see how a network recognizes a digit and how a language model chooses its next token.",
       }),
-      el("ul", { class: "lp-tabs" }, ...TABS.map((t) => html("li", t))),
-      first
-        ? el(
-            "a",
-            { class: "btn primary lp-start", href: first.url ?? "#" },
-            L({ tr: `Başlayın: ${L(first.title)} →`, en: `Start: ${L(first.title)} →` }),
-          )
-        : null,
+      el(
+        "div",
+        { class: "lp-actions" },
+        last
+          ? el(
+              "a",
+              { class: "btn primary lp-resume", href: last.href },
+              L({ tr: `${L(last.title)} bölümüne dön →`, en: `Return to ${L(last.title)} →` }),
+            )
+          : null,
+        first?.url
+          ? el(
+              "a",
+              { class: `btn ${last ? "" : "primary "}lp-start`, href: first.url },
+              L({ tr: `${L(first.title)} ile başla →`, en: `Start with ${L(first.title)} →` }),
+            )
+          : null,
+      ),
+      html("p", {
+        tr: "Her bölümde önce bir tahmin yapın, deneyde sonucu sınayın, sonra bir soruyla öğrendiğinizi açıklayın. Matematik ve Python sekmeleri ayrıntıları açar.",
+        en: "Make a prediction, test it in the experiment, then explain what you learned. Open Math and Coding to explore the details.",
+      }),
     ),
     el(
       "section",
@@ -140,3 +141,6 @@ wireSwitches();
 applyStaticTranslations();
 render();
 document.addEventListener("lang-change", render);
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) render();
+});

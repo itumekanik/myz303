@@ -530,8 +530,8 @@ const SECTIONS = [
       } },
       { eq: R`\mu = \frac{1}{m}\sum_{i=1}^{m} x_i \qquad \sigma^2 = \frac{1}{m}\sum_{i=1}^{m}(x_i-\mu)^2 \qquad \hat{x}_i = \frac{x_i-\mu}{\sqrt{\sigma^2+\varepsilon}} \qquad y_i = \gamma\,\hat{x}_i + \beta` },
       { p: {
-        tr: R`Aşağıda dört sayıyla küçük bir örnek var. Değerleri değiştirip her ara sonucu görün: normalleştirilmiş değerlerin ortalaması her zaman 0, karelerinin ortalaması (\(\varepsilon\) yüzünden neredeyse) 1 çıkar.`,
-        en: R`Below is a small example with four numbers. Change them and watch every intermediate result: the normalized values always have mean 0 and a mean square of (almost, because of \(\varepsilon\)) 1.`,
+        tr: R`Dört sayıyı değiştirip ara sonuçları görün. Normalleştirilmiş değerlerin ortalaması 0, varyansı \(\sigma^2/(\sigma^2+\varepsilon)\) olur. Dört sayıyı eşit yapınca hem ortalama hem varyans 0 çıkar ve afin dönüşümün çıktısı \(\beta\) olur.`,
+        en: R`Change the four numbers and read the intermediate values. The normalized values have mean 0 and variance \(\sigma^2/(\sigma^2+\varepsilon)\). Make all four inputs equal to see zero mean, zero variance and affine outputs of \(\beta\).`,
       } },
       { widget: "bn" },
       { h: { tr: "Çıkarımda: sabit bir doğrusal dönüşüm", en: "At inference: a fixed linear map" } },

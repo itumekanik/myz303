@@ -1,7 +1,47 @@
 /**
- * Measuring detections against the true objects: matching at an IoU threshold, precision, recall and
- * average precision computed the way Ultralytics does (COCO: the precision envelope read at 101 recall levels).
+ * Measuring detections against reference objects and segmentation against a reference pixel grid.
  */
+import type { Letterbox } from "./image.ts";
+
+/** Compare classes on the same original pixels, excluding unlabelled reference pixels (255). */
+export function compareLandCover(
+  classes: Uint8Array,
+  box: Letterbox,
+  truth: Uint8Array,
+  width: number,
+  height: number,
+  classCount: number,
+) {
+  const intersection = new Array<number>(classCount).fill(0);
+  const predicted = new Array<number>(classCount).fill(0);
+  const actual = new Array<number>(classCount).fill(0);
+  let valid = 0;
+  let correct = 0;
+  for (let y = 0; y < height; y++) {
+    const py = box.top + Math.min(box.height - 1, Math.floor(((y + 0.5) * box.height) / height));
+    for (let x = 0; x < width; x++) {
+      const label = truth[y * width + x];
+      if (label === 255) continue;
+      const px = box.left + Math.min(box.width - 1, Math.floor(((x + 0.5) * box.width) / width));
+      const prediction = classes[py * box.size + px];
+      valid++;
+      actual[label]++;
+      predicted[prediction]++;
+      if (label === prediction) {
+        intersection[label]++;
+        correct++;
+      }
+    }
+  }
+  return {
+    valid,
+    ignored: width * height - valid,
+    predictedShare: predicted.map((n) => n / valid),
+    referenceShare: actual.map((n) => n / valid),
+    iou: intersection.map((n, i) => n / (predicted[i] + actual[i] - n)),
+    accuracy: correct / valid,
+  };
+}
 
 /** What one prediction turned out to be after matching. */
 export interface Match {
@@ -61,7 +101,7 @@ export function precisionRecall(
   return { precision, recall };
 }
 
-/** Ultralytics' compute_ap: the precision envelope, read at recall 0, 0.01, …, 1 and averaged. */
+/** The teaching demo's 101-point mean of the precision envelope. */
 export function averagePrecision(recall: readonly number[], precision: readonly number[]): number {
   const n = recall.length;
   const mpre = [1, ...precision, 0, 0];

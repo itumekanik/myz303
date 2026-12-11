@@ -1,8 +1,7 @@
 /**
  * A SimpleCNN training run in the browser, on TensorFlow.js: the counterpart of dashboard.py's
- * TrainingSession. It goes through the same stages (loading → training ⇄ validating → testing →
- * saving → done), records the same fields (batch losses, epoch history, Conv1 filters, predictions
- * on 16 fixed validation images, a log) and snapshot() returns them as /api/status does.
+ * TrainingSession. It records batch losses, epoch history, Conv1 filters, predictions on
+ * fixed validation images and a log. The held-out test is a separate evaluation after saving.
  *
  * Same as SimpleCNN.py: the validation set (the same 12,000 images, data/mnist-train.js), the
  * initial weights' distribution (PyTorch's default, ±1/√fan_in), Adam (β 0.9 / 0.999, ε 1e-8),
@@ -12,7 +11,7 @@
 import { ApiError } from "./errors.ts";
 import { loadData, mnist, unpack, type ImageSet, type Packed } from "./data.ts";
 import { DROPOUT, PARAM_NAMES, type CnnWeights, type ParamName } from "./forward.ts";
-import { saveModel } from "./store.ts";
+import { saveModel, type SavedModel } from "./store.ts";
 import { backendLost, loadTf, type Tf } from "./tf.ts";
 import type * as TF from "@tensorflow/tfjs";
 
@@ -264,6 +263,49 @@ function breathe(): Promise<void> {
   });
 }
 
+function batchOf(tf: Tf, set: ImageSet, indices: number[]) {
+  const pixels = new Float32Array(indices.length * 784);
+  indices.forEach((index, k) => {
+    for (let p = 0; p < 784; p++) pixels[k * 784 + p] = set.pixels[index * 784 + p] / 255;
+  });
+  return {
+    x: tf.tensor4d(pixels, [indices.length, 28, 28, 1]),
+    y: tf.tidy(() =>
+      tf
+        .oneHot(
+          tf.tensor1d(
+            indices.map((i) => set.labels[i]),
+            "int32",
+          ),
+          10,
+        )
+        .toFloat(),
+    ),
+  };
+}
+
+async function evaluate(tf: Tf, model: TF.Sequential, set: ImageSet, indices: number[], checkStop?: () => void) {
+  let loss = 0;
+  let correct = 0;
+  for (let offset = 0; offset < indices.length; offset += EVAL_BATCH) {
+    checkStop?.();
+    const part = indices.slice(offset, offset + EVAL_BATCH);
+    const [batchLoss, batchCorrect] = tf.tidy(() => {
+      const { x, y } = batchOf(tf, set, part);
+      const logits = model.predict(x) as TF.Tensor;
+      return [tf.losses.softmaxCrossEntropy(y, logits).mul(part.length), logits.argMax(-1).equal(y.argMax(-1)).sum()];
+    });
+    try {
+      loss += (await batchLoss.data())[0];
+      correct += (await batchCorrect.data())[0];
+    } finally {
+      tf.dispose([batchLoss, batchCorrect]);
+    }
+    await breathe();
+  }
+  return { acc: (100 * correct) / indices.length, loss: loss / indices.length };
+}
+
 const now = () => Date.now() / 1000;
 const r = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -296,6 +338,8 @@ export class TrainingSession {
   private f!: Fields;
   private stopRequested = false;
   private running = false;
+  evaluating = false;
+  private saved: SavedModel | null = null;
 
   private engine: EngineLink;
 
@@ -305,6 +349,7 @@ export class TrainingSession {
   }
 
   private reset(config: Config | null): void {
+    this.saved = null;
     this.f = {
       config: config as Config,
       state: "idle",
@@ -334,8 +379,9 @@ export class TrainingSession {
   }
 
   /** Shows a finished run (the PyTorch run that came with the site, or this browser's last one). */
-  restore(run: RunRecord, origin: "PyTorch" | "this browser"): void {
+  restore(run: RunRecord, origin: "PyTorch" | "this browser", saved: SavedModel | null = null): void {
     this.reset(run.config);
+    this.saved = saved;
     for (const key of RUN_FIELDS) (this.f as Record<string, unknown>)[key] = run[key];
     this.f.log = [...run.log];
     this.runId += 1; // a new id: the page redraws its charts and tables for this run
@@ -357,6 +403,7 @@ export class TrainingSession {
       state: f.state,
       stage: f.stage,
       running: this.running,
+      evaluating: this.evaluating,
       message: f.message,
       config: f.config,
       epoch: f.epoch,
@@ -377,7 +424,7 @@ export class TrainingSession {
   }
 
   start(config: Config): boolean {
-    if (this.running) return false;
+    if (this.running || this.evaluating) return false;
     this.runId += 1;
     this.reset(config);
     Object.assign(this.f, { state: "running", stage: "loading", started_at: now() });
@@ -392,6 +439,34 @@ export class TrainingSession {
 
   stop(): void {
     this.stopRequested = true;
+  }
+
+  /** Evaluate the selected finished run. Its weights and validation history stay fixed. */
+  async finalTest(runId: unknown, loadTest: () => Promise<ImageSet>): Promise<void> {
+    const saved = this.saved;
+    if (this.running || this.evaluating || this.f.state !== "done" || !saved || runId !== this.runId)
+      throw new ApiError("Son test için tamamlanmış bir eğitim gerekli.");
+    if (this.f.test) return;
+    this.evaluating = true;
+    let model: TF.Sequential | null = null;
+    try {
+      const [{ tf }, set] = await Promise.all([loadTf(), loadTest()]);
+      model = buildModel(tf);
+      setWeights(tf, model, saved.weights);
+      const test = await evaluate(
+        tf,
+        model,
+        set,
+        Array.from({ length: set.count }, (_, i) => i),
+      );
+      this.f.test = { loss: r(test.loss, 5), acc: r(test.acc, 3) };
+      this.log(`Final test: ${set.count} images | Loss: ${test.loss.toFixed(4)}, Accuracy: ${test.acc.toFixed(2)}%`);
+      saved.run = { ...saved.run, test: this.f.test, log: [...this.f.log] };
+      await saveModel(saved).catch((e: Error) => this.log(`Could not save the test result: ${e.message}`));
+    } finally {
+      this.evaluating = false;
+      model?.dispose();
+    }
   }
 
   private async run(config: Config): Promise<void> {
@@ -413,30 +488,26 @@ export class TrainingSession {
       this.log(`Device: ${deviceName()} · TensorFlow.js ${tf.version.tfjs}, ${loaded.backend} backend`);
       if (loaded.backend === "cpu") this.log("No GPU backend is available: training on the CPU will be very slow.");
       this.log("Loading MNIST...");
-      const [train, test] = await Promise.all([
-        loadData<{ images: Packed; labels: Packed; validation: Packed }>("mnist-train").then(async (d) => ({
-          set: await mnist(d.images, d.labels),
-          validation: await unpack(d.validation),
-        })),
-        loadData<{ images: Packed; labels: Packed }>("mnist-test").then((d) => mnist(d.images, d.labels)),
-      ]);
+      const data = await loadData<{ images: Packed; labels: Packed; validation: Packed }>("mnist-train");
+      const train = { set: await mnist(data.images, data.labels), validation: await unpack(data.validation) };
       const valIdx = Array.from(new Uint16Array(train.validation.buffer, train.validation.byteOffset, train.validation.byteLength / 2));
       const isVal = new Uint8Array(train.set.count);
       for (const i of valIdx) isVal[i] = 1;
       const trainIdx = Array.from({ length: train.set.count }, (_, i) => i).filter((i) => !isVal[i]);
-      const testIdx = Array.from({ length: test.count }, (_, i) => i);
       const batches = Math.ceil(trainIdx.length / config.batch_size);
       const sampleIdx = valIdx.slice(0, NUM_SAMPLES);
       Object.assign(this.f, {
         batches,
-        dataset_sizes: { train: trainIdx.length, validation: valIdx.length, test: test.count },
+        dataset_sizes: { train: trainIdx.length, validation: valIdx.length, test: 10_000 },
         filters: conv1Filters(initial["conv1.weight"]),
         samples: {
           images: sampleIdx.map((i) => Array.from(train.set.pixels.subarray(i * 784, (i + 1) * 784))),
           labels: sampleIdx.map((i) => train.set.labels[i]),
         },
       });
-      this.log(`Data: ${trainIdx.length} train / ${valIdx.length} validation / ${test.count} test images, ${batches} batches per epoch`);
+      this.log(
+        `Data: ${trainIdx.length} train / ${valIdx.length} validation images, ${batches} batches per epoch. 10000 test images held out.`,
+      );
 
       model = buildModel(tf);
       setWeights(tf, model, initial);
@@ -446,46 +517,8 @@ export class TrainingSession {
         loss: (yt: TF.Tensor, yp: TF.Tensor) => tf!.losses.softmaxCrossEntropy(yt, yp),
         metrics: ["categoricalAccuracy"],
       });
-      const batchOf = (set: ImageSet, idx: number[]) => {
-        const x = new Float32Array(idx.length * 784);
-        idx.forEach((i, k) => {
-          for (let p = 0; p < 784; p++) x[k * 784 + p] = set.pixels[i * 784 + p] / 255;
-        });
-        return {
-          x: tf!.tensor4d(x, [idx.length, 28, 28, 1]),
-          y: tf!.tidy(() =>
-            tf!
-              .oneHot(
-                tf!.tensor1d(
-                  idx.map((i) => set.labels[i]),
-                  "int32",
-                ),
-                10,
-              )
-              .toFloat(),
-          ),
-        };
-      };
-      const evaluate = async (set: ImageSet, idx: number[]) => {
-        let loss = 0,
-          correct = 0;
-        for (let s = 0; s < idx.length; s += EVAL_BATCH) {
-          if (this.stopRequested) throw new StopTraining();
-          const part = idx.slice(s, s + EVAL_BATCH);
-          const { x, y } = batchOf(set, part);
-          const [l, c] = tf!.tidy(() => {
-            const logits = model!.predict(x) as TF.Tensor;
-            return [tf!.losses.softmaxCrossEntropy(y, logits).mul(part.length), logits.argMax(-1).equal(y.argMax(-1)).sum()];
-          });
-          loss += (await l.data())[0];
-          correct += (await c.data())[0];
-          tf!.dispose([x, y, l, c]);
-          await breathe();
-        }
-        return { acc: (100 * correct) / idx.length, loss: loss / idx.length };
-      };
       const predictSamples = async (epoch: number) => {
-        const { x, y } = batchOf(train.set, sampleIdx);
+        const { x, y } = batchOf(tf!, train.set, sampleIdx);
         const probs = tf!.tidy(() => tf!.softmax(model!.predict(x) as TF.Tensor));
         const p = (await probs.array()) as number[][];
         tf!.dispose([x, y, probs]);
@@ -511,7 +544,7 @@ export class TrainingSession {
         for (let b = 0; b < batches; b++) {
           if (this.stopRequested) throw new StopTraining();
           const idx = trainIdx.slice(b * config.batch_size, (b + 1) * config.batch_size);
-          const { x, y } = batchOf(train.set, idx);
+          const { x, y } = batchOf(tf, train.set, idx);
           const [loss, acc] = (await model.trainOnBatch(x, y)) as number[];
           tf.dispose([x, y]);
           lossSum += loss;
@@ -529,7 +562,9 @@ export class TrainingSession {
         const trainLoss = lossSum / batches,
           trainAcc = (100 * correct) / trainIdx.length;
         this.f.stage = "validating";
-        const val = await evaluate(train.set, valIdx);
+        const val = await evaluate(tf, model, train.set, valIdx, () => {
+          if (this.stopRequested) throw new StopTraining();
+        });
         this.f.history.push({
           epoch,
           train_loss: r(trainLoss, 5),
@@ -547,18 +582,12 @@ export class TrainingSession {
         this.engine.loadState(await getWeights(tf, model), `Epoch ${epoch}/${config.epochs} sonrası (eğitim sürüyor)`);
       }
 
-      this.f.stage = "testing";
-      const t = await evaluate(test, testIdx);
-      this.f.test = { loss: r(t.loss, 5), acc: r(t.acc, 3) };
-      this.log(`Test Loss: ${t.loss.toFixed(4)}, Test Accuracy: ${t.acc.toFixed(2)}%`);
       if (this.stopRequested) throw new StopTraining();
 
       this.f.stage = "saving";
       const weights = await getWeights(tf, model);
       const meta = {
         ...config,
-        test_acc: r(t.acc, 3),
-        test_loss: r(t.loss, 5),
         val_acc: this.f.history.at(-1)!.val_acc,
         device: deviceName(),
         trained_at: isoNow(),
@@ -566,8 +595,9 @@ export class TrainingSession {
       this.engine.loadState(weights, "Yeni eğitilen model", meta);
       this.f.finished_at = now();
       const run = { trained_at: meta.trained_at, ...Object.fromEntries(RUN_FIELDS.map((k) => [k, this.f[k]])) } as RunRecord;
+      this.saved = { weights, initial, meta, run };
       try {
-        await saveModel({ weights, initial, meta, run });
+        await saveModel(this.saved);
         this.log("Model saved in this browser (IndexedDB); it is loaded again next time");
       } catch (e) {
         this.log(`Could not save the model in this browser: ${(e as Error).message}`);

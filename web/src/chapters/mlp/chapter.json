@@ -7,6 +7,13 @@
   "short": "MLP",
   "title": { "tr": "Çok katmanlı ağ (MLP)", "en": "Multilayer network (MLP)" },
   "sub": { "tr": "Gizli katmanlar ve geri yayılım", "en": "Hidden layers and backpropagation" },
+  "route": {
+    "question": {"tr":"Aradaki nöronlar nasıl öğrenir?","en":"How do the neurons in the middle learn?"},
+    "task": {"tr":"Bir XOR örneğinde ileri hesaptan tek bir ağırlık güncellemesine kadar ilerleyin.","en":"Follow one XOR example from the forward pass to a single weight update."},
+    "takeaway": {"tr":"Gizli katmanda noktaların hangi yolla ayrıldığını açıklayın.","en":"Explain how the hidden layer makes the points separable."},
+    "tab": "theory",
+    "section": "ml-backprop"
+  },
   "page": {
     "title": { "tr": "MLP", "en": "MLP" },
     "brand": { "tr": "Çok katmanlı ağ", "en": "Multilayer network" },

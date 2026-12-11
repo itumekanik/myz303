@@ -29,11 +29,16 @@ let runtime: Promise<void> | undefined;
 
 /** Hands ONNX Runtime its WebAssembly binary, once. */
 export function initRuntime(wasm: () => Promise<Uint8Array>): Promise<void> {
-  runtime ??= wasm().then((binary) => {
-    ort.env.wasm.wasmBinary = binary;
-    ort.env.wasm.numThreads = 1;
-    ort.env.wasm.proxy = false;
-  });
+  runtime ??= wasm()
+    .then((binary) => {
+      ort.env.wasm.wasmBinary = binary;
+      ort.env.wasm.numThreads = 1;
+      ort.env.wasm.proxy = false;
+    })
+    .catch((error: unknown) => {
+      runtime = undefined;
+      throw error;
+    });
   return runtime;
 }
 
@@ -50,8 +55,9 @@ const models = new Map<string, Promise<YoloModel>>();
 export function loadModel(task: "seg" | "sem"): Promise<YoloModel> {
   let model = models.get(task);
   if (!model) {
-    void initRuntime(async () => unpack(await loadData<Packed>("ort-wasm")));
-    model = loadData<PackedYolo>(`yolo-${task}`).then(async (p) => createModel(await unpack(p.onnx), p.names, p.size));
+    model = Promise.all([initRuntime(async () => unpack(await loadData<Packed>("ort-wasm"))), loadData<PackedYolo>(`yolo-${task}`)]).then(
+      async ([, p]) => createModel(await unpack(p.onnx), p.names, p.size),
+    );
     model.catch(() => models.delete(task)); // allow a retry
     models.set(task, model);
   }

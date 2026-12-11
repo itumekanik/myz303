@@ -475,11 +475,11 @@ function shareCard(): HTMLElement {
   tableBox = h("div", { "aria-live": "polite" });
   drawTable();
   return card(
-    h("h2", { text: T({ tr: "Dallar ne kadar ayrılıyor?", en: "How far apart are the branches?" }) }),
+    h("h2", { text: T({ tr: "Alan komşuluğu", en: "Topic neighbours" }) }),
     intro(
       T({
-        tr: `Kelimenin her geçişi için: başka bir cümledeki geçişler arasında vektörü en yakın (kosinüs) olanı aynı daldan mı? (Bir kelime bir cümlede iki kez geçebilir; aynı cümle sayılmaz.) Tablo evet oranını gösteriyor, her kelimenin en kalabalık üç dalında. "En kalabalık dal" sütunu hep aynı dalı tahmin etmenin payıdır. Bağlam anlamı ayırıyor: üç vektör de bu tahminin çok üstünde. Ama dürüst olmak gerekirse, konuyu ayırmaya cümlenin düz ortalaması da yetiyor: yedi kelimenin altısında dikkatten 6–9 puan iyi, yalnızca "kaplama"da dikkat önde. Dikkatin farkı başka işte: boşluk doldurmada sıra ve yakındaki belirleyici kelime önemli (Dikkat haritası ve Eğitim sekmeleri). Dikkatin vektörü cümlenin konusunu değil, o yere ne gelebileceğini taşıyor.`,
-        en: `For every occurrence of the word: among the occurrences in other sentences, is the one with the nearest vector (cosine) from the same branch? (A word can occur twice in one sentence; the same sentence does not count.) The table shows the share of yes, in each word's three largest branches. The "largest branch" column is the share of always guessing the same branch. Context tells the meanings apart: all three vectors are far above that guess. But to be honest, the plain average of the sentence is enough to tell the topic: for six of the seven words it beats attention by 6–9 points; only for "kaplama" is attention ahead. Attention makes its difference elsewhere: in filling blanks, where the order and the telling word nearby count (the Attention map and Training tabs). Attention's vector carries not the sentence's topic but what can stand in that place.`,
+        tr: `Başka bir cümledeki en yakın kelime vektörü aynı daldan mı? Tablo, kelimenin en sık geçtiği üç dalda bu soruya verilen evet oranını gösterir. Aynı belgedeki farklı cümleler de aday olabilir. "En kalabalık dal" her zaman en sık dalı seçmenin sonucudur. Cümlenin öbür kelimelerinin düz ortalaması yedi örneğin altısında dikkat vektöründen 6–9 puan yüksek. Ölçü dal etiketine dayanır. Farklı anlamlar için cümleleri okuyup kullanımın neye işaret ettiğine bakın.`,
+        en: `Is the nearest word vector from another sentence in the same branch? The table shows the share of yes in the word's three largest branches. Different sentences in the same document can be candidates. "Largest branch" shows the result of always guessing the most common branch. Averaging the other words scores 6–9 points above attention for six of the seven words. This measure uses branch labels. To compare word senses, read the sentences and see what each use refers to.`,
       }),
     ),
     tableBox,

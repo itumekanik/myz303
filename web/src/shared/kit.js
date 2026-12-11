@@ -320,7 +320,7 @@ function createPlane(host, { domain = [-0.5, 1.5, -0.5, 1.5], ticks = [0, 1], la
         ctx.strokeStyle = COLORS.accent;
         ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(px, py, r + 7, 0, Math.PI * 2); ctx.stroke();
-      } else if (p.test) {   // set aside for testing: a thin ring around the point
+      } else if (p.validation) {   // held out for validation: a thin ring around the point
         ctx.strokeStyle = COLORS.text2;
         ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.arc(px, py, r + 4, 0, Math.PI * 2); ctx.stroke();
@@ -569,6 +569,25 @@ function chartHost(height) {
   return host;
 }
 
+/** A keyboard and touch alternative to picking a point on the canvas. */
+function pointEditor({ min, max, add, describe }) {
+  const input = () => h("input", { type: "number", min, max, step: "any", value: 0, required: true });
+  const x = input(), y = input();
+  const result = h("output", { class: "sub", role: "status" });
+  const addButton = h("button", { type: "submit", class: "btn small", text: L({ tr: "Nokta ekle", en: "Add point" }) });
+  const readButton = h("button", { type: "submit", class: "btn small", text: L({ tr: "Değeri oku", en: "Read value" }) });
+  const form = h("form", { class: "point-editor", "aria-label": L({ tr: "Düzlem koordinatları", en: "Plane coordinates" }) },
+    h("label", {}, "x₁", x), h("label", {}, "x₂", y), addButton, readButton, result);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const point = [x.valueAsNumber, y.valueAsNumber];
+    if (!point.every(Number.isFinite)) return;
+    if (event.submitter !== readButton && !addButton.disabled) add(point);
+    result.textContent = describe(point);
+  });
+  return { form, addButton };
+}
+
 /** A Theory section: number, title, a "the math" link, the text on the left and the demo on the right. */
 function sectionCard(id, num, title, paragraphs, demo, mathSection = null) {
   const head = h("div", { class: "t-head" }, h("span", { class: "t-num", text: String(num) }), h("h2", { text: L(title) }));
@@ -592,6 +611,6 @@ function nextChapterCard() {
 
 return {
   R, seeded, gauss, nf, tx, txs, txp, T, html, formula, COLORS, readColors, redrawers, observers, fitCanvas,
-  createPlane, createGraph, slider, segmented, chartHost, sectionCard, nextChapterCard,
+  createPlane, createGraph, slider, segmented, chartHost, pointEditor, sectionCard, nextChapterCard,
 };
 })();

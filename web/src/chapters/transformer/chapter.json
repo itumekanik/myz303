@@ -7,6 +7,12 @@
   "short": "Transformer",
   "title": { "tr": "Transformer", "en": "Transformer" },
   "sub": { "tr": "Modern dil modellerinin temeli", "en": "The foundation of modern language models" },
+  "route": {
+    "question": {"tr":"Model bir sonraki token’ı nasıl seçiyor?","en":"How does the model choose the next token?"},
+    "task": {"tr":"Bir başlangıç seçip tek bir token üretin. Seçilen token’ı açıp diğer adaylara bakın.","en":"Choose a prompt and generate a single token. Select that token to inspect the other candidates."},
+    "takeaway": {"tr":"Akıcı bir devamın tek başına neden güvenilir bir cevap olmadığını açıklayın.","en":"Explain why a fluent continuation alone is insufficient evidence for an answer."},
+    "tab": "generate"
+  },
   "page": {
     "title": { "tr": "Transformer", "en": "The Transformer" },
     "tabs": ["theory", "generate", "layers", "train", "vit", "inside", "math", "code", "practice"]

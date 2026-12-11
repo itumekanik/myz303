@@ -33,16 +33,17 @@ import {
 
 const EXAMPLES: { text: string; label: { tr: string; en: string }; lang: Lang }[] = [
   {
-    text: "Kolonlarımızdaki boyuna donatılar, TBDY'ye göre C30/37 betonda en az 4Φ16 olmalıdır.",
+    text: "Kolonlarımızdaki boyuna donatılar çizimde 4Φ16, beton sınıfı C30/37 olarak gösteriliyor.",
     label: { tr: "Türkçe bir cümle", en: "A Turkish sentence" },
     lang: "tr",
   },
   {
-    text: "The longitudinal bars of our columns must be at least 4Φ16 in C30/37 concrete.",
+    text: "The drawing shows 4Φ16 for our columns' longitudinal bars and C30/37 for the concrete grade.",
     label: { tr: "Aynı cümle İngilizce", en: "The same in English" },
     lang: "en",
   },
   { text: "şantiyedeki betonarme kolonlarımızdakilerden", label: { tr: "Uzun kelimeler", en: "Long words" }, lang: "tr" },
+  { text: "m² 14,5 αβ 𐐀", label: { tr: "Sayılar ve seyrek harfler", en: "Numbers and rare letters" }, lang: "tr" },
 ];
 
 /** The corpus and the two BPEs learned from it (page.ts trains them once for the whole page). */
@@ -121,16 +122,27 @@ function ownText(L: Learned): HTMLElement {
         return { pieces: p, ids: p.map((x) => tok.ids.get(x) ?? -1) };
       });
       const n = pieces.reduce((s, p) => s + p.pieces.length, 0);
+      const unknown = pieces.reduce((s, p) => s + p.ids.filter((id) => id === -1).length, 0);
       return row(
         name,
         n,
         chips(pieces, { ids: true, label: name }),
         ws.length
-          ? T({ tr: `${int(n)} token, kelime başına ${nf(n / ws.length, 2)}`, en: `${int(n)} tokens, ${nf(n / ws.length, 2)} per word` })
+          ? T({
+              tr: `${int(n)} parça, kelime başına ${nf(n / ws.length, 2)}. Kimliği olmayan: ${int(unknown)}.`,
+              en: `${int(n)} pieces, ${nf(n / ws.length, 2)} per word. Without an ID: ${int(unknown)}.`,
+            })
           : undefined,
       );
     };
     out.replaceChildren(
+      h("p", {
+        class: "sub",
+        text: T({
+          tr: `Normalleştirilip filtrelenen metin: ${ws.join(" ") || "kelime yok"}`,
+          en: `Normalised and filtered text: ${ws.join(" ") || "no words"}`,
+        }),
+      }),
       row(
         T({ tr: "Kelimeler", en: "Words" }),
         ws.length,
@@ -187,8 +199,8 @@ function ownText(L: Learned): HTMLElement {
     h("h2", { text: T({ tr: "Kendi metniniz", en: "Your own text" }) }),
     intro(
       T({
-        tr: "Yazdığınız metin dört biçimde bölünür. İki BPE de bu sayfada, derlemin kendisiyle eğitildi: Türkçesi 210 belgeden, İngilizcesi 30 çeviriden. Her parçanın altındaki sayı, tokenizer'ın sözlüğündeki numarasıdır; bir dil modeli metni bu sayılarla görür. Rakamlar, noktalama ve boşluklar burada yalnızca kelimeleri ayırır; gerçek tokenizer'lar onları da token yapar.",
-        en: "Your text is split four ways. Both BPEs were trained on this page, on the corpus itself: the Turkish one on the 210 documents, the English one on the 30 translations. The number under each piece is its number in the tokenizer's vocabulary; a language model sees the text as these numbers. Here digits, punctuation and spaces only separate words; real tokenizers make tokens of them too.",
+        tr: "Bu deney önce harf dizilerini çıkarır ve seçilen dile göre küçük harfe çevirir. Rakam, noktalama ve boşluklar kelimeleri ayırır. İki BPE bu kelimeleri parçalara böler. Alttaki sayı parçanın o sözlükteki kimliğidir. Soru işareti, parçanın ekranda gösterildiğini fakat o sözlükte kimliği olmadığını belirtir. Bayt düzeyi tokenizer'lar rakamları, noktalama işaretlerini ve boşlukları da kodlayabilir.",
+        en: "This demo first extracts letter sequences and lowercases them for the chosen language. Digits, punctuation and spaces separate words. The two BPEs split those words into pieces. The number below a piece is its ID in that vocabulary. A question mark means the piece can be displayed but has no ID in that vocabulary. Byte-level tokenizers can also encode digits, punctuation and spaces.",
       }),
     ),
     area,
@@ -586,11 +598,11 @@ function corpusCard(L: Learned): HTMLElement {
         tr: `Görülmemiş kelimeler: her daldan rastgele 3 belge ayrılınca, bu ${int(45)} belgenin ${int(unseen.tokens)} kelimesinin ${pct(unseen.unseen / unseen.tokens, 1)}'u öbür belgelerde hiç geçmiyor. Kelimelerle çalışan bir model onları tanımaz; örnekler: ${unseen.examples
           .filter((w) => w.length > 9)
           .slice(0, 6)
-          .join(", ")}. BPE ise her kelimeyi bilinen parçalara böler.`,
+          .join(", ")}. Harfleri sözlükteyse BPE bu kelimeler için de bilinen alt parçalar üretebilir.`,
         en: `Unseen words: with 3 documents of every branch set aside at random, ${pct(unseen.unseen / unseen.tokens, 1)} of the ${int(unseen.tokens)} words of these ${int(45)} documents never occur in the others. A model that works with words does not know them; examples: ${unseen.examples
           .filter((w) => w.length > 9)
           .slice(0, 6)
-          .join(", ")}. BPE splits every word into known pieces.`,
+          .join(", ")}. BPE can produce known pieces even for these words when their letter symbols are in its vocabulary.`,
       }),
     }),
   );

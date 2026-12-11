@@ -28,7 +28,7 @@ Object.assign(TABS, {
 
 (() => {
 const { R, seeded, gauss, nf, tx, txs, txp, html, formula, COLORS, readColors, redrawers, observers,
-  createPlane, slider, segmented, chartHost } = KIT;
+  createPlane, slider, segmented, chartHost, pointEditor } = KIT;
 
 // =====================================================================
 // The perceptron and its data
@@ -92,8 +92,8 @@ const TEXT = {
   intro: {
     h: PLACE_TITLES["p-intro"],
     p: [
-      { tr: R`1958'de psikolog Frank Rosenblatt, beyindeki sinir hücresinden esinlenen bir makine tanıttı: [[perceptron|perceptron]]. Birkaç girdiyi [[weight|ağırlıklarla]] çarpıp toplar; toplam bir eşiği aşarsa 1, aşmazsa 0 der. Asıl yeniliği, ağırlıkların elle ayarlanmayıp <b>örneklerden öğrenilmesiydi</b>: perceptron yanlış cevap verdiğinde ağırlıklarını hatayı azaltacak yönde biraz değiştirir.`,
-        en: R`In 1958 the psychologist Frank Rosenblatt introduced a machine inspired by the nerve cells of the brain: the [[perceptron|perceptron]]. It multiplies a few inputs by [[weight|weights]] and adds them up; if the sum exceeds a threshold it says 1, otherwise 0. The real novelty was that the weights were not set by hand but <b>learned from examples</b>: when the perceptron gives a wrong answer, it changes its weights a little in the direction that reduces the error.` },
+      { tr: R`1958'de psikolog Frank Rosenblatt, sinir hücresinden esinlenen [[perceptron|perceptron]] modelini tanıttı. Girdileri [[weight|ağırlıklarla]] çarpıp toplar. Puan eşiği aşarsa 1, diğer durumlarda 0 der. Yanlış cevap verdiğinde ağırlıklarını değiştirerek o örneğin puanını doğru sınıfın tarafına yaklaştırır. Böylece ağırlıkları <b>örneklerden öğrenir</b>.`,
+        en: R`In 1958 the psychologist Frank Rosenblatt introduced the [[perceptron|perceptron]], inspired by the nerve cell. It multiplies inputs by [[weight|weights]] and adds them up. A score above the threshold gives class 1, otherwise class 0. After a wrong answer, a weight update moves that example's score toward the correct side. This is how the perceptron <b>learns from examples</b>.` },
       { tr: R`Bugünkü derin ağların her nöronu hâlâ aynı hesabı yapar: ağırlıklı toplam, [[bias|bias]] ve bir [[activation|aktivasyon fonksiyonu]]. Bu bölümde tek bir nöronun neler yapabildiğini ve en az onun kadar öğretici olan, neleri <b>yapamadığını</b> göreceğiz. Kısımlar sırayla okunmak üzere yazıldı; her birinin sağındaki örnekle oynayın.`,
         en: R`Every neuron of today's deep networks still does the same computation: a weighted sum, a [[bias|bias]] and an [[activation|activation function]]. In this chapter we will see what a single neuron can do and, just as instructive, what it <b>cannot</b> do. The sections are meant to be read in order; play with the example on the right of each.` },
       { tr: R`<b>Bu bölümün sonunda</b> şunları yapabileceksiniz: bir perceptronun çıktısını elle hesaplamak; ağırlıkların ve bias'ın karar sınırını nasıl döndürüp kaydırdığını açıklamak; öğrenme kuralını adım adım uygulamak; öğrenmenin neden ancak veri doğrusal ayrılabilirse bittiğini ve tek bir perceptronun XOR'u neden öğrenemediğini açıklamak.`,
@@ -161,10 +161,10 @@ const TEXT = {
     h: PLACE_TITLES["p-converge"],
     p1: { tr: R`İki sınıfı tek bir doğruyla ayırmak mümkünse veriye [[linear-separability|doğrusal ayrılabilir]] denir. <b>Perceptron yakınsama teoremi</b> (Novikoff, 1962), veri doğrusal ayrılabilirse perceptron kuralının sonlu sayıda düzeltmeden sonra bütün örnekleri doğru sınıflandıracağını söyler; başlangıç ağırlıkları ve örneklerin sırası ne olursa olsun.`,
       en: R`If one straight line can separate the two classes, the data is called [[linear-separability|linearly separable]]. The <b>perceptron convergence theorem</b> (Novikoff, 1962) says that if the data is linearly separable, the perceptron rule classifies every example correctly after a finite number of corrections, whatever the starting weights and the order of the examples.` },
-    p2: { tr: R`Düzeltme sayısı sınıflar arasındaki boşluğa, yani [[margin|marja]] bağlıdır: sınıflar birbirine ne kadar yakınsa, sınırı aralarına oturtmak o kadar çok düzeltme ister. Teorem bir üst sınır da verir: ağırlıklar sıfırdan başlarsa düzeltme sayısı en fazla \((R/\gamma)^2\)'dir (\(R\) en uzak noktanın uzaklığı, bias için eklenen 1 bileşeniyle birlikte ölçülür; \(\gamma\) marj; tam tanımları Matematik sekmesinde). Bu, en kötü durum için bir sınırdır; gerçek düzeltme sayısı genellikle çok daha azdır.`,
-      en: R`The number of corrections depends on the gap between the classes, the [[margin|margin]]: the closer the classes, the more corrections it takes to fit the boundary between them. The theorem also gives an upper bound: if the weights start at zero, at most \((R/\gamma)^2\) corrections (\(R\) is the distance of the farthest point, measured with the extra 1 for the bias; \(\gamma\) is the margin; the Math tab defines both exactly). It is a worst-case bound; the actual number of corrections is usually far smaller.` },
-    p3: { tr: R`<b>Deneyin:</b> Önce tahmin edin: boşluk küçülünce düzeltme sayısı ve teorem sınırı ne olur? Sonra boşluğu büyük (0,4) ve küçük (0,02) yapıp her birinde <b>Eğit</b>'e basın; her deneme tabloya bir satır ekler. Tek bir veri kümesinde sonuç gürültülüdür: <b>Yeni veri</b> ile birkaç kez tekrarlayın. Teorem sınırı boşluk küçüldükçe hızla büyür; düzeltme sayısı da ortalamada artar ama hep sınırın çok altında kalır.`,
-      en: R`<b>Try it:</b> first predict: what happens to the number of corrections and to the theorem bound as the gap shrinks? Then set a large gap (0.4) and a small one (0.02) and press <b>Train</b> for each; every run adds a row to the table. On a single dataset the result is noisy: repeat a few times with <b>New data</b>. The theorem bound grows fast as the gap shrinks; the number of corrections grows too on average, but always stays far below the bound.` },
+    p2: { tr: R`Teorem bir üst sınır verir. Ağırlıklar sıfırdan başlarsa düzeltme sayısı en fazla \((R/\gamma)^2\)'dir. \(R\) en uzak noktanın uzaklığı, \(\gamma\) ise ayıran doğrunun [[margin|marjı]] (ikisi de bias için eklenen bileşenle ölçülür). \(R\) sabitken daha küçük marj daha büyük bir üst sınır verir. Gerçek düzeltme sayısı başlangıca, noktalara ve gösterilme sırasına bağlıdır.`,
+      en: R`The theorem gives an upper bound. From zero weights there are at most \((R/\gamma)^2\) corrections. \(R\) is the distance of the farthest point and \(\gamma\) is the separator's [[margin|margin]] (both measured with the extra component for the bias). With \(R\) fixed, a smaller margin gives a larger upper bound. The actual correction count depends on the starting point, the data and their order.` },
+    p3: { tr: R`<b>Deneyin:</b> Yeni veri üretmeden boşluğu önce 0,02, sonra 0,04 yapıp her seferinde <b>Eğit</b>'e basın. Bu ayar, örnekleme sırasında doğruya yakın noktaları elediği için aynı tohumla bile kalan noktalar değişebilir. İlk veri tohumunda daha büyük boşlukta daha çok düzeltme görebilirsiniz. Her satırda gerçek sayıyı üst sınırla karşılaştırın.`,
+      en: R`<b>Try it:</b> without asking for new data, set the gap to 0.02 and then to 0.04, pressing <b>Train</b> each time. This setting rejects points near the line while sampling, so the retained points may change even with the same seed. With the first seed, you can see more corrections at the larger gap. Compare the actual count with the upper bound in each row.` },
     model: { tr: R`<b>Dikkat:</b> Perceptron örnekleri ayıran <i>ilk</i> sınırda durur, en iyisinde değil. Sınır bir sınıfa çok yakın kalabilir; o yakınlara düşen yeni bir örnek kolayca yanlış sınıflanabilir. Sonraki yöntemler (örneğin destek vektör makineleri) marjı en büyük yapan sınırı arar.`,
       en: R`<b>Note:</b> the perceptron stops at the <i>first</i> boundary that separates the examples, not the best one. The boundary can end up very close to one class, and a new example that falls near it can easily be misclassified. Later methods (support vector machines, for example) look for the boundary with the largest margin.` },
   },
@@ -637,7 +637,7 @@ function separableData(gap, seed, n = 40) {
     gamma = Math.min(gamma, (t * (wt[0] * p.x[0] + wt[1] * p.x[1] + wt[2])) / nt);
     R = Math.max(R, Math.hypot(p.x[0], p.x[1], 1));
   }
-  return { pts, true: { w: [u[0], u[1]], b: wt[2] }, bound: Math.floor((R / gamma) ** 2) };
+  return { pts, true: { w: [u[0], u[1]], b: wt[2] }, gamma, bound: Math.floor((R / gamma) ** 2) };
 }
 
 function trainToConvergence(pts, eta = 0.5, maxEpochs = 500) {
@@ -678,7 +678,7 @@ function buildConvergeDemo() {
     const res = trainToConvergence(CV.data.pts);
     CV.model = res.model;
     CV.history = res.history;
-    CV.runs.push({ gap: CV.gap, corrections: res.corrections, epochs: res.history.length, bound: CV.data.bound, converged: res.converged });
+    CV.runs.push({ gap: CV.gap, seed: CV.seed, gamma: CV.data.gamma, corrections: res.corrections, epochs: res.history.length, bound: CV.data.bound, converged: res.converged });
     update();
   });
   fresh.addEventListener("click", () => { CV.seed++; CV.data = null; CV.model = null; CV.history = []; update(); });
@@ -695,13 +695,15 @@ function buildConvergeDemo() {
       points: CV.data.pts.map((p) => ({ ...p, wrong: m ? stepFn(zOf(m.w, m.b, p.x)) !== p.y : false })),
     });
     mistakesChart(chart, CV.history);
-    const head = [L({ tr: "Boşluk", en: "Gap" }), L({ tr: "Düzeltme", en: "Corrections" }), "Epoch", L({ tr: "Teorem sınırı", en: "Theorem bound" })];
+    const head = [L({ tr: "Boşluk", en: "Gap" }), L({ tr: "Tohum", en: "Seed" }), "γ",
+      L({ tr: "Düzeltme", en: "Corrections" }), "Epoch", L({ tr: "Teorem sınırı", en: "Theorem bound" })];
     table.replaceChildren(
       h("thead", {}, h("tr", {}, ...head.map((c) => h("th", { text: c })))),
       h("tbody", {}, ...(CV.runs.length ? CV.runs.map((r) => h("tr", { title: r.converged ? null : L({ tr: `${r.epochs} epoch'ta bitmedi: eğitim burada kesildi`, en: `Not finished after ${r.epochs} epochs: training was cut off here` }) },
-        h("td", { text: nf(r.gap) }), h("td", { text: `${fmtNum(r.corrections, 0)}${r.converged ? "" : "+"}` }), h("td", { text: `${fmtNum(r.epochs, 0)}${r.converged ? "" : "+"}` }),
+        h("td", { text: nf(r.gap) }), h("td", { text: r.seed }), h("td", { text: nf(r.gamma, 3) }),
+        h("td", { text: `${fmtNum(r.corrections, 0)}${r.converged ? "" : "+"}` }), h("td", { text: `${fmtNum(r.epochs, 0)}${r.converged ? "" : "+"}` }),
         h("td", { text: `≤ ${fmtNum(r.bound, 0)}` }))).reverse()
-        : [h("tr", { class: "empty" }, h("td", { colspan: 4, text: L({ tr: "Eğit'e basın", en: "Press Train" }) }))])));
+        : [h("tr", { class: "empty" }, h("td", { colspan: head.length, text: L({ tr: "Eğit'e basın", en: "Press Train" }) }))])));
   }
   update();
   return demo;
@@ -871,7 +873,10 @@ function buildTheory() {
     sectionCard("p-boundary", 2, B, [html("p", {}, B.p1), formula(R`w_1 x_1 + w_2 x_2 + b = 0`), html("p", {}, B.p2), html("p", {}, B.p3),
       html("p", {}, B.p4), html("div", { class: "in-model" }, B.model)], buildBoundaryDemo()),
     sectionCard("p-rule", 3, Rt, [html("p", {}, Rt.p1), formula(R`\mathbf w \leftarrow \mathbf w + \eta\,(y - \hat y)\,\mathbf x \qquad b \leftarrow b + \eta\,(y - \hat y)`),
-      cases, html("p", {}, Rt.p2), html("p", {}, Rt.p3), html("div", { class: "in-model" }, Rt.model)], buildRuleDemo()),
+      cases, html("p", {}, Rt.p2), html("p", {}, {
+        tr: R`Bir düzeltme, puanı doğru tarafa iter. Örneğin \(\mathbf{x} = (0,0)\), \(y = 1\), \(b = -1\) ve \(\eta = 0{,}2\) iken \(b\) değeri −0,8 olur. Puan artar ama henüz sıfırı geçmediği için tahmin hâlâ 0'dır.`,
+        en: R`A correction moves the score toward the right side. With \(\mathbf{x} = (0,0)\), \(y = 1\), \(b = -1\) and \(\eta = 0.2\), the new \(b\) is −0.8. The score goes up but the prediction stays 0 until the score crosses zero.`,
+      }), html("p", {}, Rt.p3), html("div", { class: "in-model" }, Rt.model)], buildRuleDemo()),
     sectionCard("p-converge", 4, C, [html("p", {}, C.p1), html("p", {}, C.p2), formula(R`\text{${L({ tr: "düzeltme sayısı", en: "corrections" })}} \;\le\; \left(\frac{R}{\gamma}\right)^{2}`),
       html("p", {}, C.p3), html("div", { class: "in-model" }, C.model)], buildConvergeDemo()),
     sectionCard("p-xor", 5, X, [html("p", {}, X.p1), html("p", {}, X.try), html("p", {}, X.p2), html("p", {}, X.p3), html("div", { class: "in-model" }, X.model),
@@ -883,6 +888,7 @@ function buildTheory() {
 // =====================================================================
 const PG = {
   data: [], cls: 1, preset: "blobs", eta: 0.2, speed: 8, shuffle: true,
+  start: { w: [0.4, -0.3], b: 0.1 }, orderSeed: 1, weightSeed: 1, orderRand: seeded(1),
   model: { w: [0.4, -0.3], b: 0.1 }, epoch: 0, i: 0, order: [], mistakes: 0, history: [], weights: [],
   running: false, raf: 0, acc: 0, status: "idle", current: -1, seed: 3,
 };
@@ -916,13 +922,15 @@ function makePreset(key) {
 }
 
 function pgResetRun() {
+  PG.model = { w: [...PG.start.w], b: PG.start.b };
+  PG.orderRand = seeded(PG.orderSeed);
   Object.assign(PG, { epoch: 0, i: 0, order: [], mistakes: 0, history: [], weights: [{ w: [...PG.model.w], b: PG.model.b }], status: "idle", current: -1 });
 }
 function pgNewOrder() {
   PG.order = PG.data.map((_, k) => k);
   if (PG.shuffle) {
     for (let k = PG.order.length - 1; k > 0; k--) {
-      const j = Math.floor(Math.random() * (k + 1));
+      const j = Math.floor(PG.orderRand() * (k + 1));
       [PG.order[k], PG.order[j]] = [PG.order[j], PG.order[k]];
     }
   }
@@ -979,10 +987,18 @@ function buildPlay() {
   reshuffle.addEventListener("click", () => { PG.seed++; if (PG.preset !== "custom") PG.data = makePreset(PG.preset); pgStop(); pgResetRun(); update(); });
 
   const stage = h("div", { class: "pc-stage pg-plane" });
+  const coordinates = pointEditor({
+    min: -0.5, max: 1.5,
+    add: (x) => { PG.data.push({ x, y: PG.cls }); dataChanged(); },
+    describe: (x) => {
+      const z = zOf(PG.model.w, PG.model.b, x);
+      return `z = ${nf(z, 3)} · ŷ = ${stepFn(z)}`;
+    },
+  });
   const stageCard = h("div", { class: "card pg-stage" },
     h("div", { class: "t-controls" }, presets, reshuffle),
     h("div", { class: "t-controls" }, h("span", { class: "mini-title pc-inline", text: L({ tr: "Tıklayınca ekle:", en: "Click adds:" }) }), cls),
-    stage,
+    coordinates.form, stage,
     h("p", { class: "sub", text: L({ tr: "Fareyle gezinince her noktanın z değeri görünür. Kesikli halka: şu an yanlış sınıflanan nokta; mavi halka: kuralın baktığı örnek.", en: "Hover to see the z value of any point. Dashed ring: a point misclassified right now; blue ring: the example the rule is looking at." }) }));
   const plane = createPlane(stage, { label: L({ tr: "Deneme alanı düzlemi", en: "Playground plane" }) });
   planeTooltip(plane, () => PG.model);
@@ -997,6 +1013,10 @@ function buildPlay() {
     });
     if (hit >= 0) PG.data.splice(hit, 1);
     else PG.data.push({ x: plane.toData(px, py), y: PG.cls });
+    dataChanged();
+  });
+
+  function dataChanged() {
     PG.preset = "custom";
     presets.set("custom");
     const was = PG.running;
@@ -1004,7 +1024,7 @@ function buildPlay() {
     pgResetRun();
     if (was) pgStart();
     update();
-  });
+  }
 
   // Controls
   const eta = slider("η", { min: 0.02, max: 1, step: 0.02, value: PG.eta, onInput: (v) => { PG.eta = v; } });
@@ -1013,27 +1033,32 @@ function buildPlay() {
     fmt: (i) => L({ tr: `${speeds[i]} örnek/sn`, en: `${speeds[i]} examples/s` }), onInput: (i) => { PG.speed = speeds[i]; } });
   const shuffle = h("input", { type: "checkbox" });
   shuffle.checked = PG.shuffle;
-  shuffle.addEventListener("change", () => { PG.shuffle = shuffle.checked; });
+  shuffle.addEventListener("change", () => { PG.shuffle = shuffle.checked; pgStop(); pgResetRun(); update(); });
   const play = h("button", { type: "button", class: "btn primary pg-play" });
   const one = h("button", { type: "button", class: "btn small", text: L({ tr: "Tek örnek", en: "One example" }) });
   const epoch = h("button", { type: "button", class: "btn small", text: L({ tr: "Tek epoch", en: "One epoch" }) });
   const randomize = h("button", { type: "button", class: "btn small", text: L({ tr: "Ağırlıkları rastgele yap", en: "Random weights" }) });
+  const replay = h("button", { type: "button", class: "btn small", text: L({ tr: "Aynı koşuyu baştan al", en: "Reset to replay the same run" }) });
+  const newOrder = h("button", { type: "button", class: "btn small", text: L({ tr: "Yeni örnek sırası", en: "New example order" }) });
   play.addEventListener("click", () => (PG.running ? pgStop() : pgStart()));
   one.addEventListener("click", () => { pgStop(); if (pgFinished()) pgResetRun(); pgStep(); update(); });
   epoch.addEventListener("click", () => { pgStop(); if (pgFinished()) pgResetRun(); pgEpoch(); update(); });
   randomize.addEventListener("click", () => {
     pgStop();
-    PG.model = { w: [Math.random() * 2 - 1, Math.random() * 2 - 1], b: Math.random() - 0.5 };
+    const rand = seeded(++PG.weightSeed);
+    PG.start = { w: [rand() * 2 - 1, rand() * 2 - 1], b: rand() - 0.5 };
     pgResetRun();
     update();
   });
+  replay.addEventListener("click", () => { pgStop(); pgResetRun(); update(); });
+  newOrder.addEventListener("click", () => { PG.orderSeed++; pgStop(); pgResetRun(); update(); });
   const tiles = h("div", { class: "pg-tiles" });
   const status = h("p", { class: "pc-msg", role: "status" });
   const side = h("div", { class: "card pg-side" },
     h("h2", { text: L({ tr: "Eğitim", en: "Training" }) }),
     h("div", { class: "pg-controls" }, eta, speed,
       h("label", { class: "pg-check" }, shuffle, L({ tr: "Her epoch'ta örneklerin sırasını karıştır", en: "Shuffle the examples every epoch" }))),
-    h("div", { class: "pg-buttons" }, play, one, epoch, randomize),
+    h("div", { class: "pg-buttons" }, play, one, epoch, replay, newOrder, randomize),
     status, tiles);
   const layout = h("div", { class: "pg-layout" }, stageCard, side);
 
@@ -1071,12 +1096,13 @@ function buildPlay() {
       tile(L({ tr: "Doğruluk", en: "Accuracy" }), PG.data.length ? fmtPct((right / PG.data.length) * 100, 0) : "—"),
       tile("w₁", nf(m.w[0])), tile("w₂", nf(m.w[1])), tile("b", nf(m.b)));
     const corrections = PG.weights.length - 1;
+    newOrder.disabled = !PG.shuffle;
     const msgs = {
       idle: [L({ tr: `${PG.data.length} nokta. Eğit'e basın.`, en: `${PG.data.length} points. Press Train.` }), ""],
       nodata: [L({ tr: "Önce düzleme tıklayarak nokta ekleyin ya da hazır bir veri seçin.", en: "First add points by clicking the plane, or pick a dataset." }), "bad"],
       running: [L({ tr: `Eğitiliyor… ${corrections} düzeltme yapıldı.`, en: `Training… ${corrections} corrections so far.` }), ""],
       converged: [L({ tr: `Yakınsadı ✓ Epoch ${PG.epoch} hatasız geçti; toplam ${corrections} düzeltme. Veri doğrusal ayrılabilir.`, en: `Converged ✓ Epoch ${PG.epoch} had no mistakes; ${corrections} corrections in all. The data is linearly separable.` }), "good"],
-      limit: [L({ tr: `300 epoch'ta hata sıfıra inmedi (en az ${Math.min(...(PG.history.length ? PG.history : [0]))}). Bu veri büyük olasılıkla doğrusal ayrılabilir değil; perceptron sonsuza kadar sınırı oynatır.`, en: `After 300 epochs the mistakes did not reach zero (lowest ${Math.min(...(PG.history.length ? PG.history : [0]))}). This data is most likely not linearly separable; the perceptron moves the boundary forever.` }), "bad"],
+      limit: [L({ tr: `300 epoch'ta hata sıfıra inmedi (en az ${Math.min(...(PG.history.length ? PG.history : [0]))}). Koşu sınıra ulaştı. Bu sonuçla tek başına verinin doğrusal ayrılabilirliğine karar veremeyiz.`, en: `After 300 epochs the mistakes did not reach zero (lowest ${Math.min(...(PG.history.length ? PG.history : [0]))}). The run reached its limit. This result alone does not decide whether the data is linearly separable.` }), "bad"],
     };
     const [text, cls_] = msgs[PG.status] || msgs.idle;
     status.textContent = text;

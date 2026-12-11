@@ -13,6 +13,17 @@
     "short": { "type": "string", "description": "Short name, used in links to this chapter from other pages." },
     "title": { "$ref": "#/$defs/text" },
     "sub": { "$ref": "#/$defs/text" },
+    "route": {
+      "type": "object",
+      "required": ["question", "task", "takeaway", "tab"],
+      "properties": {
+        "question": { "$ref": "#/$defs/text" },
+        "task": { "$ref": "#/$defs/text" },
+        "takeaway": { "$ref": "#/$defs/text" },
+        "tab": { "type": "string" },
+        "section": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
+      }
+    },
     "page": {
       "type": "object",
       "required": ["title", "tabs"],

@@ -26,6 +26,7 @@ let pass: VitPass | null = null;
 let attention: { perBlock: Float64Array[]; rollout: Float64Array } | null = null;
 let similarity: Float64Array | null = null;
 let inked = false;
+let inputRevision = 0;
 const root = (): HTMLElement => document.getElementById("tv-root")!;
 const card = (...children: (Node | null)[]): HTMLElement => h("section", { class: "card eb-card" }, ...children);
 const intro = (text: string): HTMLElement => h("p", { class: "eb-intro", text });
@@ -36,6 +37,7 @@ function predict(): void {
 }
 
 function pick(index: number): void {
+  inputRevision++;
   state.picked = index;
   const px = V!.pixels.subarray(index * 784, index * 784 + 784);
   for (let i = 0; i < 784; i++) input[i] = px[i] / 255;
@@ -104,14 +106,15 @@ let clearPad: (() => void) | null = null;
 function makePad(): HTMLCanvasElement {
   const canvas = h("canvas", { class: "tf-pad", width: "280", height: "280" }) as HTMLCanvasElement;
   const ctx = canvas.getContext("2d")!;
+  let pointer: number | null = null;
   const clear = () => {
+    pointer = null;
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, 280, 280);
     inked = false;
   };
   clear();
   clearPad = clear;
-  let drawing = false;
   let last: [number, number] = [0, 0];
   const point = (e: PointerEvent): [number, number] => {
     const box = canvas.getBoundingClientRect();
@@ -128,40 +131,46 @@ function makePad(): HTMLCanvasElement {
     ctx.stroke();
     inked = true;
   };
-  let pending = false;
   const read = async () => {
-    if (pending || !inked) return;
-    pending = true;
-    const out = await preprocessDrawing(canvas.toDataURL("image/png"));
-    pending = false;
-    if (!out) return;
-    input = Float64Array.from(out);
-    state.picked = null;
-    // the test digit picked before is no longer the one shown
-    for (const b of document.querySelectorAll("#tv-root .tf-pick[aria-pressed='true']")) b.setAttribute("aria-pressed", "false");
-    predict();
+    if (!inked) return;
+    const revision = inputRevision;
+    const out = await preprocessDrawing(canvas.toDataURL("image/png")).catch(() => null);
+    if (revision !== inputRevision) return;
+    if (out) {
+      input = Float64Array.from(out);
+      predict();
+    } else {
+      inked = false;
+    }
     renderResult();
   };
   canvas.addEventListener("pointerdown", (e) => {
+    if (pointer !== null || e.button !== 0) return;
     try {
       canvas.setPointerCapture(e.pointerId);
     } catch {
       // a pointer the browser does not know (a made-up event) cannot be captured; drawing works without it
     }
     if (state.picked !== null) clear();
-    drawing = true;
+    inputRevision++;
+    pointer = e.pointerId;
+    state.picked = null;
+    pass = null;
+    attention = null;
+    for (const b of root().querySelectorAll(".tf-pick[aria-pressed='true']")) b.setAttribute("aria-pressed", "false");
     last = point(e);
     stroke(last, last);
+    renderResult();
   });
   canvas.addEventListener("pointermove", (e) => {
-    if (!drawing) return;
+    if (e.pointerId !== pointer) return;
     const p = point(e);
     stroke(last, p);
     last = p;
   });
-  const end = () => {
-    if (!drawing) return;
-    drawing = false;
+  const end = (e: PointerEvent) => {
+    if (e.pointerId !== pointer) return;
+    pointer = null;
     void read();
   };
   canvas.addEventListener("pointerup", end);
@@ -178,7 +187,19 @@ function pad(): HTMLElement {
       en: "Drawing area: draw a digit with the mouse or a finger",
     }),
   );
-  const erase = button(T({ tr: "Temizle", en: "Clear" }), () => clearPad!(), "btn btn-small");
+  const erase = button(
+    T({ tr: "Temizle", en: "Clear" }),
+    () => {
+      inputRevision++;
+      clearPad!();
+      state.picked = null;
+      pass = null;
+      attention = null;
+      for (const b of root().querySelectorAll(".tf-pick[aria-pressed='true']")) b.setAttribute("aria-pressed", "false");
+      renderResult();
+    },
+    "btn btn-small",
+  );
   erase.id = "tv-clear";
   return h("div", { class: "tf-pad-box" }, padCanvas, erase);
 }
@@ -207,6 +228,7 @@ function picks(): HTMLElement {
       ),
     );
     b.addEventListener("click", () => {
+      clearPad?.();
       pick(index);
       keepFocus(root(), render);
     });
@@ -221,7 +243,16 @@ function picks(): HTMLElement {
 let resultHost: HTMLElement | null = null;
 
 function result(): HTMLElement {
-  const p = pass!;
+  const p = pass;
+  if (!p) {
+    return h("p", {
+      role: "status",
+      class: "eb-count",
+      text: inked
+        ? T({ tr: "Çizim okunuyor…", en: "Reading the drawing…" })
+        : T({ tr: "Yeni bir rakam çizin ya da test kümesinden seçin.", en: "Draw a new digit or choose one from the test set." }),
+    });
+  }
   let best = 0;
   for (let c = 1; c < 10; c++) if (p.p[c] > p.p[best]) best = c;
   const label = state.picked !== null ? V!.labels[state.picked] : null;
@@ -290,15 +321,22 @@ function result(): HTMLElement {
       text: T({ tr: "[CLS] nereye bakıyor? (başlıkların ortalaması)", en: "Where does [CLS] look? (the heads' mean)" }),
     }),
     maps,
+    h("p", {
+      class: "eb-muted",
+      text: T({
+        tr: "Renkler her haritanın en yüksek yama ağırlığına göre ölçeklenir. Haritalar [CLS]'nin kendi payını çizmez. Birleşik harita, dikkat ağırlıklarını katmanlar arasında izler; son sınıf skoruna katkıyı ölçmez.",
+        en: "Colours are scaled to the largest patch weight in each map. The maps omit [CLS]'s own share. The combined map traces attention across layers; it does not measure contribution to the final class score.",
+      }),
+    }),
   );
 }
 
 function renderResult(): void {
-  if (resultHost && pass) resultHost.replaceChildren(result());
+  resultHost?.replaceChildren(result());
 }
 
 function digitCard(): HTMLElement {
-  resultHost = h("div", {}, pass ? result() : null);
+  resultHost = h("div", { id: "tv-result" }, result());
   return card(
     h("h2", { text: T({ tr: "Bir rakam ViT'den geçiyor", en: "A digit through the ViT" }) }),
     intro(
@@ -402,8 +440,8 @@ function compareCard(): HTMLElement {
     h("h2", { text: T({ tr: "ViT mi, CNN mi?", en: "ViT or CNN?" }) }),
     intro(
       T({
-        tr: `İkisi de aynı görüntülerle ve aynı adım sayısıyla (6.000 adım, 128'er görüntü) Python'da eğitildi; sayılar 10.000 test görüntüsünde doğru oranı. CNN'in evrişimi "yakındaki pikseller birlikte önemlidir" varsayımını hazır getirir; ViT bunu veriden öğrenmek zorunda. Bu yüzden az veride CNN çok önde; veri arttıkça fark kapanıyor. ViT makalesinde (2020) ViT ancak yüz milyonlarca görüntüyle CNN'leri geçmişti. Parametre: ViT ${int(sizes.vit_parameters)}, CNN ${int(sizes.cnn_parameters)}.`,
-        en: `Both were trained in Python on the same images with the same number of steps (6,000 steps of 128 images); the numbers are the share right on the 10,000 test images. The CNN's convolution brings the assumption "nearby pixels matter together" ready-made; the ViT has to learn it from the data. So with little data the CNN is far ahead; with more data the gap closes. In the ViT paper (2020) the ViT beat CNNs only with hundreds of millions of images. Parameters: ViT ${int(sizes.vit_parameters)}, CNN ${int(sizes.cnn_parameters)}.`,
+        tr: `Bu MNIST koşuları aynı görüntüleri, 6.000 güncellemeyi ve 128 örneklik batch'i kullanıyor. Tablo 10.000 test rakamındaki doğruluğu verir. CNN yerel ve paylaşılan evrişim kullanır; ViT yerel yamaları dikkatle birleştirir. Mimari, ağırlık sönümü ve parametre sayısı farklı: ViT ${int(sizes.vit_parameters)}, CNN ${int(sizes.cnn_parameters)}.`,
+        en: `These MNIST runs use the same images, 6,000 updates and batches of 128. The table reports accuracy on 10,000 test digits. CNN uses shared local convolutions; ViT combines local patches with attention. Architecture, weight decay and parameter counts differ: ViT ${int(sizes.vit_parameters)}, CNN ${int(sizes.cnn_parameters)}.`,
       }),
     ),
     h("div", { class: "yo-table-wrap" }, table),

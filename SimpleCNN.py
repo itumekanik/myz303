@@ -262,13 +262,13 @@ def evaluate_model(model: nn.Module,
             loss = criterion(logits, labels)
 
             # Accuracy calculation
-            total_eval_loss += loss.item()
+            total_eval_loss += loss.item() * labels.size(0)
             _, predicted = logits.max(1)
             correct_eval += predicted.eq(labels).sum().item()
             total_eval += labels.size(0)
 
     eval_accuracy = 100 * correct_eval / total_eval
-    eval_loss = total_eval_loss / len(data_loader)
+    eval_loss = total_eval_loss / total_eval
 
     return eval_accuracy, eval_loss
 

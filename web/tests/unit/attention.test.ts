@@ -83,6 +83,17 @@ const finish = <T>(gen: Generator<unknown, T>): T => {
 const full = corpusData(docs, vocab);
 
 describe("attention: sentences and blanks", () => {
+  it("recognises only explicit mask markers and keeps ordinary words in order", () => {
+    const index = new Map([
+      ["qqboslukqq", 0],
+      ["qqmaskqq", 1],
+      ["basınç", 2],
+    ]);
+    const result = encodeText("qqboslukqq [MaSk] basınç __ qqmaskqq [MASK]", index, 3, 5);
+    assert.deepEqual(result.words, ["qqboslukqq", "[MASK]", "basınç", "[MASK]", "qqmaskqq"]);
+    assert.deepEqual(Array.from(result.ids), [0, 4, 2, 4, 1]);
+    assert.equal(result.cut, 1);
+  });
   it("uses chapter 6's vocabulary", () => {
     assert.equal(file.vocab.count, vocab.length);
     assert.equal(file.vocab.hash, sha(vocab.join("\n")));

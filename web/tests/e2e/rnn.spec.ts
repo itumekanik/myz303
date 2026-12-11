@@ -121,7 +121,7 @@ test.describe("chapter 5: rnn", () => {
     await expect(page.locator("#rq-record")).toContainText("Kayıt 17: PGA 0,32 g", { timeout: 30_000 });
     const table = page.locator("#rq-results table");
     await expect(table.locator("tbody tr")).toHaveCount(5);
-    await expect(table.locator("tbody tr").first()).toContainText("Gerçek (Newmark)");
+    await expect(table.locator("tbody tr").first()).toContainText("Simülasyon (Newmark)");
     await expect(page.locator("#rq-heat")).toBeVisible();
     // the yielding building has a permanent drift column
     await page.getByRole("button", { name: "Akan bina" }).click();
@@ -130,6 +130,8 @@ test.describe("chapter 5: rnn", () => {
     // a stiffness loss of 5 % sets the alarm off on this record
     await page.locator("#rq-alert").waitFor();
     await expect(page.locator("#rq-alert")).toContainText("alarm yok", { timeout: 30_000 });
+    await expect(page.locator("#rq-alert")).toContainText("0,004181");
+    await expect(page.locator("#rq-alert")).toContainText("0,004431");
     await page.getByRole("slider", { name: "Rijitlik kaybı (hasar)" }).fill("0.05");
     await expect(page.locator("#rq-alert")).toContainText("ALARM");
     await expect(page.locator("#rq-alert")).toContainText("0,616 s");

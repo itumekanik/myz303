@@ -11,8 +11,8 @@ import { $, fmtNum, fmtPct, h } from "../../shared/core.js";
 import { unpack } from "../../engines/data.ts";
 import { aboveConfidence, candidateCount, coefficients, nms, type Candidate } from "../../engines/yolo/detect.ts";
 import { toImageBox } from "../../engines/yolo/image.ts";
-import { areaSquareMetres, instanceMask, type InstanceMask } from "../../engines/yolo/masks.ts";
-import { matchPredictions } from "../../engines/yolo/metrics.ts";
+import { instanceMask, type InstanceMask } from "../../engines/yolo/masks.ts";
+import { compareLandCover, matchPredictions } from "../../engines/yolo/metrics.ts";
 import { loadModel, runLandCover, runSegmentation, type LandCoverResult, type SegmentationOutput } from "../../engines/yolo/model.ts";
 import { maskIou, unionArea } from "../../engines/yolo/raster.ts";
 import {
@@ -41,7 +41,6 @@ import type { Text } from "../../shared/chapters.ts";
 const MATCH_IOU = 0.5;
 /** The tile shown first: buildings, a river and four sports fields the model finds. */
 const FIRST = "Shanghai_img209";
-const DEFAULT_MPP = 0.3;
 /** The largest side an uploaded image is read at (a 100-megapixel photo would need ~700 MB, and Safari limits a canvas to 16.7 megapixels). */
 const MAX_SIDE = 4000;
 
@@ -59,12 +58,16 @@ interface Current {
   image: HTMLImageElement;
   rgb: Rgb;
   sample: Sample | null;
-  metresPerPixel: [number, number];
+  metresPerPixel: [number, number] | null;
   instances?: SegmentationOutput;
   land?: LandCoverResult;
   truths?: Truth[];
   trueClasses?: Uint8Array;
+  pending?: ModelView[];
+  failed?: Partial<Record<ModelView, string>>;
 }
+
+type ModelView = "objects" | "land";
 
 const state = {
   set: null as SampleSet | null,
@@ -72,13 +75,12 @@ const state = {
   current: null as Current | null,
   conf: 0.25,
   iou: 0.7,
-  view: "objects" as "objects" | "land",
+  view: "objects" as ModelView,
   compare: false,
   boxes: true,
-  status: "" as string,
-  error: "" as string,
-  busy: false,
-  ms: { network: 0, land: 0 },
+  selection: 0,
+  decoding: false,
+  imageError: false,
 };
 
 let started = false;
@@ -93,57 +95,77 @@ const pct = (v: number, d = 1) => fmtPct(100 * v, d) as string;
 // ---------------------------------------------------------------------
 
 async function showSample(k: number): Promise<void> {
-  const set = state.set!;
-  const s = set.samples[k];
+  const s = state.set!.samples[k];
   state.pick = k;
-  const { image, rgb } = await decodeImage(`data:image/jpeg;base64,${s.jpeg}`);
-  const truthClasses = await unpack(s.landCover);
-  await analyse({ label: s.tile, image, rgb, sample: s, metresPerPixel: s.metresPerPixel, trueClasses: truthClasses });
+  const selection = beginImage();
+  try {
+    const [{ image, rgb }, truth] = await Promise.all([
+      decodeImage(`data:image/jpeg;base64,${s.jpeg}`),
+      unpack(s.landCover).catch(() => undefined),
+    ]);
+    showImage(selection, { label: s.tile, image, rgb, sample: s, metresPerPixel: s.metresPerPixel, trueClasses: truth });
+  } catch {
+    imageFailed(selection);
+  }
 }
 
 async function showUpload(file: File): Promise<void> {
+  state.pick = -1;
+  state.compare = false;
+  const selection = beginImage();
   const url = URL.createObjectURL(file);
   try {
-    // a very large photo is read at most MAX_SIDE pixels wide; then one pixel covers more ground
-    const { image, rgb, scale } = await decodeImage(url, MAX_SIDE);
-    state.pick = -1;
-    state.compare = false;
-    await analyse({ label: file.name, image, rgb, sample: null, metresPerPixel: [DEFAULT_MPP * scale, DEFAULT_MPP * scale] });
+    const { image, rgb } = await decodeImage(url, MAX_SIDE);
+    showImage(selection, { label: file.name, image, rgb, sample: null, metresPerPixel: null });
   } catch {
-    state.error = T({ tr: "Bu dosya bir görüntü olarak açılamadı.", en: "This file could not be opened as an image." });
-    render();
+    imageFailed(selection);
   } finally {
     URL.revokeObjectURL(url);
   }
 }
 
-async function analyse(current: Current): Promise<void> {
+function beginImage(): number {
+  state.current = null;
+  state.imageError = false;
+  state.decoding = true;
+  render();
+  return ++state.selection;
+}
+
+function imageFailed(selection: number): void {
+  if (selection !== state.selection) return;
+  state.decoding = false;
+  state.imageError = true;
+  render();
+}
+
+function showImage(selection: number, current: Current): void {
+  if (selection !== state.selection) return;
+  state.decoding = false;
   state.current = current;
-  state.busy = true;
-  state.error = "";
-  state.status = T({ tr: "Modeller yükleniyor (ilk seferde ~16 MB)…", en: "Loading the models (~16 MB the first time)…" });
+  void analyse(current, state.view);
+}
+
+async function analyse(current: Current, mode: ModelView): Promise<void> {
+  const pending = (current.pending ??= []);
+  const failed = (current.failed ??= {});
+  if (pending.includes(mode) || (mode === "objects" ? current.instances : current.land)) return;
+  delete failed[mode];
+  pending.push(mode);
   render();
   try {
-    const [seg, sem] = await Promise.all([loadModel("seg"), loadModel("sem")]);
-    state.status = T({ tr: "Model çalışıyor…", en: "Running the model…" });
-    render();
+    const model = await loadModel(mode === "objects" ? "seg" : "sem");
     await new Promise((r) => setTimeout(r, 0)); // let the status paint before the CPU is busy
-    const instances = await runSegmentation(seg, current.rgb);
-    const land = await runLandCover(sem, current.rgb);
-    if (state.current !== current) return; // another image was picked meanwhile: its own run reports
-    current.instances = instances;
-    current.land = land;
-    state.ms = { network: instances.ms.network, land: land.ms.network };
-    if (current.sample) current.truths = truthsOf(current.sample, instances.letterbox);
+    if (state.current !== current) return;
+    if (mode === "objects") {
+      current.instances = await runSegmentation(model, current.rgb);
+      if (current.sample) current.truths = truthsOf(current.sample, current.instances.letterbox);
+    } else current.land = await runLandCover(model, current.rgb);
   } catch (e) {
-    if (state.current === current)
-      state.error = `${T({ tr: "Model çalıştırılamadı:", en: "The model could not run:" })} ${(e as Error).message}`;
+    failed[mode] = (e as Error).message;
   } finally {
-    if (state.current === current) {
-      state.busy = false;
-      state.status = "";
-      render();
-    }
+    pending.splice(pending.indexOf(mode), 1);
+    if (state.current === current && state.view === mode) render();
   }
 }
 
@@ -182,15 +204,15 @@ function picker(): HTMLElement {
         type: "button",
         class: "yo-thumb",
         "aria-pressed": String(k === state.pick),
-        "aria-disabled": state.busy ? "true" : null,
+        "data-sample": k,
         title: `${T(CITIES[s.city])} · ${s.tile}`,
         "aria-label": `${T(CITIES[s.city])} · ${s.tile}`,
       },
       h("img", { src: `data:image/jpeg;base64,${s.jpeg}`, alt: "", loading: "lazy" }),
-      h("span", { text: T(CITIES[s.city]) }),
+      h("span", { text: `${T(CITIES[s.city])} · ${s.tile}` }),
     ),
   );
-  thumbs.forEach((b, k) => b.addEventListener("click", () => !state.busy && void showSample(k)));
+  thumbs.forEach((b, k) => b.addEventListener("click", () => void showSample(k)));
   const input = h("input", { type: "file", accept: "image/*", class: "yo-file", id: "yd-file" }) as HTMLInputElement;
   input.addEventListener("change", () => input.files?.[0] && void showUpload(input.files[0]));
   const upload = h(
@@ -211,8 +233,8 @@ function picker(): HTMLElement {
         h("p", {
           class: "sub",
           text: T({
-            tr: "Doğrulama setinden sekiz kare, her şehirden iki tane: modeller bunları eğitimde hiç görmedi. Bir kare kuzey-güneyde 195 m, doğu-batıda şehre göre 128–188 m.",
-            en: "Eight validation tiles, two per city: the models never saw them in training. A tile is 195 m north-south and, depending on the city, 128–188 m east-west.",
+            tr: "Eğitimdeki dört şehirden sekiz ayrı doğrulama karesi. Önce bir bina seçin. Kutunun konumu ile maskenin sınırı aynı şeyi mi anlatır?",
+            en: "Eight held-out validation tiles from the same four cities as training. Pick a building first. Do its box and mask tell you the same thing?",
           }),
         }),
       ),
@@ -258,11 +280,11 @@ function controls(): HTMLElement {
     objects ? check(T({ tr: "Kutuları göster", en: "Show the boxes" }), state.boxes, (v) => (state.boxes = v)) : null,
     check(
       objects
-        ? T({ tr: "Doğru etiketlerle karşılaştır", en: "Compare with the true labels" })
-        : T({ tr: "Doğru haritayı göster", en: "Show the true map" }),
+        ? T({ tr: "Referans etiketlerle karşılaştır", en: "Compare with the reference labels" })
+        : T({ tr: "Referans haritayı göster", en: "Show the reference map" }),
       state.compare,
       (v) => (state.compare = v),
-      !state.current?.sample,
+      objects ? !state.current?.truths : !state.current?.trueClasses,
     ),
     h("div", { class: "yo-pipeline", id: "yd-pipeline" }),
   );
@@ -272,6 +294,15 @@ function render(): void {
   const host = root();
   if (!state.set) return;
   const c = state.current;
+  const active = document.activeElement;
+  const focusKey =
+    active instanceof HTMLButtonElement && host.contains(active)
+      ? active.dataset.sample != null
+        ? `[data-sample="${active.dataset.sample}"]`
+        : active.dataset.mode
+          ? `[data-mode="${active.dataset.mode}"]`
+          : null
+      : null;
   const seg = h(
     "div",
     { class: "seg", role: "group", "aria-label": T({ tr: "Gösterilen model", en: "Model shown" }) },
@@ -281,20 +312,39 @@ function render(): void {
         ["land", T({ tr: "Arazi örtüsü", en: "Land cover" })],
       ] as const
     ).map(([value, label]) => {
-      const b = h("button", { type: "button", "aria-pressed": String(state.view === value), text: label });
+      const b = h("button", { type: "button", "data-mode": value, "aria-pressed": String(state.view === value), text: label });
       b.addEventListener("click", () => {
         state.view = value;
-        render();
+        if (c && !c.failed?.[value] && !(value === "objects" ? c.instances : c.land) && !c.pending?.includes(value)) {
+          void analyse(c, value);
+        } else render();
       });
       return b;
     }),
   );
   view = new TileView(T({ tr: "Seçilen kare ve modelin bulduğu nesneler", en: "The chosen tile and what the model found" }));
-  const status = state.error
-    ? h("p", { class: "banner yo-status", role: "alert", text: state.error })
-    : state.status
-      ? h("p", { class: "yo-status", role: "status", text: state.status })
-      : null;
+  const error = c?.failed?.[state.view];
+  const retry = error ? h("button", { class: "btn small", type: "button", text: T({ tr: "Yeniden dene", en: "Retry" }) }) : null;
+  retry?.addEventListener("click", () => void analyse(c!, state.view));
+  const status =
+    state.imageError || error
+      ? h(
+          "p",
+          { class: "banner yo-status", role: "alert" },
+          state.imageError
+            ? T({ tr: "Görüntü açılamadı.", en: "The image could not be opened." })
+            : `${T({ tr: "Bu model çalıştırılamadı.", en: "This model could not run." })} ${error} `,
+          retry,
+        )
+      : state.decoding || c?.pending?.includes(state.view)
+        ? h("p", {
+            class: "yo-status",
+            role: "status",
+            text: state.decoding
+              ? T({ tr: "Görüntü açılıyor…", en: "Opening the image…" })
+              : T({ tr: "Seçili model hazırlanıyor ve çalıştırılıyor…", en: "Loading and running the selected model…" }),
+          })
+        : null;
   host.replaceChildren(
     h(
       "div",
@@ -328,6 +378,7 @@ function render(): void {
     ),
   );
   refresh();
+  if (focusKey) host.querySelector<HTMLElement>(focusKey)?.focus({ preventScroll: true });
 }
 
 /** Redraws the tile and the numbers for the current settings, without rebuilding the page. */
@@ -337,10 +388,10 @@ function refresh(): void {
   const legend = $("#yd-legend") as HTMLElement;
   const results = $("#yd-results") as HTMLElement;
   const pipeline = $("#yd-pipeline") as HTMLElement | null;
-  if (!c.instances || !c.land) {
+  if (state.view === "objects" ? !c.instances : !c.land) {
     view.show(c.image, c.rgb.width, c.rgb.height, []);
     legend.replaceChildren();
-    results.replaceChildren(h("p", { class: "sub", text: state.busy ? state.status : "" }));
+    results.replaceChildren();
     return;
   }
   if (state.view === "objects") showObjects(c, legend, results, pipeline);
@@ -398,61 +449,36 @@ function showObjects(c: Current, legend: HTMLElement, results: HTMLElement, pipe
   // numbers per class
   const mpp = c.metresPerPixel;
   const content = { x: lb.left, y: lb.top, width: lb.width, height: lb.height }; // not the grey border of an upload
-  const groundArea = c.rgb.width * c.rgb.height * mpp[0] * mpp[1];
+  const groundArea = mpp ? c.rgb.width * c.rgb.height * mpp[0] * mpp[1] : null;
+  const share = (masks: InstanceMask[]) => unionArea(masks, lb.size, lb.size, content) / (content.width * content.height);
+  const areaText = (fraction: number) => (groundArea == null ? pct(fraction) : `${nf(fraction * groundArea)} m²`);
   // one column per class, one row per number (the side column is narrow)
   const perClass = SEG_CLASSES.map((_, k) => {
     const mine = shown.filter((s) => s.cls === k);
-    const area = areaSquareMetres(
-      unionArea(
-        mine.map((s) => s.mask),
-        lb.size,
-        lb.size,
-        content,
-      ),
-      lb.gain,
-      mpp,
-    );
+    const coverage = share(mine.map((s) => s.mask));
     const truths = c.truths?.filter((t) => t.cls === k) ?? [];
-    const trueArea = areaSquareMetres(
-      unionArea(
-        truths.map((t) => t.mask),
-        lb.size,
-        lb.size,
-        content,
-      ),
-      lb.gain,
-      mpp,
-    );
+    const referenceCoverage = share(truths.map((t) => t.mask));
     const hits = mine.filter((s) => s.truth >= 0).length;
-    return { found: mine.length, area, truths: truths.length, trueArea, hits };
+    return { found: mine.length, coverage, truths: truths.length, referenceCoverage, hits };
   });
   const line = (label: Text, cell: (p: (typeof perClass)[number]) => string) =>
     h("tr", {}, h("th", { scope: "row", text: T(label) }), ...perClass.map((p) => h("td", { text: cell(p) })));
   const rows: HTMLElement[] = [
     line({ tr: "bulunan", en: "found" }, (p) => nf(p.found)),
-    line({ tr: "alan", en: "area" }, (p) => `${nf(p.area)} m²`),
+    line({ tr: "maske alanı", en: "mask coverage" }, (p) => areaText(p.coverage)),
   ];
   if (c.truths) {
     rows.push(
-      line({ tr: "gerçekte", en: "true" }, (p) => nf(p.truths)),
-      line({ tr: "gerçek alan", en: "true area" }, (p) => `${nf(p.trueArea)} m²`),
-      line({ tr: "doğru tespit", en: "correct" }, (p) => nf(p.hits)),
+      line({ tr: "referans", en: "reference" }, (p) => nf(p.truths)),
+      line({ tr: "referans alanı", en: "reference coverage" }, (p) => areaText(p.referenceCoverage)),
+      line({ tr: "eşleşen (TP)", en: "matched (TP)" }, (p) => nf(p.hits)),
+      line({ tr: "fazladan (FP)", en: "unmatched prediction (FP)" }, (p) => nf(p.found - p.hits)),
+      line({ tr: "kaçan (FN)", en: "missed reference (FN)" }, (p) => nf(p.truths - p.hits)),
       line({ tr: "kesinlik", en: "precision" }, (p) => (p.found ? pct(p.hits / p.found, 0) : "–")),
       line({ tr: "duyarlılık", en: "recall" }, (p) => (p.truths ? pct(p.hits / p.truths, 0) : "–")),
     );
   }
   const head = [T({ tr: "ölçü", en: "measure" }), ...SEG_CLASSES.map((name) => T(name))];
-  const buildings = shown.filter((s) => s.cls === 0);
-  const builtArea = areaSquareMetres(
-    unionArea(
-      buildings.map((s) => s.mask),
-      lb.size,
-      lb.size,
-      content,
-    ),
-    lb.gain,
-    mpp,
-  );
   results.replaceChildren(
     h("h2", { text: T({ tr: "Sonuç", en: "Result" }) }),
     h(
@@ -468,26 +494,26 @@ function showObjects(c: Current, legend: HTMLElement, results: HTMLElement, pipe
     h(
       "p",
       { class: "yo-big" },
-      T({ tr: "Yapılaşma oranı (bina tabanı / kare alanı): ", en: "Built-up ratio (building footprint / tile area): " }),
-      h("strong", { text: pct(builtArea / groundArea) }),
+      T({ tr: "Çatı maskelerinin görüntüde kapladığı pay: ", en: "Image share covered by roof masks: " }),
+      h("strong", { text: pct(perClass[0].coverage) }),
     ),
     h("p", {
       class: "sub",
-      text: c.sample
+      text: mpp
         ? T({
-            tr: `Alan = maskedeki piksel × bir pikselin zemindeki alanı (${nf(mpp[0], 2)} m × ${nf(mpp[1], 2)} m). Çatı görünür, taban görünmez: bu bir çatı izdüşümü alanıdır. Doğru sayılmak için maske, aynı sınıftan bir gerçek nesneyle en az %${MATCH_IOU * 100} örtüşmeli (maske IoU).`,
-            en: `Area = mask pixels × the ground area of one pixel (${nf(mpp[0], 2)} m × ${nf(mpp[1], 2)} m). The roof is visible, the footprint is not: this is the roof's projected area. To count as correct, a mask must overlap a true object of its class by at least ${MATCH_IOU * 100}% (mask IoU).`,
+            tr: `Alan, görüntüdeki ${nf(mpp[0], 2)} m × ${nf(mpp[1], 2)} m boyutlu piksellerden kestirilir. Çatı izdüşümü parsel taban alanından farklıdır. Sayımda her tahmin, aynı sınıftan bir referansla en fazla bir kez eşleşir (maske IoU ≥ ${nf(MATCH_IOU, 2)}).`,
+            en: `Area is estimated from image pixels of ${nf(mpp[0], 2)} m × ${nf(mpp[1], 2)} m. Roof projection and parcel footprint are different quantities. Each prediction can match only one unused label of its class (mask IoU ≥ ${nf(MATCH_IOU, 2)}).`,
           })
         : T({
-            tr: `Alan, piksel başına ${nf(DEFAULT_MPP, 1)} m varsayımıyla hesaplandı; görüntünüzün çözünürlüğü farklıysa alan da farklıdır.`,
-            en: `Areas assume ${nf(DEFAULT_MPP, 1)} m per pixel; if your image has another resolution, the areas differ.`,
+            tr: "Yüklenen görüntü için maske kaplaması görüntü yüzdesi olarak verilir. Zemindeki alan için görüntünün ölçeği ve çekim geometrisi gerekir.",
+            en: "For an upload, mask coverage is reported as a share of the image. Ground area requires the image scale and camera geometry.",
           }),
     }),
     h("p", {
       class: "sub",
       text: T({
-        tr: `Ağ bu bilgisayarda ${nf(state.ms.network)} ms'de çalıştı (tarayıcıda, sunucusuz).`,
-        en: `The network ran in ${nf(state.ms.network)} ms on this computer (in the browser, no server).`,
+        tr: `Nesne modeli bu bilgisayarda ${nf(c.instances!.ms.network)} ms'de çalıştı.`,
+        en: `The instance model ran in ${nf(c.instances!.ms.network)} ms on this computer.`,
       }),
     }),
   );
@@ -505,17 +531,20 @@ function showLand(c: Current, legend: HTMLElement, results: HTMLElement): void {
 
   const total = land.counts.reduce((a, b) => a + b, 0);
   const rows: HTMLElement[] = [];
-  let compare: { share: number[]; iou: number[]; accuracy: number } | null = null;
-  if (c.trueClasses) compare = compareLand(c, land);
+  const compare = c.trueClasses ? compareLandCover(land.classes, lb, c.trueClasses, c.rgb.width, c.rgb.height, SEM_CLASSES.length) : null;
+  const shareText = (value: number) => (Number.isFinite(value) ? pct(value) : "–");
   SEM_CLASSES.forEach((name, k) => {
-    const cells: (string | HTMLElement)[] = [swatch(SEM_RGB[k], T(name)), pct(land.counts[k] / total)];
-    if (compare) cells.push(pct(compare.share[k]), Number.isNaN(compare.iou[k]) ? "–" : nf(compare.iou[k], 2));
+    const cells: (string | HTMLElement)[] = [
+      swatch(SEM_RGB[k], T(name)),
+      shareText(compare ? compare.predictedShare[k] : land.counts[k] / total),
+    ];
+    if (compare) cells.push(shareText(compare.referenceShare[k]), Number.isNaN(compare.iou[k]) ? "–" : nf(compare.iou[k], 2));
     rows.push(h("tr", {}, ...cells.map((v, i) => h(i ? "td" : "th", { scope: i ? null : "row" }, v))));
   });
   const head = [
     T({ tr: "sınıf", en: "class" }),
     T({ tr: "model", en: "model" }),
-    ...(compare ? [T({ tr: "gerçek", en: "true" }), T({ tr: "IoU", en: "IoU" })] : []),
+    ...(compare ? [T({ tr: "referans", en: "reference" }), T({ tr: "Piksel IoU", en: "Pixel IoU" })] : []),
   ];
   results.replaceChildren(
     h("h2", { text: T({ tr: "Karenin ne kadarı ne?", en: "How much of the tile is what?" }) }),
@@ -534,51 +563,25 @@ function showLand(c: Current, legend: HTMLElement, results: HTMLElement): void {
           "p",
           { class: "yo-big" },
           T({ tr: "Doğru sınıflanan piksel: ", en: "Pixels classified correctly: " }),
-          h("strong", { text: pct(compare.accuracy) }),
+          h("strong", { text: shareText(compare.accuracy) }),
         )
       : null,
+    compare &&
+      h("p", {
+        class: "sub",
+        text: T({
+          tr: `Paylar, IoU ve doğruluk aynı ${nf(compare.valid)} referans pikselinden hesaplandı. ${nf(compare.ignored)} etiketsiz piksel dışarıda. Binalar SpaceNet 2'den, diğer katmanlar OpenStreetMap'ten gelir. Paketli referansta spor sahaları yeşile katıldı ve yol orta çizgilerine varsayılan genişlik verildi.`,
+          en: `Shares, IoU and accuracy use the same ${nf(compare.valid)} reference pixels. ${nf(compare.ignored)} unlabelled pixels are excluded. Buildings come from SpaceNet 2 and other layers from OpenStreetMap. The bundled labels map sports fields to green and assume widths for road centrelines.`,
+        }),
+      }),
     h("p", {
       class: "sub",
       text: T({
-        tr: `Her piksel tek bir sınıfa atanır; bu yüzden binalar burada tek tek sayılmaz. Gerçek harita OpenStreetMap'ten üretildi ve kusursuz değil: eksik çizilmiş otoparklar, görüntüden yeni yollar. Ağ ${nf(state.ms.land)} ms'de çalıştı.`,
-        en: `Every pixel gets one class, so buildings are not counted one by one here. The true map was made from OpenStreetMap and is not perfect: car parks that were never drawn, roads newer than the image. The network ran in ${nf(state.ms.land)} ms.`,
+        tr: `Her piksel tek sınıf alır. Binaları ayrı ayrı saymak için Nesneler görünümüne geçin. Ağ ${nf(land.ms.network)} ms'de çalıştı.`,
+        en: `Each pixel gets one class. Switch to Objects to count individual buildings. The network ran in ${nf(land.ms.network)} ms.`,
       }),
     }),
   );
-}
-
-/** Class shares of the true map and the IoU of every class, on the tile's own pixels. */
-function compareLand(c: Current, land: LandCoverResult): { share: number[]; iou: number[]; accuracy: number } {
-  const lb = land.letterbox;
-  const truth = c.trueClasses!;
-  const n = SEM_CLASSES.length;
-  const inter = new Array<number>(n).fill(0);
-  const predicted = new Array<number>(n).fill(0);
-  const actual = new Array<number>(n).fill(0);
-  let valid = 0;
-  let correct = 0;
-  const { width: w, height: hgt } = c.rgb;
-  for (let y = 0; y < hgt; y++) {
-    const my = lb.top + Math.min(lb.height - 1, Math.floor((y + 0.5) * lb.gain));
-    for (let x = 0; x < w; x++) {
-      const t = truth[y * w + x];
-      if (t === 255) continue; // no image data
-      const mx = lb.left + Math.min(lb.width - 1, Math.floor((x + 0.5) * lb.gain));
-      const p = land.classes[my * lb.size + mx];
-      valid++;
-      actual[t]++;
-      predicted[p]++;
-      if (p === t) {
-        inter[t]++;
-        correct++;
-      }
-    }
-  }
-  return {
-    share: actual.map((a) => a / valid),
-    iou: inter.map((i, k) => (actual[k] + predicted[k] - i ? i / (actual[k] + predicted[k] - i) : Number.NaN)),
-    accuracy: correct / valid,
-  };
 }
 
 async function start(): Promise<void> {

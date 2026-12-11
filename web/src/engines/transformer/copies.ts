@@ -1,13 +1,19 @@
 /**
- * Is a written text copied from the training text? The training stream's every run of K tokens is hashed (33 bits)
+ * Which spans of a continuation occur in the training text? The training stream's every run of K tokens is hashed (33 bits)
  * and kept with its place in one sorted Float64Array (hash · 2²⁰ + place: exact in a double); a run of the written
- * text is looked up by its hash and checked token by token, so a collision never counts as a copy. Only the page
- * measures this share (the chapter's spike checked the same with a set of the runs in Python).
+ * text is looked up by its hash and checked token by token, so a collision never counts as a match.
  */
 
-/** How many tokens in a row count as a copy (an 8-token run is rare in a new text: 1.4% of a test document's). */
+/** How many consecutive tokens make a measured span. */
 export const K = 8;
 const PLACE = 2 ** 20;
+
+export interface CopyMatches {
+  copied: Uint8Array;
+  total: number;
+  found: number;
+  places: { at: number; place: number }[];
+}
 
 /** Two FNV-1a hashes of the K tokens at `at`: 33 bits. */
 function hash(src: ArrayLike<number>, at: number): number {
@@ -64,23 +70,24 @@ export class CopyIndex {
   }
 
   /**
-   * The runs of a text that stand in the training stream: for every token, whether it lies in a copied run of K
-   * tokens; the share of the text's runs found; and where the first copied run starts in the training stream.
+   * Overlaps within generated tokens only. Token 0 marks a document boundary, so spans containing one cannot
+   * be attributed to any single document. A total of zero means there is no span to measure.
    */
-  copies(ids: ArrayLike<number>): { copied: Uint8Array; share: number; places: { at: number; place: number }[] } {
+  copies(ids: readonly number[]): CopyMatches {
     const copied = new Uint8Array(ids.length);
     const places: { at: number; place: number }[] = [];
-    let runs = 0;
+    let total = 0;
     let found = 0;
     for (let at = 0; at + K <= ids.length; at++) {
-      runs++;
+      if (ids.slice(at, at + K).includes(0)) continue;
+      total++;
       const place = this.find(ids, at);
       if (place < 0) continue;
       found++;
       if (!places.length || at >= places[places.length - 1].at + K) places.push({ at, place });
       for (let k = 0; k < K; k++) copied[at + k] = 1;
     }
-    return { copied, share: runs ? found / runs : 0, places };
+    return { copied, total, found, places };
   }
 }
 

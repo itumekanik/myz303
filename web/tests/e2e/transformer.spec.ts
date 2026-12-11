@@ -69,15 +69,17 @@ test.describe("chapter 8: the Transformer", () => {
     await expect(page.locator("#gt-block")).toContainText("3,08 bit", { timeout: 60_000 });
     // 3: counting against the GPT
     await expect(page.locator("#gt-measure")).toContainText("1,87 bit");
+    await page.locator("#gt-measure").getByRole("button", { name: "Aynı hedefleri farklı bağlamla puanla" }).click();
+    await expect(page.locator("#gt-measure .rq-readout")).toContainText("128 girdi", { timeout: 60_000 });
     // 4: a typed text's tokens (the corpus is read first: slower in Firefox and Safari)
     await expect(page.locator("#gt-tokens .rq-readout")).toContainText("27 token", { timeout: 60_000 });
     // 5: greedy decoding loops
     await expect(page.locator("#gt-write .at-step")).toContainText(
       "eğilme kapasitesine ulaşır. Basit kirişlerde eğilme kapasitesine ulaşır",
     );
-    // 6: twenty samples, twenty numbers, none of them 30
+    // 6: twenty samples, no readable number matches the reference
     await page.locator("#gt-facts").getByRole("button", { name: "20 kez yazdır" }).click();
-    await expect(page.locator("#gt-facts .rq-readout")).toContainText("20 tanesi farklı; doğru değer (30) 0 kez", { timeout: 60_000 });
+    await expect(page.locator("#gt-facts .rq-readout")).toContainText("Referans sayı 30 ile 0 eşleşme", { timeout: 60_000 });
     // 8: the three families
     await page.locator("#gt-family").getByRole("button", { name: "İkisi birden" }).click();
     await expect(page.locator("#gt-family .rq-readout")).toContainText("çapraz dikkatle");
@@ -101,6 +103,17 @@ test.describe("chapter 8: the Transformer", () => {
     // the score of the test sentence, counted and learned
     await expect(page.locator("#tg-root")).toContainText("karakter başına 1,07 bit");
     await expect(page.locator("#tg-root")).toContainText("karakter başına 1,24 bit");
+    await page.locator("#tg-score-text").fill("  \n  ");
+    await page.locator("#tg-score").click();
+    await expect(page.locator("#tg-root")).toContainText("Puanlamak için bir metin girin.");
+    await expect(page.locator("#tg-root")).not.toContainText("karakter başına 0,00 bit");
+    // A long beginning is not a run of generated tokens.
+    await page.locator("#tg-prompt").fill("Ahşap, ağaç gövdesinden elde edilen doğal bir yapı malzemesidir.");
+    await page.locator("#tg-use").click();
+    await page.locator("#tg-one").click();
+    await expect(page.locator("#tg-copies")).toHaveAttribute("aria-disabled", "true");
+    await expect(page.locator("#tg-root")).toContainText("en az 8 ardışık üretilen token");
+    await page.getByRole("button", { name: "Betonarme kirişlerde", exact: true }).click();
     await page.locator("#tg-go").click();
     await expect(page.locator("#tg-root")).toContainText("40 token yazıldı", { timeout: 60_000 });
     await expect(text).toHaveText(/^ sehim, sehim sınırı sınırı, kesit rijitliğinden doğan sehimleriyle sehim/);
@@ -113,6 +126,7 @@ test.describe("chapter 8: the Transformer", () => {
     await page.locator("#tg-copies").click();
     await expect(page.locator("#tg-root")).toContainText("eğitim metninde aynen geçenlerin payı", { timeout: 60_000 });
     // temperature 0: always the most likely token, a loop
+    await page.locator("#tg-settings summary").click();
     await page.locator("#tg-temp").focus();
     await page.keyboard.press("Home");
     await expect(page.locator("#tg-root")).toContainText("Henüz token yazılmadı.");
@@ -157,6 +171,7 @@ test.describe("chapter 8: the Transformer", () => {
     await page.locator('[data-focus="tl-tok-5"]').click();
     await expect(page.locator('[data-focus="tl-tok-5"]')).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#tl-root .tf-tok.shaded").first()).toBeVisible();
+    await expect(page.locator("#tl-weight-readout")).toContainText("Konum 5");
     await expect(page.locator("#tl-root")).toContainText("Doğru tahmin sayısı (18 konum): blok 1: 0, blok 2: 3, blok 3: 4, blok 4: 6");
     await expect(page.locator("#tl-root .tf-lens tbody tr")).toHaveCount(19);
     // the heads' table: a head of the first block looks at the token before
@@ -197,6 +212,13 @@ test.describe("chapter 8: the Transformer", () => {
     // draw a 1
     await stroke(page, page.locator("canvas.tf-pad"), [0.5, 0.15], [0.5, 0.85], info.project.name === "iphone");
     await expect(page.locator("#tv-root")).toContainText("ViT'nin cevabı: 1");
+    await expect(page.locator("#tv-result .tf-vit-maps canvas")).toHaveCount(5);
+    await page.locator("#tv-clear").click();
+    await expect(page.locator("#tv-root")).toContainText("Yeni bir rakam çizin ya da test kümesinden seçin.");
+    await expect(page.locator("#tv-result canvas")).toHaveCount(0);
+    await expect(page.locator("#tv-result")).not.toContainText("ViT'nin cevabı");
+    await page.locator('[data-focus="tv-pick-247"]').click();
+    await expect(page.locator("#tv-result")).toContainText("doğrusu 4");
     await page.locator('[data-focus="tv-patch-0"]').click();
     await expect(page.locator('[data-focus="tv-patch-0"]')).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#tv-root")).toContainText("%97,7");
@@ -289,6 +311,8 @@ test.describe("chapter 8: the Transformer", () => {
     await page.locator("#tg-one").click();
     await expect(page.locator("#tg-prompt")).toHaveValue("Kolonlar");
     // a slider follows the pointer all the way (it applies its value when let go)
+    await page.locator("#tg-settings summary").click();
+    await page.locator("#tg-temp").scrollIntoViewIfNeeded();
     const box = (await page.locator("#tg-temp").boundingBox())!;
     await page.mouse.move(box.x + box.width * 0.4, box.y + box.height / 2);
     await page.mouse.down();

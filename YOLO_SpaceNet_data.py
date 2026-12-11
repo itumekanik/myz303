@@ -37,7 +37,9 @@ import cv2
 import numpy as np
 import rasterio
 from rasterio.transform import Affine
+from rasterio.features import rasterize
 from shapely import STRtree, force_2d, transform as map_coords
+from shapely.affinity import scale
 from shapely.geometry import LineString, Polygon, box, shape
 from shapely.ops import polygonize, unary_union
 
@@ -148,13 +150,21 @@ def classify(tags: dict) -> str | None:
 
 def geometry(element: dict):
     """An OSM way or relation as a shapely shape: roads are always lines (a roundabout is a closed line, not an
-    area); other closed ways are areas; a multipolygon relation is the area its outer ways enclose together
-    (a large park's outline is often split into several ways)."""
+    area); other closed ways are areas. An OSM multipolygon can have several outer outlines and inner holes."""
     if element["type"] == "relation":
-        outer = [[(p["lon"], p["lat"]) for p in m["geometry"]] for m in element.get("members", [])
-                 if m.get("role") == "outer" and len(m.get("geometry", [])) >= 2]
-        area = unary_union(list(polygonize([LineString(w) for w in outer]))) if outer else None
-        return area if area is not None and not area.is_empty else None
+        def areas(role):
+            ways = [LineString([(p["lon"], p["lat"]) for p in member["geometry"]])
+                    for member in element.get("members", [])
+                    if member.get("role") == role and len(member.get("geometry", [])) >= 2]
+            return list(polygonize(ways))
+
+        outer = areas("outer")
+        if not outer:
+            return None
+        inner = areas("inner")
+        # Subtract holes from their containing outer component, so islands inside holes remain.
+        area = unary_union([p.difference(unary_union([h for h in inner if p.covers(h)])) for p in outer])
+        return area if not area.is_empty else None
     points = [(p["lon"], p["lat"]) for p in element.get("geometry", [])]
     if len(points) < 2:
         return None
@@ -172,6 +182,15 @@ def to_pixels(geom, meta: dict):
     """Longitude/latitude to pixel coordinates of the tile, through its affine transform."""
     inverse = ~Affine(*meta["transform"])
     return map_coords(geom, lambda xy: np.column_stack(inverse * (xy[:, 0], xy[:, 1])))
+
+def road_surface(centreline, width_metres: float, latitude: float):
+    """Buffer a centreline in local metres and map the surface back to lon/lat."""
+    north = 111_320
+    east = north * np.cos(np.radians(latitude))
+    origin = (centreline.centroid.x, latitude)
+    line_metres = scale(centreline, xfact=east, yfact=north, origin=origin)
+    corridor = line_metres.buffer(width_metres / 2, cap_style="flat")
+    return scale(corridor, xfact=1 / east, yfact=1 / north, origin=origin)
 
 
 def polygons_px(geom, frame) -> list[Polygon]:
@@ -198,14 +217,12 @@ def nodata_mask(img: np.ndarray) -> np.ndarray:
 
 
 def mostly_visible(poly: Polygon, nodata: np.ndarray) -> bool:
-    canvas = np.zeros(nodata.shape, np.uint8)
-    cv2.fillPoly(canvas, [np.round(np.asarray(poly.exterior.coords)).astype(np.int32)], 1)
-    inside = canvas.astype(bool)
+    inside = rasterize([poly], out_shape=nodata.shape, dtype="uint8").astype(bool)
     return inside.sum() == 0 or nodata[inside].mean() < 0.5
 
 
 def yolo_line(cls: int, poly: Polygon, w: int, h: int) -> str:
-    """A YOLO segmentation label: the class, then the outline's x y pairs divided by the image size."""
+    """A YOLO instance label stores one exterior; holes remain available in the semantic mask."""
     return f"{cls} " + " ".join(f"{x / w:.5f} {y / h:.5f}" for x, y in poly.exterior.coords[:-1])
 
 
@@ -214,7 +231,6 @@ def tile_layers(meta: dict, objects: list, roads: list, tree: STRtree, road_tree
     w, h = meta["width"], meta["height"]
     frame, tile = box(0, 0, w, h), box(*meta["bounds"])
     lat = (meta["bounds"][1] + meta["bounds"][3]) / 2
-    metres_per_px = abs(meta["transform"][0]) * 111_320 * np.cos(np.radians(lat))   # east-west, for road widths
     layers = defaultdict(list)
     for feature in meta["buildings"]["features"]:
         g = force_2d(shape(feature["geometry"]))           # SpaceNet's points carry a z = 0
@@ -225,8 +241,7 @@ def tile_layers(meta: dict, objects: list, roads: list, tree: STRtree, road_tree
         layers["sports_field" if cls == "sports" else cls] += polygons_px(to_pixels(g, meta), frame)
     for i in road_tree.query(tile, predicate="intersects"):
         kind, g = roads[i]
-        width_px = ROAD_WIDTH_M[kind] / metres_per_px
-        layers["road"] += polygons_px(to_pixels(g, meta).buffer(width_px / 2, cap_style="flat"), frame)
+        layers["road"] += polygons_px(to_pixels(road_surface(g, ROAD_WIDTH_M[kind], lat), meta), frame)
     if nodata.any():                                       # objects mostly over the empty edge are not visible
         layers = defaultdict(list, {c: [p for p in ps if mostly_visible(p, nodata)] for c, ps in layers.items()})
     return layers
@@ -285,11 +300,11 @@ def make_datasets(tiles: Path, names: list[str]) -> None:
             (seg / "labels" / split).mkdir(parents=True, exist_ok=True)
             (seg / "labels" / split / f"{name}.txt").write_text("\n".join(lines) + ("\n" if lines else ""))
             # semantic segmentation: the classes painted one over the other
-            mask = np.zeros((h, w), np.uint8)
+            shapes = []
             for cls in PAINT:
                 polys = layers[cls] + (layers["sports_field"] if cls == "green" else [])   # sports fields are mostly grass
-                for p in polys:   # one polygon at a time: in one call, OpenCV would leave where two overlap empty
-                    cv2.fillPoly(mask, [np.round(np.asarray(p.exterior.coords)).astype(np.int32)], SEM_NAMES.index(cls))
+                shapes.extend((p, SEM_NAMES.index(cls)) for p in polys)
+            mask = rasterize(shapes, out_shape=(h, w), dtype="uint8") if shapes else np.zeros((h, w), np.uint8)
             mask[nodata] = IGNORE
             (sem / "masks" / split).mkdir(parents=True, exist_ok=True)
             cv2.imwrite(str(sem / "masks" / split / f"{name}.png"), mask)

@@ -13,12 +13,23 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { gunzipSync } from "node:zlib";
+import { firstWrittenNumber } from "../../src/chapters/transformer/facts.ts";
 import { fromBase64 } from "../../src/engines/data.ts";
 import { Rand } from "../../src/engines/rand.ts";
+import { CopyIndex } from "../../src/engines/transformer/copies.ts";
 import { corpusOf, type CorpusFile } from "../../src/engines/text/corpus.ts";
 import { bitsPerChar, corpusDataSteps, splitParts, streamsWith } from "../../src/engines/transformer/corpus.ts";
 import { gptOf, vitOf, type TransformerFile } from "../../src/engines/transformer/data.ts";
-import { nextScores, nextScoresSteps, params, readStream, scoresOf, softmaxInPlace, trace } from "../../src/engines/transformer/gpt.ts";
+import {
+  nextScores,
+  nextScoresSteps,
+  params,
+  readStream,
+  scoresOf,
+  sequenceLoss,
+  softmaxInPlace,
+  trace,
+} from "../../src/engines/transformer/gpt.ts";
 import { NGram } from "../../src/engines/transformer/ngram.ts";
 import { copyTest, headRoles, lens, streamsOf, surprise } from "../../src/engines/transformer/read.ts";
 import { byCodePoint } from "../../src/engines/text/text.ts";
@@ -140,6 +151,31 @@ describe("chapter 8: the shipped GPT", () => {
     const window = streams.test.subarray(0, 2 * w.cfg.context + 1);
     near(evaluate(w, window).loss, fx.gpt.window_loss, 1e-10, "window loss");
     near(bitsPerChar(file.gpt.test.loss, file.gpt.tokens.test, file.gpt.chars_count.test), file.gpt.test.bpc, 1e-4, "bits per character");
+  });
+
+  it("scores the tail of every windowed stream, including a single target", () => {
+    const context = w.cfg.context;
+    for (const targets of [1, 129, 257]) {
+      const src = Array.from(streams.test.subarray(0, targets + 1));
+      let total = 0;
+      for (let at = 0; at < targets; at += context) {
+        const end = Math.min(at + context, targets);
+        total += sequenceLoss(w, src.slice(at, end), src.slice(at + 1, end + 1));
+      }
+      const result = evaluate(w, src);
+      assert.equal(result.tokens, targets);
+      near(result.loss, total / targets, 1e-12, "all scored targets");
+    }
+  });
+
+  it("keeps a causal score unchanged when a later input token changes", () => {
+    const ids = Array.from(streams.test.subarray(0, 5));
+    const changed = [...ids];
+    changed[3] = (ids[3] + 1) % w.cfg.V;
+    const position = 2;
+    const a = scoresOf(w, trace(w, ids).z, position * w.cfg.dim);
+    const b = scoresOf(w, trace(w, changed).z, position * w.cfg.dim);
+    assert.deepEqual(a, b);
   });
 
   it("writes the same tokens as Python with every sampling setting", () => {
@@ -273,5 +309,32 @@ describe("chapter 8: what the review found", () => {
     const r = evaluate(gpt.w, []);
     assert.ok(Number.isNaN(r.loss));
     assert.equal(r.tokens, 0);
+  });
+
+  it("counts only full generated spans inside a single document", () => {
+    const ids = [2, 3, 4, 5, 6, 7, 8, 9];
+    const index = finish(CopyIndex.build([0, ...ids, 0, ...ids]));
+    assert.equal(index.copies(ids.slice(0, 7)).total, 0);
+    assert.equal(index.copies([0, ...ids.slice(0, 7)]).total, 0);
+    assert.deepEqual(index.copies(ids).places, [{ at: 0, place: 1 }]);
+    const two = index.copies([...ids, 10]);
+    assert.equal(two.total, 2);
+    assert.equal(two.found, 1);
+    assert.equal(two.copied[8], 0);
+  });
+
+  it("reads an entire signed numeral without confusing a decimal prefix with the answer", () => {
+    for (const [raw, value] of [
+      ["30 MPa", 30],
+      ["30,0", 30],
+      ["30.5", 30.5],
+      ["−30", -30],
+      ["-30", -30],
+      ["130", 130],
+      ["30e2", 3000],
+      ["30.000", null],
+      ["…", null],
+    ] as const)
+      assert.equal(firstWrittenNumber(raw).value, value, raw);
   });
 });

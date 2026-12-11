@@ -469,8 +469,8 @@ function variantsCard(): HTMLElement {
     h("h2", { text: T({ tr: "Bir parçası eksik modeller", en: "Models with one part missing" }) }),
     intro(
       T({
-        tr: "Her satır bölümün modeliyle aynı biçimde (aynı veri, adım ve tohumla) eğitildi; yalnızca bir şeyi farklı. Karakter başına bit düşük olan iyi; token'ları farklı modeller bu sayıyla karşılaştırılabilir. Örnek sütunu, modelin “Betonarme kirişlerde” başlangıcından yazdığı (sıcaklık 0,8).",
-        en: "Every row was trained like the chapter's model (the same data, steps and seed); only one thing differs. Lower bits per character is better; models with other tokens can be compared by this number. The sample column is what the model wrote from “Betonarme kirişlerde” (temperature 0.8).",
+        tr: "Tek tohumlu Python koşularında veri ve adım bütçesi ortak. Bazı satırlarda birden fazla ayar değişiyor. Bu tabloda tam ağırlıklar kullanıldı. Üretim sekmesi 8 bit ağırlıkları çalıştırır. Örnekler sıcaklık 0,8 ile “Betonarme kirişlerde” başlangıcından yazıldı.",
+        en: "These single-seed Python runs share the data and training budget. Some rows change multiple settings. This table uses full weights. Generate runs the 8-bit weights. Samples start with “Betonarme kirişlerde” at temperature 0.8.",
       }),
     ),
     h("div", { class: "yo-table-wrap" }, table),

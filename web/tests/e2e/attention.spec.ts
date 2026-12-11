@@ -87,6 +87,10 @@ test.describe("chapter 7: attention", () => {
     await root.getByRole("button", { name: "Göster" }).click();
     await expect(root.locator(".at-sentence button.selected")).toContainText("[MASK]");
     await expect(root.locator(".at-models .at-model")).toHaveCount(3);
+    await root.locator("input[type=text]").fill("qqboslukqq [MASK] kolon _");
+    await root.getByRole("button", { name: "Göster" }).click();
+    await expect(root).toContainText("Metinde yazılan boşluklar: 2, 4");
+    await expect(root).toContainText("Tahmin edilen konum: 2");
     // a word chosen with the keyboard keeps the focus when the sentence is drawn again
     await root.locator('[data-focus="aa-word-1"]').focus();
     await page.keyboard.press("Enter");
@@ -105,6 +109,9 @@ test.describe("chapter 7: attention", () => {
     await root.getByRole("button", { name: "Göster" }).click();
     await expect(root).toContainText("Yazdığınız boşluk da dışarıda kalanlarda");
     await expect(root.locator(".at-sentence button.selected")).toHaveCount(0);
+    await root.locator("#aa-example").selectOption("missed");
+    await expect(root.locator(".at-model").first()).toContainText('"sistemi": 10. sırada');
+    await expect(root.locator(".at-models .at-guesses .right")).toHaveCount(0);
     // the heads' distances, from the data file
     await expect(root).toContainText("0. başlık kendisine (%25)");
     expect(await overflows(page)).toBe(false);

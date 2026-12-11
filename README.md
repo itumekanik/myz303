@@ -1,4 +1,12 @@
-# CNN Architecture Guide with PyTorch
+# AI Learning Path · Yapay zekâ öğrenme yolu
+
+[Open the interactive course](https://itumekanik.github.io/myz303/) in Turkish or English. Start with the
+perceptron, then learn how neural networks recognize images, model sequences and generate text.
+Each chapter offers an experiment to run in the browser and a question to answer from what you observe.
+See the [chapter guide and setup instructions](#interactive-learning-path) for the offline copy, Python
+dashboard and lesson details.
+
+## SimpleCNN with PyTorch
 
 ![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-CNN-EE4C2C?logo=pytorch&logoColor=white)
@@ -14,7 +22,7 @@ CNNs are widely used in [Computer Vision](https://en.wikipedia.org/wiki/Computer
 This repository is built for learning purposes and helps beginners get started with coding neural networks and understanding their key components.
 
 ## Convolutional Neural Network (CNN)
-A Convolutional Neural Network (CNN) is a type of feed-forward network that learns to perform tasks such as classification by optimizing its parameters (features). For each input, the network performs a forward pass, computing the outputs of each layer and storing intermediate activations. The loss is then calculated using the chosen loss function. During [*Backpropagation*](https://en.wikipedia.org/wiki/Backpropagation), the network updates its parameters using a gradient descent algorithm, moving toward a (local) minimum of the loss.
+A Convolutional Neural Network (CNN) can learn tasks such as classification by optimizing weights and biases. In the forward pass the layers compute feature maps and output scores from the input. The loss compares those scores with the target. [Backpropagation](https://en.wikipedia.org/wiki/Backpropagation) computes gradients, and the optimizer uses them to update the parameters.
 
 The network in this guide, referred to as the “Simple CNN”, consists of 6 layers: 2 convolutional layers, 2 pooling layers, and 2 fully-connected layers. It also employs dropout and batch normalization to improve generalization and training stability.
 
@@ -84,9 +92,9 @@ Common examples of loss functions:
 * Mean Absolute Error (L1 Loss) - $`MAE = \frac{\sum_{i=0} |y_i - t_i|}{N}`$
 * Mean Bias Error - $`MBE = \frac{\sum_{i=0} (y_i - t_i)}{N}`$
 * Hinge (SVM) - $`H_i = \sum_{j\neq y_i} max(0, s_j - s_{y_i}+1)`$
-* Cross-Entropy - $`CE = -\frac{1}{N} \sum_{i=0} t_i \log{y_i}`$
+* Cross-Entropy - $`CE = -\frac{1}{B}\sum_{n=1}^{B}\sum_{c=1}^{C}t_{nc}\ln p_{nc}`$
 
-Where $`y_i`$ is the model's prediction and $`t_i`$ is the true target (for Hinge, $`s_j`$ is the score of class $`j`$ and $`y_i`$ is the true class).
+Here $`y_i`$ is the prediction and $`t_i`$ is the target. In the hinge loss $`s_j`$ is the score for class $`j`$ and $`y_i`$ is the true class. Cross-entropy averages over $`B`$ examples and sums over $`C`$ classes. For example $`n`$, $`t_{nc}`$ marks the true class and $`p_{nc}`$ is the probability assigned to class $`c`$.
 
 ## Optimization
 <img align="right" height="250" alt="optimization" src="https://github.com/user-attachments/assets/dcd5cca0-916a-4ac6-b26b-c488229cc06b" />
@@ -95,7 +103,7 @@ Mathematical optimization is the process of selecting the best element from a se
 
 In machine learning, optimization refers to the process of adjusting a model’s parameters so that its predictions better match the target outputs. This is typically framed as minimizing a loss function, which quantifies the error between predicted and true values. Because modern models have millions of parameters and highly non-linear loss surfaces, analytical solutions are infeasible. Instead, iterative algorithms like [*Gradient Descent*](https://en.wikipedia.org/wiki/Gradient_descent) and its variants are used to gradually update parameters in the direction that reduces the loss.
 
-Gradient descent is a first-order iterative optimization algorithm that uses the gradient of the loss function to guide parameter updates. Starting from an initial set of parameters, the algorithm computes the gradient of the loss with respect to each parameter and then moves the parameters in the opposite direction of the gradient, since this is the direction of steepest descent. The magnitude of each update is controlled by the learning rate (η), which determines how large a step is taken toward reducing the loss. Through repeated updates, the parameters gradually converge toward a local (or sometimes global) minimum of the loss function.
+Gradient descent uses the gradient of the loss to choose a local direction of steepest decrease. The learning rate (η) scales the step. With a sufficiently small step the loss can decrease. Large steps can overshoot and minibatch updates can make the full-data loss rise from one step to the next.
 
 In the forward pass, the input propagates through the network to produce an output and compute the loss. In the backward pass (backpropagation), this loss is propagated backward through the network to determine how much each parameter contributed to the error. Using the chain rule, the gradients of the loss with respect to all weights and biases are calculated layer by layer. These gradients indicate how the parameters should change to reduce the loss. The Gradient Descent algorithm then updates the parameters in the opposite direction of the gradients. Repeating this cycle gradually improves the model by minimizing the loss function.
 
@@ -112,7 +120,7 @@ Where
 * $L$ is the Loss function.
 * $`\nabla L`$ is gradient of the loss with respect to parameter $w_i$ 
 
-The minimum conditions for applying gradient-based optimization are that the loss function must be [*Differentiable*](https://en.wikipedia.org/wiki/Differentiable_function) with respect to the model’s parameters and that gradients can be computed efficiently. Differentiability allows the use of the [*Chain rule*](https://en.wikipedia.org/wiki/Chain_rule), implemented through backpropagation, to propagate errors from the output layer back through the network. This ensures that each parameter receives an update signal that guides it toward reducing the loss.
+Backpropagation uses the [chain rule](https://en.wikipedia.org/wiki/Chain_rule) to compute derivatives efficiently. At a corner such as ReLU at zero, the implementation uses a specified derivative convention. A computed gradient may be zero.
 
 Common variants of Gradient Descent:
 - **Batch Gradient Descent** – uses the whole dataset per step.
@@ -345,7 +353,7 @@ python3 -m venv .venv
 
 The CNN chapter (chapter 3):
 
-* **Training tab** - a stage tracker (data loading → training → validation → test → saving), live batch loss, epoch loss and accuracy curves, the conv1 filters as they are updated, and predictions on 16 fixed validation images after every epoch. Every part has an (i) button that explains it.
+* **Training tab** - data loading, training, validation and saving, with live losses, accuracy curves, updated conv1 filters and predictions on 16 fixed validation images. Compare settings using validation, then open the separate final test for the selected model.
 * **Inference tab** - draw a digit with the mouse or pick an image from the test set, and see the class probabilities together with the feature maps of every layer (Conv1 → MaxPool → Conv2 → MaxPool → FC1 → FC2).
 * **Theory tab** - the building blocks of the network (convolution, batch normalization, activation functions, pooling, dropout, softmax and cross-entropy, backpropagation and Adam), each explained next to a live demo that runs on a real MNIST image and the trained model's own weights: slide a kernel over the image step by step, compare the distributions before and after BatchNorm, drop units with a chosen rate, adjust the logits and watch the loss, or race SGD, Momentum and Adam on a loss surface.
 * **Math tab** - the mathematics of every building block, from notation and SimpleCNN's shapes to convolution, batch normalization, activations, pooling, dropout, the fully connected layer, softmax with cross-entropy, backpropagation and the optimizers. Each section gives the forward formulas and derives the gradients step by step (revealed one line at a time), with interactive examples: the nine products behind a convolution output, BatchNorm on numbers you choose, gradient routing in max pooling, Dropout's expected value, a softmax gradient check against finite differences and Adam's first steps with and without bias correction.
@@ -391,7 +399,7 @@ The site is a step-by-step learning platform. Click the page title (top left, wi
    * **Math** - notation and parameter counts, Zipf and Heaps fitted on log–log axes, BPE, TF-IDF and cosine, PMI, PPMI and SVD, the skip-gram loss and its gradients, word2vec as a factorization of shifted PMI, and rotations and Procrustes; the widgets compute with the corpus and the trained models.
    * **Coding** - fifteen steps through [Embeddings_Corpus.py](Embeddings_Corpus.py): reading the corpus, Zipf and Heaps, BPE written from scratch and the same with Hugging Face's tokenizers, the token cost, TF-IDF search, the branch classifier, PPMI with a randomized SVD, word2vec in PyTorch, gensim's Word2Vec and FastText (vectors for words never seen), neighbours and analogies, Procrustes and a map. A CPU is enough (word2vec takes about three minutes); the page hands out the corpus as `corpus.zip`, which the file unpacks on its first run.
    * **Practice** - 28 questions in the order of the Theory sections and five experiments on the page's BPE and the trained models.
-7. **The attention mechanism** - `attention.html`. Chapter 6's corpus again, sentence by sentence (21,310 sentences): one layer of self-attention learns to fill a blank in a sentence, the task BERT is trained on, with chapter 6's word2vec as its first word vectors. Three models alike in all but one thing come with the site (attention with sine position codes, every other word the same weight, attention without positions); on the 7,204 blanks of the 45 test documents, which the layer never trained on (chapter 6's vectors, its starting point, were built from all documents), the right word is among the first five guesses 19.8%, 15.3% and 15.9% of the time (9.4% with word frequency alone). The page trains the same layer with the same numbers as PyTorch, step for step.
+7. **The attention mechanism** - `attention.html`. One layer of self-attention learns to fill blanks in chapter 6's corpus. The reference model learns attention with sine positions. One comparison keeps positions and uses equal weights; another keeps learned attention and takes away the positions. On 7,204 masked positions in 45 held-out documents the three top-five rates are 19.8%, 15.3% and 15.9%. The masked-word training excluded those documents. The shared initial word2vec vectors were trained on the full corpus.
    * **Theory** - eight sections in two sessions, each with a live demo: the limit of one vector ("basınç" in concrete and in hydraulics); a soft dictionary of unit weights from our corpus (query, key, value; the softmax's sharpness); averaging with one learned query, which finds a sentence's branch and weighs the branches' terms most (trained on the page); the scaled dot product and why √d; self-attention and its matrix; learning by filling blanks; order and position (shuffling a sentence changes nothing for the model without positions); multi-head attention, meaning in context and the n² cost, with the honest finding that a plain average tells the topic as well (better for six of seven words). Nine new glossary terms (attention, query/key/value, self-attention, multi-head attention, positional encoding, masked language model, …).
    * **Attention map** - a test sentence or your own with [MASK]: where every word looks in each head, the whole matrix, the three models' five best guesses for a hidden word with the rank of the right one, and how far each head looks on average (one local, one sentence-wide).
    * **Meanings** - a word with several meanings in all its sentences: a map of its vectors coloured by branch, what the model expects in its place in each branch, and how well three kinds of vectors keep the branches apart.
@@ -400,7 +408,7 @@ The site is a step-by-step learning platform. Click the page title (top left, wi
    * **Math** - notation and parameter counts, softmax and its Jacobian, the variance behind √d, the loss of filling blanks and the gradient of attention (checked against finite differences on the page), the proof that attention without positions does not see the order and the shift property of the sine codes, and the cost; the widgets compute with the engine and the trained models.
    * **Coding** - eleven steps through [Attention_Corpus.py](Attention_Corpus.py), which imports Embeddings_Corpus.py: settings in a dictionary with `**kwargs`, sentences and blanks, the model in PyTorch, training with two step sizes and early stopping, the comparison, reading the model, meanings, the branch classifier, and (optional) the same blank with a Turkish BERT from Hugging Face. A CPU is enough (a training takes about a minute and a half).
    * **Practice** - 25 questions in the order of the Theory sections and five experiments on the trained models.
-8. **The Transformer** - `transformer.html`. The last chapter of the path. Chapter 6's corpus as running text: a small GPT (four Transformer blocks, 1.07 million parameters) learns to predict the next token and writes Turkish that looks like the corpus but invents its facts. Its tokens come from chapter 6's BPE run on the raw text the way GPT-2 does it (2,000 merges, 2,171 tokens). On the 45 test documents it needs 1.72 bits per character; the best counting model needs 1.87. Next to it a Vision Transformer reads MNIST digits with the same blocks (96.97%; chapter 3's CNN 99.50%). The page runs both models with the same numbers as PyTorch and trains a copying toy itself.
+8. **The Transformer** - `transformer.html`. A small GPT with four Transformer blocks learns to predict the next token in the Turkish corpus. Explore its candidate tokens, compare it with a trigram on the same input and check which generated passages overlap training text. A Vision Transformer applies the same building blocks to MNIST. The page also trains a small copying experiment.
    * **Theory** - ten sections in two sessions, each with a live demo: from a layer to a block (the residual stream, layer normalization, the feed-forward network, and what the model loses without each); the next token and the causal mask; measuring a language model (loss, perplexity, bits per character, counting models); tokens with the space as part of the text; writing with temperature, top-k and top-p; fluent but right? (20 samples, 20 different values for fck, none of them right); blocks and heads (the logit lens, induction heads); encoder, decoder and both; pretraining and fine-tuning (a sentence's branch from 10 labelled sentences per branch: 37.8% against 14.6% from scratch); and images as sequences (ViT). 19 new glossary terms.
    * **Generate** - writing from a beginning token by token with temperature, top-k, top-p and a seed (the same tokens as Python's `generate`), each step's candidates, the pieces of the written text found in the training text, and a text's score token by token under the GPT and the trigram model.
    * **Layers** - a text's 16 attention maps, where one token looks, the logit lens after every block, and the heads' averages on the test documents next to a head that spreads its weight evenly.
@@ -410,10 +418,11 @@ The site is a step-by-step learning platform. Click the page title (top left, wi
    * **Math** - notation and parameter counts, layer normalization and its derivative, the residual connection's gradient, GELU, the causal mask and the loss, perplexity and bits, sampling, training (AdamW, warm-up and a cosine), and the patch embedding as a strided convolution; the widgets compute with the engine.
    * **Coding** - thirteen steps through [Transformer_Corpus.py](Transformer_Corpus.py) and [ViT_MNIST.py](ViT_MNIST.py): tokens, the blocks and the GPT in PyTorch, training (minutes on a GPU, about an hour on a CPU, or the page's own model downloaded as gpt_page.npz instead), writing, counting, reading the model, the copying toy, pretraining against training from scratch, the ViT against the CNN, and (optional) the same with Hugging Face's Turkish BERT and a pretrained ViT.
    * **Practice** - 27 questions in the order of the Theory sections and seven experiments on the page's GPT and ViT.
+9. **Finding evidence for an answer** - `retrieval.html`. Search a small collection of fictional field notes, choose a passage that supports an answer and mark questions whose answers the evidence leaves open. Change the query or the number of results to see when the relevant passage appears.
 
 The whole site can be switched between Turkish and English. Formulas are written in LaTeX and typeset with [KaTeX](https://katex.org) (MIT license), which is bundled into the pages, so the site also works without an internet connection.
 
-With `dashboard.py`, the trained model is saved to `checkpoints/simple_cnn.pt` and loaded automatically the next time the dashboard starts. The run that produced it (loss curves, epoch table, filters, validation samples and log) is saved next to it in `checkpoints/simple_cnn_run.json`, so the Training tab shows the last run again after a restart. With the default settings, a dashboard run gives exactly the same result as `python SimpleCNN.py`.
+With `dashboard.py`, the trained model is saved to `checkpoints/simple_cnn.pt` and loaded automatically the next time the dashboard starts. The run that produced it (loss curves, epoch table, filters, validation samples and log) is saved next to it in `checkpoints/simple_cnn_run.json`, so the Training tab shows the last run again after a restart. The dashboard and `SimpleCNN.py` share the model and training defaults. Results can vary across devices and library versions.
 
 ## References
 [The Back Propagation Method for CNN](https://ieeexplore.ieee.org/abstract/document/409626)

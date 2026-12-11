@@ -126,12 +126,12 @@ const S: Record<string, Section> = {
     h: { tr: "Harften alt-kelimeye: BPE", en: "From letters to subwords: BPE" },
     p: [
       {
-        tr: R`Harflere bölmek görülmemiş kelime sorununu bitirir: derlemin bütün kelimeleri 108 sembolle yazılır (harfler ve kelime sonu işaretli biçimleri). Ama diziler uzar (kelime başına 5,86 harf) ve tek bir harf anlam taşımaz. Kelime ile harf arasında bir yol var: alt-kelimeler.`,
-        en: R`Splitting into letters ends the unseen-word problem: every word of the corpus is written with 108 symbols (the letters and their forms marked as word ends). But the sequences get long (5.86 letters per word) and a single letter carries no meaning. There is a way between words and letters: subwords.`,
+        tr: R`Harflere bölmek, yeni kelime bilinen sembollerden oluşuyorsa onu yazabilmemizi sağlar. Bu derlemin kelimeleri 108 sembolle yazılır (harfler ve kelime sonu işaretli biçimleri). Diziler uzar (kelime başına 5,86 harf). Alt-kelimeler sık görülen harf dizilerini tek bir parçada toplar.`,
+        en: R`Splitting into letters lets us write a new word when it is made of known symbols. The words of this corpus use 108 symbols (letters and their word-final forms). The sequences get long (5.86 letters per word). Subwords group common letter sequences into one piece.`,
       },
       {
-        tr: R`[[bpe|BPE]] (byte pair encoding) her kelimeyi harflerine ayırarak başlar; son harf bir kelime sonu işareti taşır. Sonra derlemde en sık yan yana gelen iki parçayı birleştirir ve bunu tekrarlar. Öğrenilen birleştirme tablosu sırayla uygulanınca yeni bir kelime de bilinen parçalara bölünür. Yöntem Gage'in 1994'teki bir sıkıştırma algoritmasıdır; Sennrich, Haddow ve Birch 2016'da çeviride kelime bölmek için kullandı.`,
-        en: R`[[bpe|BPE]] (byte pair encoding) starts with every word split into letters; the last letter carries an end-of-word mark. Then it merges the two pieces that stand side by side most often in the corpus, and repeats. Applied in order, the learned table of merges also splits a new word into known pieces. The method is Gage's compression algorithm of 1994; Sennrich, Haddow and Birch used it in 2016 to split words for translation.`,
+        tr: R`Bu harf tabanlı [[bpe|BPE]], kelimeyi harflerine ayırır ve son harfe bir kelime sonu işareti ekler. Derlemde en sık yan yana gelen iki parçayı birleştirir ve bunu tekrarlar. Yeni kelimede aynı birleştirmeler uygulanır. Eğitimde görülmemiş bir temel sembol ekranda parça olarak gösterilebilir, fakat eğitim sözlüğünde kimliği yoktur. Tokenizer sekmesinde seyrek harf örneğini deneyin.`,
+        en: R`This letter-based [[bpe|BPE]] starts with letters and marks the last one as a word end. It repeatedly merges the two pieces that most often stand next to each other in the corpus. A new word goes through the same merges. A base symbol unseen in training can still appear as a piece on screen, but it has no ID in that training vocabulary. Try the rare-letter example in the Tokenizer tab.`,
       },
       {
         tr: R`Türkçede BPE ekleri kendisi bulur. Derlemin 2.000 birleştirmelik BPE'sinde en sık kelime sonu parçaları arasında ler, lar, nın, ları, dır gibi ekler var; "-dır" 81., "-nın" 82., "-lar" 84., "-ler" 90. birleştirmede doğuyor. Kimse ek listesi vermedi: yalnızca sıklık. "kolonlarımızdakiler" artık kolon · ları · mı · z · daki · ler; derlemin bir kelimesi ortalama 1,78 token.`,
@@ -159,8 +159,8 @@ const S: Record<string, Section> = {
         en: R`We measured it: 30 documents in both Turkish and English (28,934 words in Turkish, 43,132 in English). Split by each language's own BPE (2,000 merges), trained on half of the same content, the Turkish takes 56,991 tokens and the English 59,345: Turkish is written with fewer words but more tokens per word, and in total they are almost equal (0.96 times). The BPE trained on English, though, cuts the Turkish into 126,012 tokens: 2.12 times the English.`,
       },
       {
-        tr: R`Büyük dil modellerinin tokenizer'ları çoğunlukla İngilizce ağırlıklı metinle eğitilir; Türkçe metin bu yüzden daha çok token tutar, daha pahalıdır ve pencereye daha az sığar. Çok dilli tokenizer'lar bu farkı azaltmaya çalışır. Gömmelerle arama ve büyük dil modelleriyle soru cevaplama (ders planında 13. hafta) bu bedeli doğrudan öder.`,
-        en: R`The tokenizers of large language models are mostly trained on text that is largely English; Turkish text therefore takes more tokens, costs more and less of it fits in the window. Multilingual tokenizers try to shrink the gap. Search with embeddings and answering questions with large language models (week 13 of the course) pay this price directly.`,
+        tr: R`Oranlar bu 30 belge, bu ön işleme ve bu iki BPE için geçerli. Başka bir dil modeli için kendi metninizde modelin tokenizer'ıyla toplam token sayısını ölçün. Kelime başına parça sayısı eklerin nasıl bölündüğünü, toplam token ise bağlam penceresine ne kadar metin sığdığını anlamaya yardım eder.`,
+        en: R`These ratios apply to the 30 documents, this preprocessing and these BPEs. For another language model, measure the total token count on your text with that model's tokenizer. Pieces per word help explain how suffixes are split, and total tokens tell you how much text fits in the context window.`,
       },
     ],
     model: {

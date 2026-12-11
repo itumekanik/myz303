@@ -205,12 +205,12 @@ const S: Record<string, Section> = {
     h: { tr: "Ne kadar iyi? Kesinlik, duyarlılık, mAP", en: "How good? Precision, recall, mAP" },
     p: [
       {
-        tr: R`Bir eşikte her tespit ya doğrudur (aynı sınıftan bir gerçek nesneyle IoU ≥ 0,5; TP) ya yanlıştır (FP); bulunamayan gerçek nesneler kaçırılmıştır (FN). [[precision|Kesinlik]] tespitlerin ne kadarının doğru olduğunu, [[recall|duyarlılık]] gerçek nesnelerin ne kadarının bulunduğunu söyler.`,
-        en: R`At a given threshold every detection is either correct (IoU ≥ 0.5 with a true object of its class; TP) or wrong (FP); the true objects nobody found are missed (FN). [[precision|Precision]] says how many of the detections are right, [[recall|recall]] how many of the true objects were found.`,
+        tr: R`Tespit sekmesinde güven eşiği adayların hangilerinin kalacağını, NMS kutu IoU eşiği hangi çakışan kutuların bastırılacağını belirler. Ölçümde üçüncü bir eşik kullanılır: tahminleri skora göre sırala, her maskeyi aynı sınıftan henüz kullanılmamış referanslar arasında IoU en az 0,5 olan en iyi eşine bağla. Aynı binaya çizilen iki maske birden doğru sayılmaz. Eşleşen (TP), fazladan (FP) ve kaçan (FN) sayılarından [[precision|kesinliği]] TP/(TP+FP), [[recall|duyarlılığı]] TP/(TP+FN) olarak hesapla.`,
+        en: R`In Detection, the confidence threshold filters candidates and the NMS box IoU threshold suppresses overlapping boxes. Evaluation uses a third threshold: sort predictions by score and match each mask to the best unused reference of the same class at IoU of at least 0.5. Two masks on one building cannot both count as correct. From matched (TP), extra (FP), and missed (FN) counts, compute [[precision|precision]] as TP/(TP+FP) and [[recall|recall]] as TP/(TP+FN).`,
       },
       {
-        tr: R`Güven eşiği ikisini birbirine karşı değiştirir: eşiği düşürünce daha çok bina bulunur (duyarlılık artar) ama yanlışlar da çoğalır (kesinlik düşer). Bütün eşiklerin (R, P) noktaları PR eğrisini çizer; eğrinin altındaki alan [[average-precision|AP]]'dir (Ultralytics, COCO gibi 101 duyarlılık düzeyinde okur). mAP, sınıfların AP'lerinin ortalamasıdır: mAP50 IoU eşiği 0,5 ile, mAP50-95 ise 0,50'den 0,95'e kadar on eşiğin ortalamasıyla hesaplanır; ikincisi sınırları tam tutturmayı da ödüllendirir.`,
-        en: R`The confidence threshold trades one against the other: a lower threshold finds more buildings (recall goes up) but also more mistakes (precision goes down). The (R, P) points of all thresholds draw the PR curve; the area under it is the [[average-precision|AP]] (Ultralytics reads it at 101 recall levels, like COCO). mAP is the mean of the classes' APs: mAP50 uses an IoU threshold of 0.5, mAP50-95 the mean over ten thresholds from 0.50 to 0.95, so it also rewards outlines that fit exactly.`,
+        tr: R`Eşiği düşürüp sıralı listeye tahmin ekledikçe duyarlılık artabilir veya aynı kalabilir. Kesinlik ise iki yönde de değişebilir. Örneğin 0,90 skorlu bir FP'nin ardından 0,70 skorlu bir TP'yi de kabul edersek kesinlik 0/1'den 1/2'ye çıkar. Bütün eşiklerdeki (R, P) noktaları PR eğrisini oluşturur. [[average-precision|AP]] bu eğriyi özetler. mAP sınıf AP'lerinin ortalaması, mAP50-95 ise ayrıca 0,50–0,95 arasındaki on IoU eşiğinin ortalamasıdır.`,
+        en: R`As a lower confidence threshold adds predictions to the ranked list, recall can rise or stay the same. Precision can move in either direction. For example, admitting a true positive scored 0.70 after a false positive scored 0.90 raises precision from 0/1 to 1/2. The (R, P) points trace the PR curve, which [[average-precision|AP]] summarizes. mAP averages AP across classes. mAP50–95 also averages over ten IoU thresholds from 0.50 to 0.95.`,
       },
       {
         tr: R`Bizim modelin doğrulamadaki sayıları: bina maske AP50 0,68, spor sahası 0,31, ortalaması (mAP50) 0,49; mAP50-95 ise 0,25. Yani bir binayı bulmak, sınırını tam tutturmaktan kolaydır. Spor sahası zayıftır: eğitimde yalnızca 533 saha vardı ve etiketleri OpenStreetMap'ten geliyor; bazı sahalar haritada hiç yok, bazılarında pistin içi ile tamamı karışmış.`,
@@ -218,16 +218,16 @@ const S: Record<string, Section> = {
       },
     ],
     model: {
-      tr: R`Demo, 51 binalı bir Paris karesinde yalnızca bina sınıfının eğrisini çizer. Tek karenin AP'si bütün doğrulama setininkinden farklıdır; ama hesap aynıdır.`,
-      en: R`The demo draws the curve of the building class only, on a Paris tile with 51 buildings. One tile's AP differs from that of the whole validation set; the computation is the same.`,
+      tr: R`Demo, 51 binalı tek bir Paris karesindeki maskeleri güven sırasıyla eşleştirir ve kesinlik zarfını 101 duyarlılık düzeyinde ortalar. Eğitim raporu, Ultralytics doğrulayıcısının 131 karedeki IoU tabanlı eşleştirme ve AP çıktısını kullanır. Kutu ve maske metrikleri ayrı sütunlardadır.`,
+      en: R`The demo matches masks in confidence order on a single Paris tile with 51 buildings and averages the precision envelope at 101 recall levels. The training report uses the Ultralytics validator's IoU-based matching and AP output on 131 tiles. Box and mask scores have separate columns.`,
     },
   },
   read: {
     h: { tr: "Mühendis sonucu nasıl okur?", en: "How does an engineer read the result?" },
     p: [
       {
-        tr: R`Maskeden alan: alan = piksel sayısı × bir pikselin zemindeki alanı. SpaceNet kareleri derece cinsinden olduğu için bir piksel Paris'te 0,20 m × 0,30 m, Las Vegas'ta 0,24 m × 0,30 m'dir (doğu-batı boyu enleme bağlıdır). Karedeki yapılaşma oranı = bina maskelerinin alanı / karenin alanı; Tespit sekmesi bunu her kare için hesaplar.`,
-        en: R`Area from a mask: area = number of pixels × the ground area of one pixel. SpaceNet tiles are in degrees, so a pixel is 0.20 m × 0.30 m in Paris and 0.24 m × 0.30 m in Las Vegas (the east-west size depends on the latitude). The tile's built-up ratio = the area of the building masks / the area of the tile; the Detection tab computes it for every tile.`,
+        tr: R`Maskeden alan: piksel sayısı × bir pikselin zemindeki alanı. Bir SpaceNet pikseli Paris'te yaklaşık 0,20 m × 0,30 m, Las Vegas'ta 0,24 m × 0,30 m'dir. Tespit sekmesi çatı maskelerinin birleşiminin görüntüye oranını gösterir. Kendi görüntünüzde ölçek ve çekim geometrisi bilinmediği için yalnız kaplama yüzdesi gösterilir.`,
+        en: R`Mask area is pixel count × the ground area of a pixel. A SpaceNet pixel is about 0.20 m × 0.30 m in Paris and 0.24 m × 0.30 m in Las Vegas. Detection reports the fraction of the image covered by the union of roof masks. For your own image, the scale and camera geometry are unknown, so the page reports image coverage as a percentage.`,
       },
       {
         tr: R`Bu oran TAKS'a (taban alanı katsayısı) benzer ama aynı değildir: kare bir parsel değildir, yolları ve parkları da içerir; uydu tabanı değil çatıyı görür (saçak taşmaları, eğik çekimde cephe). Hata kaynakları: maske çözünürlüğü (bir prototip pikseli 0,8–1,2 m), gölgeler, siyah çatılar, bitişik nizam yapılar (Hartum'da bitişik evler tek blok görünür). 0,3 m/piksel çözünürlükte bir prototip pikseli 1,22 m'dir; 10 m × 10 m bir binada sınırın her yandan bu kadar kayması alanı %43 küçültür ya da %55 büyütür:`,

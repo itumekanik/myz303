@@ -22,6 +22,9 @@ export interface Variant {
   train: number;
   test: number;
   bpc: number;
+  /** New exports cover the final partial window and record the actual denominator and window size. */
+  targets?: number;
+  context?: number;
   best: number;
   tokens_per_word: number;
   sample: string;
@@ -54,7 +57,7 @@ export interface GptFile {
   tokens: { train: number; valid: number; test: number };
   chars_count: { train: number; valid: number; test: number };
   /** the page's model (8 bits) on the test documents; "float" is the loss of the model before rounding */
-  test: { loss: number; bpc: number; float: number };
+  test: { loss: number; bpc: number; float: number; targets?: number };
   weights: Record<string, PackedArray>;
   /** snapshots of the training: the validation loss and what the model wrote then */
   replay: { step: number; valid: number; samples: string[] }[];
@@ -79,7 +82,7 @@ export interface TransformerFile {
   source: string;
   gpt: GptFile;
   variants: Variant[];
-  ngram: { order: number; loss: number; bpc: number }[];
+  ngram: { order: number; loss: number; bpc: number; targets?: number; context?: number }[];
   heads: HeadRow[];
   copy: { first: number; second: number };
   facts: { prompt: string; samples: string[] }[];

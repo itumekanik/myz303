@@ -30,14 +30,14 @@ Object.assign(TABS, {
 
 (() => {
 const { R, seeded, gauss, nf, tx, txp, html, formula, COLORS, readColors, redrawers, observers,
-  createPlane, createGraph, slider, segmented, chartHost, sectionCard, nextChapterCard } = KIT;
+  createPlane, createGraph, slider, segmented, chartHost, pointEditor, sectionCard, nextChapterCard } = KIT;
 const sigma = NET.sigmoid;
 const XOR = [[0, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 0]].map(([a, b, y]) => ({ x: [a, b], y }));
 const MATH_LINKS = { "ml-act": "mm-act", "ml-hidden": "mm-forward", "ml-loss": "mm-loss", "ml-backprop": "mm-backprop", "ml-capacity": "mm-universal" };
 const card = (id, num, text, paragraphs, demo) => sectionCard(id, num, text.h, paragraphs, demo, MATH_LINKS[id]);
 const button = (text, cls = "btn small") => h("button", { type: "button", class: cls, text });
 const msg = (text, kind = "") => { const p = h("p", { class: `pc-msg ${kind}`, role: "status" }); p.textContent = text; return p; };
-const setMsg = (node, text, kind = "") => { node.textContent = text; node.className = `pc-msg ${kind}`; };
+const setMsg = (node, text, kind = "") => { if (node.textContent !== text) node.textContent = text; node.className = `pc-msg ${kind}`; };
 const timers = new Set();          // animation timers of the demos (stopped on rebuild and when the tab is left)
 const every = (ms, fn) => { const t = setInterval(fn, ms); timers.add(t); return t; };
 const stop = (t) => { clearInterval(t); timers.delete(t); return 0; };
@@ -144,8 +144,8 @@ const TEXT = {
     h: PLACE_TITLES["ml-images"],
     p1: { tr: R`Bir MLP görüntüyü nasıl görür? 28×28 piksellik bir MNIST rakamı [[flatten|düzleştirilip]] 784 sayılık bir vektör olur ve her gizli nöron bu 784 sayının her birine ayrı bir ağırlık verir. 512 gizli nöronlu tek bir katman \(784 \cdot 512 + 512 = 401\,920\) [[parameter|parametre]] demektir. İyi eğitilmiş bir MLP, MNIST'te yaklaşık %98 doğruluğa ulaşabilir.`,
       en: R`How does an MLP see an image? A 28×28-pixel MNIST digit is [[flatten|flattened]] into a vector of 784 numbers, and every hidden neuron gives each of those 784 numbers its own weight. A single layer of 512 hidden neurons is \(784 \cdot 512 + 512 = 401{,}920\) [[parameter|parameters]]. A well-trained MLP can reach about 98% accuracy on MNIST.` },
-    p2: { tr: R`Sorun şu: MLP için piksellerin komşuluğu yoktur. Vektörün sırasını (her görüntüde aynı şekilde) karıştırsanız, karıştırılmış görüntülerle eğitilen bir MLP aynı başarıya ulaşır; hangi pikselin hangisinin yanında olduğunu hiç kullanmaz. Sağdaki rakamın 32 mürekkepli pikseli var. Önce tahmin edin: rakamı bir piksel sağa kaydırınca kaçı yerinde kalır? Sonra deneyin, iki ve üç piksel de kaydırın: göz için hep aynı rakam, ama mürekkebin giderek daha büyük kısmı MLP'nin başka girdilerine, yani başka ağırlıklara düşer. Ağ aynı çizgiyi her konumda ayrı ayrı öğrenmek zorundadır.`,
-      en: R`The problem: to an MLP, pixels have no neighbours. Shuffle the order of the vector (the same way for every image), and an MLP trained on the shuffled images does just as well; it never uses which pixel is next to which. The digit on the right has 32 inked pixels. Guess first: if you move it one pixel to the right, how many stay in place? Then try it, and move it by two and three pixels too: to the eye it is always the same digit, but a growing share of the ink lands on other inputs of the MLP, that is, on other weights. The network has to learn the same stroke separately at every position.` },
+    p2: { tr: R`Tam bağlı katmanın yapısı piksel komşuluğunu kodlamaz. Bir görüntüde iki pikselin sırasını ve ilk katmandaki onlara ait iki ağırlık sütununu birlikte değiştirin. Ağırlıklı toplam, dolayısıyla ağın çıktısı aynı kalır. Bu, farklı eğitim koşularının aynı skoru alacağını garanti etmez. Şimdi 32 mürekkepli pikseli olan rakamı bir piksel sağa kaydırın. Kaçı aynı girişte kaldı? Geri kalanı başka ağırlıklara denk geliyor. MLP, evrişimin yaptığı gibi aynı ağırlıkları farklı konumlarda kendiliğinden paylaşmaz.`,
+      en: R`A fully connected layer does not encode pixel neighbourhoods in its structure. Swap two pixels and swap their two weight columns in the first layer as well. The weighted sum, and therefore the network output, stays the same. Different training runs may still score differently. Now shift the digit with 32 inked pixels one pixel right. How many inked pixels remain at the same input? The rest meet different weights. A fully connected layer does not automatically share those weights across positions the way a convolution does.` },
     p3: { tr: R`[[convolution|Evrişim]] iki sorunu birden çözer: küçük bir filtre (SimpleCNN'in ilk evrişim katmanında 5×5 = 25 ağırlık) yalnızca komşu piksellere bakar ve aynı ağırlıklar görüntünün her yerinde kullanılır. Aynı deseni her yerde aynı ağırlıklarla aradığı için, SimpleCNN'in özellik çıkaran iki evrişim katmanı toplam yalnızca 52.096 parametreyle çalışır. Sonraki bölümün konusu bu.`,
       en: R`[[convolution|Convolution]] solves both problems at once: a small filter (5×5 = 25 weights in the first convolution layer of SimpleCNN) looks only at neighbouring pixels, and the same weights are used everywhere in the image. Because it looks for the same pattern everywhere with the same weights, the two convolution layers that extract SimpleCNN's features need only 52,096 parameters in all. That is the subject of the next chapter.` },
     model: { tr: R`<b>SimpleCNN'in sonu zaten bir MLP:</b> [[fully-connected|FC1]] (1024 → 512, ReLU) ve FC2 (512 → 10). Evrişim katmanları görüntüden özellikleri çıkarır, MLP de bu özelliklerden sınıfa karar verir. Parametrelerin çoğu da bu kısımdadır: FC1 tek başına 524.800 parametre, bütün modelin %90'ı. Bu yüzden SimpleCNN'in toplamı (582 bin), yukarıdaki tek katmanlı MLP'den (402 bin) az değildir; evrişimin kazancı parametre sayısında değil, komşuluğu kullanması ve aynı deseni her konumda tanımasındadır.`,
@@ -308,7 +308,7 @@ function buildHiddenDemo() {
       idle: [L({ tr: `Rastgele ağırlıklar (başlangıç ${HS.seed}). ${right_}/4 doğru. Eğit'e basın.`, en: `Random weights (start ${HS.seed}). ${right_}/4 right. Press Train.` }), ""],
       running: [L({ tr: `Epoch ${n.epoch} · kayıp ${nf(lossNow, 3)} · ${right_}/4 doğru`, en: `Epoch ${n.epoch} · loss ${nf(lossNow, 3)} · ${right_}/4 right` }), ""],
       done: [L({ tr: `Çözüldü ✓ ${n.epoch} epoch'ta. Sağda: dört nokta gizli uzayda artık bir doğruyla ayrılıyor.`, en: `Solved ✓ in ${n.epoch} epochs. On the right: in the hidden space the four points are now separated by a line.` }), "good"],
-      stuck: [L({ tr: `${n.epoch} epoch'ta kayıp ${nf(lossNow, 3)}'te takıldı, ${right_}/4 doğru: gizli nöronlar doydu, gradyan neredeyse sıfır (düz bir bölge). Yeni başlangıç'a basın.`, en: `After ${n.epoch} epochs the loss is stuck at ${nf(lossNow, 3)}, ${right_}/4 right: the hidden neurons have saturated and the gradient is almost zero (a flat region). Press New start.` }), "bad"],
+      stuck: [L({ tr: `Koşu ${n.epoch} epoch sınırına ulaştı. Kayıp ${nf(lossNow, 3)}, doğru ${right_}/4. Farklı başlangıç ağırlıklarıyla tekrar deneyin.`, en: `The run reached its limit of ${n.epoch} epochs. Loss ${nf(lossNow, 3)}, correct ${right_}/4. Try again with different initial weights.` }), "bad"],
     };
     setMsg(status, ...texts[HS.status]);
     const hist = HS.history;
@@ -975,8 +975,8 @@ function buildTheory() {
 // Playground: train a network on 2-D data and look inside it
 // =====================================================================
 const PG = {
-  preset: "circle", seed: 1, data: [], cls: 1, layers: 1, width: 4, act: "tanh", lrIndex: 4, speedIndex: 2,
-  net: null, history: [], running: false, raf: 0, focus: null,
+  preset: "circle", dataSeed: 1, weightSeed: 1, data: [], cls: 1, layers: 1, width: 4, act: "tanh", lrIndex: 4, speedIndex: 2,
+  net: null, history: [], running: false, raf: 0, focus: null, final: null,
 };
 const LRS = [0.003, 0.01, 0.03, 0.1, 0.3, 1, 3];
 const SPEEDS = [1, 5, 20, 60, 200];
@@ -1028,19 +1028,37 @@ function makePreset(kind, seed, n = 160) {
       pts.push({ x: [(k ? 0.45 : -0.45) + 0.5 * gauss(r), (k ? 0.35 : -0.35) + 0.5 * gauss(r)], y: k });
     }
   }
-  // A quarter of the points, as many of each class, are set aside for testing: the network never trains on them
-  return pts.map((p, i) => ({ ...p, test: i % 8 === 3 || i % 8 === 6 }));
+  return pts;
 }
-const trainPoints = () => PG.data.filter((p) => !p.test);
-const testPoints = () => PG.data.filter((p) => p.test);
+
+function playgroundData(preset, seed) {
+  const points = makePreset(preset, seed);
+  const zeros = points.filter((p) => p.y === 0).length;
+  const quotas = [Math.floor(zeros / 4), Math.floor(points.length / 4) - Math.floor(zeros / 4)];
+  const seen = [0, 0];
+  const used = [0, 0];
+  const totals = [zeros, points.length - zeros];
+  return points.map((p) => {
+    const label = p.y;
+    const index = seen[label]++;
+    const remaining = totals[label] - index;
+    const needed = quotas[label] - used[label];
+    const validation = needed > 0 && (index % 4 === (label === 0 ? 3 : 1) || needed === remaining);
+    if (validation) used[label]++;
+    return { ...p, validation };
+  });
+}
+const trainPoints = () => PG.data.filter((p) => !p.validation);
+const validationPoints = () => PG.data.filter((p) => p.validation);
 
 const pgSizes = () => [2, ...Array(PG.layers).fill(PG.width), 1];
 function pgReset() {
-  PG.net = NET.create(pgSizes(), { act: PG.act, out: "sigmoid", rand: seeded(PG.seed * 31 + PG.layers * 7 + PG.width) });
+  PG.net = NET.create(pgSizes(), { act: PG.act, out: "sigmoid", rand: seeded(PG.weightSeed * 31 + PG.layers * 7 + PG.width) });
   PG.history = [];
   PG.focus = null;
+  PG.final = null;
 }
-PG.data = makePreset(PG.preset, PG.seed);
+PG.data = playgroundData(PG.preset, PG.dataSeed);
 pgReset();
 
 function pgEpoch() {
@@ -1048,8 +1066,8 @@ function pgEpoch() {
   if (!train.length) return;
   NET.trainEpoch(PG.net, train, { lr: LRS[PG.lrIndex], batch: 10, rand: seeded(PG.net.epoch + 1) });
   const finite = (v) => (Number.isFinite(v) ? v : 10);
-  const test = testPoints();
-  PG.history.push({ train: finite(NET.lossOf(PG.net, train)), test: test.length ? finite(NET.lossOf(PG.net, test)) : null });
+  const val = validationPoints();
+  PG.history.push({ train: finite(NET.lossOf(PG.net, train)), val: val.length ? finite(NET.lossOf(PG.net, val)) : null });
 }
 
 function buildPlay() {
@@ -1058,31 +1076,38 @@ function buildPlay() {
   const intro = h("div", { class: "card pg-intro" },
     h("h2", { text: L({ tr: "Deneme alanı: bir sinir ağını kendiniz eğitin", en: "Playground: train a neural network yourself" }) }),
     html("p", { class: "sub" }, {
-      tr: R`Bir veri seçin, ağın katman ve nöron sayısını ayarlayın ve <b>Eğit</b>'e basın. Hazır verilerde noktaların dörtte biri (halkalı olanlar) test için ayrılır: ağ onlarla eğitilmez, yalnızca ne kadar genellediğini ölçmeye yarar. Arka plan ağın her noktaya verdiği olasılıktır, kalın çizgi karar sınırı (\(\hat y = 0{,}5\)). Sağdaki şemada her kare bir nöronun düzlemin her yerindeki çıktısını gösterir; bir nörona tıklayınca büyük düzlemde onu görürsünüz. 0 gizli katman bir perceptrondur (sigmoid'li): yalnızca doğru çizebilir. <b>Deneyin:</b>`,
-      en: R`Pick a dataset, set the number of layers and neurons and press <b>Train</b>. In the ready-made datasets a quarter of the points (the ringed ones) are set aside for testing: the network does not train on them, they only measure how well it generalizes. The background is the probability the network gives every point, the thick line is the decision boundary (\(\hat y = 0.5\)). In the diagram on the right each square shows a neuron's output over the whole plane; click a neuron to see it on the big plane. 0 hidden layers is a perceptron (with a sigmoid): it can only draw a line. <b>Try this:</b>` }),
-    html("ol", { class: "sub" }, {
-      tr: R`<li><b>Daire</b>, 0 gizli katman: doğruluk neden %50–60 civarında kalıyor?</li><li>1 gizli katman, 1, 2, sonra 3 nöron: önce tahmin edin, daireyi çözmek için en az kaç nöron gerekir? (Her gizli nöron bir doğru çizer; iç noktaları çevrelemek için kaç doğru gerekir?) Sonra nöronlara tek tek tıklayıp doğrularına bakın.</li><li><b>Spiral</b>: 1 katmanda 8 nöron ile 2 katmanda 8'er nöronu karşılaştırın.</li><li>Aynı ağı sigmoid, tanh ve ReLU ile eğitin: hangisi daha hızlı öğreniyor?</li><li><b>Gürültülü</b>, \(\eta = 0{,}1\): önce 1 katman 2 nöron, sonra 3 katman 8 nöron ile 2000 epoch kadar eğitin. Eğitim ve test doğruluğu, eğitim ve test kaybı nasıl ayrışıyor? Sınır, test noktalarına mı yoksa eğitim noktalarına mı uyuyor? (Teori, 6. kısım.)</li>`,
-      en: R`<li><b>Circle</b> with 0 hidden layers: why does the accuracy stay around 50–60%?</li><li>1 hidden layer with 1, 2, then 3 neurons: predict first, what is the fewest neurons that solves the circle? (Each hidden neuron draws one line; how many lines does it take to fence in the inner points?) Then click the neurons one by one and look at their lines.</li><li><b>Spiral</b>: compare 1 layer of 8 neurons with 2 layers of 8.</li><li>Train the same network with sigmoid, tanh and ReLU: which one learns fastest?</li><li><b>Noisy</b>, \(\eta = 0.1\): train 1 layer of 2 neurons, then 3 layers of 8, for about 2000 epochs. How do the training and test accuracy, and the training and test loss, part ways? Does the boundary follow the test points or the training points? (Theory, section 6.)</li>` }));
+      tr: R`<b>Daireyle başlayın.</b> Tek bir doğru içteki ve dıştaki noktaları ayırabilir mi? Önce 0 gizli katmanla, sonra 1 katmanla eğitin. Halkalı noktalar doğrulama için ayrılır. Ayarları bunlarla karşılaştırın, bir model seçince ayrı son testi açın.`,
+      en: R`<b>Start with Circle.</b> Can one line separate the inner and outer points? Train with 0 hidden layers, then with 1. Ringed points are reserved for validation. Compare settings with those points and open the separate final test once you settle on a model.` }),
+    h("details", {},
+      h("summary", { text: L({ tr: "Başka deneyler", en: "More experiments" }) }),
+      html("ul", { class: "sub" }, {
+        tr: R`<li>Spiralde aynı veri ve epoch bütçesiyle tek ve iki gizli katmanı karşılaştırın.</li><li>Gürültülü veride 2 ve 8 nöronun eğitim ve doğrulama kayıplarını izleyin. En düşük doğrulama kaybı hangi epoch'ta?</li><li>Sigmoid, tanh ve ReLU'yu kendi başlatma kurallarıyla eğitin. Gördüğünüz fark tüm eğitim ayarlarının sonucudur.</li>`,
+        en: R`<li>On Spiral, compare one and two hidden layers on the same data and epoch budget.</li><li>On Noisy, compare training and validation loss with 2 and 8 neurons. Which epoch has the lowest validation loss?</li><li>Train sigmoid, tanh and ReLU with their initialization rules. The difference reflects the full training setup.</li>`,
+      })));
 
   const presets = segmented(PRESETS.map((k) => [k, presetName(k)]), PG.preset, (k) => {
+    if (PG.final) PG.dataSeed++;
     PG.preset = k;
-    PG.data = makePreset(k, PG.seed);
+    PG.data = playgroundData(k, PG.dataSeed);
     restart();
   }, L({ tr: "Hazır veri", en: "Dataset" }));
   const cls = segmented([["1", L({ tr: "● Sınıf 1", en: "● Class 1" })], ["0", L({ tr: "✕ Sınıf 0", en: "✕ Class 0" })]], String(PG.cls),
     (v) => { PG.cls = Number(v); }, L({ tr: "Eklenecek nokta", en: "Point to add" }));
   const regen = button(L({ tr: "Yeniden üret", en: "Regenerate" }));
-  regen.addEventListener("click", () => { PG.seed += 1; if (PG.preset !== "custom") PG.data = makePreset(PG.preset, PG.seed); restart(); });
+  regen.addEventListener("click", () => { PG.dataSeed++; if (PG.preset !== "custom") PG.data = playgroundData(PG.preset, PG.dataSeed); restart(); });
 
   const stage = h("div", { class: "pc-stage pg-plane" });
   const focusNote = h("p", { class: "sub ml-focus-note" });
+  const coordinates = pointEditor({ min: -1.5, max: 1.5, add: addPoint, describe: (point) =>
+    pointValues(point).map(({ label, value }) => `${label} = ${value}`).join(" · ") });
   const stageCard = h("div", { class: "card pg-stage" },
     h("div", { class: "t-controls" }, presets, regen),
     h("div", { class: "t-controls" }, h("span", { class: "mini-title pc-inline", text: L({ tr: "Tıklayınca ekle:", en: "Click adds:" }) }), cls),
-    stage, focusNote);
+    coordinates.form, stage, focusNote);
   const plane = createPlane(stage, { domain: [-1.5, 1.5, -1.5, 1.5], ticks: [-1, 0, 1], label: L({ tr: "Deneme alanı düzlemi", en: "Playground plane" }) });
   plane.canvas.classList.add("pg-canvas");
   plane.canvas.addEventListener("click", (event) => {
+    if (PG.final) return;
     const box = plane.canvas.getBoundingClientRect();
     const px = event.clientX - box.left;
     const py = event.clientY - box.top;
@@ -1090,22 +1115,27 @@ function buildPlay() {
       const [qx, qy] = plane.toPx(...p.x);
       return Math.hypot(qx - px, qy - py) < 8;
     });
-    if (hit >= 0) PG.data.splice(hit, 1);
-    else PG.data.push({ x: plane.toData(px, py), y: PG.cls });
-    PG.preset = "custom";
-    presets.set("custom");
-    if (!trainPoints().length) pgStop();   // nothing left to train on
-    update(true);
+    if (hit >= 0) {
+      if (PG.data[hit].validation) return;
+      PG.data.splice(hit, 1);
+      dataChanged();
+    } else {
+      addPoint(plane.toData(px, py));
+    }
   });
   plane.canvas.addEventListener("pointermove", (event) => {
     if (event.pointerType === "touch") return;
     const box = plane.canvas.getBoundingClientRect();
     const [x, y] = plane.toData(event.clientX - box.left, event.clientY - box.top);
-    const p = NET.predict(PG.net, [x, y]);
-    showTip(event.clientX, event.clientY, `x₁ = ${nf(x)}, x₂ = ${nf(y)}`, [
-      { value: nf(p, 3), label: L({ tr: "ŷ: sınıf 1 olasılığı", en: "ŷ: probability of class 1" }), color: p > 0.5 ? COLORS.one : COLORS.zero },
-    ]);
+    showTip(event.clientX, event.clientY, `x₁ = ${nf(x)}, x₂ = ${nf(y)}`, pointValues([x, y]));
   });
+  function pointValues(point) {
+    const values = NET.forward(PG.net, point);
+    const p = values.out[0];
+    const rows = [{ value: nf(p, 3), label: L({ tr: "ŷ: sınıf 1 olasılığı", en: "ŷ: probability of class 1" }), color: p > 0.5 ? COLORS.one : COLORS.zero }];
+    if (PG.focus) rows.unshift({ value: nf(values.as[PG.focus.l + 1][PG.focus.j], 3), label: L({ tr: "Seçili nöronun aktivasyonu", en: "Selected neuron activation" }), color: "var(--accent)" });
+    return rows;
+  }
   plane.canvas.addEventListener("pointerleave", hideTip);
 
   // Architecture and training controls
@@ -1119,12 +1149,33 @@ function buildPlay() {
   const play = button("", "btn primary pg-play");
   const one = button(L({ tr: "Tek epoch", en: "One epoch" }));
   const again = button(L({ tr: "Ağırlıkları sıfırla", en: "Reset the weights" }));
+  const finalTest = button(L({ tr: "Modeli sabitle ve son testi aç", en: "Lock the model and open the final test" }));
+  const trainingControls = [
+    play, one, again, coordinates.addButton, ...cls.querySelectorAll("button"), ...layers.querySelectorAll("button"),
+    ...act.querySelectorAll("button"), width.querySelector("input"), lr.querySelector("input"),
+  ];
   play.addEventListener("click", () => (PG.running ? pgStop() : pgStart()));
   one.addEventListener("click", () => { pgStop(); pgEpoch(); update(true); });
-  again.addEventListener("click", () => { PG.seed += 1; restart(); });
+  again.addEventListener("click", () => { PG.weightSeed++; restart(); });
+  finalTest.addEventListener("click", () => {
+    if (PG.running || PG.final || !PG.net.epoch || PG.preset === "custom") return;
+    const heldOut = makePreset(PG.preset, PG.dataSeed + 100003);
+    if (!heldOut.length) return;
+    PG.final = { count: heldOut.length, right: Math.round(NET.accuracy(PG.net, heldOut) * heldOut.length) };
+    update(true);
+    status.focus({ preventScroll: true });
+  });
   const tiles = h("div", { class: "pg-tiles ml-tiles" });
   const status = msg("");
+  status.tabIndex = -1;
   const diagramHost = h("div", { class: "ml-diagram" });
+  const neuron = h("select");
+  let neuronOptions = "";
+  neuron.addEventListener("change", () => {
+    const [l, j] = neuron.value.split(":").map(Number);
+    PG.focus = neuron.value ? { l, j } : null;
+    update(true);
+  });
   const side = h("div", { class: "card pg-side" },
     h("h2", { text: L({ tr: "Ağ", en: "Network" }) }),
     h("div", { class: "pg-controls" },
@@ -1132,15 +1183,16 @@ function buildPlay() {
       width,
       h("div", { class: "ml-field" }, h("span", { class: "pc-slider-name", text: L({ tr: "Aktivasyon", en: "Activation" }) }), act)),
     diagramHost,
+    h("label", { class: "ml-probe" }, L({ tr: "Düzlemde gösterilen nöron", en: "Neuron shown on the plane" }), neuron),
     h("h2", { text: L({ tr: "Eğitim", en: "Training" }) }),
     h("div", { class: "pg-controls" }, lr, speed),
-    h("div", { class: "pg-buttons" }, play, one, again),
+    h("div", { class: "pg-buttons" }, play, one, again, finalTest),
     status, tiles);
   const layout = h("div", { class: "pg-layout" }, stageCard, side);
   const chartLoss = chartHost(190);
   const charts = h("div", { class: "card chart-card" }, h("div", { class: "card-head" }, h("div", {},
     h("h2", { text: L({ tr: "Kayıp", en: "Loss" }) }),
-    h("p", { class: "sub", text: L({ tr: "Her epoch'tan sonra ortalama çapraz entropi: eğitim noktalarında (mavi) ve test noktalarında (turuncu).", en: "The mean cross-entropy after every epoch: on the training points (blue) and on the test points (orange)." }) }))), chartLoss);
+    h("p", { class: "sub", text: L({ tr: "Her epoch sonrasında eğitim (mavi, düz) ve doğrulama (turuncu, kesikli) noktalarının ortalama çapraz entropisi.", en: "Mean cross-entropy after each epoch on training points (solid blue) and validation points (dashed orange)." }) }))), chartLoss);
   panel.replaceChildren(intro, layout, charts);
 
   // The network diagram: a canvas with every neuron's output over the plane
@@ -1157,6 +1209,20 @@ function buildPlay() {
     update(true);
   }
 
+  function dataChanged() {
+    PG.preset = "custom";
+    presets.set("custom");
+    pgStop();
+    pgReset();
+    update(true);
+  }
+
+  function addPoint(x) {
+    if (PG.final) return;
+    PG.data.push({ x, y: PG.cls });
+    dataChanged();
+  }
+
   let lastFull = 0;
   let lastChart = 0;
   PG.update = update;
@@ -1166,6 +1232,17 @@ function buildPlay() {
     if (full || now - lastFull > 90) {
       lastFull = now;
       const f = PG.focus;
+      const optionsKey = n.sizes.join(",");
+      if (neuronOptions !== optionsKey) {
+        neuronOptions = optionsKey;
+        neuron.replaceChildren(
+          h("option", { value: "", text: L({ tr: "Ağın çıktısı", en: "Network output" }) }),
+          ...n.layers.slice(0, -1).flatMap((layer, l) => layer.b.map((_, j) => h("option", {
+            value: `${l}:${j}`, text: L({ tr: `Katman ${l + 1}, nöron ${j + 1}`, en: `Layer ${l + 1}, neuron ${j + 1}` }),
+          }))),
+        );
+      }
+      neuron.value = f && f.l < n.layers.length - 1 ? `${f.l}:${f.j}` : "";
       const predict = NET.predictor(n);
       let prob = (x1, x2) => predict(x1, x2);
       if (f) {
@@ -1176,34 +1253,42 @@ function buildPlay() {
       }
       plane.draw({
         prob,
-        contour: true,
+        contour: !f,
         points: PG.data.map((p) => ({ ...p })),
         radius: Math.max(3, Math.min(5, plane.size / 110)),
       });
       diagram.draw(n, PG.focus);
       focusNote.textContent = f
-        ? L({ tr: `Gösterilen: ${f.l + 1}. katmanın ${f.j + 1}. nöronu. Ağın çıktısına dönmek için ona yeniden tıklayın.`, en: `Showing neuron ${f.j + 1} of layer ${f.l + 1}. Click it again to go back to the network's output.` })
-        : L({ tr: "Fareyle gezinince ağın o noktadaki olasılığı görünür.", en: "Hover to see the network's probability at any point." });
+        ? L({ tr: `Katman ${f.l + 1}, nöron ${f.j + 1}. Renk aktivasyonu gösterir (${n.layers[f.l].act}). Sayı için koordinat girin veya düzlem üzerinde gezinin.`, en: `Layer ${f.l + 1}, neuron ${f.j + 1}. Color shows the activation (${n.layers[f.l].act}). Enter coordinates or hover to read the value.` })
+        : L({ tr: "Renk sınıf 1 olasılığını, çizgi 0,5 sınırını gösterir.", en: "Color shows the probability of class 1. The line marks 0.5." });
     }
     play.textContent = PG.running ? L({ tr: "❚❚ Durdur", en: "❚❚ Pause" }) : L({ tr: "▶ Eğit", en: "▶ Train" });
     const train = trainPoints();
-    const test = testPoints();
+    const val = validationPoints();
     const acc = train.length ? NET.accuracy(n, train) : 0;
-    const testAcc = test.length ? NET.accuracy(n, test) : null;
+    const valAcc = val.length ? NET.accuracy(n, val) : null;
     const last = PG.history.at(-1);
     const lossNow = last?.train;
     const tile = (label, value) => h("div", { class: "pg-tile" }, h("span", { class: "tile-label", text: label }), h("span", { class: "pg-tile-value", text: value }));
     tiles.replaceChildren(
       tile("Epoch", fmtNum(n.epoch, 0)),
       tile(L({ tr: "Eğitim doğruluğu", en: "Training accuracy" }), train.length ? fmtPct(acc * 100, 0) : "—"),
-      tile(L({ tr: "Test doğruluğu", en: "Test accuracy" }), testAcc == null ? "—" : fmtPct(testAcc * 100, 0)),
+      tile(L({ tr: "Doğrulama doğruluğu", en: "Validation accuracy" }), valAcc == null ? "—" : `${fmtPct(valAcc * 100, 0)} (${Math.round(valAcc * val.length)}/${val.length})`),
       tile(L({ tr: "Parametre", en: "Parameters" }), fmtNum(NET.paramCount(n.sizes), 0)),
       tile(L({ tr: "Eğitim kaybı", en: "Training loss" }), lossNow == null ? "—" : nf(lossNow, 3)),
-      tile(L({ tr: "Test kaybı", en: "Test loss" }), last?.test == null ? "—" : nf(last.test, 3)));
-    const points = L({ tr: `${train.length} eğitim${test.length ? `, ${test.length} test` : ""} noktası`, en: `${train.length} training${test.length ? `, ${test.length} test` : ""} points` });
-    if (!train.length) setMsg(status, L({ tr: "Önce düzleme tıklayarak nokta ekleyin ya da hazır bir veri seçin.", en: "First add points by clicking the plane, or pick a dataset." }), "bad");
+      tile(L({ tr: "Doğrulama kaybı", en: "Validation loss" }), last?.val == null ? "—" : nf(last.val, 3)));
+    const points = L({ tr: `${train.length} eğitim${val.length ? `, ${val.length} doğrulama` : ""} noktası`, en: `${train.length} training${val.length ? `, ${val.length} validation` : ""} points` });
+    const locked = PG.final !== null;
+    for (const control of trainingControls) control.disabled = locked;
+    finalTest.hidden = PG.preset === "custom" || PG.preset === "empty";
+    finalTest.disabled = locked || PG.running || n.epoch === 0;
+    if (PG.final) {
+      const { right, count } = PG.final;
+      setMsg(status, L({ tr: `Son test: ${right}/${count} doğru (${fmtPct(right / count * 100, 1)}). Model sabitlendi. Yeni deney için veriyi yeniden üretin.`, en: `Final test: ${right}/${count} correct (${fmtPct(right / count * 100, 1)}). The model is locked. Regenerate the data to start a new experiment.` }), "good");
+    }
+    else if (!train.length) setMsg(status, L({ tr: "Önce düzleme nokta ekleyin ya da hazır veri seçin.", en: "Add points to the plane or pick a dataset first." }), "bad");
     else if (lossNow != null && !Number.isFinite(lossNow) || lossNow >= 5) setMsg(status, L({ tr: "Kayıp patladı: η çok büyük. Küçültüp ağırlıkları sıfırlayın.", en: "The loss blew up: η is too large. Lower it and reset the weights." }), "bad");
-    else if (acc === 1 && n.epoch && testAcc != null && testAcc < 0.9) setMsg(status, L({ tr: `Bütün eğitim noktaları doğru, ama test noktalarının yalnızca %${Math.round(testAcc * 100)}'i. Bu aşırı uyum olabilir: ağ eğitim noktalarını ezberliyor.`, en: `Every training point is right, but only ${Math.round(testAcc * 100)}% of the test points: the network may be memorizing its training points.` }), "bad");
+    else if (acc === 1 && n.epoch && valAcc != null && valAcc < 0.9) setMsg(status, L({ tr: `Bütün eğitim noktaları doğru, ama doğrulama noktalarının yalnızca %${Math.round(valAcc * 100)}'i. Bu fark aşırı uyum belirtisi olabilir.`, en: `Every training point is right, but only ${Math.round(valAcc * 100)}% of the validation points are right. This gap may be a sign of overfitting.` }), "bad");
     else if (acc === 1 && n.epoch) setMsg(status, L({ tr: `Bütün eğitim noktaları doğru ✓ (${n.epoch}. epoch)`, en: `Every training point is right ✓ (epoch ${n.epoch})` }), "good");
     else if (PG.layers === 0 && n.epoch > 200 && acc < 0.95) setMsg(status, L({ tr: "Gizli katman yok: ağ yalnızca bir doğru çizebilir. Bir gizli katman ekleyin.", en: "No hidden layer: the network can only draw a line. Add a hidden layer." }), "bad");
     else setMsg(status, PG.running ? L({ tr: "Eğitiliyor…", en: "Training…" }) : L({ tr: `${points}. Eğit'e basın.`, en: `${points}. Press Train.` }));
@@ -1212,7 +1297,7 @@ function buildPlay() {
   update(true);
 }
 
-/** Maps a neuron's activation to 0..1 for shading (tanh: −1..1, ReLU: 0..its largest value on the plane). */
+/** Maps activations to color: tanh from −1 to 1, ReLU from neutral at zero to full strength at one. */
 function neuronScale(net, l) {
   const act = net.layers[l].act;
   if (act === "tanh") return (a) => (a + 1) / 2;
@@ -1223,10 +1308,10 @@ function neuronScale(net, l) {
 function drawLossChart(host, history) {
   const stepX = Math.max(1, Math.ceil(history.length / 300));
   const kept = history.filter((_, i) => i % stepX === 0);
-  const pts = kept.map((v, i) => [i + 1, Math.min(v.train, 2)]);
-  const testPts = kept[0]?.test == null ? [] : kept.map((v, i) => [i + 1, Math.min(v.test, 2)]);
+  const pts = kept.map((v, i) => [i + 1, v.train]);
+  const valPts = kept[0]?.val == null ? [] : kept.map((v, i) => [i + 1, v.val]);
   const xMax = Math.max(pts.length, 5);
-  const top = Math.max(0.2, ...pts.map((p) => p[1]), ...testPts.map((p) => p[1]));
+  const top = Math.max(0.2, ...pts.map((p) => p[1]), ...valPts.map((p) => p[1]));
   const yStep = niceStep(top, 4);
   const epochAt = (i) => (i - 1) * stepX + 1;
   lineChart(host, {
@@ -1234,10 +1319,10 @@ function drawLossChart(host, history) {
     empty: L({ tr: "Henüz epoch yok", en: "No epochs yet" }),
     x: { min: 1, max: xMax, ticks: linearTicks(1, xMax, Math.max(1, niceStep(xMax, 6)), (v) => fmtNum(epochAt(v), 0)) },
     y: { min: 0, max: Math.ceil(top / yStep) * yStep, ticks: linearTicks(0, top, yStep, (v) => fmtNum(v, yStep < 0.1 ? 2 : 1)) },
-    series: [{ points: pts, color: "var(--series-1)" }, ...(testPts.length ? [{ points: testPts, color: "var(--series-2)" }] : [])],
+    series: [{ points: pts, color: "var(--series-1)" }, ...(valPts.length ? [{ points: valPts, color: "var(--series-2)", dash: "5 3" }] : [])],
     tooltip: (i) => ({ title: `Epoch ${epochAt(i + 1)}`, rows: [
       { value: nf(pts[i][1], 3), label: L({ tr: "eğitim kaybı", en: "training loss" }), color: "var(--series-1)" },
-      ...(testPts.length ? [{ value: nf(testPts[i][1], 3), label: L({ tr: "test kaybı", en: "test loss" }), color: "var(--series-2)" }] : []),
+      ...(valPts.length ? [{ value: nf(valPts[i][1], 3), label: L({ tr: "doğrulama kaybı", en: "validation loss" }), color: "var(--series-2)" }] : []),
     ] }),
   });
 }

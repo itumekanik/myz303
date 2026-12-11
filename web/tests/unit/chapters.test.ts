@@ -23,17 +23,28 @@ describe("chapter discovery (scripts/chapters.mjs)", () => {
     const chapters = loadChapters(join(here, "../../src/chapters"));
     assert.deepEqual(
       chapters.map((c) => c.id),
-      ["perceptron", "mlp", "cnn", "yolo", "rnn", "embeddings", "attention", "transformer"],
+      ["perceptron", "mlp", "cnn", "yolo", "rnn", "embeddings", "attention", "transformer", "retrieval"],
     );
     assert.deepEqual(
       chapters.map((c) => c.number),
-      [1, 2, 3, 4, 5, 6, 7, 8],
+      [1, 2, 3, 4, 5, 6, 7, 8, 9],
     );
     assert.deepEqual(
       chapters.map((c) => c.url),
-      ["perceptron.html", "mlp.html", "cnn.html", "yolo.html", "rnn.html", "embeddings.html", "attention.html", "transformer.html"],
+      [
+        "perceptron.html",
+        "mlp.html",
+        "cnn.html",
+        "yolo.html",
+        "rnn.html",
+        "embeddings.html",
+        "attention.html",
+        "transformer.html",
+        "retrieval.html",
+      ],
     );
     assert.ok(!("dir" in runtimeList(chapters)[0]));
+    for (const chapter of runtimeList(chapters)) assert.ok(chapter.route?.question.tr, chapter.id);
   });
 
   it("accepts a valid chapter.json", () => {
@@ -48,6 +59,7 @@ describe("chapter discovery (scripts/chapters.mjs)", () => {
     [{ ...ok, title: { tr: "x" } }, /title/],
     [{ ...ok, page: undefined }, /needs "page"/],
     [{ ...ok, page: { ...ok.page, tabs: ["nope"] } }, /tabs/],
+    [{ ...ok, route: { question: ok.title, task: ok.title, takeaway: ok.title, tab: "math" } }, /route\.tab/],
   ];
   wrong.forEach(([chapter, message], k) => {
     it(`rejects a wrong chapter.json (${k + 1}: ${message.source})`, () => {

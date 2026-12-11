@@ -11,6 +11,7 @@ import { BPE, bpeSteps, END, letters, type Merge } from "../../engines/text/bpe.
 import { runSliced } from "../../engines/run.ts";
 import { countWords } from "../../engines/text/text.ts";
 import type { Text } from "../../shared/chapters.ts";
+import { T } from "../../shared/plots.ts";
 
 // the drawings and controls live in shared/plots.ts (chapter 7 uses them too); the tabs import them from here
 export * from "../../shared/plots.ts";
@@ -157,6 +158,7 @@ export const pieceText = (p: string): string => (p.endsWith(END) ? p.slice(0, -E
  */
 export function chips(words: { pieces: string[]; ids?: number[] }[], o: { ids?: boolean; label: string }): HTMLElement {
   const box = h("div", { class: "eb-tokens", role: "list", "aria-label": o.label });
+  const missingId = T({ tr: "Bu sözlükte kimliği yok", en: "No ID in this vocabulary" });
   let k = 0;
   for (const w of words) {
     const word = h("span", { class: "eb-word", role: "listitem" });
@@ -167,10 +169,12 @@ export function chips(words: { pieces: string[]; ids?: number[] }[], o: { ids?: 
           "span",
           {
             class: `eb-tok t${k++ % 3}${id !== undefined && id < 0 ? " unknown" : ""}`,
-            title: id !== undefined ? `${p} · ${id < 0 ? "?" : `#${id}`}` : p,
+            title: id !== undefined ? `${p} · ${id < 0 ? missingId : `#${id}`}` : p,
           },
           h("span", { class: "eb-tok-text", text: pieceText(p) || "·" }),
-          o.ids && id !== undefined ? h("span", { class: "eb-tok-id", text: id < 0 ? "?" : String(id) }) : null,
+          o.ids && id !== undefined
+            ? h("span", { class: "eb-tok-id" }, id < 0 ? h("abbr", { title: missingId, "aria-label": missingId, text: "?" }) : String(id))
+            : null,
         ),
       );
     });

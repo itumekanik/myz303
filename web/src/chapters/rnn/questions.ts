@@ -704,13 +704,16 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           label: { tr: "parametre sayısı =", en: "number of parameters =" },
           answer: 1216,
           compute: () => paramCount("lstm", 16) - 17,
-          hint: { tr: R`Dört kapı: \(4H(n + H + 2)\).`, en: R`Four gates: \(4H(n + H + 2)\).` },
+          hint: {
+            tr: R`Üç kapı ve bir aday güncellemesi, \(4H(n + H + 2)\).`,
+            en: R`Three gates and a candidate update, \(4H(n + H + 2)\).`,
+          },
           mistakes: [
             {
               value: 304,
               why: {
-                tr: "Bu tek kapılık, yani basit RNN'in sayısı: LSTM'in dört kapısı var.",
-                en: "That is one gate's count, a plain RNN's: an LSTM has four gates.",
+                tr: "Bu bir bloğun sayısı. LSTM üç kapı ve bir aday güncellemesi için dört blok kullanır.",
+                en: "That counts one block. An LSTM uses four blocks for three gates and a candidate update.",
               },
             },
             {
@@ -837,11 +840,14 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           label: { tr: "parametre sayısı =", en: "number of parameters =" },
           answer: 3393,
           compute: () => paramCount("gru", 32),
-          hint: { tr: R`Üç kapı: \(3H(n + H + 2)\), çıkış \(H + 1\).`, en: R`Three gates: \(3H(n + H + 2)\), the output \(H + 1\).` },
+          hint: {
+            tr: R`İki kapı ve bir aday güncellemesi: \(3H(n + H + 2)\), çıkış \(H + 1\).`,
+            en: R`Two gates and a candidate update: \(3H(n + H + 2)\), with \(H + 1\) for the output.`,
+          },
           mistakes: [
             {
               value: 4513,
-              why: { tr: "Bu LSTM'in sayısı: GRU'nun üç kapısı var.", en: "That is the LSTM's count: a GRU has three gates." },
+              why: { tr: "Bu LSTM'in sayısı. GRU'nun üç parametre bloğu var.", en: "That counts the LSTM. The GRU has three parameter blocks." },
             },
             { value: 3360, why: { tr: "Çıkış katmanı (32 + 1) unutulmuş.", en: "The output layer (32 + 1) is missing." } },
           ],
@@ -872,8 +878,8 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
             {
               text: { tr: "Tahmin iki kat büyür, yani doğru olur", en: "The prediction doubles, so it is right" },
               why: {
-                tr: "Bina doğrusal olsa da GRU doğrusal değildir: tanh ve sigmoid doyar.",
-                en: "The building is linear, but the GRU is not: tanh and sigmoid saturate.",
+                tr: "Fiziksel tepki ölçekle birlikte değişir. GRU'nun öğrendiği işlev de aynı biçimde ölçeklenmeyebilir.",
+                en: "The physical response scales with the input. The function learned by the GRU may scale differently.",
               },
             },
             {
@@ -884,7 +890,7 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
               },
             },
             {
-              text: { tr: "Tepeler basık kalır: dışkestirim", en: "The peaks come out flattened: extrapolation" },
+              text: { tr: "Eğitim aralığı dışında hata büyüyebilir", en: "The error can grow outside the training range" },
             },
             {
               text: { tr: "Sonuç eğitimdeki kadar iyidir", en: "The result is as good as in training" },
@@ -896,8 +902,8 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           ],
           answer: 2,
           explain: {
-            tr: "Eğitimde görülmemiş büyüklükteki girdilerde iç sayılar sınırlara dayanır. Doğrusal binanın aktivasyonsuz RNN'i ise güçlü depremlerde de doğrudur: fizik doğrusaldır.",
-            en: "For inputs larger than any seen in training, the inner numbers hit their limits. The linear building's linear RNN stays right on strong earthquakes too: the physics is linear.",
+            tr: "Bu bir dışkestirim. Doğrusal olmayan GRU güçlü kayıtlarda daha çok hata yapıyor. Doymanın payını öğrenmek için aktivasyon girişlerini ayrıca ölçün.",
+            en: "This is extrapolation. The nonlinear GRU makes larger errors on stronger records. To measure saturation, inspect the activation inputs separately.",
           },
         },
         {
@@ -1036,8 +1042,8 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           }),
           tryIt: { tab: "quake" },
           explain: {
-            tr: "Bina doğrusal, aktivasyonsuz RNN de: güçlü bir deprem ona yeni bir şey değildir, yalnızca daha büyük bir girdidir. tanh'lı ağlar ise eğitimde görmedikleri büyüklükte doyar.",
-            en: "The building is linear and so is the linear RNN: a strong earthquake is nothing new to it, just a larger input. The networks with tanh saturate at sizes they never saw in training.",
+            tr: "Doğrusal RNN, doğrusal binanın ölçekleme davranışını yakalıyor. Tanh'lı ağlar eğitim aralığı dışına çıkınca daha büyük hata yapıyor. Elimizdeki hata ölçümü, bu artışın nedenini tek başına belirleyemez.",
+            en: "The linear RNN captures the linear building's scaling behaviour. The networks with tanh make larger errors outside the training range. This error measurement alone cannot establish the cause.",
           },
         },
         {

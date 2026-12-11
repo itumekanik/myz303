@@ -1,13 +1,13 @@
 /**
  * Chapter 8, Layers tab. A text through the GPT (engines/transformer/gpt.ts, the same numbers as PyTorch): every
- * block's every head's attention (a token sees only the tokens before it, so the matrices are triangles), where one
+ * block's every head's attention (each token sees itself and the tokens before it), where one
  * token looks, what the model would write after the token vectors and after each block (the logit lens), and what the
  * heads do on average on the test documents (head_roles() and copy_test() of Transformer_Corpus.py).
  */
 import { h } from "../../shared/core.js";
 import { trace, type Trace } from "../../engines/transformer/gpt.ts";
 import { lens, type LensRow } from "../../engines/transformer/read.ts";
-import { EXAMPLES, button, heatCanvas, keepFocus, nf, pc, pcs, pct, showToken, T, tokenChips, withLab, type Lab } from "./page.ts";
+import { EXAMPLES, button, heatCanvas, keepFocus, nf, pc, pcs, pct, showToken, T, tokenChips, topK, withLab, type Lab } from "./page.ts";
 
 const state = { text: EXAMPLES[0], block: 0, head: 3, token: null as number | null };
 /** what is typed into the text box but not shown yet: a redraw must not lose it */
@@ -66,7 +66,12 @@ function matrixTable(ws: readonly string[], A: Float64Array, head: number, n: nu
           { class: i === mark ? "mark" : null },
           h("th", { scope: "row", text: showToken(w) }),
           ...ws.map((_, j) => {
-            if (j > i) return h("td", { class: "tf-masked", title: T({ tr: "maske: gelecekteki token", en: "mask: a future token" }) });
+            if (j > i)
+              return h("td", {
+                class: "tf-masked",
+                text: "×",
+                "aria-label": T({ tr: "Maskeli gelecek token", en: "Masked future token" }),
+              });
             const a = A[(head * n + i) * n + j];
             return h("td", {
               style: `--w: ${Math.round(a * 100)}%`,
@@ -78,7 +83,16 @@ function matrixTable(ws: readonly string[], A: Float64Array, head: number, n: nu
       ),
     ),
   );
-  return h("div", { class: "at-matrix-wrap" }, table);
+  return h(
+    "div",
+    {
+      class: "at-matrix-wrap",
+      role: "region",
+      tabindex: "0",
+      "aria-label": T({ tr: "Dikkat ağırlıkları tablosu", en: "Attention weights table" }),
+    },
+    table,
+  );
 }
 
 function attentionCard(): HTMLElement {
@@ -123,6 +137,7 @@ function attentionCard(): HTMLElement {
   const A = t.blocks[state.block].A;
   const n = t.L;
   const sel = state.token;
+  const row = sel === null ? null : A.subarray((state.head * n + sel) * n, (state.head * n + sel) * n + sel + 1);
   const chips = tokenChips(ws, {
     label: T({
       tr: "Metnin token'ları: birine tıklayınca nereye baktığı görünür",
@@ -169,8 +184,8 @@ function attentionCard(): HTMLElement {
     h("h2", { text: T({ tr: "Dikkat haritaları", en: "Attention maps" }) }),
     intro(
       T({
-        tr: "Her blokta dört başlık var; her biri her token için öncekilere bir ağırlık dağıtır. Nedensel maske gelecekteki token'ları gizlediği için haritalar üçgendir: satır, bakan token; sütun, bakılan. Bir haritaya tıklayınca büyüğü, bir token'a tıklayınca o başlıkta nereye baktığı görünür. [DOC] belgenin başıdır.",
-        en: "Every block has four heads; each shares out a weight over the tokens before every token. The causal mask hides the future tokens, so the maps are triangles: the row is the token that looks, the column the one looked at. Click a map to see it large, a token to see where it looks in that head. [DOC] is the start of the document.",
+        tr: "Önce bir token seçin ve en yüksek ağırlıkları okuyun. Her başlık, seçilen token'a ve solundakilere ağırlık dağıtır. Haritada satır bakan, sütun bakılan token'dır. [DOC] belge başlangıcıdır.",
+        en: "First select a token and read its largest weights. Each head distributes weight across that token and its left context. The row is the token looking and the column is the one it looks at. [DOC] marks a document start.",
       }),
     ),
     h("div", { class: "eb-tools" }, input, Object.assign(button(T({ tr: "Göster", en: "Show" }), go), { id: "tl-show" })),
@@ -185,6 +200,18 @@ function attentionCard(): HTMLElement {
         })
       : null,
     chips,
+    row
+      ? h("p", {
+          id: "tl-weight-readout",
+          class: "eb-count",
+          role: "status",
+          text:
+            T({ tr: `Konum ${sel}: ${showToken(ws[sel!])} → `, en: `Position ${sel}: ${showToken(ws[sel!])} → ` }) +
+            topK(row, 5)
+              .map(({ id, p }) => `${showToken(ws[id])} [${id}]: ${pcs(p)}`)
+              .join(" · "),
+        })
+      : null,
     grid,
     h("h3", {
       class: "eb-h3",
@@ -195,8 +222,8 @@ function attentionCard(): HTMLElement {
       : h("p", {
           class: "eb-muted",
           text: T({
-            tr: "Tablo 40 token'a kadar gösterilir; daha uzun metinde küçük haritaya bakın.",
-            en: "The table is shown up to 40 tokens; for a longer text see the small map.",
+            tr: "Uzun metinde en yüksek beş değeri okumak için yukarıda bir token seçin.",
+            en: "For longer text, select a token above to read its five largest weights.",
           }),
         }),
   );
@@ -243,6 +270,7 @@ function lensCard(): HTMLElement {
               { class: g.id === next ? "tf-right" : null, title: pct(g.p, 1) },
               h("span", { text: showToken(vocab[g.id]) }),
               h("span", { class: "tf-lens-p", text: ` ${pc(g.p)}` }),
+              g.id === next ? h("span", { "aria-label": T({ tr: "eşleşti", en: "match" }), text: " ✓" }) : null,
             ),
           ),
         );
@@ -254,8 +282,8 @@ function lensCard(): HTMLElement {
     h("h2", { text: T({ tr: "Logit lens: tahmin katman katman", en: "The logit lens: the guess block by block" }) }),
     intro(
       T({
-        tr: "Model yazacağı token'ı son bloktan sonra seçer. Ama aradaki akış da aynı son normalizasyon ve token vektörleriyle okunabilir: model orada dursaydı ne yazardı? Token vektörlerinden sonra (ilk sütun) model çoğu zaman token'ın kendisini söyler; bloklar ilerledikçe tahmin bağlama oturur. Doğru tahminler yeşil.",
-        en: "The model chooses the token it writes after the last block. But the stream in between can be read with the same last normalisation and token vectors: what would the model write if it stopped there? After the token vectors (the first column) the model mostly names the token itself; block by block the guess settles into the context. Right guesses are green.",
+        tr: "Her bloktan sonraki ara vektörü modelin son normalizasyonu ve çıkış ağırlıklarıyla okuyun. Model burada dursaydı ilk aday ne olurdu? ✓ işareti bir sonraki gerçek token'la eşleşmeyi gösterir.",
+        en: "Read the intermediate vector after each block using the model's final normalisation and output weights. What would be its top candidate if it stopped here? A ✓ marks a match with the actual next token.",
       }),
     ),
     h("p", {
@@ -347,8 +375,8 @@ function headsCard(): HTMLElement {
     h("p", {
       class: "at-step",
       text: T({
-        tr: `Model kopyalıyor mu? Rastgele token'lardan bir dizi iki kez yazılınca ikinci kopyanın kaybı ilkininkinden düşük değil (${nf(f.copy.first, 1)} ve ${nf(f.copy.second, 1)} nat): bu küçük model, 430 bin token'lık metinden kopyalayan başlıklar öğrenmedi. İki katmanın bunu nasıl yaptığını Eğitim sekmesindeki oyuncak gösterir.`,
-        en: `Does the model copy? When a run of random tokens is written twice, the second copy's loss is no lower than the first's (${nf(f.copy.first, 1)} and ${nf(f.copy.second, 1)} nats): this small model did not learn copying heads from 430 thousand tokens of text. The toy in the Training tab shows how two layers do it.`,
+        tr: `Önek içi dizi tekrarı. Rastgele token dizilerinin birinci ve ikinci bölümlerinde kayıp ${nf(f.copy.first, 1)} ve ${nf(f.copy.second, 1)} nat. Bu örneklerde ikinci bölüm daha kolay tahmin edilmedi. Eğitim sekmesinde açık bir tekrar hedefiyle eğitilen oyuncak modelle karşılaştırın.`,
+        en: `Repeated runs in a prefix. The first and second occurrences of random token runs gave ${nf(f.copy.first, 1)} and ${nf(f.copy.second, 1)} nats. The repeat was no easier to predict in these examples. Compare with the toy trained on explicit repeats in Training.`,
       }),
     }),
   );

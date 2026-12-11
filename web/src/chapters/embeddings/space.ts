@@ -66,9 +66,10 @@ function slotOf(i: number): number {
 let map: ScatterMap | null = null;
 let mapNote: HTMLElement | null = null;
 let mapLegend: HTMLElement | null = null;
+let mapWords: HTMLSelectElement | null = null;
 
 function drawMap(): void {
-  if (!data || !map || !mapNote || !mapLegend) return;
+  if (!data || !map || !mapNote || !mapLegend || !mapWords) return;
   const { S } = data;
   const m = vec();
   const d = m.dim;
@@ -78,6 +79,8 @@ function drawMap(): void {
   for (let i = 0; i < counts.length; i++) if (counts[i] >= 10 && chosen.has(S.label[i])) fit.push(i);
   if (fit.length < 3) {
     map.set({ points: [] });
+    mapWords.replaceChildren();
+    mapWords.disabled = true;
     mapNote.textContent = T({ tr: "Bu dallarda yeterli kelime yok.", en: "These branches have too few words." });
     return;
   }
@@ -119,6 +122,12 @@ function drawMap(): void {
       .filter((i) => slotOf(i) === slot && nameable(m.words[i]))
       .slice(0, 10)
       .forEach((i) => named.add(i));
+  mapWords.disabled = named.size === 0;
+  mapWords.replaceChildren(
+    h("option", { value: "", text: T({ tr: "Haritadan kelime seçin", en: "Choose a word from the map" }) }),
+    ...Array.from(named, (i) => h("option", { value: m.words[i], text: `${m.words[i]} · ${bname(S.names[S.label[i]])}` })),
+  );
+  if (sel !== null && named.has(sel)) mapWords.value = m.words[sel];
   map.set({ points, named, selected: sel, neighbours: near });
   map.setLabel(
     T({
@@ -136,8 +145,8 @@ function drawMap(): void {
     legend(state.slots, state.shared || extra.size ? T({ tr: "başka dal ya da ortak", en: "another branch or shared" }) : undefined),
   );
   mapNote.textContent = T({
-    tr: `Seçilen dalların en az 10 kez geçen ${int(fit.length)} kelimesi; iki eksen bu kelimelerin ana bileşenleri ve vektörlerdeki değişimin bir kısmını gösteriyor: ${pct(P.variance[0] + P.variance[1])}. Eksenlerin kendi başına anlamı yok: yalnızca yakınlıklar okunur. Bir kelimeye tıklayınca en yakın komşularına çizgi çekilir; haritanın yalnızca iki boyut olduğunu, komşuların ise ${d} boyutta bulunduğunu unutmayın.`,
-    en: `The ${int(fit.length)} words of the chosen branches that occur at least 10 times; the two axes are their principal components and show ${pct(P.variance[0] + P.variance[1])} of the variation in the vectors. The axes mean nothing by themselves: only nearness can be read. Click a word to draw lines to its nearest neighbours; remember the map has two dimensions, while the neighbours are found in ${d}.`,
+    tr: `Seçilen dalların en az 10 kez geçen ${int(fit.length)} kelimesi. İki eksen, vektörlerdeki değişimin ${pct(P.variance[0] + P.variance[1])} kadarını gösteriyor. Haritaya tıklayın veya listeden bir kelime seçin. Haritadaki çizgiler ve aşağıdaki liste, ${d} boyutta bulunan en yakın komşuları gösterir.`,
+    en: `The ${int(fit.length)} words of the chosen branches that occur at least 10 times. The two axes show ${pct(P.variance[0] + P.variance[1])} of the variation in the vectors. Click the map or choose a word from the list. The lines on the map and the list below show the nearest neighbours found in ${d} dimensions.`,
   });
 }
 
@@ -145,6 +154,14 @@ function mapCard(): HTMLElement {
   map = new ScatterMap(T({ tr: "Kelime haritası", en: "A map of words" }), (i) => selectWord(data!.S.file.words[i]));
   mapNote = h("p", { class: "sub" });
   mapLegend = h("div");
+  const choices = h("select", {
+    class: "eb-input",
+    "aria-label": T({ tr: "Haritadaki etiketli kelimeler", en: "Labelled words on the map" }),
+  }) as HTMLSelectElement;
+  mapWords = choices;
+  choices.addEventListener("change", () => {
+    if (choices.value) selectWord(choices.value);
+  });
   const picker = branchPicker(state.slots, () => drawMap());
   const shared = h(
     "label",
@@ -168,6 +185,7 @@ function mapCard(): HTMLElement {
     ),
     picker,
     shared,
+    choices,
     mapLegend,
     map.wrap,
     mapNote,
@@ -509,7 +527,7 @@ interface Index {
   tfidf: TfIdf;
   X: Csr;
   /** per model: every paragraph as the idf-weighted mean of its words' unit vectors, scaled to length 1 */
-  vectors: Partial<Record<ModelName, Float64Array>>;
+  vectors: Partial<Record<ModelName, { values: Float64Array; usable: Uint8Array }>>;
 }
 let index: Index | null = null;
 let searchBox: HTMLElement | null = null;
@@ -538,29 +556,29 @@ function drawSearch(): void {
   })();
   const ix = index;
   const m = vec();
-  ix.vectors[state.model] ??= (() => {
-    const out = new Float64Array(ix.units.length * m.dim);
-    ix.units.forEach((u, r) => out.set(meanVector(m, ix.tfidf, u.words), r * m.dim));
-    return out;
-  })();
+  const stored = (ix.vectors[state.model] ??= (() => {
+    const values = new Float64Array(ix.units.length * m.dim);
+    const usable = new Uint8Array(ix.units.length);
+    ix.units.forEach((u, r) => {
+      const v = meanVector(m, ix.tfidf, u.words);
+      values.set(v, r * m.dim);
+      usable[r] = Number(v.some((n) => n !== 0));
+    });
+    return { values, usable };
+  })());
   const qWords = words(state.query);
   const lexical = tfidfSearch(ix.X, ix.tfidf.vector(qWords), 5).filter((hit) => hit.score > 0);
   const q = meanVector(m, ix.tfidf, qWords);
-  const scores = cosines(ix.vectors[state.model]!, m.dim, q);
-  const semantic = topK(scores, 5).map((row) => ({ row, score: scores[row] }));
+  const hasVector = q.some((n) => n !== 0);
+  const scores = hasVector ? cosines(stored.values, m.dim, q) : [];
+  const semantic = topK(scores, 5, (row) => !stored.usable[row]).map((row) => ({ row, score: scores[row] }));
   const known = qWords.filter((w) => ix.tfidf.index.has(w));
   const unknown = qWords.filter((w) => !ix.tfidf.index.has(w));
-  // with no word of the query in the vocabulary, every score is 0: there is nothing to list
-  const none = h("p", {
-    class: "sub",
-    text: T({
-      tr: "Eşleşen bir şey yok: sorgunun hiçbir kelimesi paragraflarda geçmiyor.",
-      en: "Nothing matches: none of the query's words occurs in the paragraphs.",
-    }),
-  });
-  const list = (hits: { row: number; score: number }[]) =>
-    !known.length || !hits.length
-      ? none.cloneNode(true)
+  const embedded = known.filter((w) => m.index.has(w));
+  const noVector = known.filter((w) => !m.index.has(w));
+  const list = (hits: { row: number; score: number }[], empty: string) =>
+    !hits.length
+      ? h("p", { class: "sub", text: empty })
       : h(
           "ol",
           { class: "eb-hits" },
@@ -578,6 +596,13 @@ function drawSearch(): void {
                 h("span", { class: "eb-num", text: nf(score, 3) }),
               ),
               h("p", { text: plain(u.text).length > 260 ? `${plain(u.text).slice(0, 260)}…` : plain(u.text) }),
+              h(
+                "details",
+                {},
+                h("summary", { text: T({ tr: "Kaynak ve tam paragraf", en: "Source and full paragraph" }) }),
+                h("p", { class: "sub", text: `${T({ tr: "Derlem dosyası", en: "Corpus file" })} · ${d.file}` }),
+                h("p", { text: plain(u.text) }),
+              ),
             );
           }),
         );
@@ -585,14 +610,32 @@ function drawSearch(): void {
     h("p", {
       class: "sub",
       text: T({
-        tr: `Sorunun sözlükte olan kelimeleri: ${known.join(", ") || "yok"}${unknown.length ? `; olmayanlar: ${unknown.join(", ")}` : ""}.`,
-        en: `The query's words in the vocabulary: ${known.join(", ") || "none"}${unknown.length ? `; not in it: ${unknown.join(", ")}` : ""}.`,
+        tr: `TF-IDF sözlüğündeki kelimeler: ${known.join(", ") || "yok"}${unknown.length ? `; olmayanlar: ${unknown.join(", ")}` : ""}.`,
+        en: `Words in the TF-IDF vocabulary: ${known.join(", ") || "none"}${unknown.length ? `; absent: ${unknown.join(", ")}` : ""}.`,
+      }),
+    }),
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: `Gömme hesabına katılan kelimeler: ${embedded.join(", ") || "yok"}.${noVector.length ? ` TF-IDF'te olup gömme sözlüğünde olmayanlar: ${noVector.join(", ")}.` : ""}`,
+        en: `Words used for the embedding: ${embedded.join(", ") || "none"}.${noVector.length ? ` In TF-IDF but absent from the embedding vocabulary: ${noVector.join(", ")}.` : ""}`,
       }),
     }),
     h(
       "div",
       { class: "rq-pair" },
-      h("div", {}, h("h3", { class: "eb-h3", text: T({ tr: "TF-IDF: aynı kelimeler", en: "TF-IDF: the same words" }) }), list(lexical)),
+      h(
+        "div",
+        {},
+        h("h3", { class: "eb-h3", text: T({ tr: "TF-IDF: aynı kelimeler", en: "TF-IDF: the same words" }) }),
+        list(
+          lexical,
+          T({
+            tr: "Eşleşen bir şey yok: sorgunun hiçbir kelimesi paragraflarda geçmiyor.",
+            en: "Nothing matches: none of the query's words occurs in the paragraphs.",
+          }),
+        ),
+      ),
       h(
         "div",
         {},
@@ -603,7 +646,14 @@ function drawSearch(): void {
             en: `Embeddings: near meanings (${T(MODEL_NAMES[state.model])})`,
           }),
         }),
-        list(semantic),
+        list(
+          semantic,
+          T(
+            hasVector
+              ? { tr: "Karşılaştırılacak paragraf vektörü yok.", en: "There are no paragraph vectors to compare." }
+              : { tr: "Bu sorgu için kullanılabilir gömme vektörü yok.", en: "This query has no usable embedding vector." },
+          ),
+        ),
       ),
     ),
   );
@@ -621,17 +671,30 @@ function searchCard(): HTMLElement {
     state.query = input.value;
     drawSearch();
   };
-  input.addEventListener("change", run);
+  const submit = h(
+    "form",
+    { class: "eb-tools" },
+    input,
+    h("button", { type: "submit", class: "btn", text: T({ tr: "Ara", en: "Search" }) }),
+  );
+  submit.addEventListener("submit", (event: Event) => {
+    event.preventDefault();
+    run();
+  });
   drawSearch();
   return card(
     h("h2", { text: T({ tr: "Anlamsal arama", en: "Search by meaning" }) }),
     intro(
       T({
-        tr: `Derlemin ${int(index?.units.length ?? 0)} paragrafında arama. TF-IDF yalnızca sorudaki kelimelerin aynısını arar. Gömmelerle arama her paragrafı ve soruyu kelimelerinin vektörlerinin ortalamasıyla temsil eder (nadir kelimeler daha ağır), böylece aynı kelime geçmese de yakın anlamlı paragrafları bulabilir; ama sözlükte olmayan bir biçim ("paslanırsa") ikisine de görünmez.`,
-        en: `A search in the corpus's ${int(index?.units.length ?? 0)} paragraphs. TF-IDF only looks for the very words of the query. Search with embeddings stands for every paragraph and the query by the mean of their words' vectors (rare words weigh more), so it can find paragraphs of near meaning without the same words; but a form that is not in the vocabulary ("paslanırsa") is invisible to both.`,
+        tr: `Derlemin ${int(index?.units.length ?? 0)} paragrafında iki arama. TF-IDF aynı kelimeleri bulur. Gömme araması, kullanılabilir kelime vektörlerini ağırlıklı olarak ortalar. Seyrek "aashto" sorgusunu deneyin. Sonra bir sonucu açıp tam paragrafın sorunuzla ilişkisini kontrol edin.`,
+        en: `Two searches over the corpus's ${int(index?.units.length ?? 0)} paragraphs. TF-IDF looks for matching words. Embedding search takes a weighted mean of the available word vectors. Try the rare query "aashto". Then open a result to check how the full paragraph relates to your question.`,
       }),
     ),
-    h("div", { class: "eb-tools" }, input, button(T({ tr: "Ara", en: "Search" }), run)),
+    submit,
+    button(T({ tr: "Seyrek sorgu: aashto", en: "Rare query: aashto" }), () => {
+      input.value = "aashto";
+      run();
+    }),
     searchBox,
   );
 }

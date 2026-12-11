@@ -7,6 +7,13 @@
   "short": "CNN",
   "title": { "tr": "Evrişimli ağ (CNN)", "en": "Convolutional network (CNN)" },
   "sub": { "tr": "Görüntüden öğrenen ağ: SimpleCNN", "en": "A network that learns from images: SimpleCNN" },
+  "route": {
+    "question": {"tr":"Aynı çizgiyi farklı konumlarda nasıl tanırız?","en":"How do we recognize the same stroke in different places?"},
+    "task": {"tr":"Bir evrişim çekirdeğini kaydırın ve aynı ağırlıkların ikinci konumda nasıl kullanıldığını izleyin.","en":"Slide a convolution kernel and see how the same weights are used at a second position."},
+    "takeaway": {"tr":"Bir pikselin seçtiğiniz çıktı hücresine nasıl katkı verdiğini açıklayın.","en":"Explain how one pixel contributes to the output cell you selected."},
+    "tab": "theory",
+    "section": "t-conv"
+  },
   "page": {
     "title": { "tr": "CNN", "en": "CNN" },
     "tabs": ["theory", "infer", "train", "math", "code", "practice"]

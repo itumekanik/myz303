@@ -28,7 +28,7 @@ function status(): Record<string, unknown> {
     model: { ready: true, source: "Kayıtlı model", meta: { test_acc: 0.9929, epochs: 10 }, version: 1, initial_seed: 42 },
     defaults: { epochs: 10, lr: 0.001, batch_size: 256, seed: 42 },
     device: "GPU · NVIDIA GeForce RTX 2060",
-    server_version: 5,
+    server_version: 6,
   };
 }
 
@@ -78,6 +78,30 @@ test.describe("served by dashboard.py", () => {
     await expect.poll(() => trained.length).toBe(1);
     expect(trained[0]).toMatchObject({ epochs: 2, batch_size: 256, seed: 42 });
     expect(tf, "TensorFlow.js and the data files are not loaded").toEqual([]);
+    void errors;
+  });
+
+  test("a completed model waits for an explicit final test", async ({ page, errors }) => {
+    await asDashboard(page);
+    let tested = false;
+    const received: unknown[] = [];
+    await page.route("**/api/status", (route) =>
+      route.fulfill({ json: { ...status(), test: tested ? { acc: 98.73, loss: 0.15 } : null } }),
+    );
+    await page.route("**/api/final-test", (route) => {
+      received.push(route.request().postDataJSON());
+      tested = true;
+      return route.fulfill({ json: { ok: true } });
+    });
+    await open(page, "cnn.html#egitim");
+    await expect(page.locator("#btn-final-test")).toBeEnabled();
+    await expect(page.locator("#tile-test")).toHaveText("—");
+    expect(received).toEqual([]);
+    await page.locator("#btn-final-test").click();
+    await expect(page.locator("#tile-test")).toHaveText("%98,73");
+    await expect(page.locator("#tile-test-sub")).toContainText("9.873/10.000");
+    await expect(page.locator("#btn-final-test")).toBeHidden();
+    expect(received).toEqual([{ run_id: 1 }]);
     void errors;
   });
 

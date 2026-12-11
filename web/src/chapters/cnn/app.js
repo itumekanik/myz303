@@ -54,6 +54,8 @@ export const SERVER_MESSAGES = [
 
 export function localizeServerMessage(message) {
   if (!message) return message;
+  if (message === "Son test için tamamlanmış bir eğitim gerekli.")
+    return L({ tr: message, en: "The final test needs the selected training run to be complete." });
   for (const [pattern, key] of SERVER_MESSAGES) {
     const match = message.match(pattern);
     if (match) return t(key, match.groups);
@@ -64,7 +66,7 @@ export function localizeServerMessage(message) {
 // =====================================================================
 // Training tab
 // =====================================================================
-export const STAGES = ["loading", "training", "validating", "testing", "saving"];
+export const STAGES = ["loading", "training", "validating", "saving"];
 export const stateLabel = (state) => t(`state.${state}`);   // idle, running, done, stopped, error
 export const stageLabel = (stage) => t(`busy.${stage}`);    // what a running job is doing
 export const form = $("#train-form");
@@ -72,9 +74,12 @@ const editedFields = new Set();
 form.addEventListener("input", (event) => editedFields.add(event.target.name));
 export const seen = {};
 export let lastStatus = null;
+let finalTestRequest = false;
+let finalTestError = "";
 
 export function resetSeen(runId) {
   Object.assign(seen, { run: runId, charts: "", history: "", log: -1, samplesRun: null, samplesKey: undefined });
+  finalTestError = "";
 }
 
 export function renderStatus(st) {
@@ -90,7 +95,7 @@ export function renderStatus(st) {
   $("#device-badge").replaceChildren(h("span", { class: "badge-short", text: deviceKind }),
     deviceName.length ? h("span", { class: "badge-long", text: ` · ${deviceName.join(" · ")}` }) : "");
   $("#device-badge").title = `${L({ tr: "Eğitimin çalıştığı cihaz", en: "Device training runs on" })}: ${st.device}`;
-  renderModelBadge(st.model);
+  renderModelBadge(st.model, st.restored?.origin === "PyTorch");
 
   // Form: opens with the SimpleCNN.py defaults; only a run in progress shows its own settings.
   // A value the reader typed before this first status arrived stays.
@@ -101,8 +106,9 @@ export function renderStatus(st) {
     }
     seen.formFilled = true;
   }
-  for (const input of form.querySelectorAll("input")) input.disabled = st.running;
-  $("#btn-start").disabled = st.running;
+  const busy = st.running || st.evaluating || finalTestRequest;
+  for (const input of form.querySelectorAll("input")) input.disabled = busy;
+  $("#btn-start").disabled = busy;
   $("#btn-start").textContent = t(st.running ? "btn.running" : st.run_id ? "btn.retrain" : "btn.start");
   $("#btn-stop").disabled = !st.running;
 
@@ -117,7 +123,6 @@ export function renderStatus(st) {
       : t("hint.loading"),
     training: st.epoch ? `Epoch ${st.epoch}/${epochs} · batch ${st.batch}/${st.batches}` : t("hint.training"),
     validating: last ? t("hint.lastval", { v: fmtPct(last.val_acc) }) : t("hint.validating"),
-    testing: st.test ? t("hint.acc", { v: fmtPct(st.test.acc) }) : t("hint.testing"),
     saving: t(onServer ? "hint.saving.server" : "hint.saving"),
   };
   for (const li of $("#stepper").children) {
@@ -158,8 +163,7 @@ export function renderStatus(st) {
   } else {
     $("#tile-val-sub").textContent = t("tile.everyepoch");
   }
-  $("#tile-test").textContent = st.test ? fmtPct(st.test.acc) : "—";
-  $("#tile-test-sub").textContent = st.test ? t("tile.loss", { v: fmtNum(st.test.loss, 4) }) : t("tile.atend");
+  renderFinalTest(st);
   $("#tile-time").textContent = st.elapsed != null ? fmtDuration(st.elapsed) : "—";
   $("#tile-time-sub").textContent = eta != null ? t("eta", { t: fmtDuration(eta) }) : st.state === "done" ? t("tile.totaltime") : " ";
 
@@ -172,12 +176,32 @@ export function renderStatus(st) {
   renderModelState(st);
 }
 
-export function renderModelBadge(model) {
+function renderFinalTest(st) {
+  const button = $("#btn-final-test");
+  const reference = st.restored?.origin === "PyTorch";
+  const active = finalTestRequest || st.evaluating;
+  button.hidden = st.state !== "done" || reference || Boolean(st.test);
+  button.disabled = st.running || active;
+  const count = st.dataset_sizes?.test ?? 10000;
+  const result = st.test
+    ? `${fmtInt(Math.round(st.test.acc * count / 100))}/${fmtInt(count)} · ${t("tile.loss", { v: fmtNum(st.test.loss, 4) })}`
+    : "";
+  $("#tile-test").textContent = st.test ? fmtPct(st.test.acc) : "—";
+  const note = $("#tile-test-sub");
+  const message = active
+    ? L({ tr: "Ayrılmış test kümesi ölçülüyor…", en: "Evaluating the held-out test set…" })
+    : finalTestError || (st.test
+      ? `${reference ? L({ tr: "Referans koşu", en: "Reference run" }) + " · " : ""}${result}`
+      : L({ tr: "Ayarları doğrulamayla seçin. Son çalıştırmayı burada test edin.", en: "Choose settings on validation. Run the test on your final model here." }));
+  if (note.textContent !== message) note.textContent = message;
+}
+
+export function renderModelBadge(model, reference) {
   const badge = $("#model-badge");
   badge.classList.toggle("ready", model.ready);
   // Narrow top bars keep only the accuracy; the model's source is in the long part
-  if (model.ready && model.meta?.test_acc != null) {
-    $("#model-badge-text").replaceChildren(h("span", { class: "badge-long", text: `${modelSourceText(model)} · ` }), `test ${fmtPct(model.meta.test_acc)}`);
+  if (reference && model.ready && model.meta?.test_acc != null) {
+    $("#model-badge-text").textContent = `${L({ tr: "Referans", en: "Reference" })} ${fmtPct(model.meta.test_acc)}`;
   } else {
     $("#model-badge-text").textContent = model.ready ? modelSourceText(model) : t("model.none");
   }
@@ -193,7 +217,7 @@ export function renderRunBanner(st) {
   seen.banner = key;
   banner.className = "banner inline";
   banner.replaceChildren();
-  if (st.state === "done" && st.test) {
+  if (st.state === "done") {
     banner.classList.add("good");
     const go = h("button", { type: "button", class: "btn small", text: t("run.try") });
     go.addEventListener("click", () => selectTab("infer"));
@@ -202,11 +226,12 @@ export function renderRunBanner(st) {
     // browser replaces it until the reader goes back to it. On dashboard.py: the last run, saved in
     // checkpoints/, which the next run replaces.
     const fromBrowser = st.restored?.origin === "this browser";
-    const v = fmtPct(st.test.acc);
-    const text = onServer ? t(st.restored ? "run.restored" : "run.done.server", { d: when, v })
-      : !st.restored ? t("run.done", { v })
-        : fromBrowser ? t("run.restored.browser", { d: when, v })
-          : t("run.restored.pytorch", { d: when, v, dev: st.model?.meta?.device ?? "GPU" });
+    const reference = st.restored?.origin === "PyTorch";
+    const text = reference && st.test
+      ? t("run.restored.pytorch", { d: when, v: fmtPct(st.test.acc), dev: st.model?.meta?.device ?? "GPU" })
+      : st.restored
+        ? L({ tr: `Son eğitim yüklendi (${when}). Modeli doğrulama eğrileriyle değerlendirin.`, en: `Last training run loaded (${when}). Review the model using its validation curves.` })
+        : L({ tr: "Eğitim tamamlandı ve model kaydedildi. Kararınızı doğrulama sonuçlarıyla verin.", en: "Training finished and the model was saved. Use the validation results to choose a model." });
     banner.append(h("span", { class: "icon", text: "✓" }), h("span", { text }), go);
     go.style.marginLeft = "auto";
     if (!onServer && (fromBrowser || !st.restored)) {
@@ -444,6 +469,21 @@ $("#btn-stop").addEventListener("click", async () => {
   }
 });
 
+$("#btn-final-test").addEventListener("click", async () => {
+  if (!lastStatus || finalTestRequest || lastStatus.evaluating) return;
+  finalTestRequest = true;
+  finalTestError = "";
+  renderStatus(lastStatus);
+  try {
+    await api("/api/final-test", { run_id: lastStatus.run_id });
+  } catch (error) {
+    finalTestError = error.message;
+  } finally {
+    finalTestRequest = false;
+    poll();
+  }
+});
+
 // =====================================================================
 // Which model the Inference and Theory tabs show
 // "trained" or "initial": the random weights training starts from, to show what training changes
@@ -480,7 +520,7 @@ export function describeModels(model) {
   const text = modelView.which === "initial"
     ? t("model.initial.desc", { s: model.initial_seed ?? "—" })
     : model.ready
-      ? `${modelSourceText(model)}${model.meta?.test_acc != null ? ` · ${t("model.testacc", { v: fmtPct(model.meta.test_acc) })}` : ""}`
+      ? modelSourceText(model)
       : t("model.notrained");
   for (const el of document.querySelectorAll("[data-model-desc]")) el.textContent = text;
   const float = document.querySelector(".model-float");
@@ -495,7 +535,8 @@ document.addEventListener("click", (event) => {
 // Switching the model re-runs the current input, so both versions can be compared directly
 document.addEventListener("model-view-change", () => {
   if (!$("#panel-infer").hidden) syncInference();
-  if (infer.last && modelUsable()) requestPredict(infer.last);
+  if (infer.last && modelUsable()) requestPredict(infer.last, { changed: true });
+  else clearPredictionRequest();
 });
 
 // =====================================================================
@@ -526,7 +567,7 @@ export const LAYERS = [
 export const layerRows = {};
 export const pad = $("#draw");
 export const padCtx = pad.getContext("2d");
-export const infer = { busy: false, queued: null, last: null, lastSent: 0, inked: false, modelVersion: null, samplesRequested: false, result: null, cleared: 0 };
+export const infer = { busy: false, queued: null, last: null, lastSent: 0, inked: false, modelVersion: null, samplesRequested: false, sampleLoad: 0, result: null, request: 0 };
 
 export function buildLayerRows() {
   const host = $("#layers");
@@ -607,29 +648,52 @@ export function renderPrediction(result, input) {
   tag.hidden = false;
   tag.textContent = modelLabel(result.model);
   tag.classList.toggle("initial", result.model === "initial");
-  paint($("#input-view"), result.input, 28, 28, "gray");
+  const image = $("#input-view");
+  image.parentElement.hidden = false;
+  paint(image, result.input, 28, 28, "gray");
   probabilityChart($("#prob-chart"), result.probabilities, result.prediction);
   renderLayers(result);
+  $("#t-use-infer").disabled = false;
 }
 
 export function resetPrediction(message = t("pred.prompt")) {
+  infer.result = null;
   infer.shownInput = null;
   $("#pred-digit").textContent = "–";
   $("#pred-conf").textContent = message;
   $("#pred-source").textContent = "";
+  $("#pred-model").hidden = true;
+  const image = $("#input-view");
+  image.parentElement.hidden = true;
+  delete image._paint;
+  $("#prob-chart").replaceChildren();
+  for (const layer of LAYERS) {
+    const { body, shape } = layerRows[layer.key];
+    body._peaks = null;
+    body.replaceChildren(h("p", { class: "placeholder", text: t("layers.placeholder") }));
+    shape.textContent = layer.shape || "";
+  }
+  $("#t-use-infer").disabled = true;
+  if (zoom.dialog.open && zoom.source?.closest("#panel-infer")) zoom.dialog.close();
+  hideTip();
 }
 
-export async function sendPredict(input) {
+function clearPredictionRequest() {
+  infer.request += 1;
+  infer.queued = null;
+  resetPrediction();
+}
+
+async function sendPredict({ input, request, model }) {
   infer.busy = true;
   infer.lastSent = performance.now();
-  const cleared = infer.cleared; // a reply to a drawing erased in the meantime is ignored
   try {
     const body = input.kind === "draw" ? { image: pad.toDataURL("image/png") } : { test_index: input.index };
-    body.model = modelView.which;
+    body.model = model;
     const result = await api("/api/predict", body);
-    if (cleared === infer.cleared) renderPrediction(result, input);
+    if (request === infer.request) renderPrediction(result, input);
   } catch (error) {
-    if (cleared === infer.cleared) resetPrediction(error.message);
+    if (request === infer.request) resetPrediction(error.message);
   } finally {
     infer.busy = false;
     if (infer.queued) {
@@ -641,15 +705,18 @@ export async function sendPredict(input) {
 }
 
 /** Sends a prediction request; while one is in flight only the latest input is kept. */
-export function requestPredict(input, throttled = false) {
+export function requestPredict(input, { throttled = false, changed = false } = {}) {
+  const previous = infer.last;
   infer.last = input;
+  if (changed || previous?.kind !== input.kind || previous?.index !== input.index) clearPredictionRequest();
   if (input.kind === "draw" && !infer.inked) return;
   if (throttled && performance.now() - infer.lastSent < 120) return;
+  const next = { input, request: ++infer.request, model: modelView.which };
   if (infer.busy) {
-    infer.queued = input;
+    infer.queued = next;
     return;
   }
-  sendPredict(input);
+  sendPredict(next);
 }
 
 export function clearPad() {
@@ -685,14 +752,14 @@ pad.addEventListener("pointerdown", (event) => {
   drawing = true;
   lastPoint = padPoint(event);
   strokeTo(lastPoint, lastPoint);
-  infer.last = { kind: "draw" };
+  requestPredict({ kind: "draw" }, { throttled: true });
 });
 pad.addEventListener("pointermove", (event) => {
   if (!drawing) return;
   const point = padPoint(event);
   strokeTo(lastPoint, point);
   lastPoint = point;
-  requestPredict({ kind: "draw" }, true);
+  requestPredict({ kind: "draw" }, { throttled: true });
 });
 export const endStroke = () => {
   if (!drawing) return;
@@ -703,18 +770,19 @@ pad.addEventListener("pointerup", endStroke);
 pad.addEventListener("pointercancel", endStroke);
 
 $("#btn-clear").addEventListener("click", () => {
+  drawing = false;
   clearPad();
-  infer.cleared += 1;
-  infer.queued = null;
   infer.last = { kind: "draw" };
   for (const node of $("#test-samples").children) node.classList.remove("selected");
-  resetPrediction();
+  clearPredictionRequest();
 });
 
 export async function loadTestSamples(autoPick) {
   const grid = $("#test-samples");
+  const load = ++infer.sampleLoad;
   try {
     const { samples } = await api("/api/test-samples?n=12");
+    if (load !== infer.sampleLoad) return;
     grid.replaceChildren(...samples.map((sample) => {
       const canvas = h("canvas", { class: "px" });
       paint(canvas, sample.pixels, 28, 28, "gray");
@@ -723,14 +791,15 @@ export async function loadTestSamples(autoPick) {
       button.addEventListener("click", () => pickSample(sample, button));
       return button;
     }));
-    if (autoPick && samples.length) pickSample(samples[0], grid.firstElementChild);
+    if (autoPick && !infer.last && samples.length) pickSample(samples[0], grid.firstElementChild);
   } catch (error) {
-    grid.replaceChildren(h("p", { class: "placeholder", text: error.message }));
+    if (load === infer.sampleLoad) grid.replaceChildren(h("p", { class: "placeholder", text: error.message }));
   }
 }
 
 export function pickSample(sample, button) {
   for (const node of $("#test-samples").children) node.classList.toggle("selected", node === button);
+  drawing = false;
   clearPad();
   requestPredict({ kind: "test", index: sample.index, label: sample.label });
 }
@@ -748,7 +817,7 @@ export function syncInference() {
   if (model.version !== infer.modelVersion) {
     const changed = infer.modelVersion !== null;
     infer.modelVersion = model.version;
-    if (changed && infer.last) requestPredict(infer.last);
+    if (changed && infer.last) requestPredict(infer.last, { changed: true });
   }
 }
 

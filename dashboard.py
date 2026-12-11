@@ -21,14 +21,15 @@ API below instead of answering them in the browser:
 
     GET  /api/status            training progress, the loaded model, defaults
     POST /api/train, /api/stop  start (settings as JSON) or stop a training run
+    POST /api/final-test        evaluate the chosen finished run on held-out images
     POST /api/predict           a drawing, a test image or 28x28 pixels -> every layer
     GET  /api/test-samples?n=   random MNIST test images
     GET  /api/theory/params     the conv1 / BatchNorm1 weights for the Theory tab
 
 The browser answers the same paths with the same JSON (web/src/engines/cnn/backend.ts).
 The model, data loading and evaluation code are reused from SimpleCNN.py, and
-the web server uses only the Python standard library. With the default
-settings a dashboard run gives exactly the same result as `python SimpleCNN.py`.
+the web server uses only the Python standard library. The dashboard uses the
+same training defaults as `python SimpleCNN.py`. Its final test is a separate action.
 The trained model is kept in checkpoints/simple_cnn.pt.
 """
 import argparse
@@ -77,7 +78,7 @@ RUN_FILE = CHECKPOINT.with_name("simple_cnn_run.json")
 RUN_FIELDS = ("config", "epoch", "batch", "batches", "step", "dataset_sizes", "batch_losses", "history",
               "test", "filters", "samples", "sample_predictions", "log", "started_at", "finished_at")
 # Bumped when the API changes (also in web/src/engines/cnn/backend.ts)
-SERVER_VERSION = 5
+SERVER_VERSION = 6
 
 NUM_SAMPLES = 16      # Validation images whose predictions are shown while training
 FILTER_EVERY = 10     # Refresh the conv1 filter snapshot every N batches
@@ -328,6 +329,15 @@ class InferenceEngine:
         image, label = test_set[index]
         return image.unsqueeze(0), int(label)
 
+    def final_test(self, batch_size: int) -> tuple[float, float]:
+        """Uses the selected weights in a separate model without active display hooks."""
+        model = cnn.SimpleCNN(num_classes=cnn.num_class)
+        with self.lock:
+            model.load_state_dict(self._pick("trained").state_dict())
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        loader = torch.utils.data.DataLoader(self._test_dataset(), batch_size=batch_size)
+        return cnn.evaluate_model(model.to(device), torch.nn.CrossEntropyLoss(), loader, device)
+
     def predict(self, image: torch.Tensor, which: str = "trained") -> dict:
         """Runs a model on one (1, 1, 28, 28) image and returns every stage's output."""
         with self.lock:
@@ -378,7 +388,7 @@ class TrainingSession:
     def _reset(self, config):
         self.config = config
         self.state = "idle"          # idle | running | done | stopped | error
-        self.stage = None            # loading | training | validating | testing | saving | done
+        self.stage = None            # loading | training | validating | saving | done
         self.message = ""
         self.epoch = 0
         self.batch = 0
@@ -388,6 +398,7 @@ class TrainingSession:
         self.batch_losses = []
         self.history = []
         self.test = None
+        self.evaluating = False
         self.filters = None
         self.samples = None
         self.sample_predictions = None
@@ -401,7 +412,7 @@ class TrainingSession:
 
     def start(self, config: dict) -> bool:
         with self.lock:
-            if self.is_running():
+            if self.is_running() or self.evaluating:
                 return False
             self.run_id += 1
             self._reset(config)
@@ -415,6 +426,24 @@ class TrainingSession:
 
     def stop(self):
         self.stop_event.set()
+
+    def final_test(self, run_id) -> bool:
+        with self.lock:
+            if (type(run_id) is not int or run_id != self.run_id or self.state != "done"
+                    or self.is_running() or self.evaluating):
+                return False
+            if self.test is not None:
+                return True
+            self.evaluating = True
+            batch_size = self.config["batch_size"]
+        try:
+            acc, loss = self.engine.final_test(batch_size)
+            self._set(test={"loss": round(loss, 5), "acc": round(acc, 3)})
+            self._log(f"Final test: Loss: {loss:.4f}, Accuracy: {acc:.2f}%")
+            self._save_run(self.engine.info()["meta"]["trained_at"])
+            return True
+        finally:
+            self._set(evaluating=False)
 
     def _log(self, text: str):
         print(text)
@@ -486,15 +515,8 @@ class TrainingSession:
                                        f"Epoch {epoch}/{config['epochs']} sonrası (eğitim sürüyor)")
 
             self._check_stop()
-            self._set(stage="testing")
-            test_acc, test_loss = cnn.evaluate_model(model, criterion, test_loader, device)
-            self._set(test={"loss": round(test_loss, 5), "acc": round(test_acc, 3)})
-            self._log(f"Test Loss: {test_loss:.4f}, Test Accuracy: {test_acc:.2f}%")
-            self._check_stop()   # Stopped during the last evaluation: the saved model stays
-
             self._set(stage="saving")
-            meta = {**config, "test_acc": round(test_acc, 3), "test_loss": round(test_loss, 5),
-                    "val_acc": self.history[-1]["val_acc"], "device": device_name(),
+            meta = {**config, "val_acc": self.history[-1]["val_acc"], "device": device_name(),
                     "trained_at": datetime.now().isoformat(timespec="seconds")}
             self.engine.save_checkpoint(model.state_dict(), meta, initial_state)
             self.engine.load_state(model.state_dict(), "Yeni eğitilen model", meta)
@@ -601,6 +623,7 @@ class TrainingSession:
                 "batch_losses": list(self.batch_losses),
                 "history": list(self.history),
                 "test": self.test,
+                "evaluating": self.evaluating,
                 "filters": self.filters,
                 "samples": self.samples,
                 "sample_predictions": self.sample_predictions,
@@ -766,6 +789,11 @@ def make_handler(session: TrainingSession, engine: InferenceEngine, site: Path =
 
                 if path == "/api/stop":
                     session.stop()
+                    return self._json({"ok": True})
+
+                if path == "/api/final-test":
+                    if not session.final_test(body.get("run_id")):
+                        return self._error("Son test için tamamlanmış bir eğitim gerekli.", HTTPStatus.CONFLICT)
                     return self._json({"ok": True})
 
                 if path == "/api/predict":

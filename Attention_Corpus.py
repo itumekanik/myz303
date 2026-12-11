@@ -403,12 +403,13 @@ def load_model(docs, path, s, device="cpu", train_if_missing=True, tag=None):
 def encode(model, data, text):
     """A sentence typed by hand: its words and their numbers ([MASK] or _ marks a blank), at most max_len words
     (the model was trained on pieces of that length), and how many words were cut after them."""
-    text = re.sub(r"\[mask\]|_+", " qqmaskqq ", text, flags=re.IGNORECASE)
-    every = E.words(text)
+    every = []
+    for i, part in enumerate(re.split(r"(\[mask\]|_+)", text, flags=re.IGNORECASE)):
+        every.extend([MASK] if i % 2 else E.words(part))
     words = every[: model.s["max_len"]]
     index = {w: i for i, w in enumerate(data.vocab)}
-    ids = [model.V + 1 if w == "qqmaskqq" else index.get(w, model.V) for w in words]
-    return [MASK if w == "qqmaskqq" else w for w in words], np.array(ids, dtype=np.int64), len(every) - len(words)
+    ids = [model.V + 1 if w == MASK else index.get(w, model.V) for w in words]
+    return words, np.array(ids, dtype=np.int64), len(every) - len(words)
 
 
 def run_one(model, ids):

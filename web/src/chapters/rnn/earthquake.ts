@@ -359,7 +359,7 @@ function render(): void {
           ground.wrap,
           h("div", {
             class: "rq-plot-title",
-            text: T({ tr: "Tepe yer değiştirmesi: gerçek ve tahminler", en: "Roof displacement: the truth and the predictions" }),
+            text: T({ tr: "Tepe yer değiştirmesi: simülasyon ve tahminler", en: "Roof displacement: simulation and predictions" }),
           }),
           roof.wrap,
           h("div", { id: "rq-legend" }),
@@ -436,7 +436,7 @@ function update(): void {
   roof.set(lines);
   roof.setLabel(
     T({ tr: "Tepe yer değiştirmesi; en büyük değerler: ", en: "Roof displacement; largest values: " }) +
-      [[T({ tr: "gerçek", en: "true" }), c.y] as const, ...shown.map((k) => [T(MODEL_NAMES[k]), c.preds[k]] as const)]
+      [[T({ tr: "simülasyon", en: "simulation" }), c.y] as const, ...shown.map((k) => [T(MODEL_NAMES[k]), c.preds[k]] as const)]
         .map(([name, v]) => `${name} ${nf(Math.max(...Array.from(v, Math.abs)), 2)} cm`)
         .join(", "),
   );
@@ -446,8 +446,8 @@ function update(): void {
       {
         style: state.damage ? "damaged" : "truth",
         text: state.damage
-          ? T({ tr: "gerçek (hasarlı bina)", en: "true (damaged building)" })
-          : T({ tr: "gerçek (Newmark çözümü)", en: "true (Newmark solution)" }),
+          ? T({ tr: "simülasyon (hasarlı bina)", en: "simulation (damaged building)" })
+          : T({ tr: "simülasyon (Newmark çözümü)", en: "simulation (Newmark solution)" }),
       },
       ...shown.map((k) => ({ style: k, text: T(MODEL_NAMES[k]) })),
     ]),
@@ -462,8 +462,8 @@ function update(): void {
     T({ tr: "Binanın en büyük yer değiştirmedeki çizimi", en: "The building at its largest displacement" }),
   );
   document.getElementById("rq-building-note")!.textContent = T({
-    tr: `Kalın çizgi gerçek bina, kesikli çizgi ${T(MODEL_NAMES[state.memory])} tahmini; en büyük yer değiştirme anı (${nf(peakAt * DT, 2)} s). "Oynat" ile depremi izleyin.`,
-    en: `The thick line is the real building, the dashed one the ${T(MODEL_NAMES[state.memory])} prediction; the moment of the largest displacement (${nf(peakAt * DT, 2)} s). Press "Play" to watch the earthquake.`,
+    tr: `Kalın çizgi Newmark simülasyonu, kesikli çizgi ${T(MODEL_NAMES[state.memory])} tahmini. En büyük yer değiştirme ${nf(peakAt * DT, 2)} s anında. "Oynat" ile depremi izleyin.`,
+    en: `The thick line is the Newmark simulation and the dashed line is the ${T(MODEL_NAMES[state.memory])} prediction. The largest displacement is at ${nf(peakAt * DT, 2)} s. Press "Play" to watch the earthquake.`,
   });
   // the memory of the selected model
   const m = L.models[state.building][state.memory];
@@ -506,7 +506,15 @@ function results(set: Loaded["set"]["buildings"][BuildingKey]): void {
   ];
   const peakOf = (v: ArrayLike<number>) => Math.max(...Array.from(v, Math.abs));
   const rows = [
-    [T({ tr: "Gerçek (Newmark)", en: "True (Newmark)" }), "", "", nf(peakOf(c.y), 2), ...(yielding ? [nf(residual(c.y), 2)] : []), "", ""],
+    [
+      T({ tr: "Simülasyon (Newmark)", en: "Simulation (Newmark)" }),
+      "",
+      "",
+      nf(peakOf(c.y), 2),
+      ...(yielding ? [nf(residual(c.y), 2)] : []),
+      "",
+      "",
+    ],
     ...KINDS.map((k) => {
       const p = c.preds[k];
       const tm = set.models[k];
@@ -569,8 +577,8 @@ async function alarm(): Promise<void> {
     notes.push(
       h("p", {
         text: T({
-          tr: "Bu depremler eğitimdekilerden güçlü (0,6–0,8 g; eğitimde en çok 0,4 g). Ağlar görmedikleri bir aralıkta tahmin ediyor: dışkestirim. Aktivasyonsuz RNN doğrusal bir binada yine doğrudur; tanh'lı ağlar doyar ve tepeleri kaçırır.",
-          en: "These earthquakes are stronger than the training records (0.6–0.8 g; at most 0.4 g in training). The networks predict outside the range they saw: extrapolation. On a linear building the linear RNN stays right; the networks with tanh saturate and miss the peaks.",
+          tr: "Bu depremler eğitimdekilerden güçlü (0,6–0,8 g, eğitimde en çok 0,4 g). Bu bir dışkestirim. Test ve Güçlü sütunlarında her modelin NRMSE'sini karşılaştırın. Doyma payını İç yapı sekmesinde ayrıca inceleyin.",
+          en: "These earthquakes are stronger than the training records (0.6–0.8 g, at most 0.4 g in training). This is extrapolation. Compare each model's NRMSE in the Test and Strong columns. Inspect saturation separately on the Inside tab.",
         }),
       }),
     );
@@ -600,8 +608,8 @@ async function alarm(): Promise<void> {
     const on = err > thr;
     line.classList.toggle("on", on);
     line.textContent = T({
-      tr: `Hasar alarmı (${T(MODEL_NAMES[kind])}): bu kayıtta hata ${nf(err, 3)}, eşik ${nf(thr, 3)} (sağlam binanın 50 doğrulama kaydındaki hataların %99'luk dilimi) → ${on ? "ALARM" : "alarm yok"}.`,
-      en: `Damage alarm (${T(MODEL_NAMES[kind])}): error ${nf(err, 3)} on this record, threshold ${nf(thr, 3)} (the 99th percentile of the errors on the undamaged building's 50 validation records) → ${on ? "ALARM" : "no alarm"}.`,
+      tr: `Hasar alarmı (${T(MODEL_NAMES[kind])}). Newmark simülasyonuna göre gürültüsüz NRMSE ${nf(err, 6)}, sağlam doğrulama eşiği ${nf(thr, 6)} (50 kaydın %99'luk dilimi). Hata eşiği ${on ? "aştı → ALARM" : "aşmadı → alarm yok"}. Saha ölçümünde karşılaştırma için tepe yer değiştirmesi de gerekir.`,
+      en: `Damage alarm (${T(MODEL_NAMES[kind])}). Noise-free NRMSE against the Newmark simulation is ${nf(err, 6)}, with a threshold of ${nf(thr, 6)} (the 99th percentile on 50 undamaged validation records). The error ${on ? "passed the threshold → ALARM" : "stayed at or below the threshold → no alarm"}. A field comparison would also need a roof displacement signal.`,
     });
     return;
   }

@@ -7,6 +7,12 @@
   "short": "Attention",
   "title": { "tr": "Dikkat mekanizması (Attention)", "en": "The attention mechanism" },
   "sub": { "tr": "Ağ, cümlenin hangi kelimesine bakacağını öğrenir", "en": "The network learns which word of a sentence to look at" },
+  "route": {
+    "question": {"tr":"Gizli kelimeyi cümlede hangi ipucu ele veriyor?","en":"What clue in the sentence gives away the masked word?"},
+    "task": {"tr":"Bir kelimeyi maskeleyin ve iki başlığın en çok ağırlık verdiği sözcükleri karşılaştırın.","en":"Mask a word and compare the words given the highest weights by two heads."},
+    "takeaway": {"tr":"Yüksek dikkat ağırlığı ile doğru tahmin arasındaki farkı açıklayın.","en":"Explain how a high attention weight differs from a correct prediction."},
+    "tab": "attend"
+  },
   "page": {
     "title": { "tr": "Dikkat mekanizması", "en": "The attention mechanism" },
     "tabs": ["theory", "attend", "senses", "train", "inside", "math", "code", "practice"]

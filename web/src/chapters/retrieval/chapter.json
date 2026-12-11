@@ -1,0 +1,21 @@
+{
+  "$schema": "../chapter.schema.json",
+  "id": "retrieval",
+  "order": 9,
+  "status": "ready",
+  "year": "2026",
+  "short": "RAG",
+  "title": { "tr": "Kaynak bulma ve kanıta dayalı cevap", "en": "Retrieval and evidence-based answers" },
+  "sub": { "tr": "Bir iddiayı kaynakla sınayın", "en": "Check a claim against its source" },
+  "route": {
+    "question": { "tr": "Bulunan paragraf cevabı destekliyor mu?", "en": "Does the retrieved passage support the answer?" },
+    "task": { "tr": "Sorguyu değiştirin ve cevabı destekleyen pasajı seçin.", "en": "Change the query and select the passage that supports the answer." },
+    "takeaway": { "tr": "Kaynak bulmakla doğru cevap vermenin neden iki ayrı ölçüm olduğunu açıklayın.", "en": "Explain why retrieving a source and answering correctly are two separate measurements." },
+    "tab": "play"
+  },
+  "page": {
+    "title": { "tr": "Kaynak bulma ve kanıta dayalı cevap", "en": "Retrieval and evidence-based answers" },
+    "brand": { "tr": "Kaynağa dayalı cevap", "en": "Evidence-based answers" },
+    "tabs": ["theory", "play"]
+  }
+}

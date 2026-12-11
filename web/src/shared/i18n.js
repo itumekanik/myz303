@@ -136,7 +136,7 @@ Object.assign(STATIC_EN, {
   "theme.dark": "Dark",
   "theme.system": "System theme",
   "train.settings": "Settings",
-  "train.defaults": "Defaults match <code>SimpleCNN.py</code>. <span data-engine=\"browser\">Training runs in this browser; the result is close to PyTorch's.</span><span data-engine=\"server\">Training runs on this computer with PyTorch; the same seed gives the same result.</span>",
+  "train.defaults": "Defaults match <code>SimpleCNN.py</code>. <span data-engine=\"browser\">Training runs in this browser.</span><span data-engine=\"server\">Training runs on this computer with PyTorch.</span> Use validation results to compare settings.",
   "train.f.epochs": "Epochs",
   "train.f.lr": "Learning rate",
   "train.f.batch": "Batch size",

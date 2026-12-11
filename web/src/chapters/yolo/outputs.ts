@@ -91,8 +91,8 @@ const SECTIONS: Section[] = [
         en: R`The losses' absolute values do not matter; how they change over time does. Do not compare the losses with each other either: each has its own scale and weight. The P and R of the validation line are measured at one confidence threshold, which Ultralytics picks (section 12).`,
       },
       {
-        tr: R`Başlangıç satırları da okunmalı: "528 images, 53 backgrounds, 0 corrupt" eğitim karelerinin 53'ünde hiç nesne olmadığını (yalnızca arka plan: modele "burada bir şey yok" demeyi öğretir) ve bozuk etiket olmadığını söyler. <code>args.yaml</code> bütün ayarları saklar; eğitimi tekrarlamak için gereken tek dosyadır.`,
-        en: R`Read the first lines too: "528 images, 53 backgrounds, 0 corrupt" says 53 training tiles have no objects (background only: they teach the model to say "nothing here") and no label is broken. <code>args.yaml</code> keeps every setting; it is the one file needed to repeat the run.`,
+        tr: R`"528 images, 53 backgrounds, 0 corrupt", 53 eğitim karesinde etiketli nesne olmadığını ve bozuk örnek bulunmadığını söyler. <code>args.yaml</code> ayarları saklar. Koşuyu yeniden kurmak için kare ve etiket sürümü, veri ayrımı, başlangıç ağırlığı, kütüphane sürümleri ve aygıt da gerekir.`,
+        en: R`"528 images, 53 backgrounds, 0 corrupt" means 53 training tiles have no labelled objects and none were marked corrupt. <code>args.yaml</code> records settings. Repeating the run also requires the image and label versions, the split, the starting weights, the library versions and the device.`,
       },
     ],
     model: {
@@ -330,8 +330,8 @@ const SECTIONS: Section[] = [
       },
     ],
     model: {
-      tr: R`Eşik 0,25'te: 2329 binadan 1463'ü bulundu, 864'ü kaçtı; 647 kutu boşa (FP). 172 spor sahasından 54'ü bulundu. Sınıf karışması çok az (7 saha "bina" dendi): modelin asıl sorunu sınıfları karıştırmak değil, nesneyi bulmak. Eğitim sonunda yazılan resimdeki sayılar burada gördüklerinizden birkaç tane farklı olabilir (2086'ya karşı 2080 gibi): eğitimdeki doğrulama ekran kartında yarım duyarlıkla (fp16) çalışır.`,
-      en: R`At threshold 0.25: 1463 of 2329 buildings found, 864 missed; 647 boxes for nothing (FP). 54 of 172 sports fields found. Classes are rarely confused (7 fields called "building"): the model's real problem is finding objects, not telling them apart. The picture written at the end of training may differ from what you see here by a few (2080 against 2086, say): the validation during training runs in half precision (fp16) on the graphics card.`,
+      tr: R`Kutu matrisi, güven eşiği 0,25: 2329 referans binanın 1463'ü doğru sınıfa yazıldı, 864'ü arka planda kaldı ve 2'si yanlış sınıfa gitti. Bina sınıfı için toplam 866 yanlış negatif var. Ayrıca 647 bina kutusu arka planla eşleşti. 172 spor sahasının 54'ü doğru bulundu. Eğitim sırasında GPU'daki yarım duyarlık (fp16), arşiv görselindeki sayılarla küçük farklara yol açabilir.`,
+      en: R`Box matrix at confidence threshold 0.25: of 2,329 reference buildings, 1,463 were assigned the correct class, 864 landed in background and 2 in the wrong class. That gives 866 building false negatives. Another 647 building boxes were assigned to background. The model found 54 of 172 sports fields correctly. Half precision (fp16) on the training GPU may account for small differences with the archived matrix image.`,
     },
     demo: realMatrixDemo,
   },

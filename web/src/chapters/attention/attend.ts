@@ -5,6 +5,7 @@
  */
 import { h } from "../../shared/core.js";
 import type { Text } from "../../shared/chapters.ts";
+import { Rand } from "../../engines/rand.ts";
 import {
   bname,
   button,
@@ -35,12 +36,24 @@ import {
 } from "./page.ts";
 
 const state = {
-  example: 0 as number | null,
+  example: "0" as string | null,
   text: EXAMPLES[0].text,
   model: "attention" as ModelName,
   selected: EXAMPLES[0].hide as number | null,
   hidden: true,
 };
+
+const MISSED = { text: "yığma yapı taşıyıcı sistemi duvarlardan oluşan yapıdır", hide: 3, branch: "ahsap-yigma" };
+
+function sampledExample(lab: Lab): (typeof EXAMPLES)[number] {
+  const rand = new Rand(7);
+  const rows = lab.data.test.filter(
+    (row) => row.words.length >= 5 && row.words.length <= 13 && row.ids.some((id) => id < lab.vocab.length),
+  );
+  const row = rows[Math.floor(rand.uniform() * rows.length)];
+  const known = Array.from(row.ids.keys()).filter((i) => row.ids[i] < lab.vocab.length);
+  return { text: row.words.join(" "), hide: known[Math.floor(rand.uniform() * known.length)], branch: row.branch };
+}
 
 let L: Lab | null = null;
 let started = false;
@@ -105,10 +118,24 @@ function lookCard(): HTMLElement {
     const hiddenNow = state.hidden && i !== null && ids[i] < V;
     const pass = run(w, x);
     const n = ws.length;
+    const blanks = Array.from(ids.keys()).filter((k) => ids[k] === V + 1);
     const parts: (Node | null)[] = [
       h("h3", { class: "eb-h3", text: T({ tr: "Cümle (bir kelimeye tıklayın)", en: "The sentence (click a word)" }) }),
       pickerView(ws, ids, draw),
     ];
+    if (blanks.length || hiddenNow) {
+      const typedPositions = blanks.map((k) => int(k + 1)).join(", ");
+      const extra = hiddenNow && i !== null ? int(i + 1) : null;
+      parts.push(
+        h("p", {
+          class: "sub",
+          text: T({
+            tr: `Metinde yazılan boşluklar: ${typedPositions || "yok"}. Seçimle gizlenen konum: ${extra ?? "yok"}. Tahmin edilen konum: ${extra ?? (i !== null && blanks.includes(i) ? int(i + 1) : "yok")}.`,
+            en: `Typed blank positions: ${typedPositions || "none"}. Position hidden by the selection: ${extra ?? "none"}. Position being guessed: ${extra ?? (i !== null && blanks.includes(i) ? int(i + 1) : "none")}.`,
+          }),
+        }),
+      );
+    }
     if (cut) {
       const lost = !ws.includes("[MASK]") && BLANK_TYPED.test(state.text);
       parts.push(
@@ -180,8 +207,8 @@ function lookCard(): HTMLElement {
                     en: "In this model the weights are not learned: every word looks at the other words equally and not at itself. A sentence of one word has no other word to look at; all weights are 0 and the word's vector stays as it is.",
                   })
                 : T({
-                    tr: `Bu modelde ağırlıklar öğrenilmez: her öbür kelime 1/${n - 1} = %${nf(100 / (n - 1), 1)} alır, kendisi 0. İki başlık aynıdır. Düz ortalama budur.`,
-                    en: `In this model the weights are not learned: every other word gets 1/${n - 1} = ${nf(100 / (n - 1), 1)}%, the word itself 0. Both heads are the same. This is the plain average.`,
+                    tr: `Bu modelde her öbür kelime 1/${n - 1} = %${nf(100 / (n - 1), 1)} alır, seçili kelime 0 alır. İki başlıkta karışım katsayıları aynı. Girdi konum kodları ve öğrenilen değer ile çıktı dönüşümleri de kullanılır.`,
+                    en: `Every other word gets 1/${n - 1} = ${nf(100 / (n - 1), 1)}%, and the selected word gets 0. Both heads use the same mixing weights. The model still uses input position codes and learned value and output projections.`,
                   }),
           }),
         );
@@ -221,12 +248,24 @@ function lookCard(): HTMLElement {
   const examples = h(
     "select",
     { class: "eb-input", id: "aa-example", "aria-label": T({ tr: "Örnek cümle", en: "Example sentence" }) },
-    ...EXAMPLES.map((e, k) =>
-      h("option", { value: String(k), text: `${bname(e.branch)}: ${e.text.length > 60 ? `${e.text.slice(0, 58)}…` : e.text}` }),
+    h(
+      "optgroup",
+      { label: T({ tr: "Ana modelin bildiği seçilmiş örnekler", en: "Selected successes of the main model" }) },
+      ...EXAMPLES.map((e, k) =>
+        h("option", { value: String(k), text: `${bname(e.branch)}: ${e.text.length > 60 ? `${e.text.slice(0, 58)}…` : e.text}` }),
+      ),
     ),
+    h("option", {
+      value: "sample",
+      text: T({ tr: "Test havuzundan sabit tohumlu örnek (tohum 7)", en: "Seeded example from the test pool (seed 7)" }),
+    }),
+    h("option", {
+      value: "missed",
+      text: T({ tr: "Üç modelin de ilk beşte yanıldığı örnek", en: "Example all three models missed in their top five" }),
+    }),
     h("option", { value: "own", text: T({ tr: "Kendi cümleniz (aşağıya yazın)", en: "Your own sentence (type it below)" }) }),
   ) as HTMLSelectElement;
-  examples.value = state.example === null ? "own" : String(state.example);
+  examples.value = state.example ?? "own";
   const input = h("input", {
     type: "text",
     id: "aa-text",
@@ -240,8 +279,8 @@ function lookCard(): HTMLElement {
       input.focus();
       return;
     }
-    const e = EXAMPLES[Number(examples.value)];
-    state.example = Number(examples.value);
+    const e = examples.value === "sample" ? sampledExample(L!) : examples.value === "missed" ? MISSED : EXAMPLES[Number(examples.value)];
+    state.example = examples.value;
     state.text = e.text;
     state.selected = e.hide;
     state.hidden = true;
@@ -265,12 +304,19 @@ function lookCard(): HTMLElement {
     h("h2", { text: T({ tr: "Dikkat haritası", en: "The attention map" }) }),
     intro(
       T({
-        tr: `Örnek cümleler bölümün test belgelerinden: modeller onları eğitimde hiç görmedi. Bir kelimeye tıklayın: dikkat katmanı o kelimenin yeni vektörünü hesaplarken cümlenin her kelimesine ne kadar ağırlık veriyor, iki başlıkta ayrı ayrı (ağırlıklar her başlıkta %100 eder). "Seçilen kelimeyi gizle" açıkken kelime [MASK] olur ve modeller onu tahmin eder: eğitimde yaptıkları iş budur. Kendi cümlenizi de yazabilirsiniz; boşluk için [MASK] ya da _ yazın.`,
-        en: `The example sentences come from the chapter's test documents: the models never saw them while training. Click a word: while the attention layer computes that word's new vector, how much weight it gives each word of the sentence, in each of the two heads (each head's weights add up to 100%). With "Hide the chosen word" on, the word becomes [MASK] and the models guess it: the job they were trained for. You can type your own sentence too; write [MASK] or _ for a blank.`,
+        tr: `İlk örnekler ana modelin ilk sırada bildiği seçilmiş cümleler. Genel testte 7.204 boşlukta ilk tahmin isabeti %6,2. Sabit tohumlu veya üç modelin de ilk beşte yanıldığı örneği de deneyin. Bu belgeler dikkat katmanının eğitiminden ayrıldı. Başlangıç gömmeleri ve sözlük ise bu belgeleri de kullandı.`,
+        en: `The first examples are selected sentences the main model got right at rank one. The full test gave 6.2% top-1 on 7,204 blanks. Try the seeded example or one all three missed in their top five. These documents were held out of attention-layer training. The initial embeddings and vocabulary used those documents too.`,
       }),
     ),
     h("div", { class: "eb-tools" }, examples),
     h("div", { class: "eb-tools" }, input, button(T({ tr: "Göster", en: "Show" }), take)),
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: `Bir kelime seçip iki başlıktaki dikkat ağırlıklarına bakın. "Seçilen kelimeyi gizle" bir geçici boşluk açar. [MASK] ve _ ile yazdığınız boşluklar bu ayar kapalıyken de kalır.`,
+        en: `Select a word to inspect the two heads' attention weights. "Hide the chosen word" makes a temporary blank. Blanks typed as [MASK] or _ remain when the setting is off.`,
+      }),
+    }),
     h(
       "div",
       { class: "eb-tools" },
@@ -349,8 +395,8 @@ function guessCard(): HTMLElement {
     h("h2", { text: T({ tr: "Boşluğu doldurmak: üç modelin tahminleri", en: "Filling the blank: the three models' guesses" }) }),
     intro(
       T({
-        tr: "Üç model aynı veriyle, aynı adımlarla eğitildi; yalnızca bir şeyde ayrılırlar (yukarıdaki notlar). Bir boşluğun kelimesini 6.775 kelime arasından ilk tahminde bulmak zordur; doğru kelimenin kaçıncı sırada olduğu da modelin ne kadar yaklaştığını söyler. Test belgelerinin 7.204 boşluğunda isabetleri Eğitim sekmesinde.",
-        en: "The three models were trained on the same data with the same steps; they differ in one thing only (the notes above). Finding a blank's word among 6,775 words at the first guess is hard; the rank of the right word also tells how close a model came. Their scores on the 7,204 blanks of the test documents are in the Training tab.",
+        tr: "Eşit ağırlığı ana modelle kıyaslayınca iki modelde de konum kodları var. Konumsuz dikkati ana modelle kıyaslayınca ikisi de ağırlıkları öğreniyor. Eğitim sekmesinde sonuçların test kapsamını ve iki ayarı birlikte görün.",
+        en: "When comparing equal weights with the main model, both have position codes. When comparing position-free attention with the main model, both learn mixing weights. See both settings and the scope of the test in the Training tab.",
       }),
     ),
     guessBox,

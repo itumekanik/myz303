@@ -18,8 +18,8 @@ export const INFO = {
   settings: {
     title: { tr: "Ayarlar (hiperparametreler)", en: "Settings (hyperparameters)" },
     body: {
-      tr: "<p><b>Hiperparametreler</b>, eğitimden önce elle seçilen ve modelin kendisinin öğrenmediği değerlerdir: kaç [[epoch|epoch]] eğitileceği, adımların ne kadar büyük olacağı, verinin kaçarlık gruplar hâlinde işleneceği…</p><p data-engine=\"browser\">Varsayılanlar <code>SimpleCNN.py</code> ile aynıdır. PyTorch'ta bu ayarlar aynı [[seed|seed]] ile hep aynı sonucu (%99,29 test doğruluğu) verir; burada eğitim tarayıcıda, başka rastgele sayılarla çalıştığı için sonuç buna yakın olur, birebir aynı olmaz. Bir değeri değiştirip yeniden eğiterek etkisini grafiklerde karşılaştırabilirsiniz.</p><p data-engine=\"server\">Varsayılanlar <code>SimpleCNN.py</code> ile aynıdır ve aynı [[seed|seed]] ile hep aynı sonucu (%99,29 test doğruluğu) verir. Bir değeri değiştirip yeniden eğiterek etkisini grafiklerde karşılaştırabilirsiniz.</p>",
-      en: "<p><b>Hyperparameters</b> are values chosen by hand before training, which the model does not learn itself: how many [[epoch|epochs]] to train, how big the steps are, how many images are processed together…</p><p data-engine=\"browser\">The defaults match <code>SimpleCNN.py</code>. In PyTorch these settings, with the same [[seed|seed]], always give the same result (99.29% test accuracy); here training runs in the browser with other random numbers, so the result comes close to that but not digit for digit. Change one value and train again to compare its effect on the charts.</p><p data-engine=\"server\">The defaults match <code>SimpleCNN.py</code> and, with the same [[seed|seed]], always give the same result (99.29% test accuracy). Change one value and train again to compare its effect on the charts.</p>",
+      tr: "<p><b>Hiperparametreler</b> eğitimden önce seçilir. Epoch sayısı, adım boyu ve batch boyutu buna örnek.</p><p>Bir ayarı değiştirin, [[seed|tohumu]] sabit tutun ve doğrulama eğrilerini karşılaştırın. Modeli seçtikten sonra son testi ayrı çalıştırın.</p>",
+      en: "<p><b>Hyperparameters</b> are chosen before training. Examples include the number of epochs, the step size and the batch size.</p><p>Change one setting, keep the [[seed|seed]] fixed and compare the validation curves. Run the final test separately after choosing your model.</p>",
     },
     link: { tab: "code", section: "c-config", label: { tr: "Kodlama → Hiperparametreler", en: "Coding → Hyperparameters" } },
   },
@@ -77,8 +77,8 @@ export const INFO = {
   stages: {
     title: { tr: "Eğitimin aşamaları", en: "The stages of a training run" },
     body: {
-      tr: "<p data-engine=\"browser\">Bir eğitim çalıştırması beş aşamadan geçer: <b>veri yükleme → eğitim → doğrulama → test → kayıt</b>. Aşamalar <code>SimpleCNN.py</code>'dekilerle aynıdır; burada hepsi tarayıcınızda, TensorFlow.js ile çalışır.</p><p data-engine=\"server\">Bir eğitim çalıştırması beş aşamadan geçer: <b>veri yükleme → eğitim → doğrulama → test → kayıt</b>.</p><p>Eğitim ve doğrulama her epoch'ta tekrarlanır: model önce eğitim verisiyle öğrenir, sonra hiç görmediği [[val-set|doğrulama verisiyle]] ölçülür. Test yalnızca en sonda, bir kez yapılır. Her aşamanın yanındaki <b>i</b> düğmesi o aşamayı ayrıca açıklar.</p>",
-      en: "<p data-engine=\"browser\">A training run goes through five stages: <b>data loading → training → validation → test → saving</b>. They are the stages of <code>SimpleCNN.py</code>; here they all run in your browser, with TensorFlow.js.</p><p data-engine=\"server\">A training run goes through five stages: <b>data loading → training → validation → test → saving</b>.</p><p>Training and validation repeat every epoch: the model first learns from the training data, then is measured on [[val-set|validation data]] it has never seen. The test happens only once, at the very end. The <b>i</b> button next to each stage explains it in detail.</p>",
+      tr: "<p>Panel veriyi yükler, ağı eğitir, doğrulama yapar ve modeli kaydeder. Eğitim ve doğrulama her epoch'ta tekrarlanır. Ağ eğitim verisinden öğrenir ve [[val-set|doğrulama verisinde]] ölçülür. Ayarları doğrulama sonuçlarına göre seçtikten sonra ayrılmış testi açın.</p>",
+      en: "<p>The dashboard loads the data, trains the network, evaluates it on validation data and saves the model. Training and [[val-set|validation]] repeat each epoch. Choose your settings from validation results, then open the held-out test.</p>",
     },
     link: { tab: "code", section: "c-main", label: { tr: "Kodlama → Hepsini birleştirmek", en: "Coding → Putting it all together" } },
   },
@@ -106,16 +106,8 @@ export const INFO = {
     },
     link: { tab: "code", section: "c-evaluate", label: { tr: "Kodlama → Değerlendirme", en: "Coding → Evaluation" } },
   },
-  "stage.testing": {
-    title: { tr: "4 · Test", en: "4 · Test" },
-    body: {
-      tr: "<p>Eğitim bittikten sonra model <b>10.000 test görüntüsünde</b> bir kez ölçülür.</p><p>[[test-set|Test setine]] eğitim boyunca hiç bakılmaz ve hiperparametreler de ona göre seçilmez. Bu yüzden test doğruluğu, modelin [[generalization|yeni görüntülerdeki başarısının]] en dürüst tahminidir.</p>",
-      en: "<p>After training finishes, the model is measured once on <b>10,000 test images</b>.</p><p>The [[test-set|test set]] is never looked at during training, and the hyperparameters are not chosen with it. That makes the test accuracy the most honest estimate of [[generalization|how well the model does on new images]].</p>",
-    },
-    link: { tab: "code", section: "c-main", label: { tr: "Kodlama → Hepsini birleştirmek", en: "Coding → Putting it all together" } },
-  },
   "stage.saving": {
-    title: { tr: "5 · Kayıt", en: "5 · Saving" },
+    title: { tr: "4 · Kayıt", en: "4 · Saving" },
     body: {
       tr: "<p data-engine=\"browser\">Eğitilmiş ağırlıklar (PyTorch'taki [[checkpoint|<code>state_dict</code>]]'in karşılığı), karşılaştırma için eğitimin başladığı ağırlıklar ve bu eğitimin grafikleriyle kaydı <b>bu tarayıcıda</b> (IndexedDB) saklanır. Hiçbir dosya yazılmaz, hiçbir şey bir yere gönderilmez.</p><p data-engine=\"browser\">Sayfa bir sonraki açılışta bu modeli yükler; böylece Çıkarım ve Teori sekmeleri yeniden eğitim yapmadan çalışır. Eğitim bittikten sonra çıkan <b>Siteyle gelen modele dön</b> düğmesi, PyTorch'ta eğitilip siteyle gelen modele geri döner.</p><p data-engine=\"server\">Eğitilmiş ağırlıklar ([[checkpoint|<code>state_dict</code>]]) <code>checkpoints/simple_cnn.pt</code> dosyasına kaydedilir. Eğitimin başladığı ağırlıklar da karşılaştırma için aynı dosyaya eklenir.</p><p data-engine=\"server\">Panel bir sonraki açılışta bu dosyayı yükler; böylece Çıkarım ve Teori sekmeleri yeniden eğitim yapmadan çalışır.</p>",
       en: "<p data-engine=\"browser\">The trained weights (the counterpart of PyTorch's [[checkpoint|<code>state_dict</code>]]), the weights training started from (for comparison), and this run's charts and log are kept <b>in this browser</b> (IndexedDB). No file is written and nothing is sent anywhere.</p><p data-engine=\"browser\">The page loads this model the next time it opens, so the Inference and Theory tabs work without training again. The <b>Back to the model that comes with the site</b> button, shown once training finishes, returns to the model trained in PyTorch that comes with the site.</p><p data-engine=\"server\">The trained weights ([[checkpoint|<code>state_dict</code>]]) are saved to <code>checkpoints/simple_cnn.pt</code>. The weights training started from are stored in the same file for comparison.</p><p data-engine=\"server\">The dashboard loads this file the next time it starts, so the Inference and Theory tabs work without training again.</p>",
@@ -194,8 +186,8 @@ export const INFO = {
   "tile.test": {
     title: { tr: "Test doğruluğu", en: "Test accuracy" },
     body: {
-      tr: "<p>Eğitim bitince <b>10.000 test görüntüsünde</b> ölçülen doğruluk: modelin [[generalization|genelleme]] başarısının son ve en dürüst ölçüsü.</p><p data-engine=\"browser\">SimpleCNN, varsayılan ayarlarla PyTorch'ta %99,29'a ulaşır (siteyle gelen model); yani 10.000 görüntüden yalnızca 71'ini yanlış sınıflandırır. Tarayıcıdaki bir eğitim buna yakın bir sonuç verir.</p><p data-engine=\"server\">SimpleCNN, varsayılan ayarlarla %99,29'a ulaşır; yani 10.000 görüntüden yalnızca 71'ini yanlış sınıflandırır.</p>",
-      en: "<p>The accuracy measured on <b>10,000 test images</b> after training: the final and most honest measure of how well the model [[generalization|generalizes]].</p><p data-engine=\"browser\">With the default settings SimpleCNN reaches 99.29% in PyTorch (the model that comes with the site), i.e. it misclassifies only 71 of the 10,000 images. A run in the browser gets close to that.</p><p data-engine=\"server\">With the default settings SimpleCNN reaches 99.29%, i.e. it misclassifies only 71 of the 10,000 images.</p>",
+      tr: "<p>Ayarları doğrulamayla seçin. <b>Son testi çalıştır</b>, bitmiş modelin ağırlıklarını sabit tutup ayrılmış 10.000 görüntüyü ölçer. Test sonucuna göre yaptığınız yeni bir seçim aynı kümeyi ayar verisine dönüştürür.</p><p>Siteyle gelen PyTorch referans koşusunda 9.929/10.000 görüntü doğru sınıflandı.</p>",
+      en: "<p>Use the validation curves to choose your settings. <b>Run the final test</b> keeps the chosen model's weights fixed and evaluates 10,000 held-out images. Further choices based on this result turn the test set into tuning data.</p><p>The reference PyTorch run included with the site classified 9,929 out of 10,000 images correctly.</p>",
     },
   },
   "tile.time": {
@@ -252,8 +244,8 @@ export const INFO = {
   log: {
     title: { tr: "Kayıt", en: "Log" },
     body: {
-      tr: "<p data-engine=\"browser\">Eğitimin metin çıktısı: <code>SimpleCNN.py</code>'yi terminalde çalıştırdığınızda göreceğiniz satırlara benzer (cihaz, veri boyutları, her epoch'un sonuçları, test sonucu). Siteyle gelen model yüklüyken burada onu eğiten PyTorch çalıştırmasının kaydı görünür.</p><p data-engine=\"server\">Eğitimin metin çıktısı: <code>SimpleCNN.py</code>'yi terminalde çalıştırdığınızda göreceğiniz satırların aynısı (cihaz, veri boyutları, her epoch'un sonuçları, test sonucu).</p><p>Bir hata olursa ayrıntısı da burada görünür.</p>",
-      en: "<p data-engine=\"browser\">The text output of training: lines like the ones you see when you run <code>SimpleCNN.py</code> in a terminal (device, data sizes, every epoch's results, the test result). While the model that comes with the site is loaded, this shows the log of the PyTorch run that trained it.</p><p data-engine=\"server\">The text output of training: the same lines you see when you run <code>SimpleCNN.py</code> in a terminal (device, data sizes, every epoch's results, the test result).</p><p>If something goes wrong, the details appear here too.</p>",
+      tr: "<p>Cihazı, veri boyutlarını ve epoch sonuçlarını kaydeder. Son test ayrı çalıştırıldığında sonucu bu listeye eklenir. Siteyle gelen model için kayıt referans PyTorch koşusuna aittir.</p>",
+      en: "<p>The log records the device, dataset sizes and each epoch's results. The final test is appended when you run it separately. The bundled model shows the log of its reference PyTorch run.</p>",
     },
     link: { tab: "code", section: "c-main", label: { tr: "Kodlama → Çalıştırmak ve çıktı", en: "Coding → Running it and the output" } },
   },

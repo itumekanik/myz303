@@ -7,6 +7,12 @@
   "short": "Embeddings",
   "title": { "tr": "Tokenizasyon ve gömmeler", "en": "Tokenization and embeddings" },
   "sub": { "tr": "İnşaat mühendisliği metinlerinden kelime vektörlerine", "en": "From civil engineering texts to word vectors" },
+  "route": {
+    "question": {"tr":"Bir kelimenin ekleri değişince model ne görüyor?","en":"What does the model see when a word’s suffixes change?"},
+    "task": {"tr":"Aynı Türkçe kökü iki farklı ekle yazın. Kelime ve alt parça görünümlerini karşılaştırın.","en":"Write the same Turkish root with two different suffixes. Compare the word and subword views."},
+    "takeaway": {"tr":"Bir kelime ile token kimliği arasındaki farkı örnekle açıklayın.","en":"Use an example to explain the difference between a word and a token ID."},
+    "tab": "tokenizer"
+  },
   "page": {
     "title": { "tr": "Tokenizasyon ve gömmeler", "en": "Tokenization and embeddings" },
     "tabs": ["theory", "tokenizer", "space", "train", "inside", "math", "code", "practice"]

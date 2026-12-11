@@ -27,9 +27,9 @@ const CHAPTERS = [
 test.describe("start page", () => {
   test("lists the learning path and links every chapter", async ({ page, errors }) => {
     await open(page, "index.html");
-    await expect(page.locator("a.lp-chapter")).toHaveCount(8);
+    await expect(page.locator("a.lp-chapter")).toHaveCount(9);
     await expect(page.locator("a.lp-chapter").first()).toHaveAttribute("href", "perceptron.html");
-    await expect(page.locator("a.lp-chapter").last()).toHaveAttribute("href", "transformer.html");
+    await expect(page.locator("a.lp-chapter").last()).toHaveAttribute("href", "retrieval.html");
     await expect(page.locator(".lp-chapter.soon")).toHaveCount(0); // every chapter is ready
     await page.locator("a.lp-chapter").first().click();
     await expect(page).toHaveTitle("Perceptron · Bölüm 1");
@@ -63,6 +63,21 @@ test.describe("start page", () => {
     await page.addInitScript(() => localStorage.setItem("lang", "en"));
     await open(page, "perceptron.html");
     await expect(page.locator(".glossary-btn-text")).toHaveText("Glossary");
+    void errors;
+  });
+
+  test("the chapter question opens its experiment and the home page resumes it", async ({ page, errors, baseURL }) => {
+    await open(page, "perceptron.html");
+    const route = page.locator("#lesson-route");
+    await expect(route.getByRole("heading")).toContainText("tek bir çizgiyle");
+    await route.getByRole("link", { name: "Deneyi aç" }).click();
+    await expect(page).toHaveURL(/#teori\/p-neuron$/);
+    await expect(page.locator("#p-neuron")).toBeFocused();
+    // Storage across different file:// pages depends on the browser.
+    if (baseURL?.startsWith("http")) {
+      await open(page, "index.html");
+      await expect(page.locator(".lp-resume")).toHaveAttribute("href", "perceptron.html#teori/p-neuron");
+    }
     void errors;
   });
 
@@ -131,7 +146,7 @@ for (const c of CHAPTERS) {
       await page.locator("#chapter-btn").click();
       const menu = page.locator("#chapter-menu");
       await expect(menu).toBeVisible();
-      await expect(menu.locator(".chm-item")).toHaveCount(8);
+      await expect(menu.locator(".chm-item")).toHaveCount(9);
       await expect(menu.locator(".chm-item.soon")).toHaveCount(0); // every chapter is ready
       const other = CHAPTERS.find((o) => o.id !== c.id)!;
       await expect(menu.getByRole("link", { name: "Home page" })).toHaveAttribute("href", "index.html");
@@ -195,15 +210,27 @@ test("mlp: with 40 neurons the validation error rises again, with 2 it stays clo
   void errors;
 });
 
-test("mlp: the Playground keeps a quarter of the points for testing", async ({ page, errors }) => {
+test("mlp: validation is live while the final test locks the selected run", async ({ page, errors }) => {
   await open(page, "mlp.html#deneme");
   const play = page.locator("#panel-play");
-  await expect(play.locator(".pc-msg")).toContainText("120 eğitim, 40 test noktası");
+  await expect(play.locator(".pc-msg")).toContainText("120 eğitim, 40 doğrulama noktası");
+  const finalTest = play.getByRole("button", { name: "Modeli sabitle ve son testi aç" });
+  const step = play.getByRole("button", { name: "Tek epoch" });
+  await expect(finalTest).toBeDisabled();
+  await step.click();
+  await finalTest.click();
+  await expect(play.locator(".pc-msg")).toContainText(/Son test: \d+\/160 doğru/);
+  await expect(step).toBeDisabled();
   await play.getByRole("button", { name: "Gürültülü" }).click();
-  await expect(play.locator(".pc-msg")).toContainText("75 eğitim, 25 test noktası");
-  await play.getByRole("button", { name: "Tek epoch" }).click();
-  await expect(play.locator(".pg-tile", { hasText: "Test doğruluğu" })).not.toContainText("—");
+  await expect(play.locator(".pc-msg")).toContainText("75 eğitim, 25 doğrulama noktası");
+  await expect(step).toBeEnabled();
+  await step.click();
+  await expect(play.locator(".pg-tile", { hasText: "Doğrulama doğruluğu" })).not.toContainText("—");
   await expect(play.locator(".chart-card svg path.series-line")).toHaveCount(2);
+  await play.getByRole("button", { name: "Nokta ekle" }).click();
+  await expect(play.locator(".pc-msg")).toContainText("76 eğitim, 25 doğrulama noktası");
+  await expect(play.locator(".pg-tile", { hasText: "Eğitim kaybı" })).toContainText("—");
+  await expect(finalTest).toBeHidden();
   void errors;
 });
 

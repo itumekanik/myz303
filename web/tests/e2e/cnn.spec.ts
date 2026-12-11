@@ -41,12 +41,17 @@ test.describe("chapter 3: cnn", () => {
 
     // draw a "1": a vertical stroke
     await page.locator("#btn-clear").click();
+    await expect(page.locator("#pred-model")).toBeHidden();
+    await expect(page.locator("#input-view")).toBeHidden();
+    await expect(page.locator("#prob-chart svg, #layers canvas")).toHaveCount(0);
+    await expect(page.locator("#t-use-infer")).toBeDisabled();
     const box = (await page.locator("#draw").boundingBox())!;
     await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.15);
     await page.mouse.down();
     for (let k = 1; k <= 12; k++) await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * (0.15 + 0.06 * k));
     await page.mouse.up();
     await expect(page.locator("#pred-digit")).toHaveText("1", { timeout: 10_000 });
+    await expect(page.locator("#t-use-infer")).toBeEnabled();
     void errors;
   });
 

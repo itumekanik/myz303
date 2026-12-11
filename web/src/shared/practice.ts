@@ -195,10 +195,7 @@ function cleaned(a: Answer): Answer {
   return rest;
 }
 
-/** The progress of one chapter, for the questions it has now. */
-export function createProgress(chapter: string, ids: readonly string[], store: Store | null = browserStore()) {
-  const record = readAll(store)[chapter];
-  const stored: unknown = record?.answers;
+function restoreAnswers(stored: unknown, ids: readonly string[]): Map<string, Answer> {
   const answers = new Map<string, Answer>();
   if (stored && typeof stored === "object") {
     for (const id of ids) {
@@ -206,16 +203,30 @@ export function createProgress(chapter: string, ids: readonly string[], store: S
       if (validAnswer(a)) answers.set(id, cleaned(a));
     }
   }
+  return answers;
+}
 
-  const save = (): void => {
-    if (!store) return;
+/** The progress of one chapter, for the questions it has now. */
+export function createProgress(chapter: string, ids: readonly string[], store: Store | null = browserStore()) {
+  const record = readAll(store)[chapter];
+  const stored: unknown = record?.answers;
+  let answers = restoreAnswers(stored, ids);
+
+  const update = (change: (current: Map<string, Answer>) => void): void => {
+    if (!store) {
+      change(answers);
+      return;
+    }
+    const all = readAll(store);
+    // Another tab may have answered or reset questions since this one read the chapter.
+    answers = restoreAnswers(all[chapter]?.answers, ids);
+    change(answers);
     try {
-      const all = readAll(store); // the other chapters stay as they are
       if (answers.size) all[chapter] = { total: ids.length, answers: Object.fromEntries(answers) };
       else delete all[chapter];
       store.setItem(KEY, JSON.stringify(all));
     } catch {
-      /* storage full or blocked: the progress lasts until the page is closed */
+      store = null; // The progress now lasts until the page is closed.
     }
   };
   // A newer site may have more, fewer or renamed questions: the start page reads the stored record,
@@ -223,21 +234,18 @@ export function createProgress(chapter: string, ids: readonly string[], store: S
   const outdated =
     record !== undefined &&
     (record?.total !== ids.length || !stored || typeof stored !== "object" || Object.keys(stored).length !== answers.size);
-  if (outdated) save();
+  if (outdated) update(() => {});
 
   return {
     get: (id: string): Answer | undefined => answers.get(id),
     set(id: string, answer: Answer): void {
-      answers.set(id, answer);
-      save();
+      update((current) => current.set(id, answer));
     },
     clear(id: string): void {
-      answers.delete(id);
-      save();
+      update((current) => current.delete(id));
     },
     clearAll(): void {
-      answers.clear();
-      save();
+      update((current) => current.clear());
     },
     summary() {
       const done = answers.size;

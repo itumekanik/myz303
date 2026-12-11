@@ -12,7 +12,7 @@
 // =====================================================================
 import { TABS, hooks } from "./page.ts";
 import { wireSwitches } from "./switches.ts";
-import { CHAPTERS } from "./chapters.ts";
+import { CHAPTERS, saveReadingPlace } from "./chapters.ts";
 import { versionLine } from "./version.ts";
 import { I18N, L, applyStaticTranslations, t } from "./i18n.js";
 
@@ -272,7 +272,7 @@ export function lineChart(host, o) {
     if (!s.points.length) continue;
     let d = "";
     s.points.forEach((p, i) => { d += `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`; });
-    root.append(svg("path", { d, class: "series-line", style: `stroke:${s.color};stroke-width:${s.width || 2}px` }));
+    root.append(svg("path", { d, class: "series-line", "stroke-dasharray": s.dash ?? "", style: `stroke:${s.color};stroke-width:${s.width || 2}px` }));
     if (s.markers) {
       for (const p of s.points) root.append(svg("circle", { cx: X(p[0]), cy: Y(p[1]), r: 4, class: "marker", style: `fill:${s.color}` }));
     }
@@ -423,8 +423,8 @@ export function parseHash(hash) {
     text = "";   // a malformed address opens the first tab
   }
   const [base, section] = text.split("/");
-  const tab = Object.keys(TABS).find((key) => TABS[key].hash === base) || firstTab();
-  return { tab, section: section || null };
+  const tab = Object.keys(TABS).find((key) => TABS[key].hash === base);
+  return { tab: tab ?? firstTab(), section: tab && section ? section : null };
 }
 
 export const hashFor = (tab, section) => TABS[tab].hash + (section ? `/${section}` : "");
@@ -439,20 +439,28 @@ export function showTab(name) {
     const active = key === name;
     $(tab.tab).setAttribute("aria-selected", String(active));
     $(tab.tab).tabIndex = active ? 0 : -1;   // arrow keys move between tabs (see below)
-    $(tab.panel).hidden = !active;
+    const panel = $(tab.panel);
+    panel.hidden = !active;
+    if (active) panel.tabIndex = 0;
+    else panel.removeAttribute("tabindex");
   }
+  $("#nav-notice").textContent = "";
+  saveReadingPlace(CHAPTER, hashFor(name, nav.section));
   hideTip();
   document.dispatchEvent(new CustomEvent("tab-shown", { detail: name }));
 }
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let scrollRequest = 0;
 /** The scroll behavior to use: smooth only if the reader has not asked for less motion. */
 export const scrollMode = (smooth) => (smooth && !reducedMotion.matches ? "smooth" : "instant");
 
 /** Scrolls to a position or a section as soon as it exists (some tabs render lazily). */
 export function scrollWhenReady({ y = null, section = null, smooth = false, flash = false, focus = false }) {
+  const request = ++scrollRequest;
   const started = performance.now();
   const attempt = () => {
+    if (request !== scrollRequest) return;
     const waited = performance.now() - started;
     if (section) {
       const target = document.getElementById(section);
@@ -479,6 +487,16 @@ export function scrollWhenReady({ y = null, section = null, smooth = false, flas
       }
     }
     if (waited < 4000) requestAnimationFrame(attempt);
+    else if (section && section === nav.section) {
+      nav.section = null;
+      history.replaceState({ ...history.state, section: null, scroll: 0 }, "", hashFor(nav.tab));
+      saveReadingPlace(CHAPTER, hashFor(nav.tab));
+      $("#nav-notice").textContent = L({
+        tr: "Bu bağlantıdaki kısım bulunamadı. Sekmenin başı gösteriliyor.",
+        en: "That section could not be found. Showing the start of the tab.",
+      });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
   };
   attempt();
 }
@@ -570,6 +588,13 @@ export function wireTabs() {
 // Open the tab (and section) in the address. Waits for the other scripts, so they hear it.
 document.addEventListener("DOMContentLoaded", () => {
   wireTabs();
+  $(".skip-link")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    const main = $("#lesson-main");
+    main.focus({ preventScroll: true });
+    main.scrollIntoView({ block: "start" });
+  });
+  renderLessonRoute();
   const { tab, section } = parseHash(location.hash);
   // A reload returns to where the reader was; a link or a first visit opens its section
   const saved = history.state?.tab === tab ? history.state.scroll : null;
@@ -596,6 +621,30 @@ export const TAB_NAMES = {
   practice: { tr: "Alıştırma", en: "Practice" },
 };
 export const chapterOf = (id) => CHAPTERS.find((c) => c.id === id);
+
+function renderLessonRoute() {
+  const route = chapterOf(CHAPTER)?.route;
+  if (!route) return;
+  const panel = $("#lesson-route");
+  const task = h("a", {
+    class: "btn primary",
+    href: hashFor(route.tab, route.section),
+    "data-go": `${route.tab}:${route.section ?? ""}`,
+    text: L({ tr: "Deneyi aç →", en: "Open the experiment →" }),
+  });
+  panel.replaceChildren(
+    h("div", {},
+      h("h2", { id: "lesson-route-title", text: L(route.question) }),
+      h("p", { text: L(route.task) }),
+      h("p", { class: "lesson-takeaway" },
+        h("strong", { text: L({ tr: "Deneyden sonra", en: "After the experiment" }) }),
+        " ", L(route.takeaway))),
+    task,
+  );
+  panel.hidden = false;
+}
+
+document.addEventListener("lang-change", renderLessonRoute);
 /**
  * Section titles ({ id: { tr, en } }) that links can show before, or without, rendering the section.
  * The perceptron chapter's titles live here (its pages read them from here), so the CNN page can

@@ -10,6 +10,7 @@ import { copyTestSteps, lens, surprise } from "../../engines/transformer/read.ts
 import { generate } from "../../engines/transformer/sample.ts";
 import { vitForward, type VitWeights } from "../../engines/transformer/vit.ts";
 import type { PracticeSection } from "../../shared/practice.ts";
+import { firstWrittenNumber } from "./facts.ts";
 
 /** What the experiments need, loaded when the first one runs: the GPT, the ViT and MNIST's test digits. */
 export interface TfLab {
@@ -331,14 +332,14 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           id: "g-bpc",
           kind: "number",
           q: {
-            tr: "Kayıp 3,765 nat/token; test metni 129.382 token ve 407.887 karakter. Karakter başına kaç bit? (3 ondalık)",
-            en: "The loss is 3.765 nats per token; the test text is 129,382 tokens and 407,887 characters. How many bits per character? (3 decimals)",
+            tr: "Bir ölçümde 407.887 karakterlik akışın 129.381 hedef token'ı puanlandı. Ortalama kayıp 3,765 nat/token ise karakter başına kaç bit? (3 ondalık)",
+            en: "Suppose 129,381 target tokens were scored on a 407,887-character stream. At an average loss of 3.765 nats per token, how many bits per character? (3 decimals)",
           },
           label: { tr: R`bit/karakter \(=\)`, en: R`bits per character \(=\)` },
           answer: 1.723,
           tolerance: 0.0006,
           decimals: 3,
-          compute: () => (3.765 * 129382) / 407887 / Math.LN2,
+          compute: () => (3.765 * 129381) / 407887 / Math.LN2,
           hint: {
             tr: R`Toplam nat \(=\) kayıp × token; karakterlere bölün; natı bite çevirmek için \(\ln 2\)'ye bölün.`,
             en: R`Total nats \(=\) loss × tokens; divide by the characters; to turn nats into bits divide by \(\ln 2\).`,
@@ -360,8 +361,8 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
             },
           ],
           explain: {
-            tr: "3,765 × 129.382 / 407.887 / ln 2 ≈ 1,723. Token başına kayıp token'lara bağlıdır: karakter token'larıyla her token az şey taşır ve kayıp küçük görünür. Karakter başına bit, farklı token'lı modelleri (ve sayım modellerini) aynı ölçüye getirir.",
-            en: "3.765 × 129,382 / 407,887 / ln 2 ≈ 1.723. A loss per token depends on the tokens: with character tokens every token carries little and the loss looks small. Bits per character put models with different tokens (and the counting models) on one scale.",
+            tr: "3,765 × 129.381 / 407.887 / ln 2 ≈ 1,723. Toplam kayıp için dizinin tamamını saymak yerine puanlanan hedeflerin sayısını kullanın.",
+            en: "3.765 × 129,381 / 407,887 / ln 2 ≈ 1.723. To get total loss, multiply by the number of scored targets.",
           },
         },
         {
@@ -397,8 +398,8 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           ],
           answer: 2,
           explain: {
-            tr: "Her token yalnızca kendi vektörünü görünce model, bir sonraki token'ı yalnızca şimdiki token'dan tahmin edebilir: ikili modelin yaptığı da budur. Bağlamı dikkat getirir.",
-            en: "When every token sees only its own vector, the model can predict the next token only from the current one: that is what a bigram model does. Attention brings in the context.",
+            tr: "2,04, ikili modelin 2,05 sonucuna yakın. Dikkatsiz GPT komşuların içeriğini kullanamaz. Şimdiki token ve sinüs konum kodu tahmini etkileyebilir.",
+            en: "2.04 is close to the bigram model's 2.05. The GPT without attention cannot read its neighbours. The current token and sine position code can affect its prediction.",
           },
         },
       ],
@@ -655,21 +656,21 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           id: "g-halluc",
           kind: "choice",
           q: {
-            tr: "Model “C30 betonda fck =” başlangıcından 20 kez yazdı: 20 farklı sayı, hiçbiri 30. En iyi açıklama hangisi?",
-            en: "The model wrote 20 times after “C30 betonda fck =”: 20 different numbers, none of them 30. Which is the best explanation?",
+            tr: "Model aynı başlangıçtan 20 kez sayı yazdı. Okunabilen ilk sayıların hiçbiri referans değerle eşleşmedi. Hangi sonuç destekleniyor?",
+            en: "The model wrote numbers from the same prompt 20 times. None of the readable first numbers matched the reference. Which conclusion does this support?",
           },
           options: [
             {
               text: { tr: "Derlemde “fck = 30” hiç geçmiyor", en: "The corpus never says “fck = 30”" },
               why: {
-                tr: "Bir kez geçiyor; model onu öğrenecek kadar görmedi.",
-                en: "It says it once; the model did not see it often enough to learn it.",
+                tr: "Üretilen sayıdan eğitim metninde hangi dizelerin bulunduğunu anlayamayız.",
+                en: "The output does not tell us which strings occur in the training text.",
               },
             },
             {
               text: {
-                tr: "Model biçimi (= sayı birim) öğrendi; bir kez geçen olguyu öğrenmedi",
-                en: "The model learned the form (= number unit); it did not learn a fact that occurs once",
+                tr: "Yanıt sayı biçimine uyabilir ve yine de kaynakla denetlenmesi gerekir",
+                en: "An answer can match the expected numeric form and still need source verification",
               },
             },
             {
@@ -682,15 +683,15 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
             {
               text: { tr: "Model eğitim metnini kopyalıyor", en: "The model copies the training text" },
               why: {
-                tr: "Kopyalasaydı derlemdeki 30'u yazardı; yazdıkları çoğunlukla derlemde yok.",
-                en: "If it copied, it would write the corpus's 30; what it writes is mostly not in the corpus.",
+                tr: "Bu deney üretilen ilk sayıyı ölçer. Metin örtüşmesi ayrı bir deneyde ölçülür.",
+                en: "This experiment checks the first number written. Matching training text is a separate test.",
               },
             },
           ],
           answer: 1,
           explain: {
-            tr: "432 bin token'lık metinde her olgu bir ya da birkaç kez geçer; bir milyon parametre bunları tek tek saklamaya yetmez. Büyük modeller çok daha fazlasını ezberler ama sorun ölçekle kaybolmaz: az geçen bir olguda akıcı ve yanlış yazabilirler (uydurma, halüsinasyon).",
-            en: "In a text of 432 thousand tokens every fact occurs once or a few times; a million parameters are not enough to keep them one by one. Large models learn far more by heart, but the problem does not vanish with scale: on a rare fact they can write fluently and wrongly (hallucination).",
+            tr: "Metin biçimini değerlendirmek ile iddianın kaynağını denetlemek ayrı görevlerdir. İddia için dayanak ve birim bulun, ardından cümleyi tekrar okuyun.",
+            en: "Reading the form and checking the claim against a source are separate tasks. Find evidence and units for the claim, then read the sentence again.",
           },
         },
         {
@@ -900,8 +901,8 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           ],
           answer: 2,
           explain: {
-            tr: "Kodlayıcı (BERT, ViT) her token'ı iki yanına baktırır: anlamak ve sınıflandırmak için. Kod çözücü (GPT) yalnızca öncekilere: yazmak için. Bu bölümün ViT'si GPT'nin bloğunu causal=False ile kullanır.",
-            en: "An encoder (BERT, ViT) lets every token look both ways: for understanding and classifying. A decoder (GPT) only at the earlier ones: for writing. This chapter's ViT uses the GPT's block with causal=False.",
+            tr: "Kodlayıcı (BERT, ViT) her token'ı iki yanına baktırır. Kod çözücü (GPT) her konuma kendi girdisini ve solunu gösterir. Bu bölümün ViT'si GPT'nin bloğunu causal=False ile kullanır.",
+            en: "An encoder (BERT, ViT) lets every token look both ways. A decoder (GPT) exposes each position's own token and its left context. This chapter's ViT uses the GPT's block with causal=False.",
           },
         },
         {
@@ -1127,8 +1128,8 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           ],
           answer: 1,
           explain: {
-            tr: "Veri az olunca hazır varsayım çok değerlidir; veri çoğaldıkça fark kapanır. ViT makalesinde ViT, CNN'leri ancak yüz milyonlarca görüntüyle geçmişti. Konum vektörleri de veriden öğrenilir: komşu yamalarınki birbirine benziyor (0,23), uzaktakilerinki pek benzemiyor (0,04).",
-            en: "When data is scarce a ready assumption is worth a lot; as data grows the gap closes. In the ViT paper ViTs beat CNNs only with hundreds of millions of images. The position vectors are learned from the data too: neighbouring patches' vectors are alike (0.23), far ones hardly (0.04).",
+            tr: "Bu MNIST koşularında veri artınca fark daraldı. CNN'in yerel ağırlık paylaşımı olası bir açıklama. Mimari, ağırlık sönümü ve parametre sayısı da farklı.",
+            en: "The gap narrowed with more data in these MNIST runs. Local weight sharing is one possible explanation. Architecture, weight decay and parameter counts also differ.",
           },
         },
       ],
@@ -1220,17 +1221,17 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
             const prompt = gpt.tok.encode("C30 betonda fck =");
             // twenty texts in slices: the page keeps drawing (and shows that the model is running)
             const firsts = (await runSliced(
-              (function* (): Generator<number, string[]> {
-                const out: string[] = [];
+              (function* (): Generator<number, (number | null)[]> {
+                const out: (number | null)[] = [];
                 for (let seed = 0; seed < 20; seed++) {
-                  out.push(gpt.tok.decode(generate(gpt.w, prompt, 12, SAMPLING, seed)).match(/\d+(?:[.,]\d+)*/)?.[0] ?? "—");
+                  out.push(firstWrittenNumber(gpt.tok.decode(generate(gpt.w, prompt, 12, SAMPLING, seed))).value);
                   yield seed;
                 }
                 return out;
               })(),
             ))!;
-            const hits = firsts.filter((x) => x === "30" || x.startsWith("30.")).length;
-            const distinct = new Set(firsts.filter((x) => x !== "—")).size;
+            const hits = firsts.filter((x) => x === 30).length;
+            const distinct = new Set(firsts.filter((x) => x !== null)).size;
             return { answer: hits === 0 ? 0 : hits <= 3 ? 1 : hits <= 10 ? 2 : 3, values: [hits, distinct] };
           },
           describe: ([hits, distinct]) => ({
@@ -1239,8 +1240,8 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           }),
           tryIt: { tab: "theory", section: "gt-facts" },
           explain: {
-            tr: "20 farklı sayı (2,5; 0,3; 3,8; 370; 1.300…), hiçbiri 30. Derlemde “fck = 30” bir kez geçiyor: model biçimi öğrenmiş, olguyu değil.",
-            en: "20 different numbers (2,5; 0,3; 3,8; 370; 1.300…), none of them 30. The corpus says “fck = 30” once: the model has learned the form, not the fact.",
+            tr: "Bu koşuda okunabilen ilk sayıların hiçbiri 30 çıkmadı. Çıktının beklenen biçime benzemesi, sayının belgeyle doğrulandığını göstermez.",
+            en: "None of the readable first numbers was 30 in this run. Matching the expected form does not establish that a document supports the number.",
           },
         },
         {
@@ -1335,8 +1336,8 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           }),
           tryIt: { tab: "train" },
           explain: {
-            tr: "13,67 ve 13,73 nat: bu model 430 bin token'lık metinden kopyalayan başlıklar öğrenmedi. Büyük modellerde ikinci kopyanın kaybı neredeyse sıfıra iner; Eğitim sekmesindeki oyuncak bunun iki katmanla nasıl öğrenildiğini gösterir.",
-            en: "13.67 and 13.73 nats: this model did not learn copying heads from 430 thousand tokens of text. In large models the loss on the second copy falls to almost zero; the toy in the Training tab shows how two layers learn it.",
+            tr: "13,67 ve 13,73 nat: bu rastgele dizilerde tekrarlanan bölümün tahmini kolaylaşmadı. Eğitim sekmesinde açık bir tekrar hedefiyle eğitilen oyuncak model aynı görevi ayrıca sınar.",
+            en: "13.67 and 13.73 nats: the repeats in these random sequences were no easier to predict. The toy in Training tests a similar task with a model trained on explicit repeats.",
           },
         },
         {

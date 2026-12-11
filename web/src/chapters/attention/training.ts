@@ -87,11 +87,19 @@ const describe = (s: Settings): string =>
 function pythonCard(): HTMLElement {
   const f = L!.file;
   const rows = [
-    { name: T({ tr: "Yalnızca kelime sıklığı", en: "Word frequency alone" }), test: f.frequency.test, epoch: "—" },
+    {
+      name: T({ tr: "Yalnızca kelime sıklığı", en: "Word frequency alone" }),
+      test: f.frequency.test,
+      epoch: "—",
+      weights: "—",
+      positions: "—",
+    },
     ...(["uniform", "nopos", "attention"] as const).map((m) => ({
       name: T(MODEL_NAMES[m]),
       test: f.models[m].test,
       epoch: String(f.models[m].epoch),
+      weights: L!.models[m].s.mix === "uniform" ? T({ tr: "Eşit", en: "Equal" }) : T({ tr: "Öğrenilen", en: "Learned" }),
+      positions: L!.models[m].s.positions === "sin" ? T({ tr: "Sinüs", en: "Sine" }) : T({ tr: "Yok", en: "None" }),
     })),
   ];
   const table = h(
@@ -105,6 +113,8 @@ function pythonCard(): HTMLElement {
         {},
         ...[
           { tr: "Model", en: "Model" },
+          { tr: "Ağırlıklar", en: "Weights" },
+          { tr: "Konum", en: "Position" },
           { tr: "İlk tahmin", en: "Top-1" },
           { tr: "İlk beş", en: "Top-5" },
           { tr: "Kayıp", en: "Loss" },
@@ -120,6 +130,8 @@ function pythonCard(): HTMLElement {
           "tr",
           {},
           h("th", { scope: "row", text: r.name }),
+          h("td", { text: r.weights }),
+          h("td", { text: r.positions }),
           h("td", { text: pct(r.test.top1, 1) }),
           h("td", { text: pct(r.test.top5, 1) }),
           h("td", { text: nf(r.test.loss, 2) }),
@@ -162,11 +174,11 @@ function pythonCard(): HTMLElement {
     return plot.wrap;
   };
   return card(
-    h("h2", { text: T({ tr: "Bütün derlemle eğitilmiş üç model", en: "Three models trained on the whole corpus" }) }),
+    h("h2", { text: T({ tr: "Hazır üç modelin karşılaştırması", en: "Comparing the three shipped models" }) }),
     intro(
       T({
-        tr: `Attention_Corpus.py üç modeli aynı verilerle eğitti: 150 belgenin 13.562 cümlesiyle; her daldan bir belgenin 1.363 cümlesi turu seçmek için (doğrulama), 6. bölümün ayırdığı 45 belgenin 4.035 cümlesi test için. Her turda her cümlenin bilinen kelimelerinin %15'i gizlenir. Doğrulama kaybının en düşük olduğu tur saklandı. Tablo test cümlelerindeki ${int(f.frequency.test.blanks)} boşluğun sonucu: ilk tahminin ve ilk beşin isabeti, ortalama kayıp (−log p); sayfaya gelen modellerle ölçüldü (kelime vektörleri 8 bit; Python'un kendi çıktısı binde bir iki farklı). Bir uyarı: dikkat katmanı test cümleleriyle hiç eğitilmedi, ama başladığı vektörler (6. bölümün word2vec'i ve sözlüğü) bütün belgelerle, test belgeleri dahil, kuruldu. Test sayıları bu yüzden biraz iyimser olabilir; üç modelin karşılaştırması etkilenmez, üçü de aynı vektörlerden başlar.`,
-        en: `Attention_Corpus.py trained three models on the same data: the 13,562 sentences of 150 documents; the 1,363 sentences of one document per branch to choose the epoch (validation), the 4,035 sentences of the 45 documents chapter 6 keeps apart to test. Every epoch hides 15% of every sentence's known words. The epoch with the lowest validation loss was kept. The table is the result on the test sentences' ${int(f.frequency.test.blanks)} blanks: the share right at the first guess and among the first five, and the mean loss (−log p); measured with the models sent to the page (word vectors in 8 bits; Python's own output differs by a thousandth or two). A warning: the attention layer was never trained on the test sentences, but the vectors it starts from (chapter 6's word2vec and its vocabulary) were built from all the documents, the test documents included. So the test scores may be a little optimistic; the comparison of the three models is not affected, since all three start from the same vectors.`,
+        tr: `Katmanlar 150 belgenin 13.562 cümlesiyle eğitildi. 15 belgenin 1.363 cümlesiyle tur seçildi. Son ölçüm 45 belgedeki 4.035 cümlenin ${int(f.frequency.test.blanks)} boşluğunda yapıldı. Başlangıç word2vec gömmeleri ve sözlüğü ise bu belgeler dahil bütün derlemden geldi. Sonuçlar bu ortak başlangıçla yapılan koşuları gösteriyor. Eğitim dışı belgelere genellemenin temiz ölçümü için gömmeleri ve sözlüğü de yalnız eğitim belgelerinden kurmak gerekir.`,
+        en: `The layers trained on 13,562 sentences from 150 documents. Epoch selection used 1,363 sentences from 15 documents. The final measurement used ${int(f.frequency.test.blanks)} blanks in 4,035 sentences from 45 documents. The initial word2vec embeddings and vocabulary used the full corpus, including those documents. These scores describe runs from that shared starting point. An independent estimate of generalisation would also build the embeddings and vocabulary on the training documents alone.`,
       }),
     ),
     h("div", { class: "yo-table-wrap" }, table),
@@ -174,8 +186,8 @@ function pythonCard(): HTMLElement {
       "p",
       { class: "sub" },
       T({
-        tr: `Okuması: bağlam yardım ediyor. İlk beş isabet yalnızca sıklıkla %${nf(f.frequency.test.top5 * 100, 1)}, eşit ağırlıkla %${nf(f.models.uniform.test.top5 * 100, 1)}. Sırayı görmeyen dikkat ilk beşte eşit ağırlıktan pek iyi değil (kayıpta ise konumlu modele yakın: olasılıkları daha iyi dağıtıyor ama doğru kelimeyi öne koyamıyor). Konum eklenince ilk beş %${nf(f.models.attention.test.top5 * 100, 1)}, ilk tahmin %${nf(f.models.attention.test.top1 * 100, 1)} oluyor. İsabet mütevazı: 6.775 kelimeden biri, yaklaşık 250 bin kelimelik bir derlemle.`,
-        en: `Reading it: context helps. Top-5 is ${nf(f.frequency.test.top5 * 100, 1)}% with frequency alone, ${nf(f.models.uniform.test.top5 * 100, 1)}% with the same weight. Attention that does not see the order is hardly better than the same weight at top-5 (in loss, though, it is close to the model with positions: it spreads its probabilities better but cannot put the right word first). With positions, top-5 becomes ${nf(f.models.attention.test.top5 * 100, 1)}% and the first guess ${nf(f.models.attention.test.top1 * 100, 1)}%. The scores are modest: one word of 6,775, with a corpus of about 250 thousand words.`,
+        tr: `Konum kodları iki modelde de açıkken ilk beş isabet eşit ağırlıkla %${nf(f.models.uniform.test.top5 * 100, 1)}, öğrenilen ağırlıkla %${nf(f.models.attention.test.top5 * 100, 1)}. İki model de ağırlıkları öğrenirken konumsuz koşu %${nf(f.models.nopos.test.top5 * 100, 1)}, konumlu koşu %${nf(f.models.attention.test.top5 * 100, 1)}. Eşit ağırlıklı modelle konumsuz dikkati doğrudan kıyaslayınca iki ayar birden değişir. Kayıp, doğru kelimeye verilen olasılığın −log değeri üzerinden hesaplanır.`,
+        en: `With position codes on in both models, top-5 is ${nf(f.models.uniform.test.top5 * 100, 1)}% with equal weights and ${nf(f.models.attention.test.top5 * 100, 1)}% with learned weights. With learned weights in both, top-5 is ${nf(f.models.nopos.test.top5 * 100, 1)}% without positions and ${nf(f.models.attention.test.top5 * 100, 1)}% with them. Comparing equal weights directly with position-free attention changes both settings. Loss uses the negative log probability assigned to the right word.`,
       }),
     ),
     h("div", { class: "rq-pair" }, curve("top5"), curve("loss")),
