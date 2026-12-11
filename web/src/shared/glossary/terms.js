@@ -2157,8 +2157,8 @@ export const GLOSSARY = {
     name: { tr: "İnce ayar", en: "Fine-tuning" },
     aka: ["fine-tune", "fine tuning", "ince ayar", "linear probe", "doğrusal sonda", "hugging face"],
     def: {
-      tr: "[[pretraining|Ön eğitimli]] bir modeli yeni bir işin az sayıdaki etiketli örneğiyle küçük adımlarla eğitmek. Yalnızca üstüne eklenen katmanı eğitmek (model sabit) daha ucuz bir yoldur; ikisi de rastgele ağırlıklarla başlamaktan çok daha iyi sonuç verir, özellikle etiket azken.",
-      en: "Training a [[pretraining|pretrained]] model with small steps on the few labelled examples of a new job. Training only a layer added on top (the model frozen) is a cheaper way; both do much better than starting from random weights, above all when labels are few.",
+      tr: "[[pretraining|Ön eğitimli]] bir modeli yeni bir işin az sayıdaki etiketli örneğiyle küçük adımlarla eğitmek. Yalnızca üstüne eklenen katmanı eğitmek (model sabit) daha ucuz bir yoldur. Etiket azken ikisi de rastgele ağırlıklarla başlamaktan çok daha iyidir; etiket çoğaldıkça fark kapanır.",
+      en: "Training a [[pretraining|pretrained]] model with small steps on the few labelled examples of a new job. Training only a layer added on top (the model frozen) is a cheaper way. With few labels both do much better than starting from random weights; with many labels the gap closes.",
     },
     see: ["pretraining", "transfer-learning"],
     link: [{ chapter: "transformer", tab: "theory", section: "gt-pretrain" }],

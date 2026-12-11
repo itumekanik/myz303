@@ -15,6 +15,7 @@ Run from the repository root (after python web/tools/export_text_assets.py):
 The trainings are kept in runs/transformer/ and runs/vit/ and reused; with a GPU they take about an hour in all.
 """
 import contextlib
+import hashlib
 import io
 import json
 import math
@@ -134,6 +135,15 @@ def twin_of(model_class, numbers, *args):
     return twin
 
 
+def model_hash(model):
+    """A fingerprint of a model's numbers: the recorded training and the finetune table must come from this model."""
+    h = hashlib.sha256()
+    for k, v in sorted(model.state_dict().items()):
+        h.update(k.encode())
+        h.update(v.detach().cpu().contiguous().numpy().tobytes())
+    return h.hexdigest()[:16]
+
+
 def main_with_replay(docs):
     """The main GPT, trained with snapshots: at the steps of REPLAY, the validation loss and what it writes."""
     s = T.settings()
@@ -141,7 +151,16 @@ def main_with_replay(docs):
     replay_path = path.with_suffix(".replay.json")
     if path.exists() and replay_path.exists():
         model, data, history = T.load_model(docs, path, s, DEVICE, train_if_missing=False)
-        return model, data, history, json.loads(replay_path.read_text(encoding="utf-8"))
+        if model.best_step is None or not history:
+            raise SystemExit(f"{path} has no training record (saved by the page command?): delete it and "
+                             f"{replay_path.name} to train the chapter's model again")
+        stored = json.loads(replay_path.read_text(encoding="utf-8"))
+        if isinstance(stored, dict):                     # older files are a bare list, without the fingerprint
+            if stored["model"] != model_hash(model):
+                raise SystemExit(f"{path} is not the model {replay_path.name} was recorded with (trained again?): "
+                                 "restore it, or delete both to train again (the chapter's numbers will change)")
+            stored = stored["replay"]
+        return model, data, history, stored
     replay = []
     holder = {}
 
@@ -159,7 +178,8 @@ def main_with_replay(docs):
     holder["data"] = T.corpus_data(docs, s)
     model, data, history = T.train(docs, device=DEVICE, at={k: snapshot(k) for k in REPLAY}, **s)
     T.save_model(model, data, history, path)
-    replay_path.write_text(json.dumps(replay, ensure_ascii=False), encoding="utf-8")
+    replay_path.write_text(json.dumps({"model": model_hash(model), "replay": replay}, ensure_ascii=False),
+                           encoding="utf-8")
     return model, data, history, replay
 
 
@@ -254,8 +274,13 @@ def main():
 
     # ------------------------------------------------------------------ pretraining against scratch
     ft_path = ROOT / T.RUNS / "finetune.json"
-    if ft_path.exists():
-        out["finetune"] = json.loads(ft_path.read_text(encoding="utf-8"))
+    stored = json.loads(ft_path.read_text(encoding="utf-8")) if ft_path.exists() else None
+    if isinstance(stored, dict):                         # older files are a bare list, without the fingerprint
+        if stored["model"] != model_hash(model):
+            raise SystemExit(f"{ft_path} was computed with another gpt.pt: delete it to compute the table again")
+        stored = stored["rows"]
+    if stored is not None:
+        out["finetune"] = stored
     else:
         rows = []
         for per in (10, 100, None):
@@ -263,7 +288,7 @@ def main():
                 valid, test, count = T.finetune(docs, model, data, per, mode, DEVICE)
                 rows.append({"per_branch": per, "mode": mode, "sentences": count, "valid": r(valid, 4), "test": r(test, 4)})
                 print(f"  finetune {mode:8s} {count:6d} sentences: test {test:.1%}")
-        ft_path.write_text(json.dumps(rows), encoding="utf-8")
+        ft_path.write_text(json.dumps({"model": model_hash(model), "rows": rows}), encoding="utf-8")
         out["finetune"] = rows
 
     # ------------------------------------------------------------------ the ViT and the CNN

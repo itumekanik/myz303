@@ -18,11 +18,12 @@ import { Rand } from "../../src/engines/rand.ts";
 import { corpusOf, type CorpusFile } from "../../src/engines/text/corpus.ts";
 import { bitsPerChar, corpusDataSteps, splitParts, streamsWith } from "../../src/engines/transformer/corpus.ts";
 import { gptOf, vitOf, type TransformerFile } from "../../src/engines/transformer/data.ts";
-import { params, readStream, scoresOf, softmaxInPlace, trace } from "../../src/engines/transformer/gpt.ts";
+import { nextScores, nextScoresSteps, params, readStream, scoresOf, softmaxInPlace, trace } from "../../src/engines/transformer/gpt.ts";
 import { NGram } from "../../src/engines/transformer/ngram.ts";
 import { copyTest, headRoles, lens, streamsOf, surprise } from "../../src/engines/transformer/read.ts";
-import { generate } from "../../src/engines/transformer/sample.ts";
-import { normalise, pretokens } from "../../src/engines/transformer/tokens.ts";
+import { byCodePoint } from "../../src/engines/text/text.ts";
+import { generate, Writer } from "../../src/engines/transformer/sample.ts";
+import { normalise, pretokens, Tokenizer } from "../../src/engines/transformer/tokens.ts";
 import { evaluate, settingsOf, TOY, Trainer, ToyTrainer, toySequence } from "../../src/engines/transformer/train.ts";
 import { clsAttention, positionSimilarity, vitForward } from "../../src/engines/transformer/vit.ts";
 
@@ -78,6 +79,7 @@ function sameDigest(a: ArrayLike<number>, ref: { first: number[]; sum: number; s
 }
 
 const gpt = await gptOf(file.gpt);
+const EXAMPLE_LONG = docs.find((d) => d.text.length > 2000)!.text.slice(0, 1500);
 const { tok, w } = gpt;
 const streams = streamsWith(docs, tok);
 
@@ -232,5 +234,44 @@ describe("chapter 8: the ViT", () => {
       assert.ok(relDiff(rollout, fx.vit.rollout[k]) < 1e-9, `image ${img}: rollout`);
     });
     assert.ok(relDiff(positionSimilarity(v).subarray(0, 200), fx.vit.similarity) < 1e-9);
+  });
+});
+
+describe("chapter 8: what the review found", () => {
+  it("computes the scores past the context a block at a time, with the same numbers", () => {
+    const ids = [0, ...gpt.tok.encode(EXAMPLE_LONG)].slice(0, gpt.w.cfg.context);
+    assert.equal(ids.length, gpt.w.cfg.context);
+    assert.deepEqual(finish(nextScoresSteps(gpt.w, ids)), nextScores(gpt.w, ids));
+    // the writer once the window slides: the same scores whether it yields or not
+    const a = new Writer(gpt.w, gpt.tok.encode(EXAMPLE_LONG));
+    const b = new Writer(gpt.w, gpt.tok.encode(EXAMPLE_LONG));
+    assert.ok(a.ids.length > gpt.w.cfg.context);
+    assert.deepEqual(finish(a.scoreSteps()), b.scores());
+  });
+
+  it("keeps an unseen character apart from a learned piece that reads [?]", () => {
+    const tok = new Tokenizer(["?", "[", "]", "a"], [
+      ["[", "?", 5],
+      ["[?", "]", 5],
+    ] as never);
+    assert.equal(tok.vocab[tok.encode("[?]")[0]], "[?]");
+    assert.notEqual(tok.encode("[?]")[0], 1);
+    assert.deepEqual(tok.encode("aé"), [tok.index.get("a"), 1]);
+    assert.deepEqual(tok.pieces("é"), ["[?]"]);
+  });
+
+  it("sorts strings by code point, as Python does", () => {
+    assert.deepEqual(["😀", "\uFFFD", "a", "ab", "\uE000"].sort(byCodePoint), ["a", "ab", "\uE000", "\uFFFD", "😀"]);
+  });
+
+  it("reads a no-break space, a thin space or a tab as a space", () => {
+    assert.equal(normalise("30\u00a0MPa\tve\u2009\u202fdaha"), "30 MPa ve daha");
+    assert.deepEqual(gpt.tok.encode("30\u00a0MPa"), gpt.tok.encode("30 MPa"));
+  });
+
+  it("measures nothing on an empty stream", () => {
+    const r = evaluate(gpt.w, []);
+    assert.ok(Number.isNaN(r.loss));
+    assert.equal(r.tokens, 0);
   });
 });

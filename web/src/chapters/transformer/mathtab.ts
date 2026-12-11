@@ -210,7 +210,7 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
       const tpc = s.tpc as number;
       box.replaceChildren(
         eq(
-          R`\text{PPL} = e^{${tx(Lv, 2)}} = ${tx(Math.exp(Lv), 1)}, \qquad \text{bit/token} = \frac{${tx(Lv, 2)}}{\ln 2} = ${tx(Lv / Math.LN2, 2)}, \qquad \text{bit/karakter} = ${tx(Lv / Math.LN2, 2)} \cdot ${tx(tpc, 3)} = ${tx((Lv / Math.LN2) * tpc, 3)}`,
+          R`\text{PPL} = e^{${tx(Lv, 2)}} = ${tx(Math.exp(Lv), 1)}, \qquad \text{bit/token} = \frac{${tx(Lv, 2)}}{\ln 2} = ${tx(Lv / Math.LN2, 2)}, \qquad \text{${T({ tr: "bit/karakter", en: "bits/character" })}} = ${tx(Lv / Math.LN2, 2)} \cdot ${tx(tpc, 3)} = ${tx((Lv / Math.LN2) * tpc, 3)}`,
         ),
         why(
           T({
@@ -263,7 +263,7 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
         eq(R`p = (${p.map((q) => tx(q, 3)).join(";\\ ")}), \qquad H = -\sum_i p_i \log_2 p_i = ${tx(H, 2)}\ \text{bit}`),
         why(
           T({
-            tr: `Altı token'ın skorları ${z.map((v) => nf(v, 1)).join("; ")}. Sıcaklık ${nf(t, 2)}: en olası token'ın olasılığı ${nf(p[0] * 100, 1)}%. top-p = ${nf(s.p as number, 2)} ile ilk ${k} token aday kalıyor; olasılıkları toplamları 1 olacak biçimde yeniden ölçeklenir. Sıcaklık 0'a gidince H → 0 (açgözlü seçim), sonsuza gidince H → log₂ 6 ≈ 2,58 bit (hepsi eşit).`,
+            tr: `Altı token'ın skorları ${z.map((v) => nf(v, 1)).join("; ")}. Sıcaklık ${nf(t, 2)}: en olası token'ın olasılığı %${nf(p[0] * 100, 1)}. top-p = ${nf(s.p as number, 2)} ile ilk ${k} token aday kalıyor; olasılıkları toplamları 1 olacak biçimde yeniden ölçeklenir. Sıcaklık 0'a gidince H → 0 (açgözlü seçim), sonsuza gidince H → log₂ 6 ≈ 2,58 bit (hepsi eşit).`,
             en: `Six tokens' scores are ${z.map((v) => nf(v, 1)).join("; ")}. Temperature ${nf(t, 2)}: the most likely token has ${nf(p[0] * 100, 1)}%. With top-p = ${nf(s.p as number, 2)} the first ${k} tokens stay candidates; their probabilities are rescaled to add up to 1. As the temperature goes to 0, H → 0 (greedy decoding); as it goes to infinity, H → log₂ 6 ≈ 2.58 bits (all equal).`,
           }),
         ),
@@ -427,6 +427,14 @@ const MATH = [
         },
       },
       { widget: "params" },
+      {
+        callout: "info",
+        title: { tr: "Bugünkü modellerde ne farklı?", en: "What is different in today's models?" },
+        text: {
+          tr: "Blok aynı kaldı, ayrıntılar değişti. Konumlar çoğunlukla dönen konum kodlamasıyla (RoPE) verilir: q ve k konuma göre döndürülür, böylece iki token'ın skorunda konumun payı yalnızca aralarındaki uzaklığa bağlı olur. Katman normalizasyonu yerine ortalama çıkarmayan RMSNorm, GELU yerine kapılı SwiGLU yaygındır. Uzmanların karışımında (MoE) ileri beslemeli ağ birçok ağdır ve her token yalnızca birkaçına gider: parametre çoğalır, token başına hesap çoğalmaz. Uzun bağlam için dikkatin ve önbelleğin maliyeti ayrıca küçültülür; örneğin birkaç başlık aynı anahtarları ve değerleri paylaşır.",
+          en: "The block stayed the same; the details changed. Positions are mostly given by rotary embeddings (RoPE): q and k are rotated by position, so the part of a score that depends on position depends only on how far apart the two tokens are. Instead of layer normalisation RMSNorm (which does not subtract the mean), instead of GELU the gated SwiGLU are common. In a mixture of experts (MoE) the feed-forward network is many networks and every token goes to only a few of them: the parameters grow, the computation per token does not. For long contexts the cost of attention and of the cache is cut further; for example, several heads share the same keys and values.",
+        },
+      },
       { links: [{ tab: "theory", section: "gt-block" }, { tab: "inside" }] },
     ],
   },
@@ -585,8 +593,8 @@ const MATH = [
       },
       {
         p: {
-          tr: R`Ayrıca gradyanın normu 1'i geçerse 1'e indirilir (kırpma). Isınma, normalizasyonu sonra yapan 2017 düzeni için şarttı: o düzen 0,003 adımla ve 100 adımlık ısınmayla hiç eğitilemedi, 0,001 adım ve 1.000 adımlık ısınmayla eğitildi.`,
-          en: R`Also, if the gradient's norm exceeds 1 it is scaled down to 1 (clipping). Warm-up was essential for the 2017 order with the normalisation after: that order did not train at all with a step of 0.003 and 100 warm-up steps, and trained with 0.001 and 1,000.`,
+          tr: R`Ayrıca gradyanın normu 1'i geçerse 1'e indirilir (kırpma). Normalizasyonu sonra yapan 2017 düzeni daha temkinli bir ayar istedi: 0,003 adımla ve 100 adımlık ısınmayla hiç eğitilemedi, 0,001 adım ve 1.000 adımlık ısınmayla eğitildi (ikisi birlikte değişti; hangisinin yettiği ayrıca denenmedi).`,
+          en: R`Also, if the gradient's norm exceeds 1 it is scaled down to 1 (clipping). The 2017 order with the normalisation after needed a more careful schedule: it did not train at all with a step of 0.003 and 100 warm-up steps, and trained with 0.001 and 1,000 (both changed together; which of the two was enough was not tried).`,
         },
       },
       { widget: "schedule" },

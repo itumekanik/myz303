@@ -104,7 +104,7 @@ export const configOf = (s: Settings, V: number): Config => ({
 export function* evaluateSteps(w: Weights, src: ArrayLike<number>): Generator<number, { loss: number; tokens: number }> {
   const L = w.cfg.context;
   const n = Math.floor((src.length - 1) / L);
-  if (n === 0) return { loss: NaN, tokens: 0 };
+  if (n <= 0) return { loss: NaN, tokens: 0 };
   let total = 0;
   for (let a = 0; a < n; a++) {
     const x = Array.prototype.slice.call(src, a * L, a * L + L) as number[];
@@ -172,11 +172,12 @@ export class Trainer {
       const step = this.step;
       if (step % s.evalEvery === 0 || step === s.steps) {
         let valid = NaN;
-        if (this.valid.length > s.context) valid = yield* evalInline(w, this.valid);
+        const checked = this.valid.length > s.context;
+        if (checked) valid = yield* evalInline(w, this.valid);
         const mean = this.running.length ? this.running.reduce((a, b) => a + b, 0) / this.running.length : NaN;
         this.history.push({ step, train: mean, valid });
         this.running = [];
-        const score = Number.isNaN(valid) ? -step : valid;
+        const score = checked ? (Number.isFinite(valid) ? valid : Infinity) : -step; // no validation: the last step
         if (!this.best || score < this.best.score) this.best = { step, score, w: copyWeights(w) };
       }
       if (step === s.steps) break;
@@ -189,6 +190,7 @@ export class Trainer {
         loss += sequenceGrad(w, x[b], y[b], weight, g);
         yield step;
       }
+      if (!Number.isFinite(loss)) throw new Error(`the loss stopped being a number at step ${step}: the training diverged`);
       clipGradients(g, 1);
       this.adam.step(w, g, lr);
       this.running.push(loss * weight);

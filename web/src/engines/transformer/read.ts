@@ -2,6 +2,7 @@
  * Reading the GPT: lens(), surprise(), head_roles() and copy_test() of Transformer_Corpus.py, with the same numbers.
  */
 import { Rand } from "../rand.ts";
+import { finish } from "../run.ts";
 import { readStream, scoresOf, sequenceLoss, softmaxInPlace, trace, type Trace, type Weights } from "./gpt.ts";
 
 /** The streams a trace passed through: before the first block, then after every block. */
@@ -97,14 +98,20 @@ export function headRoles(w: Weights, src: ArrayLike<number>, n = 64): HeadRole[
  * [DOC]: the mean loss on the first copy and on the second (copy_test() in Python).
  */
 export function copyTest(w: Weights, length = 50, n = 32, seed = 0): { first: number; second: number } {
+  return finish(copyTestSteps(w, length, n, seed));
+}
+
+/** copyTest() a sequence at a time: yields after each one (a sequence is a pass of 2 × length + 1 tokens). */
+export function* copyTestSteps(w: Weights, length = 50, n = 32, seed = 0): Generator<number, { first: number; second: number }> {
   const V = w.cfg.V;
   length = Math.min(length, Math.floor((w.cfg.context - 1) / 2));
-  const pool = Math.min(V, 1500) - 100;
+  const low = V > 200 ? 100 : 2; // not the most frequent tokens; a tiny vocabulary: all but [DOC] and [?]
+  const pool = Math.min(V, 1500) - low;
   const rand = new Rand(seed);
   const seqs: number[][] = [];
   for (let s = 0; s < n; s++) {
     const seq: number[] = [];
-    for (let t = 0; t < length; t++) seq.push(100 + Math.floor(rand.uniform() * pool));
+    for (let t = 0; t < length; t++) seq.push(low + Math.floor(rand.uniform() * pool));
     seqs.push(seq);
   }
   let first = 0;
@@ -121,6 +128,7 @@ export function copyTest(w: Weights, length = 50, n = 32, seed = 0): { first: nu
       if (t < length) first += loss;
       else if (t > length) second += loss;
     }
+    yield first;
   }
   return { first: first / (n * (length - 1)), second: second / (n * (length - 1)) };
 }

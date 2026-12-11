@@ -161,7 +161,7 @@ function render(): void {
   const s3 = step(
     T({ tr: `3. Başlık ${m + 1}: sorgu, anahtarlar, değerler.`, en: `3. Head ${m + 1}: query, keys, values.` }),
     T({
-      tr: `Normalize edilmiş vektör tek bir matrisle 3 × 128 sayıya çıkar; her başlık bunların kendi ${dh}'şer sayısını kullanır. “${showToken(pieces[i])}” token'ının sorgusu q = ${q(i)}. Her token'ın anahtarı ve değeri:`,
+      tr: `Normalize edilmiş vektör tek bir matrisle 3 × 128 sayıya çıkar; her başlık bunlardan kendine düşen ${dh} sayıyı kullanır. “${showToken(pieces[i])}” token'ının sorgusu q = ${q(i)}. Her token'ın anahtarı ve değeri:`,
       en: `One matrix takes the normalised vector to 3 × 128 numbers; every head uses its own ${dh} of each. The query of “${showToken(pieces[i])}” is q = ${q(i)}. Every token's key and value:`,
     }),
     table([T({ tr: "Token", en: "Token" }), T({ tr: "Anahtar k", en: "Key k" }), T({ tr: "Değer v", en: "Value v" })], kv),
@@ -205,8 +205,8 @@ function render(): void {
   const s6 = step(
     T({ tr: "6. İleri beslemeli ağ.", en: "6. The feed-forward network." }),
     T({
-      tr: `Akış yeniden normalize edilir ve ${int(ffn)} nörona çıkar: ${vec(b.u, i * ffn)}. GELU negatifleri neredeyse sıfıra indirir (${int(positive)} nöron pozitif): ${vec(b.g, i * ffn)}. İkinci matris 128 sayıya döner: ${vec(b.f, i * d)}, ve artık bağlantıyla eklenir: ${vec(b.x2, i * d)}; uzunluk ${nf(norm(b.x2, i * d, d), 2)}. Bu, ${state.block + 1}. bloğun çıktısı ve sonraki bloğun girdisi.`,
-      en: `The stream is normalised again and goes up to ${int(ffn)} neurons: ${vec(b.u, i * ffn)}. GELU takes the negatives to almost zero (${int(positive)} neurons positive): ${vec(b.g, i * ffn)}. The second matrix goes back to 128 numbers: ${vec(b.f, i * d)}, added through the residual connection: ${vec(b.x2, i * d)}; length ${nf(norm(b.x2, i * d, d), 2)}. This is block ${state.block + 1}'s output and the next block's input.`,
+      tr: `Akış yeniden normalize edilir ve ${int(ffn)} nörona çıkar: ${vec(b.u, i * ffn)}. GELU negatifleri neredeyse sıfıra indirir (${int(positive)} nöron pozitif): ${vec(b.g, i * ffn)}. İkinci matris 128 sayıya döner: ${vec(b.f, i * d)}, ve artık bağlantıyla eklenir: ${vec(b.x2, i * d)}; uzunluk ${nf(norm(b.x2, i * d, d), 2)}. Bu, ${state.block + 1}. bloğun çıktısı ve ${state.block + 1 < L!.gpt.w.cfg.layers ? "sonraki bloğun girdisi" : "son normalizasyonun girdisi; ardından çıkış skorları gelir"}.`,
+      en: `The stream is normalised again and goes up to ${int(ffn)} neurons: ${vec(b.u, i * ffn)}. GELU takes the negatives to almost zero (${int(positive)} neurons positive): ${vec(b.g, i * ffn)}. The second matrix goes back to 128 numbers: ${vec(b.f, i * d)}, added through the residual connection: ${vec(b.x2, i * d)}; length ${nf(norm(b.x2, i * d, d), 2)}. This is block ${state.block + 1}'s output and ${state.block + 1 < L!.gpt.w.cfg.layers ? "the next block's input" : "the input of the last normalisation; the output scores come after it"}.`,
     }),
   );
 

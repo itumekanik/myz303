@@ -744,7 +744,8 @@ if __name__ == "__main__":
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
     docs = E.read_corpus(args.corpus)
-    tag = None if Path(args.corpus).resolve() == E.CORPUS else Path(args.corpus).stem
+    own = Path(args.corpus).resolve()
+    tag = None if own == E.CORPUS else own.stem or "own"     # "--corpus .": the folder's name, not the main model's
     chosen = settings(heads=args.heads, mix=args.mix, positions=args.positions, residual=not args.no_residual,
                       init=args.init, freeze=args.freeze, epochs=args.epochs, lr=args.lr, lr_words=args.lr_words,
                       batch=args.batch, dim=args.dim, seed=args.seed, branches=tuple(args.branches))

@@ -213,6 +213,9 @@ def read_corpus(root=CORPUS, lang="tr", required=True):
     if not root.exists():
         raise SystemExit(f"{root} is not there. The corpus comes with the course: download corpus.zip from the Coding "
                          "tab of the chapter's page and put it next to this file (it is unpacked on the first run).")
+    if root.is_file() and root.suffix.lower() == ".zip":
+        raise SystemExit(f"{root} is a zip file: unpack it and give the folder (our corpus.zip is unpacked by itself "
+                         "when it lies next to this file)")
     folders = sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
     if [f.name for f in folders] == ["corpus"] and not texts_in(root):
         root = folders[0]     # corpus.zip unpacked by hand into a folder of its own name: corpus/corpus/...
@@ -1068,7 +1071,8 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
-    tag = None if Path(args.corpus).resolve() == CORPUS else Path(args.corpus).stem
+    own = Path(args.corpus).resolve()
+    tag = None if own == CORPUS else own.stem or "own"       # "--corpus .": the folder's name, not the main model's
     docs = read_corpus(args.corpus)
 
     def model(seed=args.seed, method=args.model):

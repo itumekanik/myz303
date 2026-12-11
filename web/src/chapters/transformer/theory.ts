@@ -42,8 +42,8 @@ const INTRO = {
   h: { tr: "Transformer: dikkati üst üste koymak", en: "The Transformer: attention, stacked" },
   p: [
     {
-      tr: R`7. bölümün dikkat katmanı bir cümlenin kelimelerini birbirine baktırdı ve gizlenen bir kelimeyi tahmin etti. 2017'de "Attention Is All You Need" makalesi bu katmanı bir bloğun parçası yaptı ve blokları üst üste koydu: [[transformer|Transformer]]. Bugünkü büyük dil modelleri bu bloklardan yapılır; yalnızca çok daha büyüktürler ve çok daha fazla metinle eğitilirler.`,
-      en: R`Chapter 7's attention layer made the words of a sentence look at each other and guessed a hidden word. In 2017 the paper "Attention Is All You Need" made this layer part of a block and stacked the blocks: the [[transformer|Transformer]]. Today's large language models are built of these blocks; they are only much larger and trained on much more text.`,
+      tr: R`7. bölümün dikkat katmanı bir cümlenin kelimelerini birbirine baktırdı ve gizlenen bir kelimeyi tahmin etti. 2017'de "Attention Is All You Need" makalesi bu katmanı bir bloğun parçası yaptı ve blokları üst üste koydu: [[transformer|Transformer]]. Bugünkü büyük dil modelleri de bu bloklardan yapılır. Ayrıntıları biraz değişti (Matematik sekmesindeki not); asıl fark ölçek: çok daha büyüktürler ve çok daha fazla metinle eğitilirler.`,
+      en: R`Chapter 7's attention layer made the words of a sentence look at each other and guessed a hidden word. In 2017 the paper "Attention Is All You Need" made this layer part of a block and stacked the blocks: the [[transformer|Transformer]]. Today's large language models are built of these blocks too. Some details changed (the note in the Math tab); the real difference is scale: they are much larger and trained on much more text.`,
     },
     {
       tr: R`Bu bölümün modeli küçük bir [[gpt|GPT]]: dört blok, 1,07 milyon parametre. 6. bölümün derlemini akan metin olarak okur ve her konumda bir sonraki token'ı tahmin etmeyi öğrenir; bu tahmini art arda yaparak yazar. Token'ları 6. bölümün BPE algoritmasından gelir, bu kez ham metinde: boşluk, rakam ve noktalama da metnin parçasıdır. Yanında küçük bir ViT, aynı blokların rakam görüntülerini de okuyabildiğini gösterir.`,
@@ -74,7 +74,7 @@ const INTRO = {
       ],
       [
         { tr: "Token", en: "Token" },
-        { tr: "kelime: 6.775 + [?]", en: "word: 6,775 + [?]" },
+        { tr: "kelime: 6.775 + [UNK]", en: "word: 6,775 + [UNK]" },
         { tr: "BPE parçası: 2.171, bilinmeyen yok", en: "BPE piece: 2,171, nothing unknown" },
       ],
       [
@@ -109,7 +109,7 @@ const S: Record<string, Section> = {
         en: R`Two more parts hold the block together. The [[residual-connection|residual connection]]: a sub-layer does not replace the vector, it adds to it; the vector that flows through the blocks is called the residual stream. [[layer-norm|Layer normalisation]]: it scales every vector to mean 0 and variance 1, then multiplies by a learned gain and adds a shift. Since GPT-2 the normalisation comes before the sub-layer; in the 2017 order it came after.`,
       },
       {
-        tr: R`Her parçanın işini görmek için aynı model, bir parçası eksik olarak eğitildi (demo). Artık bağlantı olmadan dört blok öğrenemiyor: 3,08 bit/karakter, yalnızca token sıklığını bilen bir modelin düzeyi (bölümün modeli 1,72); yazdığı bir rakam ve virgül yığını. Dikkat olmadan model 2,04 bit'e, ileri beslemeli ağ olmadan 1,82 bit'e kötüleşiyor. Normalizasyonsuz model ise biraz daha iyi bile çıktı (1,70): dört blokluk bir modelde normalizasyon gerekmiyor. Onu vazgeçilmez yapan derinlik: onlarca bloklu modellerde eğitimi kararlı tutar.`,
+        tr: R`Her parçanın işini görmek için aynı model, bir parçası eksik olarak eğitildi (demo). Artık bağlantı olmadan dört blok öğrenemiyor: 3,08 bit/karakter, yalnızca token sıklığını bilen bir modelin düzeyi (bölümün modeli 1,72); yazdığı bir rakam ve virgül yığını. Dikkat olmadan model 2,04 bite, ileri beslemeli ağ olmadan 1,82 bite kötüleşiyor. Normalizasyonsuz model ise biraz daha iyi bile çıktı (1,70): dört blokluk bir modelde normalizasyon gerekmiyor. Onu vazgeçilmez yapan derinlik: onlarca bloklu modellerde eğitimi kararlı tutar.`,
         en: R`To see what each part does, the same model was trained with one part missing (demo). Without residual connections four blocks do not learn: 3.08 bits per character, the level of a model that only knows how frequent each token is (the chapter's model gets 1.72); what it writes is a heap of digits and commas. Without attention the model gets worse, 2.04 bits; without the feed-forward network 1.82. The model without normalisation even came out slightly better (1.70): a model of four blocks does not need it. Depth is what makes it indispensable: in models of dozens of blocks it keeps training stable.`,
       },
     ],
@@ -135,8 +135,8 @@ const S: Record<string, Section> = {
       },
     ],
     model: {
-      tr: R`<strong>Bölümün modelinde:</strong> bir eğitim adımı 32 pencere × 128 token = 4.096 tahmin; 4.000 adım 16,4 milyon tahmin, eğitim metninin 38 katı.`,
-      en: R`<strong>In the chapter's model:</strong> a training step is 32 windows × 128 tokens = 4,096 predictions; 4,000 steps are 16.4 million, 38 times the training text.`,
+      tr: R`<strong>Bölümün modelinde:</strong> bir eğitim adımı 32 pencere × 128 token = 4.096 tahmin; 4.000 adım 16,4 milyon tahmin, eğitim metninin 38 katı. Skorlar \(\sqrt{d_h} = \sqrt{32}\) ile bölünür: her başlık 128 sayının 32'siyle bakar.`,
+      en: R`<strong>In the chapter's model:</strong> a training step is 32 windows × 128 tokens = 4,096 predictions; 4,000 steps are 16.4 million, 38 times the training text. The scores are divided by \(\sqrt{d_h} = \sqrt{32}\): every head looks with 32 of the 128 numbers.`,
     },
   },
   measure: {
@@ -151,8 +151,8 @@ const S: Record<string, Section> = {
         en: R`An old and honest rival is the [[n-gram|n-gram]] model built by counting: a token's probability is how often it came after the one or two tokens before it in the training text (with Kneser–Ney smoothing for what was seen rarely). With the same tokens the unigram model gets 3.07, the bigram 2.05, the trigram 1.87 bits per character; the GPT 1.72. The GPT without attention (2.04) is at the bigram's level: when every token sees only itself, the model cannot know more than a counting model that looks at the token before.`,
       },
       {
-        tr: R`GPT bağlamın ne kadarını kullanıyor? Bir pencerenin ilk token'ında kayıp 4,87 nat, 16. token'da 3,77; sonrası pek düşmüyor (demo). Model en çok son 10–16 token'a dayanıyor: küçük bir model ve 430 bin token'lık bir derlem için şaşırtıcı değil.`,
-        en: R`How much of the context does the GPT use? At a window's first token the loss is 4.87 nats, at the 16th 3.77; after that it hardly falls (demo). The model mostly leans on the last 10–16 tokens: no surprise for a small model and a corpus of 430 thousand tokens.`,
+        tr: R`GPT bağlamın ne kadarını kullanıyor? Bir pencerenin ilk token'ında kayıp 4,87 nat, 17. token'da (öncesinde 16 token varken) 3,77; sonrası pek düşmüyor (demo). Model en çok en yakın 10–16 token'a dayanıyor: küçük bir model ve 430 bin token'lık bir derlem için şaşırtıcı değil.`,
+        en: R`How much of the context does the GPT use? At a window's first token the loss is 4.87 nats, at the 17th (with 16 tokens before it) 3.77; after that it hardly falls (demo). The model mostly leans on the nearest 10–16 tokens: no surprise for a small model and a corpus of 430 thousand tokens.`,
       },
     ],
     model: {
@@ -164,15 +164,15 @@ const S: Record<string, Section> = {
     h: { tr: "Token'lar: boşluk da metnin parçası", en: "Tokens: the space is part of the text" },
     p: [
       {
-        tr: R`6. bölümün BPE'si yalnızca kelimelerin harflerini birleştirdi; noktalama ve rakamlar atılmıştı. Metin yazacak bir model ise boşluğu, noktalamayı, rakamları da yazmalıdır. GPT-2'nin yolu: metin önce kaba parçalara bölünür (bir harf dizisi, tek bir rakam, bir noktalama dizisi, satır sonları) ve önündeki tek boşluk parçaya katılır: <code>▁kiriş</code>. Sonra 6. bölümün BPE algoritması bu parçaların içinde birleştirir; birleştirmeler parça sınırını geçmez.`,
-        en: R`Chapter 6's BPE only merged the letters of words; punctuation and digits were dropped. A model that is to write text must also write spaces, punctuation and digits. GPT-2's way: the text is first cut into rough pieces (a run of letters, one digit, a run of punctuation, line breaks), and a single space in front joins the piece: <code>▁kiriş</code>. Then chapter 6's BPE algorithm merges inside these pieces; merges never cross a piece's border.`,
+        tr: R`6. bölümün BPE'si yalnızca kelimelerin harflerini birleştirdi; noktalama ve rakamlar atılmıştı. Metin yazacak bir model ise boşluğu, noktalamayı, rakamları da yazmalıdır. GPT-2'ninkine benzer bir yol: metin önce kaba parçalara bölünür (bir harf dizisi, tek bir rakam, bir noktalama dizisi, satır sonları) ve önündeki tek boşluk parçaya katılır: <code>▁kiriş</code>. Rakamları tek tek tutmak bu bölümün seçimi: GPT-2 rakam dizilerini bir arada bırakıp birleştirir, LLaMA gibi modeller tek tek keser. Sonra 6. bölümün BPE algoritması bu parçaların içinde birleştirir; birleştirmeler parça sınırını geçmez.`,
+        en: R`Chapter 6's BPE only merged the letters of words; punctuation and digits were dropped. A model that is to write text must also write spaces, punctuation and digits. A way much like GPT-2's: the text is first cut into rough pieces (a run of letters, one digit, a run of punctuation, line breaks), and a single space in front joins the piece: <code>▁kiriş</code>. Keeping digits one by one is this chapter's choice: GPT-2 keeps runs of digits together and merges them, models such as LLaMA cut them one by one. Then chapter 6's BPE algorithm merges inside these pieces; merges never cross a piece's border.`,
       },
       {
         tr: R`2.000 birleştirmeyle sözlük 2.171 token: 169 karakter, 2.000 birleşik parça, belge başını gösteren [DOC] ve eğitimde hiç görülmemiş karakterler için [?]. Bilinmeyen kelime kalmaz: her kelime parçalara, en kötü ihtimalle harflerine bölünür. Rakamlar hep tek tek kalır, "30" iki token'dır. Büyük harfler korunur: metnin başındaki "Kolonlar" ile cümle içindeki " kolonlar" başka token'lara bölünür.`,
         en: R`With 2,000 merges the vocabulary is 2,171 tokens: 169 characters, 2,000 merged pieces, [DOC] for the start of a document and [?] for characters never seen in training. No word is unknown: every word splits into pieces, at worst into its letters. Digits always stay one by one, "30" is two tokens. Capital letters are kept: "Kolonlar" at the start of a text and " kolonlar" inside a sentence split into different tokens.`,
       },
       {
-        tr: R`Kaç birleştirme? Birleştirme olmadan (karakter token'ları) bir kelime ortalama 7,5 token, diziler uzun ve model 1,91 bit'te kalıyor; 4.000 birleştirmede sözlük bu derlem için büyür, nadir parçalar az görülür (1,75). Bu derlemde en iyisi 2.000 birleştirme (1,72; demo). Büyük modellerin sözlükleri on binlerce token'dır, çünkü metinleri milyarlarca kelimedir.`,
+        tr: R`Kaç birleştirme? Birleştirme olmadan (karakter token'ları) bir kelime ortalama 7,5 token, diziler uzun ve model 1,91 bitte kalıyor; 4.000 birleştirmede sözlük bu derlem için büyür, nadir parçalar az görülür (1,75). Bu derlemde en iyisi 2.000 birleştirme (1,72; demo). Büyük modellerin sözlükleri on binlerce token'dır, çünkü metinleri milyarlarca kelimedir.`,
         en: R`How many merges? Without merges (character tokens) a word is 7.5 tokens on average, the sequences are long and the model stays at 1.91 bits; at 4,000 merges the vocabulary grows large for this corpus and rare pieces are seen little (1.75). On this corpus 2,000 merges is the best (1.72; demo). Large models have vocabularies of tens of thousands of tokens, because their texts have billions of words.`,
       },
     ],
@@ -210,8 +210,8 @@ const S: Record<string, Section> = {
         en: R`The text the model writes looks like Turkish and like civil engineering: the right suffixes, the field's terms, the form "= number unit". But it has no meaning and its numbers are made up. Let it write 20 times from "C30 betonda fck =" (demo): 20 different numbers come, none of them 30. The corpus says "fck = 30" once.`,
       },
       {
-        tr: R`Neden? Model 432 bin token'lık metinde her olguyu bir ya da birkaç kez gördü; bir milyon parametre bu kadar tekil bilgiyi saklamaya yetmez. Model biçimi ve sık kalıpları öğrendi, tek tük geçen olguyu öğrenmedi. Büyük dil modelleri çok daha fazlasını ezberler, ama sorun ölçekle kaybolmaz: az geçen bir olgu sorulduğunda akıcı ve yanlış bir cevap yazabilirler. Buna [[hallucination|uydurma]] (halüsinasyon) denir; doğrulamak 13. haftanın konusu.`,
-        en: R`Why? In 432 thousand tokens of text the model saw each fact once or a few times; a million parameters cannot keep so many single facts. The model learned the form and the frequent patterns, not the fact that appears only here and there. Large language models remember far more, but the problem does not go away with scale: asked about a rare fact they can write a fluent, wrong answer. This is called [[hallucination|hallucination]] (making things up); checking it is the subject of week 13.`,
+        tr: R`Neden? 432 bin token'lık metinde her olgu bir ya da birkaç kez geçer. Model eğitim metnini 38 kez okudu, yani böyle bir olguyu ancak birkaç düzine kez gördü; bir milyon parametre bu kadar tekil bilgiyi saklamaya yetmez. Model biçimi ve sık kalıpları öğrendi, tek tük geçen olguyu öğrenmedi. Büyük dil modelleri çok daha fazlasını ezberler, ama sorun ölçekle kaybolmaz: az geçen bir olgu sorulduğunda akıcı ve yanlış bir cevap yazabilirler. Buna [[hallucination|uydurma]] (halüsinasyon) denir; doğrulamak 13. haftanın konusu.`,
+        en: R`Why? In 432 thousand tokens of text each fact occurs once or a few times. The model read the training text 38 times, so it saw such a fact only a few dozen times; a million parameters cannot keep so many single facts. The model learned the form and the frequent patterns, not the fact that appears only here and there. Large language models remember far more, but the problem does not go away with scale: asked about a rare fact they can write a fluent, wrong answer. This is called [[hallucination|hallucination]] (making things up); checking it is the subject of week 13.`,
       },
       {
         tr: R`Ezber ayrı bir sorudur. Üretim sekmesindeki arama, yazılan metnin 8 token'lık parçalarının eğitim metninde aynen geçip geçmediğine bakar: bu model çoğunlukla kopyalamıyor, gördüğü parçaları yeni biçimde birleştiriyor.`,
@@ -273,8 +273,8 @@ const S: Record<string, Section> = {
         en: R`To predict the next token the model must learn a lot about the language and the field. Can this knowledge be carried to other jobs? The experiment: a classifier that finds which of 15 branches a sentence comes from, with few labelled sentences. Three ways were compared (demo): the pretrained GPT frozen with only a linear layer on top; fine-tuning the whole model; the same network from random weights, with the labelled sentences only.`,
       },
       {
-        tr: R`Dal başına 10 cümleyle ön eğitimli model %37,8 (ince ayar) ya da %36,8 (sabit) alıyor, sıfırdan eğitilen ağ %14,6 (şans %6,7). Bütün etiketlerle fark kapanıyor: %57,5 ile %54,6. Bu, [[pretraining|ön eğitim]] ve [[fine-tuning|ince ayarın]] fikridir: pahalı ön eğitim bir kez etiketsiz metinle yapılır, her yeni iş az etiketle ince ayarlanır. BERT, GPT ve bugünkü büyük modeller böyle kullanılır; Hugging Face bu ön eğitimli modelleri paylaşan bir kütüphanedir (Kodlama sekmesi, ★★).`,
-        en: R`With 10 sentences per branch the pretrained model gets 37.8% (fine-tuned) or 36.8% (frozen), the network trained from scratch 14.6% (chance: 6.7%). With all labels the gap closes: 57.5% against 54.6%. This is the idea of [[pretraining|pretraining]] and [[fine-tuning|fine-tuning]]: the expensive pretraining is done once with unlabelled text, every new job is fine-tuned with few labels. BERT, GPT and today's large models are used this way; Hugging Face is a library that shares such pretrained models (Coding tab, ★★).`,
+        tr: R`Dal başına 10 cümleyle ön eğitimli model %37,8 (ince ayar) ya da %36,8 (sabit) alıyor, sıfırdan eğitilen ağ %14,6 (şans %6,7). Bütün etiketlerle fark kapanıyor: %57,5 ile %54,6. Bu, [[pretraining|ön eğitim]] ve [[fine-tuning|ince ayarın]] fikridir: pahalı ön eğitim bir kez etiketsiz metinle yapılır, her yeni iş az etiketle ince ayarlanır. BERT, GPT ve bugünkü büyük modeller böyle kullanılır. Ön eğitimli modeller Hugging Face'te paylaşılır; transformers kütüphanesi onları birkaç satırla indirir (Kodlama sekmesi, ★★).`,
+        en: R`With 10 sentences per branch the pretrained model gets 37.8% (fine-tuned) or 36.8% (frozen), the network trained from scratch 14.6% (chance: 6.7%). With all labels the gap closes: 57.5% against 54.6%. This is the idea of [[pretraining|pretraining]] and [[fine-tuning|fine-tuning]]: the expensive pretraining is done once with unlabelled text, every new job is fine-tuned with few labels. BERT, GPT and today's large models are used this way. Pretrained models are shared on Hugging Face; the transformers library downloads them in a few lines (Coding tab, ★★).`,
       },
       {
         tr: R`Dürüst bir not: 7. bölümdeki dal sınıflandırıcısı 6. bölümün kelime vektörlerinin düz ortalamasıyla %60,6 alıyordu. Bu küçük GPT'nin temsili konudan çok sırayı ve dilbilgisini taşıyor. Milyarlarca kelimeyle eğitilmiş bir Türkçe BERT bu işte çok daha iyidir.`,
@@ -335,7 +335,7 @@ const ORDER: [string, Section, Formulas, () => HTMLElement][] = [
     "gt-block",
     S.block,
     {
-      0: R`\begin{aligned} x &\leftarrow x + \mathrm{Attention}\big(\mathrm{LN}_1(x)\big) \\ x &\leftarrow x + \mathrm{FFN}\big(\mathrm{LN}_2(x)\big), \qquad \mathrm{FFN}(x) = W_2\,\mathrm{GELU}(W_1 x + b_1) + b_2 \end{aligned}`,
+      0: R`\begin{aligned} x &\leftarrow x + \mathrm{Attention}\big(\mathrm{LN}_1(x)\big) \\ x &\leftarrow x + \mathrm{FFN}\big(\mathrm{LN}_2(x)\big) \\ \mathrm{FFN}(x) &= W_2\,\mathrm{GELU}(W_1 x + b_1) + b_2 \end{aligned}`,
       1: R`\mathrm{LN}(x) = \gamma \odot \frac{x - \mu}{\sqrt{\sigma^2 + \varepsilon}} + \beta`,
     },
     blockDemo,
@@ -344,12 +344,22 @@ const ORDER: [string, Section, Formulas, () => HTMLElement][] = [
     "gt-next",
     S.next,
     {
-      0: R`a_{ij} = \mathrm{softmax}_j\!\left(\frac{q_i\cdot k_j}{\sqrt{d}} + M_{ij}\right), \qquad M_{ij} = \begin{cases} 0 & j \le i \\ -\infty & j > i \end{cases}`,
+      0: R`a_{ij} = \mathrm{softmax}_j\!\left(\frac{q_i\cdot k_j}{\sqrt{d_h}} + M_{ij}\right), \qquad M_{ij} = \begin{cases} 0 & j \le i \\ -\infty & j > i \end{cases}`,
       1: R`L = -\frac{1}{T}\sum_{t=1}^{T} \log p\big(x_{t+1} \mid x_1, \dots, x_t\big)`,
     },
     nextDemo,
   ],
-  ["gt-measure", S.measure, { 0: R`\text{bit/karakter} = \frac{\sum_t -\log_2 p_t}{\text{karakter sayısı}}` }, measureDemo],
+  [
+    "gt-measure",
+    S.measure,
+    {
+      0: {
+        tr: R`\text{bit/karakter} = \frac{\sum_t -\log_2 p_t}{\text{karakter sayısı}}`,
+        en: R`\text{bits per character} = \frac{\sum_t -\log_2 p_t}{\text{number of characters}}`,
+      },
+    },
+    measureDemo,
+  ],
   ["gt-tokens", S.tokens, {}, tokensDemo],
   ["gt-write", S.write, { 1: R`p_i(T) = \frac{e^{z_i/T}}{\sum_j e^{z_j/T}}` }, writeDemo],
   ["gt-facts", S.facts, {}, factsDemo],
@@ -409,7 +419,24 @@ function build(): void {
   built = true;
 }
 
+/** The section at the top of the screen and where it stands, so that a language switch keeps the reading place. */
+function readingPlace(): { id: string; top: number } | null {
+  const panel = $("#panel-theory") as HTMLElement | null;
+  if (!panel || panel.hidden) return null;
+  const topbar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--topbar-h")) || 59;
+  let anchor: HTMLElement | null = null;
+  for (const el of panel.querySelectorAll<HTMLElement>(":scope > [id]")) {
+    if (el.getBoundingClientRect().top <= topbar + 40) anchor = el;
+    else break;
+  }
+  return anchor ? { id: anchor.id, top: anchor.getBoundingClientRect().top } : null;
+}
+
 document.addEventListener("DOMContentLoaded", build);
 document.addEventListener("lang-change", () => {
-  if (built) build();
+  if (!built) return;
+  const place = readingPlace();
+  build();
+  const anchor = place && document.getElementById(place.id);
+  if (anchor) window.scrollBy({ top: anchor.getBoundingClientRect().top - place.top, behavior: "instant" });
 });

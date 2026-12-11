@@ -381,7 +381,7 @@ const corpusZip = async () => {
 
 const pageModel = async () => {
   const { gpt } = await gptLab();
-  const bytes = npzOf(gpt.w);
+  const bytes = npzOf(gpt.w, gpt.tok);
   return {
     name: NPZ,
     bytes,
@@ -440,8 +440,8 @@ const CODE = [
       {
         list: [
           {
-            tr: R`<b>Token'lar:</b> 6. bölümün BPE'si ham metinde, GPT-2'nin yoluyla.`,
-            en: R`<b>Tokens:</b> chapter 6's BPE on the raw text, the way GPT-2 does it.`,
+            tr: R`<b>Token'lar:</b> 6. bölümün BPE'si ham metinde, GPT-2'ninkine benzer bir yolla.`,
+            en: R`<b>Tokens:</b> chapter 6's BPE on the raw text, much as GPT-2 does it.`,
           },
           {
             tr: R`<b>Model:</b> <code>Block</code> ve <code>GPT</code>: dikkat, ileri beslemeli ağ, artık bağlantılar, katman normalizasyonu.`,
@@ -834,8 +834,8 @@ const CODE = [
       { h: { tr: "Eğitmeden: sayfanın modeli", en: "Without training: the page's model" } },
       {
         p: {
-          tr: R`GPU'nuz yoksa sayfanın çalıştırdığı modeli indirin. Dosyayı tarayıcı, sayfadaki ağırlıklardan yapar: her ağırlık bir NumPy dizisi (<code>.npz</code>). <code>page</code> komutu onu <code>runs/transformer/gpt.pt</code> olarak kaydeder; sonraki bütün komutlar onu kullanır.`,
-          en: R`If you have no GPU, download the model the page runs. The browser makes the file from the page's weights: each weight a NumPy array (<code>.npz</code>). The <code>page</code> command saves it as <code>runs/transformer/gpt.pt</code>; every later command uses it.`,
+          tr: R`GPU'nuz yoksa sayfanın çalıştırdığı modeli indirin. Dosyayı tarayıcı, sayfadaki ağırlıklardan yapar: her ağırlık bir NumPy dizisi (<code>.npz</code>), yanında modelin token'ları. <code>page</code> komutu onu <code>runs/transformer/gpt.pt</code> olarak kaydeder; sonraki bütün komutlar onu kullanır.`,
+          en: R`If you have no GPU, download the model the page runs. The browser makes the file from the page's weights: each weight a NumPy array (<code>.npz</code>), with the model's tokens next to them. The <code>page</code> command saves it as <code>runs/transformer/gpt.pt</code>; every later command uses it.`,
         },
       },
       { widget: "model" },
@@ -848,8 +848,8 @@ const CODE = [
             {
               at: "with np.load(path) as page:",
               text: {
-                tr: "Her ağırlığın adı ve biçimi PyTorch'un `state_dict`'indeki gibi; uymayan bir dosya bir mesajla durur.",
-                en: "Every weight's name and shape are those of PyTorch's `state_dict`; a file that does not fit stops with a message.",
+                tr: "Her ağırlığın adı ve biçimi PyTorch'un `state_dict`'indeki gibi; token'lar da derlemden yeniden öğrenilenlerle karşılaştırılır. Uymayan ya da bozuk bir dosya bir mesajla durur.",
+                en: "Every weight's name and shape are those of PyTorch's `state_dict`; the tokens are compared with the ones learned again from the corpus. A file that does not fit, or a broken one, stops with a message.",
               },
             },
           ],
@@ -1088,8 +1088,8 @@ const CODE = [
       { term: "PowerShell", lines: [] as string[], out: "finetune" },
       {
         p: {
-          tr: R`Dal başına 10 cümleyle (150 etiket) ön eğitimli model %37 dolayında, sıfırdan eğitilen aynı ağ %14,6 (şans %6,7). Etiket çoğaldıkça fark kapanıyor: bütün cümlelerle ince ayar %57,5, sıfırdan %54,6. Ön eğitim en çok etiket azken işe yarar; büyük ön eğitimli modellerin değeri buradan gelir.`,
-          en: R`With 10 sentences per branch (150 labels) the pretrained model reaches about 37%, the same network trained from scratch 14.6% (chance is 6.7%). With more labels the gap closes: fine-tuning on all sentences 57.5%, from scratch 54.6%. Pretraining helps most when labels are few; that is where the value of large pretrained models comes from.`,
+          tr: R`Dal başına 10 cümleyle (150 etiket) ön eğitimli model %37 dolayında, sıfırdan eğitilen aynı ağ %14,6 (şans %6,7). Etiket çoğaldıkça fark kapanıyor: bütün cümlelerle ince ayar %57,5, sıfırdan %54,6. Ön eğitim en çok etiket azken işe yarar; büyük ön eğitimli modellerin değeri buradan gelir. Teori'deki tablo aynı deneyin Python'daki tam duyarlıklı modelle yapılmış hâli; sayılar ondalıkta farklı (örneğin %37,8 ve %37,7).`,
+          en: R`With 10 sentences per branch (150 labels) the pretrained model reaches about 37%, the same network trained from scratch 14.6% (chance is 6.7%). With more labels the gap closes: fine-tuning on all sentences 57.5%, from scratch 54.6%. Pretraining helps most when labels are few; that is where the value of large pretrained models comes from. The table in the Theory tab is the same experiment with the unrounded model in Python; the numbers differ in the decimals (for example 37.8% and 37.7%).`,
         },
       },
       { links: [{ tab: "theory", section: "gt-pretrain" }] },
@@ -1101,7 +1101,7 @@ const CODE = [
     blocks: [
       {
         p: {
-          tr: R`<code>${FV}</code> bir rakamı 4 × 4 piksellik 49 yamaya böler; her yama bir token olur. Bloklar <code>${F}</code>'nin blokları, nedensel maske olmadan. Yanında 3. bölümün CNN'i aynı görüntülerle ve aynı adım sayısıyla eğitilir. Dosyanın yanında <code>${F}</code>, <code>${F6}</code> ve 3. bölümün <code>${F3}</code>'u olmalı; derlem gerekmez. MNIST ilk çalıştırmada <code>data/</code>'ya indirilir.`,
+          tr: R`<code>${FV}</code> bir rakamı 4 × 4 piksellik 49 yamaya böler; her yama bir token olur. Bloklar <code>${F}</code>'nin blokları, nedensel maske olmadan. Yanında 3. bölümün CNN'i aynı görüntülerle ve aynı adım sayısıyla eğitilir. Dosyanın yanında <code>${F}</code>, <code>${F6}</code> ve 3. bölümün <code>${F3}</code>'si olmalı; derlem gerekmez. MNIST ilk çalıştırmada <code>data/</code>'ya indirilir.`,
           en: R`<code>${FV}</code> cuts a digit into 49 patches of 4 × 4 pixels; every patch becomes a token. The blocks are <code>${F}</code>'s blocks, without the causal mask. Next to it chapter 3's CNN is trained on the same images with the same number of steps. Next to the file there must be <code>${F}</code>, <code>${F6}</code> and chapter 3's <code>${F3}</code>; the corpus is not needed. MNIST is downloaded into <code>data/</code> on the first run.`,
         },
       },

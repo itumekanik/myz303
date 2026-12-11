@@ -70,7 +70,22 @@ export function branchesOf(docs: readonly Doc[]): string[] {
 export const branchName = (id: string, lang: Lang = "tr"): string => BRANCHES.find((b) => b.id === id)?.[lang] ?? id;
 
 /** Python's string order (code points; the same as UTF-16 code units for the letters of the corpus). */
-export const byCodePoint = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+/**
+ * Code-point order, as Python sorts strings. JavaScript's < compares UTF-16 code units, which puts a character past
+ * U+FFFF (two code units, the first in D800–DBFF) before U+E000 … U+FFFF; in code-point order it comes after them.
+ */
+export function byCodePoint(a: string, b: string): number {
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) {
+    const x = a.charCodeAt(i);
+    const y = b.charCodeAt(i);
+    if (x === y) continue;
+    const sx = x >= 0xd800 && x <= 0xdfff;
+    const sy = y >= 0xd800 && y <= 0xdfff;
+    return sx === sy ? x - y : sx ? 1 : -1;
+  }
+  return a.length - b.length;
+}
 
 /** A paragraph of a document. */
 export interface Paragraph {

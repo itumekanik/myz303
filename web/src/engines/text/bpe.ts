@@ -5,7 +5,7 @@
  * the same merges (tests/unit/text.test.ts). The counts are only updated for the words a merge touches, and a heap
  * finds the next pair.
  */
-import { branchesOf, countWords, type Doc } from "./text.ts";
+import { branchesOf, byCodePoint, countWords, type Doc } from "./text.ts";
 
 /** Marks the last piece of a word: "lar</w>" ends a word, "lar" does not. */
 export const END = "</w>";
@@ -22,7 +22,8 @@ interface Entry {
 const SEP = "\u0001";
 
 /** Python's heap order of (-count, (a, b)): the largest count first, then the pair that sorts first. */
-const before = (x: Entry, y: Entry): boolean => x.count > y.count || (x.count === y.count && (x.a < y.a || (x.a === y.a && x.b < y.b)));
+const before = (x: Entry, y: Entry): boolean =>
+  x.count > y.count || (x.count === y.count && (byCodePoint(x.a, y.a) < 0 || (x.a === y.a && byCodePoint(x.b, y.b) < 0)));
 
 class Heap {
   private items: Entry[] = [];
@@ -86,7 +87,7 @@ export function* bpeSteps(
   end = true,
 ): Generator<number, Merge[]> {
   const freq = input instanceof Map ? input : countWords([[...input]]);
-  const vocab = [...freq.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const vocab = [...freq.keys()].sort(byCodePoint);
   const syms = vocab.map((w) => letters(w, end));
   const fr = vocab.map((w) => freq.get(w)!);
   const count = new Map<string, number>();

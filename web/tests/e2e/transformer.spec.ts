@@ -1,5 +1,42 @@
 import { statSync } from "node:fs";
+import type { Locator, Page } from "@playwright/test";
 import { expect, open, overflows, test } from "./fixtures";
+
+/**
+ * A stroke on the ViT's drawing pad from one point to another (fractions of its size). With the mouse; in the
+ * iPhone project with touch pointer events, since there a mouse press after a tap sends no pointerdown (on a real
+ * iPhone a finger does).
+ */
+async function stroke(page: Page, pad: Locator, from: [number, number], to: [number, number], touch: boolean): Promise<void> {
+  const b = (await pad.boundingBox())!;
+  if (!touch) {
+    await page.mouse.move(b.x + b.width * from[0], b.y + b.height * from[1]);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width * to[0], b.y + b.height * to[1], { steps: 12 });
+    await page.mouse.up();
+    return;
+  }
+  await pad.evaluate(
+    (c, { from, to }) => {
+      const r = c.getBoundingClientRect();
+      const send = (type: string, f: number) =>
+        c.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            isPrimary: true,
+            pointerId: 7,
+            pointerType: "touch",
+            clientX: r.left + r.width * (from[0] + (to[0] - from[0]) * f),
+            clientY: r.top + r.height * (from[1] + (to[1] - from[1]) * f),
+          }),
+        );
+      send("pointerdown", 0);
+      for (let k = 1; k <= 12; k++) send("pointermove", k / 12);
+      send("pointerup", 1);
+    },
+    { from, to },
+  );
+}
 
 /**
  * Chapter 8, the Transformer. The page runs the GPT and the ViT Transformer_Corpus.py and ViT_MNIST.py trained,
@@ -32,8 +69,8 @@ test.describe("chapter 8: the Transformer", () => {
     await expect(page.locator("#gt-block")).toContainText("3,08 bit", { timeout: 60_000 });
     // 3: counting against the GPT
     await expect(page.locator("#gt-measure")).toContainText("1,87 bit");
-    // 4: a typed text's tokens
-    await expect(page.locator("#gt-tokens .rq-readout")).toContainText("27 token");
+    // 4: a typed text's tokens (the corpus is read first: slower in Firefox and Safari)
+    await expect(page.locator("#gt-tokens .rq-readout")).toContainText("27 token", { timeout: 60_000 });
     // 5: greedy decoding loops
     await expect(page.locator("#gt-write .at-step")).toContainText(
       "eğilme kapasitesine ulaşır. Basit kirişlerde eğilme kapasitesine ulaşır",
@@ -92,7 +129,9 @@ test.describe("chapter 8: the Transformer", () => {
     test.setTimeout(120_000);
     await open(page, "transformer.html#katmanlar");
     await expect(page.locator("#tl-root .tf-head")).toHaveCount(16, { timeout: 60_000 });
-    await page.locator('[data-focus="tl-head-1-2"]').click();
+    // with the keyboard (a click does not focus a button in Safari: the keys do)
+    await page.locator('[data-focus="tl-head-1-2"]').focus();
+    await page.keyboard.press("Enter");
     await expect(page.locator("#tl-root .eb-h3").first()).toHaveText("Blok 2, başlık 3");
     await expect(page.locator('[data-focus="tl-head-1-2"]')).toBeFocused();
     await page.locator('[data-focus="tl-tok-5"]').click();
@@ -113,11 +152,11 @@ test.describe("chapter 8: the Transformer", () => {
   });
 
   test("training: two layers learn to copy on the page, and the GPT's training as Python recorded it", async ({ page, errors }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(600_000); // 1,500 steps: under a minute in Chrome, longer in Firefox and Safari beside other tests
     await open(page, "transformer.html#egitim");
     await expect(page.locator("#tw-go")).toBeVisible({ timeout: 60_000 });
     await page.locator("#tw-go").click();
-    await expect(page.locator("#tw-go")).toHaveText("Eğit", { timeout: 200_000 });
+    await expect(page.locator("#tw-go")).toHaveText("Eğit", { timeout: 500_000 });
     await expect(page.locator("#tw-status")).toContainText("%90'ı ilk kez");
     await expect(page.locator("#tw-root")).toContainText("Eğitilen başlıklar ne yapıyor?");
     await expect(page.locator("#tw-root figure.tf-head")).toHaveCount(4);
@@ -128,7 +167,7 @@ test.describe("chapter 8: the Transformer", () => {
     void errors;
   });
 
-  test("vit: a test digit, one it gets wrong, a drawing, the position vectors", async ({ page, errors }) => {
+  test("vit: a test digit, one it gets wrong, a drawing, the position vectors", async ({ page, errors }, info) => {
     test.setTimeout(120_000);
     await open(page, "transformer.html#vit");
     await expect(page.locator("#tv-root")).toContainText("ViT'nin cevabı: 0 (%99,5); doğrusu 0.", { timeout: 60_000 });
@@ -136,12 +175,7 @@ test.describe("chapter 8: the Transformer", () => {
     await expect(page.locator("#tv-root")).toContainText("ViT'nin cevabı: 6");
     await expect(page.locator("#tv-root")).toContainText("doğrusu 4.");
     // draw a 1
-    const pad = page.locator("canvas.tf-pad");
-    const box = (await pad.boundingBox())!;
-    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.15);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.85, { steps: 12 });
-    await page.mouse.up();
+    await stroke(page, page.locator("canvas.tf-pad"), [0.5, 0.15], [0.5, 0.85], info.project.name === "iphone");
     await expect(page.locator("#tv-root")).toContainText("ViT'nin cevabı: 1");
     await page.locator('[data-focus="tv-patch-0"]').click();
     await expect(page.locator('[data-focus="tv-patch-0"]')).toHaveAttribute("aria-pressed", "true");
@@ -207,7 +241,7 @@ test.describe("chapter 8: the Transformer", () => {
     await open(page, "transformer.html#kodlama/gc-train");
     const [npz] = await Promise.all([page.waitForEvent("download"), page.locator(".gc-npz-button").click()]);
     expect(npz.suggestedFilename()).toBe("gpt_page.npz");
-    expect(statSync(await npz.path()).size).toBe(4_297_606);
+    expect(statSync(await npz.path()).size).toBe(4_327_440);
     await expect(page.locator("#gc-train .gc-status")).toContainText("4,3 MB");
     expect(missing).toEqual([]);
     void errors;
@@ -223,6 +257,45 @@ test.describe("chapter 8: the Transformer", () => {
     await q.getByRole("button", { name: "Tahmini sına" }).click();
     await expect(q.locator(".px-run")).toContainText("ViT 6 diyor", { timeout: 60_000 });
     await expect(q).toHaveAttribute("data-state", "correct");
+    void errors;
+  });
+
+  test("the page keeps what the reader is doing: typed text, a dragged slider, a drawing", async ({ page, errors }, info) => {
+    test.setTimeout(180_000);
+    await open(page, "transformer.html#uretim");
+    await expect(page.locator("#tg-one")).toBeVisible({ timeout: 60_000 });
+    // text typed but not applied survives a redraw of the tab
+    await page.locator("#tg-prompt").fill("Kolonlar");
+    await page.locator("#tg-one").click();
+    await expect(page.locator("#tg-prompt")).toHaveValue("Kolonlar");
+    // a slider follows the pointer all the way (it applies its value when let go)
+    const box = (await page.locator("#tg-temp").boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.4, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.97, box.y + box.height / 2, { steps: 12 });
+    await page.mouse.up();
+    await expect(page.locator("#tg-temp")).toHaveValue("2");
+    await expect(page.locator("#tg-root")).toContainText("Henüz token yazılmadı.");
+    // the Layers box too, across a click on a head
+    await open(page, "transformer.html#katmanlar");
+    await expect(page.locator('[data-focus="tl-head-1-2"]')).toBeVisible({ timeout: 60_000 });
+    await page.locator("#tl-text").fill("Kazık temeller yükü taşır.");
+    await page.locator('[data-focus="tl-head-1-2"]').click();
+    await expect(page.locator("#tl-text")).toHaveValue("Kazık temeller yükü taşır.");
+    // a drawing in the ViT pad survives a language switch
+    await open(page, "transformer.html#vit");
+    const pad = page.locator("#tv-root .tf-pad");
+    await expect(pad).toBeVisible({ timeout: 60_000 });
+    await stroke(page, pad, [0.5, 0.2], [0.5, 0.8], info.project.name === "iphone");
+    await expect(page.locator("#tv-root")).toContainText("ViT'nin cevabı", { timeout: 30_000 });
+    await page.locator('#lang-switch [data-lang="en"]').click();
+    const ink = await page.locator("#tv-root .tf-pad").evaluate((c: HTMLCanvasElement) => {
+      const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i] > 128) n++;
+      return n;
+    });
+    expect(ink).toBeGreaterThan(500);
     void errors;
   });
 

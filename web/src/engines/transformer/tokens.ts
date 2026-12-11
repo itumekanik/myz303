@@ -1,5 +1,5 @@
 /**
- * Chapter 8's tokens, as Transformer_Corpus.py makes them: GPT-2's way on the raw text. The text is normalised, cut
+ * Chapter 8's tokens, as Transformer_Corpus.py makes them: much like GPT-2 on the raw text. The text is normalised, cut
  * into pre-tokens (a run of letters, one number character, a run of other characters or a run of line breaks; a
  * single space in front goes with the next one as ▁), and chapter 6's BPE (engines/text/bpe.ts, without </w>)
  * merges inside the pre-tokens. Token 0 is [DOC] (a document starts), token 1 [?] (a character never seen in
@@ -7,6 +7,7 @@
  * (tests/unit/transformer.test.ts).
  */
 import { bpeSteps, type Merge } from "../text/bpe.ts";
+import { byCodePoint } from "../text/text.ts";
 
 export type { Merge } from "../text/bpe.ts";
 
@@ -19,9 +20,12 @@ export const UNK = "[?]";
  * The text as the model reads it: one code point per letter (NFC), a tab is a space, runs of spaces are one space,
  * no space at the start or end of a line, at most one empty line in a row.
  */
+/** A tab or another space character (a no-break space from a word processor, a thin space …): Python's SPACES. */
+const SPACES = /[ \t\v\f\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+/g;
+
 export function normalise(text: string): string {
   const t = text.normalize("NFC").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-  const lines = t.split("\n").map((line) => line.replace(/[ \t]+/g, " ").replace(/^ +| +$/g, ""));
+  const lines = t.split("\n").map((line) => line.replace(SPACES, " ").replace(/^ +| +$/g, ""));
   return lines
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
@@ -43,7 +47,7 @@ export function kind(ch: string): Kind {
   return k;
 }
 
-/** GPT-2's first cut, before BPE (pretokens() in Python): merges never cross these borders. */
+/** The first cut before BPE, much like GPT-2's (pretokens() in Python): merges never cross these borders. Unlike GPT-2, every digit stays alone. */
 export function pretokens(text: string): string[] {
   const cs = [...text];
   const n = cs.length;
@@ -65,9 +69,9 @@ export function pretokens(text: string): string[] {
 }
 
 const SEP = "\u0001";
-
-/** Code-point order, as Python sorts strings. */
-const byCodePoint = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+/** A character never seen in training while a text is split (UNSEEN in Python): not a text character, so never a
+ * learned piece. A text may well say "[?]", and BPE may learn that as a piece. */
+const UNSEEN = "\uffff";
 
 export class Tokenizer {
   readonly chars: readonly string[];
@@ -90,7 +94,7 @@ export class Tokenizer {
   split(pre: string): string[] {
     let hit = this.cache.get(pre);
     if (!hit) {
-      let s = [...pre].map((ch) => (this.index.has(ch) ? ch : UNK));
+      let s = [...pre].map((ch) => (this.index.has(ch) ? ch : UNSEEN));
       while (s.length > 1) {
         let best = Infinity;
         let at = -1;
@@ -113,12 +117,14 @@ export class Tokenizer {
   /** A text as pieces (normalised first). */
   pieces(text: string): string[] {
     const out: string[] = [];
-    for (const pre of pretokens(normalise(text))) for (const p of this.split(pre)) out.push(p);
+    for (const pre of pretokens(normalise(text))) for (const p of this.split(pre)) out.push(p === UNSEEN ? UNK : p);
     return out;
   }
 
   encode(text: string): number[] {
-    return this.pieces(text).map((p) => this.index.get(p)!);
+    const out: number[] = [];
+    for (const pre of pretokens(normalise(text))) for (const p of this.split(pre)) out.push(p === UNSEEN ? 1 : this.index.get(p)!);
+    return out;
   }
 
   /** Token numbers back to text: [DOC] is nothing, [?] is �, ▁ a space. */

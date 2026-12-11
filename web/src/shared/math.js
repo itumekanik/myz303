@@ -20,9 +20,12 @@ export const MATH_OPTIONS = {
 /** A formatted number, ready to go inside a TeX formula. */
 export const texNum = (text) => String(text).replace(/,/g, "{,}");
 
+/** The boxes formulas are shown in: the Math and Coding tabs' lessons (.m-eq) and the Theory tabs (.formula). */
+const BOXES = ".m-eq, .formula";
+
 /**
- * A formula wider than its box (.m-eq) scrolls sideways; a box that scrolls must be reachable with the keyboard,
- * so it takes the focus (tabindex 0) while it is too narrow, and gives it up when it is wide enough again.
+ * A formula wider than its box scrolls sideways; a box that scrolls must be reachable with the keyboard, so it
+ * takes the focus (tabindex 0) while it is too narrow, and gives it up when it is wide enough again.
  */
 function markWide(box) {
   const wide = box.scrollWidth > box.clientWidth + 1;
@@ -39,9 +42,9 @@ const wideObserver = typeof ResizeObserver === "function" ? new ResizeObserver((
 export function typesetMath(root) {
   renderMathInElement(root, MATH_OPTIONS);
   if (!root.querySelectorAll) return;
-  const boxes = [...root.querySelectorAll(".m-eq")];
-  if (root.classList?.contains("m-eq")) boxes.push(root);
-  const inside = root.closest?.(".m-eq");
+  const boxes = [...root.querySelectorAll(BOXES)];
+  if (root.matches?.(BOXES)) boxes.push(root);
+  const inside = root.closest?.(BOXES);
   if (inside) boxes.push(inside);
   for (const box of boxes) {
     markWide(box);

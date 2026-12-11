@@ -1,8 +1,8 @@
 /**
  * Is a written text copied from the training text? The training stream's every run of K tokens is hashed (33 bits)
  * and kept with its place in one sorted Float64Array (hash · 2²⁰ + place: exact in a double); a run of the written
- * text is looked up by its hash and checked token by token, so a collision never counts as a copy. Python's
- * Transformer_Corpus.py measures the same share with a set of the runs (the spike's 8-token test).
+ * text is looked up by its hash and checked token by token, so a collision never counts as a copy. Only the page
+ * measures this share (the chapter's spike checked the same with a set of the runs in Python).
  */
 
 /** How many tokens in a row count as a copy (an 8-token run is rare in a new text: 1.4% of a test document's). */

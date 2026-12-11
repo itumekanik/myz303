@@ -465,3 +465,18 @@ benzerliği: komşu yamalarda 0,23, uzaktakilerde 0,04.
   - `ViT_MNIST.py sizes` küçük modelleri eğitirken her adımı basıyordu; artık yalnızca tabloyu.
 - **Alıştırma** (`questions.ts`): 34 soru. Teori'nin on kısmından 27 soru ve sayfanın modelleriyle 7 deney. Her
   cevabı ve deneyi `tests/unit/practice.test.ts` motorla yeniden hesaplıyor.
+
+## 7. aşama: inceleme
+
+Bölümü yazmamış üç ajan (motor ve Python dosyaları; sayfanın üç tarayıcıdaki davranışı; metinlerin sayıları, formülleri
+ve iddiaları) ve axe. 35 bulgu, ayrıntılar [reviews/11_2026-12-11_transformer-bolumu.md](../reviews/11_2026-12-11_transformer-bolumu.md).
+Öne çıkanlar:
+
+- Python: `--corpus .` ana modelin üstüne yazıyordu (6. ve 7. bölümde de); `page` başka token'larla yapılmış bir
+  modeli kabul ediyordu; ıraksayan eğitim sayı olmayan ağırlıkları kaydediyordu.
+- Sayfa: Alıştırma'nın iki deneyi ve dil değişimi sayfayı donduruyordu; Üretim'in kaydırıcıları sürüklenemiyor, yazılan
+  metin yeniden çizimde siliniyordu; ViT'deki çizim kayboluyordu.
+- Metin: rakamları tek tek tutmak GPT-2'nin değil, bu bölümün seçimi (GPT-2 rakam dizilerini birleştirir); örnek
+  cümleler derlemde yok; Matematik'e planlanan "bugünkü modeller" notu eklendi.
+
+Biri açık: Kodlama sekmesinin ilk açılışı 0,8 s sürüyor (ortak kod, 4., 6. ve 7. bölümlerde de).

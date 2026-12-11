@@ -64,10 +64,10 @@ def settings(**changes):
     if unknown:
         raise SystemExit(f"unknown setting: {', '.join(sorted(unknown))}")
     s = {**SETTINGS, **changes}
-    if (28 % s["patch"] or s["dim"] % s["heads"] or not 1 <= s["n"] <= 50000
-            or s["positions"] not in ("learned", "none")):
-        raise SystemExit("--patch must divide 28, --dim must be a multiple of --heads, --n between 1 and 50,000, "
-                         "--positions learned or none")
+    if (min(s["patch"], s["dim"], s["heads"], s["layers"], s["steps"], s["batch"]) < 1 or 28 % s["patch"]
+            or s["dim"] % s["heads"] or not 1 <= s["n"] <= 50000 or s["positions"] not in ("learned", "none")):
+        raise SystemExit("--patch must divide 28, --dim must be a multiple of --heads, --layers, --steps and --batch "
+                         "at least 1, --n between 1 and 50,000, --positions learned or none")
     return s
 
 
@@ -263,7 +263,7 @@ def look(model, data):
     if model.positions is not None:
         S = position_similarity(model)
         side = 28 // model.s["patch"]
-        fig, ax = plt.subplots(side, side, figsize=(8, 8))
+        fig, ax = plt.subplots(side, side, figsize=(8, 8), squeeze=False)
         for i in range(side * side):
             ax[i // side, i % side].imshow(S[i].reshape(side, side), cmap="viridis", vmin=-1, vmax=1)
             ax[i // side, i % side].axis("off")
@@ -325,6 +325,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     changes = {k: getattr(args, k) for k in ("n", "patch", "dim", "layers", "heads", "steps", "batch", "seed", "lr",
                                              "positions") if getattr(args, k) is not None}
+    settings(**changes)                          # a setting that cannot work stops here, before MNIST is loaded
     data = mnist(args.device)
     if args.command == "train":
         model, r = load_or_train(args.model, data, args.device, **changes)

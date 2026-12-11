@@ -5,7 +5,8 @@
  */
 import type { Gpt } from "../../engines/transformer/data.ts";
 import { trace } from "../../engines/transformer/gpt.ts";
-import { copyTest, lens, surprise } from "../../engines/transformer/read.ts";
+import { runSliced } from "../../engines/run.ts";
+import { copyTestSteps, lens, surprise } from "../../engines/transformer/read.ts";
 import { generate } from "../../engines/transformer/sample.ts";
 import { vitForward, type VitWeights } from "../../engines/transformer/vit.ts";
 import type { PracticeSection } from "../../shared/practice.ts";
@@ -132,7 +133,7 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
             },
           ],
           explain: {
-            tr: R`\(512 + 49.536 + 16.512 + 66.048 + 65.664 = 198.272\). Dört blok 793.088; token vektörleri (2.171 × 128 = 277.888) ve son normalizasyonla (256) model 1.071.232 parametre. Matrislerin 2/3'ü ileri beslemeli ağda.`,
+            tr: R`\(512 + 49.536 + 16.512 + 66.048 + 65.664 = 198.272\). Dört blok 793.088; token vektörleri (2.171 × 128 = 277.888) ve son normalizasyonla (256) model 1.071.232 parametre. Matrislerin 2/3'si ileri beslemeli ağda.`,
             en: R`\(512 + 49{,}536 + 16{,}512 + 66{,}048 + 65{,}664 = 198{,}272\). Four blocks make 793,088; with the token vectors (2,171 × 128 = 277,888) and the last normalisation (256) the model has 1,071,232 parameters. Two thirds of the matrices are in the feed-forward network.`,
           },
         },
@@ -154,7 +155,7 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
             {
               text: { tr: "Normalizasyon kalmadı", en: "There was no normalisation left" },
               why: {
-                tr: "Normalizasyon yerinde. Normalizasyonsuz model ise 1,70 bit'le gayet iyi öğrendi.",
+                tr: "Normalizasyon yerinde. Normalizasyonsuz model ise 1,70 bitle gayet iyi öğrendi.",
                 en: "The normalisation was there. And the model without normalisation learned well, 1.70 bits.",
               },
             },
@@ -211,8 +212,8 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
             {
               text: { tr: "Yalnızca 4.", en: "Only place 4" },
               why: {
-                tr: "Dikkat bütün öncekilere bakabilir; yalnızca bir öncekine bakmak bir ikili sayım modelidir.",
-                en: "Attention can look at all earlier places; looking only at the one before is a bigram counting model.",
+                tr: "Dikkat bütün öncekilere bakabilir. Yalnızca bir öncekine baksaydı model, kendisiyle birlikte iki token bilirdi: en çok bir üçlü sayım modelinin bildiği kadar.",
+                en: "Attention can look at all earlier places. If it looked only at the one before, the model would know two tokens with itself: at most what a trigram counting model knows.",
               },
             },
             { text: { tr: "1–5", en: "1–5" } },
@@ -311,7 +312,7 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           tolerance: 0.06,
           decimals: 1,
           compute: () => Math.exp(3.765),
-          hint: { tr: R`Nat'tan: \(e^{\text{kayıp}}\).`, en: R`From nats: \(e^{\text{loss}}\).` },
+          hint: { tr: R`Nattan: \(e^{\text{kayıp}}\).`, en: R`From nats: \(e^{\text{loss}}\).` },
           mistakes: [
             {
               value: 13.6,
@@ -339,7 +340,7 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           decimals: 3,
           compute: () => (3.765 * 129382) / 407887 / Math.LN2,
           hint: {
-            tr: R`Toplam nat \(=\) kayıp × token; karakterlere bölün; nat'ı bit'e çevirmek için \(\ln 2\)'ye bölün.`,
+            tr: R`Toplam nat \(=\) kayıp × token; karakterlere bölün; natı bite çevirmek için \(\ln 2\)'ye bölün.`,
             en: R`Total nats \(=\) loss × tokens; divide by the characters; to turn nats into bits divide by \(\ln 2\).`,
           },
           mistakes: [
@@ -438,8 +439,8 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
             },
           ],
           explain: {
-            tr: "2 | 0 | 2 | 6. GPT-2 de rakamları ayrı tutar (bazı modeller üçerli gruplar kullanır). Model sayıları rakam rakam yazar; “30” iki token'dır.",
-            en: "2 | 0 | 2 | 6. GPT-2 keeps digits apart too (some models use groups of three). The model writes numbers digit by digit; “30” is two tokens.",
+            tr: "2 | 0 | 2 | 6. Bu bölümün seçimi; LLaMA gibi modeller de rakamları tek tek keser, GPT-2 ise rakam dizilerini bir arada bırakıp birleştirir, GPT-4 en çok üçerli gruplar kullanır. Model sayıları rakam rakam yazar; “30” iki token'dır.",
+            en: "2 | 0 | 2 | 6. This is the chapter's choice; models such as LLaMA split digits one by one too, while GPT-2 keeps runs of digits together and merges them, and GPT-4 uses groups of up to three. The model writes numbers digit by digit; “30” is two tokens.",
           },
         },
         {
@@ -490,13 +491,13 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
             {
               text: { tr: "En iyi sonucu verdi: hiç bilinmeyen parça yok", en: "It did best: no unknown pieces at all" },
               why: {
-                tr: "BPE'de de bilinmeyen kelime yok; karakter modeli 1,91 bit'le geride.",
+                tr: "BPE'de de bilinmeyen kelime yok; karakter modeli 1,91 bitle geride.",
                 en: "BPE has no unknown words either; the character model is behind at 1.91 bits.",
               },
             },
             {
               text: {
-                tr: "Kelime başına 7,5 token: diziler uzun, model 1,91 bit'te kaldı",
+                tr: "Kelime başına 7,5 token: diziler uzun, model 1,91 bitte kaldı",
                 en: "7.5 tokens per word: long sequences, the model stayed at 1.91 bits",
               },
             },
@@ -510,8 +511,8 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
             {
               text: { tr: "Eğitilemedi", en: "It could not be trained" },
               why: {
-                tr: "Eğitildi (bağlam 256 karakter); yalnızca 2.000 birleştirmeli modelden geride.",
-                en: "It trained (a context of 256 characters); it is only behind the model with 2,000 merges.",
+                tr: "Eğitildi (bağlam 256 karakter); yalnızca BPE'li modellerin hepsinden geride (1,91'e 1,72–1,75).",
+                en: "It trained (a context of 256 characters); it is only behind all the BPE models (1.91 against 1.72–1.75).",
               },
             },
           ],
@@ -635,8 +636,8 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           ],
           answer: 3,
           explain: {
-            tr: "“Kanalda akım” → “akımın akımın akımın…”: her “akımın”dan sonra en olası token yine “akımın”. Örnekleme (sıcaklık 0,8, top-k 40) döngüyü kırar.",
-            en: "“Kanalda akım” → “akımın akımın akımın…”: after every “akımın” the most likely token is “akımın” again. Sampling (temperature 0.8, top-k 40) breaks the loop.",
+            tr: "“Kanalda akım” → “akımın akımın akımın akımın ne kadar kadar kadar kadar…”: “akımın”dan (·akım | ın) sonra en olası devam yine “akımın”; dört kez sonra döngü başka bir döngüye geçiyor. Örnekleme (sıcaklık 0,8, top-k 40) döngüyü kırar.",
+            en: "“Kanalda akım” → “akımın akımın akımın akımın ne kadar kadar kadar kadar…”: after “akımın” (·akım | ın) the most likely continuation is “akımın” again; after four times the loop turns into another loop. Sampling (temperature 0.8, top-k 40) breaks the loop.",
           },
         },
       ],
@@ -1217,9 +1218,17 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           run: async () => {
             const { gpt } = await lab();
             const prompt = gpt.tok.encode("C30 betonda fck =");
-            const firsts: string[] = [];
-            for (let seed = 0; seed < 20; seed++)
-              firsts.push(gpt.tok.decode(generate(gpt.w, prompt, 12, SAMPLING, seed)).match(/\d+(?:[.,]\d+)*/)?.[0] ?? "—");
+            // twenty texts in slices: the page keeps drawing (and shows that the model is running)
+            const firsts = (await runSliced(
+              (function* (): Generator<number, string[]> {
+                const out: string[] = [];
+                for (let seed = 0; seed < 20; seed++) {
+                  out.push(gpt.tok.decode(generate(gpt.w, prompt, 12, SAMPLING, seed)).match(/\d+(?:[.,]\d+)*/)?.[0] ?? "—");
+                  yield seed;
+                }
+                return out;
+              })(),
+            ))!;
             const hits = firsts.filter((x) => x === "30" || x.startsWith("30.")).length;
             const distinct = new Set(firsts.filter((x) => x !== "—")).size;
             return { answer: hits === 0 ? 0 : hits <= 3 ? 1 : hits <= 10 ? 2 : 3, values: [hits, distinct] };
@@ -1313,7 +1322,7 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           answer: 2,
           run: async () => {
             const { gpt } = await lab();
-            const { first, second } = copyTest(gpt.w);
+            const { first, second } = (await runSliced(copyTestSteps(gpt.w)))!; // 32 passes, a few seconds: in slices
             const ratio = second / first;
             return {
               answer: ratio < 0.2 ? 0 : ratio < 0.75 ? 1 : ratio < 1.5 ? 2 : 3,

@@ -66,9 +66,21 @@ export function seg<V extends string | number>(options: [V, string][], value: V,
 }
 
 /** A slider that reads like the other chapters' sliders. */
+/**
+ * A labelled range input. onInput runs while it moves; onChange once it is let go (a key press is both), for a change
+ * that rebuilds the slider itself: rebuilt under the pointer, a slider stops being dragged.
+ */
 export function slider(
   label: string,
-  o: { min: number; max: number; step: number; value: number; format: (v: number) => string; onInput: (v: number) => void },
+  o: {
+    min: number;
+    max: number;
+    step: number;
+    value: number;
+    format: (v: number) => string;
+    onInput?: (v: number) => void;
+    onChange?: (v: number) => void;
+  },
 ): HTMLElement & { set: (v: number) => void; input: HTMLInputElement } {
   const input = h("input", {
     type: "range",
@@ -81,8 +93,9 @@ export function slider(
   const out = h("output", { text: o.format(o.value) });
   input.addEventListener("input", () => {
     out.textContent = o.format(Number(input.value));
-    o.onInput(Number(input.value));
+    o.onInput?.(Number(input.value));
   });
+  if (o.onChange) input.addEventListener("change", () => o.onChange!(Number(input.value)));
   const node = h("label", { class: "rq-slider" }, h("span", { text: label }), out, input) as HTMLElement & {
     set: (v: number) => void;
     input: HTMLInputElement;

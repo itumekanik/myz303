@@ -5,7 +5,7 @@
  * Sums are taken one by one, as numpy's cumsum does, so the page and Python write the same tokens.
  */
 import { Rand } from "../rand.ts";
-import { nextScores, Session, type Weights } from "./gpt.ts";
+import { nextScores, nextScoresSteps, Session, type Weights } from "./gpt.ts";
 
 export interface Sampling {
   /** 0: always the most likely token (greedy) */
@@ -113,6 +113,14 @@ export class Writer {
       while (this.fed < this.ids.length) z = this.session.push(this.ids[this.fed++]);
     }
     return z!;
+  }
+
+  /** scores() for a page that must keep drawing: once the window slides, the pass yields after every block. */
+  *scoreSteps(): Generator<number, Float64Array> {
+    const C = this.w.cfg.context;
+    if (this.ids.length <= C) return this.scores();
+    this.fed = this.ids.length;
+    return yield* nextScoresSteps(this.w, this.ids.slice(-C));
   }
 
   add(id: number): void {

@@ -10,6 +10,8 @@ import { lens, type LensRow } from "../../engines/transformer/read.ts";
 import { EXAMPLES, button, heatCanvas, keepFocus, nf, pc, pcs, pct, showToken, T, tokenChips, withLab, type Lab } from "./page.ts";
 
 const state = { text: EXAMPLES[0], block: 0, head: 3, token: null as number | null };
+/** what is typed into the text box but not shown yet: a redraw must not lose it */
+let draft: string | null = null;
 
 let L: Lab | null = null;
 let started = false;
@@ -87,12 +89,14 @@ function attentionCard(): HTMLElement {
     type: "text",
     id: "tl-text",
     class: "eb-input eb-wide",
-    value: state.text,
+    value: draft ?? state.text,
     "aria-label": T({ tr: "Bir metin", en: "A text" }),
     spellcheck: "false",
   }) as HTMLInputElement;
+  input.addEventListener("input", () => (draft = input.value));
   const go = () => {
     state.text = input.value;
+    draft = null;
     state.token = null;
     compute();
     keepFocus(root(), render);
@@ -107,6 +111,7 @@ function attentionCard(): HTMLElement {
         T({ tr: `Örnek ${k + 1}`, en: `Example ${k + 1}` }),
         () => {
           state.text = text;
+          draft = null;
           state.token = null;
           compute();
           keepFocus(root(), render);
@@ -168,7 +173,7 @@ function attentionCard(): HTMLElement {
         en: "Every block has four heads; each shares out a weight over the tokens before every token. The causal mask hides the future tokens, so the maps are triangles: the row is the token that looks, the column the one looked at. Click a map to see it large, a token to see where it looks in that head. [DOC] is the start of the document.",
       }),
     ),
-    h("div", { class: "eb-tools" }, input, button(T({ tr: "Göster", en: "Show" }), go)),
+    h("div", { class: "eb-tools" }, input, Object.assign(button(T({ tr: "Göster", en: "Show" }), go), { id: "tl-show" })),
     examples,
     cut
       ? h("p", {

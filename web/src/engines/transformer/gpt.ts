@@ -437,6 +437,31 @@ export function nextScores(w: Weights, ids: ArrayLike<number>): Float64Array {
 }
 
 /**
+ * nextScores() a block at a time, for a page that must keep drawing: yields after every block (a block over 128
+ * tokens is a few dozen milliseconds), then normalises the last position only. The same numbers as nextScores().
+ */
+export function* nextScoresSteps(w: Weights, ids: ArrayLike<number>): Generator<number, Float64Array> {
+  const { cfg } = w;
+  const L = ids.length;
+  if (L > cfg.context) throw new Error(`${L} tokens, the model sees at most ${cfg.context}`);
+  const d = cfg.dim;
+  let x: Float64Array = new Float64Array(L * d);
+  embed(w, ids, L, x);
+  for (let k = 0; k < w.blocks.length; k++) {
+    const tr = blockTrace(cfg, L);
+    tr.x0.set(x.subarray(0, L * d));
+    blockForward(cfg, w.blocks[k], L, tr);
+    x = tr.x2;
+    yield k;
+  }
+  const last = x.slice((L - 1) * d, L * d);
+  const z = new Float64Array(d);
+  if (w.norm) normForward(last, 1, d, w.norm, z);
+  else z.set(last);
+  return scoresOf(w, z);
+}
+
+/**
  * Writing token by token with a cache of every block's keys and values: a new token costs one pass of one vector
  * through the blocks. Works while the text fits the context; after that the window slides and Session.slide()
  * computes the last `context` tokens again (generate() in Python does the same: it always looks at the last

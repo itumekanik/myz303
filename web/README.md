@@ -11,12 +11,12 @@ server and no Python: everything, including training the networks, runs in the b
   (`dist/`) and answers the CNN chapter's requests itself, so training runs in PyTorch on this
   computer instead of in the browser (see "The Python dashboard" below).
 
-Seven chapters are ready: 1 the perceptron, 2 the multilayer network (MLP), 3 the convolutional
+Eight chapters are ready: 1 the perceptron, 2 the multilayer network (MLP), 3 the convolutional
 network (CNN, SimpleCNN on MNIST), 4 object detection and segmentation (YOLO26 on aerial images),
 5 recurrent networks (RNN, GRU and LSTM learning a building's response to earthquakes), 6 tokenization
 and embeddings (BPE and word2vec on a corpus of Turkish civil-engineering texts), 7 the attention
-mechanism (a layer of self-attention that fills blanks in the same corpus's sentences). One more is
-listed as "coming soon": 8 the Transformer.
+mechanism (a layer of self-attention that fills blanks in the same corpus's sentences), 8 the
+Transformer (a small GPT that writes text like the same corpus, and a Vision Transformer on MNIST).
 
 ## For students
 
@@ -44,6 +44,12 @@ on all fifteen. The three models of the Embedding space tab come with the site (
 In the attention chapter the three models come with the site (trained with `Attention_Corpus.py` in
 PyTorch); the Training tab trains the same layer in your browser, on the CPU, on up to three branches:
 about three seconds per epoch on two branches.
+
+In the Transformer chapter the GPT and the ViT come with the site (trained with `Transformer_Corpus.py`
+and `ViT_MNIST.py` in PyTorch); the page writes, scores and reads with them on the CPU. The Training tab
+trains a small copying toy in your browser in about a minute. The Coding tab can make the page's GPT
+into a file for Python (`gpt_page.npz`), so the Python file can be used without an hour of training on
+a CPU.
 
 ## Development
 
@@ -210,6 +216,28 @@ pieces), the shipped models' outputs and scores, the heads, the meanings and the
 python web/tools/export_attention_assets.py       # after export_text_assets.py; trains what is missing
 ```
 
+### The Transformer chapter's data
+
+The page reads the corpus from chapter 6's file and MNIST's test digits from chapter 3's, and runs the
+models with `engines/transformer/`, which gives the same numbers as PyTorch in float64 and trains small
+GPTs and the copying toy step for step as PyTorch does (the same random generator, AdamW as PyTorch
+computes it). [tools/export_transformer_assets.py](tools/export_transformer_assets.py) trains what is
+missing with `Transformer_Corpus.py` and `ViT_MNIST.py` (on a GPU if there is one: about 50 minutes on an
+RTX 2060 when nothing is there yet; kept in `runs/transformer/` and `runs/vit/`) and writes:
+
+| File | Content | Size |
+|---|---|---|
+| `transformer-models.js` | the GPT (its tokenizer's merges; matrices in 8 bits per row, the rest in float32), its training record with texts written along the way, fourteen variants with their curves and texts, the counting models' and the heads' numbers, the pretraining table, the ViT (8 bits) and its tables against chapter 3's CNN | 1.75 MB |
+
+and `tests/fixtures/transformer-parity.json`: texts as Python's tokenizer cuts them, the shipped GPT's
+scores, attention, logit lens and losses, texts written with several sampling settings, the heads and the
+copy test, the counting models, four small trainings in float64, the copying toy and the ViT's outputs,
+which `tests/unit/transformer.test.ts` compares with `engines/transformer/`.
+
+```bash
+python web/tools/export_transformer_assets.py     # after export_text_assets.py; trains what is missing
+```
+
 ## How it works
 
 ```
@@ -251,14 +279,25 @@ src/
                     pool.ts      the branch classifier of Theory 3 (one learned query)
                     read.ts      the heads' distances, a word's vectors in context, frequency alone
                     data.ts      loading the trained models
-    rand.ts       mulberry32, the random generator of chapters 5–7 (the same numbers as in Python)
+    transformer/  the Transformer (chapter 8), matching Transformer_Corpus.py and ViT_MNIST.py:
+                    tokens.ts    GPT-2-style pre-tokens and BPE on the raw text, [DOC] and [?]
+                    gpt.ts       the GPT: forward with a KV cache, backward by hand, AdamW, clipping
+                    sample.ts    temperature, top-k, top-p, writing
+                    ngram.ts     counting models with Kneser–Ney smoothing
+                    read.ts      the logit lens, surprise, the heads' averages, the copy test
+                    train.ts     training small GPTs and the copying toy
+                    vit.ts       the Vision Transformer, [CLS]'s attention, the position vectors
+                    corpus.ts    the documents as token streams, bits per character
+                    copies.ts    finding written text in the training text
+                    data.ts      loading the models
+    rand.ts       mulberry32, the random generator of chapters 5–8 (the same numbers as in Python)
     run.ts        long computations in slices, so the page keeps drawing
     data.ts       loading the data files in public/data/
   shared/         what every chapter page uses: i18n, core (navigation, charts, chapter menu),
                   kit (planes, graphs, controls), lesson (Math and Coding tabs), codeview,
                   glossary/, math (KaTeX), switches (theme, language), page (tabs and hooks)
   styles/         app.css = KaTeX + style.css + landing.css
-public/data/      the data files of the CNN, YOLO, RNN and embeddings chapters (tools/export_*.py)
+public/data/      the data files of chapters 3–8 (tools/export_*.py)
 scripts/          build.mjs, dev.mjs, serve.mjs, chapters.mjs (chapter discovery),
                   release.mjs (the version, from CHANGELOG.md)
 tools/            export_assets.py (Python: checkpoint and MNIST → public/data/),
@@ -335,3 +374,8 @@ The attention chapter brings in no other license: its models were trained on the
 PyTorch. Hugging Face's transformers (Apache 2.0) and the Turkish BERT it downloads
 (dbmdz/bert-base-turkish-cased) are used only by the optional `hf` command of `Attention_Corpus.py`
 and are not part of the site.
+
+The Transformer chapter brings in no other license: its GPT was trained on the same corpus and its ViT
+on MNIST (as in chapter 3), both with PyTorch. Hugging Face's transformers (Apache 2.0) and the models it
+downloads (dbmdz/bert-base-turkish-cased, google/vit-base-patch16-224-in21k) are used only by the
+optional `hf` commands of `Transformer_Corpus.py` and `ViT_MNIST.py` and are not part of the site.

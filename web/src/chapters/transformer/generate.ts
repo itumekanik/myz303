@@ -77,6 +77,13 @@ let copyIndex: CopyIndex | null = null;
 let indexing: Promise<CopyIndex> | null = null;
 let copyResult: { share: number; copied: Uint8Array; places: { at: number; place: number }[] } | null = null;
 let scored: { ids: number[]; gpt: Float64Array; tri: Float64Array; cut: number } | null = null;
+/** what is typed into the two text boxes but not applied yet: a redraw must not lose it */
+let promptDraft: string | null = null;
+let scoreDraft: string | null = null;
+/** the parts that change while the model writes; the boxes and sliders around them are left alone */
+let toolsHost: HTMLElement | null = null;
+let outHost: HTMLElement | null = null;
+let copiesHost: HTMLElement | null = null;
 
 const root = (): HTMLElement => document.getElementById("tg-root")!;
 const card = (...children: (Node | null)[]): HTMLElement => h("section", { class: "card eb-card" }, ...children);
@@ -94,9 +101,10 @@ function restart(): void {
   copyResult = null;
 }
 
-/** One token: the scores after the text so far, the candidates of the setting, a draw. */
-function writeOne(): void {
-  const z = writer!.scores();
+/** One token: the scores after the text so far (given, or computed now), the candidates of the setting, a draw. */
+function writeOne(scores?: Float64Array): void {
+  const z = scores ?? writer!.scores();
+  copyResult = null; // a search made before is about a shorter text
   const { order, p } = candidates(z, sampling());
   const id = nextToken(z, rand!, sampling());
   const probs = Float64Array.from(z);
@@ -119,7 +127,8 @@ function writeOne(): void {
 
 function* writeSteps(): Generator<number, void> {
   while (steps.length < state.length) {
-    writeOne();
+    const z = yield* writer!.scoreSteps(); // past 128 tokens a whole pass: it yields after every block
+    writeOne(z);
     yield steps.length;
   }
 }
@@ -127,14 +136,14 @@ function* writeSteps(): Generator<number, void> {
 async function writeAll(): Promise<void> {
   running = true;
   stopAsked = false;
-  render();
+  renderLive();
   const startedWith = writer;
   await runSliced(writeSteps(), () => {
-    if (writer === startedWith) render();
+    if (writer === startedWith) renderLive();
     return stopAsked || writer !== startedWith;
   });
   running = false;
-  render();
+  renderLive();
 }
 
 function press(): void {
@@ -149,6 +158,7 @@ function press(): void {
 // Writing
 // ---------------------------------------------------------------------
 function settingsBlock(): HTMLElement {
+  // a slider applies its value when it is let go: a redraw under the pointer would end the drag
   const changed = () => {
     restart();
     render();
@@ -159,7 +169,7 @@ function settingsBlock(): HTMLElement {
     step: 0.1,
     value: state.temperature,
     format: (v) => (v === 0 ? T({ tr: "0 (açgözlü)", en: "0 (greedy)" }) : nf(v, 1)),
-    onInput: (v) => {
+    onChange: (v) => {
       state.temperature = v;
       changed();
     },
@@ -171,7 +181,7 @@ function settingsBlock(): HTMLElement {
     step: 0.05,
     value: state.topP,
     format: (v) => (v >= 1 ? T({ tr: "1 (hepsi)", en: "1 (all)" }) : nf(v, 2)),
-    onInput: (v) => {
+    onChange: (v) => {
       state.topP = v;
       changed();
     },
@@ -183,7 +193,7 @@ function settingsBlock(): HTMLElement {
     step: 10,
     value: state.length,
     format: (v) => String(v),
-    onInput: (v) => {
+    onChange: (v) => {
       state.length = v;
       if (steps.length > v) changed();
       else render();
@@ -196,7 +206,7 @@ function settingsBlock(): HTMLElement {
     step: 1,
     value: state.seed,
     format: (v) => String(v),
-    onInput: (v) => {
+    onChange: (v) => {
       state.seed = v;
       changed();
     },
@@ -236,12 +246,14 @@ function promptBlock(): HTMLElement {
     type: "text",
     id: "tg-prompt",
     class: "eb-input eb-wide",
-    value: state.prompt,
+    value: promptDraft ?? state.prompt,
     "aria-label": T({ tr: "Başlangıç metni", en: "The beginning" }),
     spellcheck: "false",
   }) as HTMLInputElement;
+  input.addEventListener("input", () => (promptDraft = input.value));
   const go = () => {
     state.prompt = input.value;
+    promptDraft = null;
     restart();
     keepFocus(root(), render);
   };
@@ -255,18 +267,16 @@ function promptBlock(): HTMLElement {
         p,
         () => {
           state.prompt = p;
+          promptDraft = null;
           restart();
           keepFocus(root(), render);
         },
         "btn btn-small",
       ),
     );
-  return h(
-    "div",
-    { class: "eb-rows" },
-    h("div", { class: "eb-tools" }, input, button(T({ tr: "Bu başlangıçla", en: "Use this beginning" }), go)),
-    chips,
-  );
+  const use = button(T({ tr: "Bu başlangıçla", en: "Use this beginning" }), go);
+  use.id = "tg-use";
+  return h("div", { class: "eb-rows" }, h("div", { class: "eb-tools" }, input, use), chips);
 }
 
 function outputBlock(): HTMLElement {
@@ -300,7 +310,7 @@ function outputBlock(): HTMLElement {
     text: steps.length
       ? T({
           tr: `${steps.length} token yazıldı. Model yazdıklarına ortalama ${pct(steps.reduce((a, s) => a + s.p, 0) / steps.length, 0)} olasılık vermişti.`,
-          en: `${steps.length} tokens written. The model had given what it wrote ${pct(steps.reduce((a, s) => a + s.p, 0) / steps.length, 0)} probability on average.`,
+          en: `${steps.length === 1 ? "1 token" : `${steps.length} tokens`} written. The model had given what it wrote ${pct(steps.reduce((a, s) => a + s.p, 0) / steps.length, 0)} probability on average.`,
         })
       : T({ tr: "Henüz token yazılmadı.", en: "No token written yet." }),
   });
@@ -312,8 +322,8 @@ function outputBlock(): HTMLElement {
         { class: "at-step" },
         h("p", {
           text: T({
-            tr: `Adım ${shown + 1}: model “${showToken(tok.vocab[step.id])}” yazdı. Bu ayarla ${int(step.kept)} aday kaldı; olasılıkları onların arasında yeniden dağıtıldı. İlk sekizi:`,
-            en: `Step ${shown + 1}: the model wrote “${showToken(tok.vocab[step.id])}”. This setting kept ${int(step.kept)} candidates; their probabilities were shared out among them again. The first eight:`,
+            tr: `Adım ${shown + 1}: model “${showToken(tok.vocab[step.id])}” yazdı. ${step.kept === 1 ? "Bu ayarla tek aday kaldı: en olası token." : `Bu ayarla ${int(step.kept)} aday kaldı; olasılıkları onların arasında yeniden dağıtıldı. ${step.kept > 8 ? "İlk sekizi:" : "Hepsi:"}`}`,
+            en: `Step ${shown + 1}: the model wrote “${showToken(tok.vocab[step.id])}”. ${step.kept === 1 ? "This setting kept one candidate: the most likely token." : `This setting kept ${int(step.kept)} candidates; their probabilities were shared out among them again. ${step.kept > 8 ? "The first eight:" : "All of them:"}`}`,
           }),
         }),
         candidateList(step.cands, tok.vocab, step.id, { id: step.id, p: step.pick, rank: step.rank }),
@@ -330,7 +340,8 @@ function outputBlock(): HTMLElement {
   return h("div", { class: "eb-rows" }, chips, status, text, detail);
 }
 
-function writeCard(): HTMLElement {
+/** Write one, write them all (or stop), start again. */
+function writeButtons(): HTMLElement[] {
   const go = button(running ? T({ tr: "Durdur", en: "Stop" }) : T({ tr: "Hepsini yaz", en: "Write them all" }), press, "btn btn-primary");
   go.id = "tg-go";
   const one = button(T({ tr: "Bir token yaz", en: "Write one token" }), () => {
@@ -340,12 +351,29 @@ function writeCard(): HTMLElement {
     keepFocus(root(), render);
   });
   one.id = "tg-one";
-  one.disabled = running || steps.length >= state.length;
+  one.setAttribute("aria-disabled", String(running || steps.length >= state.length)); // `disabled` would lose the focus
   const again = button(T({ tr: "Baştan", en: "Start again" }), () => {
     restart();
     keepFocus(root(), render);
   });
   again.id = "tg-again";
+  return [one, go, again];
+}
+
+/** While the model writes: only the buttons, the text and the copies change; the boxes and sliders stay put. */
+function renderLive(): void {
+  if (!L) return;
+  if (!toolsHost?.isConnected || !outHost?.isConnected || !copiesHost?.isConnected) return render();
+  keepFocus(root(), () => {
+    toolsHost!.replaceChildren(...writeButtons());
+    outHost!.replaceChildren(outputBlock());
+    copiesHost!.replaceChildren(...copiesBody().filter((n): n is Node => n !== null));
+  });
+}
+
+function writeCard(): HTMLElement {
+  toolsHost = h("div", { class: "eb-tools" }, ...writeButtons());
+  outHost = h("div", {}, outputBlock());
   return card(
     h("h2", { text: T({ tr: "Bir başlangıçtan yazdırın", en: "Let it write on from a beginning" }) }),
     intro(
@@ -356,8 +384,8 @@ function writeCard(): HTMLElement {
     ),
     promptBlock(),
     settingsBlock(),
-    h("div", { class: "eb-tools" }, one, go, again),
-    outputBlock(),
+    toolsHost,
+    outHost,
   );
 }
 
@@ -365,6 +393,7 @@ function writeCard(): HTMLElement {
 // Copied?
 // ---------------------------------------------------------------------
 async function findCopies(): Promise<void> {
+  if (!steps.length || running || (indexing && !copyIndex)) return; // the button is aria-disabled, not disabled
   if (!copyIndex) {
     indexing ??= runSliced(CopyIndex.build(L!.data.train)).then((x) => (copyIndex = x!));
     render();
@@ -383,10 +412,11 @@ function docAt(place: number): { title: string; branch: string } {
   return { title: doc.title, branch: doc.branch };
 }
 
-function copiesCard(): HTMLElement {
+/** The search button and its result. */
+function copiesBody(): (Node | null)[] {
   const look = button(T({ tr: "Eğitim metninde ara", en: "Look it up in the training text" }), () => void findCopies());
   look.id = "tg-copies";
-  look.disabled = !steps.length || running || (!!indexing && !copyIndex);
+  look.setAttribute("aria-disabled", String(!steps.length || running || (!!indexing && !copyIndex)));
   let result: Node | null = null;
   if (indexing && !copyIndex)
     result = busy(T({ tr: "Eğitim metninin 8 token'lık parçaları dizinleniyor…", en: "Indexing the training text's runs of 8 tokens…" }));
@@ -422,6 +452,11 @@ function copiesCard(): HTMLElement {
         : null,
     );
   }
+  return [h("div", { class: "eb-tools" }, look), result];
+}
+
+function copiesCard(): HTMLElement {
+  copiesHost = h("div", { class: "eb-rows" }, ...copiesBody());
   return card(
     h("h2", { text: T({ tr: "Ezberden mi yazıyor?", en: "Is it writing from memory?" }) }),
     intro(
@@ -430,8 +465,7 @@ function copiesCard(): HTMLElement {
         en: "The model read the training text 38 times. If 8 tokens in a row of what it wrote stand word for word in the training documents, that run may come from memory. The search builds an index of every run of 8 tokens of the training text (a second or two the first time).",
       }),
     ),
-    h("div", { class: "eb-tools" }, look),
-    result,
+    copiesHost,
   );
 }
 
@@ -460,11 +494,13 @@ function scoreCard(): HTMLElement {
     rows: "3",
     "aria-label": T({ tr: "Puanlanacak metin", en: "The text to score" }),
   }) as HTMLTextAreaElement;
-  area.value = state.score;
+  area.value = scoreDraft ?? state.score;
+  area.addEventListener("input", () => (scoreDraft = area.value));
   const go = button(
     T({ tr: "Puanla", en: "Score it" }),
     () => {
       state.score = area.value;
+      scoreDraft = null;
       scoreText();
       keepFocus(root(), render);
     },
@@ -476,12 +512,13 @@ function scoreCard(): HTMLElement {
     examples.append(
       button(
         [
-          T({ tr: "Test belgesinden", en: "From a test document" }),
+          T({ tr: "Örnek cümle", en: "An example sentence" }),
           T({ tr: "Aynı kelimeler, karışık", en: "The same words, shuffled" }),
           T({ tr: "Başka bir dal", en: "Another branch" }),
         ][k],
         () => {
           state.score = text;
+          scoreDraft = null;
           scoreText();
           keepFocus(root(), render);
         },

@@ -293,14 +293,16 @@ function toyCard(): HTMLElement {
     onInput: (v) => (state.seed = v),
   });
   seedSlider.input.id = "tw-seed";
+  // the parameter count follows the layers and heads chosen
+  const aboutText = (): string =>
+    T({
+      tr: `Diziler 24 sembolden (A–X) yapılır: rastgele bir dolgu, sonra farklı sembollerden 3–8 uzunlukta bir parça ve aynı parça yeniden. Tekrarın ilk sembolünden sonrası önceden bilinebilir: şimdiki sembolün önceki geçişini bulup bir sonrakini yazmak yeter. Model yalnızca dikkatten oluşan küçük bir GPT (${int(toyParameters())} parametre); her adımda 32 dizi, ${int(TOY.steps)} adım, sayfada bir dakika kadar.`,
+      en: `The sequences are made of 24 symbols (A–X): random filler, then a part of 3–8 different symbols and the same part again. After the repeat's first symbol the rest can be known: find the current symbol's earlier occurrence and write the one after it. The model is a small attention-only GPT (${int(toyParameters())} parameters); 32 sequences per step, ${int(TOY.steps)} steps, about a minute on the page.`,
+    });
+  const about = intro(aboutText());
   return card(
     h("h2", { text: T({ tr: "Kopyalamayı öğrenmek: bir katman mı, iki mi?", en: "Learning to copy: one layer or two?" }) }),
-    intro(
-      T({
-        tr: `Diziler 24 sembolden (A–X) yapılır: rastgele bir dolgu, sonra farklı sembollerden 3–8 uzunlukta bir parça ve aynı parça yeniden. Tekrarın ikinci sembolünden sonrası önceden bilinebilir: şimdiki sembolün önceki geçişini bulup bir sonrakini yazmak yeter. Model yalnızca dikkatten oluşan küçük bir GPT (${int(toyParameters())} parametre); her adımda 32 dizi, ${int(TOY.steps)} adım, sayfada yarım dakika kadar.`,
-        en: `The sequences are made of 24 symbols (A–X): random filler, then a part of 3–8 different symbols and the same part again. After the repeat's second symbol the rest can be known: find the current symbol's earlier occurrence and write the one after it. The model is a small attention-only GPT (${int(toyParameters())} parameters); 32 sequences per step, ${int(TOY.steps)} steps, about half a minute on the page.`,
-      }),
-    ),
+    about,
     h(
       "div",
       { class: "eb-tools" },
@@ -312,7 +314,10 @@ function toyCard(): HTMLElement {
         ],
         state.layers,
         T({ tr: "Katman sayısı", en: "Number of layers" }),
-        (v) => (state.layers = v),
+        (v) => {
+          state.layers = v;
+          about.textContent = aboutText();
+        },
       ),
       h("span", { class: "eb-count", text: T({ tr: "Başlık", en: "Heads" }) }),
       seg(
@@ -322,7 +327,10 @@ function toyCard(): HTMLElement {
         ],
         state.heads,
         T({ tr: "Başlık sayısı", en: "Number of heads" }),
-        (v) => (state.heads = v),
+        (v) => {
+          state.heads = v;
+          about.textContent = aboutText();
+        },
       ),
       seedSlider,
       go,
@@ -373,15 +381,15 @@ function replayCard(): HTMLElement {
     h("h2", { text: T({ tr: "Ana model nasıl öğrendi?", en: "How did the main model learn?" }) }),
     intro(
       T({
-        tr: `Bölümün GPT'si Transformer_Corpus.py ile bir GPU'da eğitildi: 4.000 adım, her adımda 128 token'lık 32 pencere; ${int(16_384_000)} token, eğitim metninin 38 katı. Sayfada bu eğitim saatler sürerdi; aşağıdaki eğriler ve metinler Python'un kaydı. Bir an seçin: model o adımda üç başlangıçtan ne yazıyordu (sıcaklık 0,8, top-k 40)?`,
-        en: `The chapter's GPT was trained with Transformer_Corpus.py on a GPU: 4,000 steps, 32 windows of 128 tokens per step; ${int(16_384_000)} tokens, 38 times the training text. On the page this would take hours; the curves and texts below are Python's record. Pick a moment: what did the model write from three beginnings at that step (temperature 0.8, top-k 40)?`,
+        tr: `Bölümün GPT'si Transformer_Corpus.py ile bir GPU'da eğitildi: 4.000 adım, her adımda 128 token'lık 32 pencere; ${int(16_384_000)} token, eğitim metninin 38 katı. Sayfada bu eğitim saatler sürerdi; aşağıdaki eğriler ve metinler Python'un kaydı. Bir an seçin: model o adımda üç başlangıçtan ne yazıyordu (sıcaklık 0,8, top-k 40)? Metinleri Python'daki model yazdı, ağırlıkları henüz 8 bite yuvarlanmamışken: sayfanın modeli aynı başlangıç ve tohumla bir süre aynı metni yazar, sonra ayrılabilir.`,
+        en: `The chapter's GPT was trained with Transformer_Corpus.py on a GPU: 4,000 steps, 32 windows of 128 tokens per step; ${int(16_384_000)} tokens, 38 times the training text. On the page this would take hours; the curves and texts below are Python's record. Pick a moment: what did the model write from three beginnings at that step (temperature 0.8, top-k 40)? Python's model wrote the texts, before its weights were rounded to 8 bits: the page's model writes the same text from the same beginning and seed for a while, then may part from it.`,
       }),
     ),
     lineLegend([
       { color: "--series-1", text: T({ tr: "doğrulama belgeleri", en: "validation documents" }) },
       {
         color: "--series-2",
-        text: T({ tr: "eğitim pencereleri (o adımlara kadarki ortalama)", en: "training windows (the mean up to that step)" }),
+        text: T({ tr: "eğitim pencereleri (önceki 100 adımın ortalaması)", en: "training windows (the mean of the 100 steps before)" }),
       },
     ]),
     plot.wrap,

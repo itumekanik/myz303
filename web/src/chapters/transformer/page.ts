@@ -18,6 +18,7 @@ import type { VitWeights } from "../../engines/transformer/vit.ts";
 import { color, pcs, pct, T } from "../../shared/plots.ts";
 
 export * from "../../shared/plots.ts";
+import { onThemeChange } from "../../shared/ui.ts";
 export { keepFocus } from "../../shared/ui.ts";
 
 Object.assign(TABS, {
@@ -35,7 +36,7 @@ Object.assign(TABS, {
 /** Beginnings to write from: one per branch family, and one that asks for a number (made up: see Theory 6). */
 export const PROMPTS = ["Betonarme kirişlerde", "Kanalda akım", "Zemin etüdü", "Şantiyede", "C30 betonda fck ="];
 
-/** Sentences of the test documents (the GPT never trained on them) for the Layers and Inside tabs. */
+/** Example sentences written for the chapter (they are not in the corpus, so the GPT never trained on them), for the Layers and Inside tabs. */
 export const EXAMPLES = [
   "Betonarme bir kirişte çekme kuvvetini donatı taşır, beton ise basınç bölgesinde çalışır.",
   "Kanalda akım nehir rejimindeyse Froude sayısı birden küçüktür.",
@@ -219,6 +220,7 @@ export function heatCanvas(
   canvas.style.height = `${rows * cell}px`;
   const draw = () => paintHeat(canvas, values, rows, cols, cell, o.max ?? 1);
   draw();
+  onThemeChange(canvas, draw); // the background is the page's surface colour
   return canvas;
 }
 

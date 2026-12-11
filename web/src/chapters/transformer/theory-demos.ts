@@ -58,6 +58,20 @@ const kept = {
   calc: { layers: 4, dim: 128, vocab: 2171, context: 128 },
 };
 
+/**
+ * What the demos compute once and keep: their inputs are fixed, so a language switch, which builds the tab again,
+ * does not compute them again (the GPT's passes take a few hundred milliseconds).
+ */
+const memo = {
+  next: null as Float64Array | null,
+  greedy: null as string | null,
+  samples: new Map<number, string>(),
+  lens: null as { ids: number[]; rows: ReturnType<typeof lens> } | null,
+};
+
+/** The facts demo of the page as it is now: a run that ends after a language switch draws into the new demo. */
+const facts = { running: false, show: null as (() => void) | null, button: null as HTMLButtonElement | null };
+
 /** A variant of the data file by its name. */
 const variant = (l: Lab, name: string) => l.file.variants.find((v) => v.name === name)!;
 
@@ -132,8 +146,8 @@ export function blockDemo(): HTMLElement {
         ),
         caption(
           T({
-            tr: "Test belgelerinde karakter başına bit (düşük olan iyi). Her model aynı veri, adım ve tohumla eğitildi; yalnızca bir parçası eksik.",
-            en: "Bits per character on the test documents (lower is better). Every model was trained with the same data, steps and seed; only one part is missing.",
+            tr: "Test belgelerinde karakter başına bit (düşük olan iyi). Her model aynı veri, adım ve tohumla eğitildi; yalnızca bir parçası eksik. Örnek metinleri Python'daki modeller yazdı (ağırlıklar 8 bite yuvarlanmadan).",
+            en: "Bits per character on the test documents (lower is better). Every model was trained with the same data, steps and seed; only one part is missing. The sample texts were written by the models in Python (before their weights were rounded to 8 bits).",
           }),
         ),
       );
@@ -265,8 +279,8 @@ export function measureDemo(): HTMLElement {
       plot.wrap,
       caption(
         T({
-          tr: `Bir pencerenin ilk token'ı (öncesi yok) ${nf(by[0], 2)} nat, 16. token ${nf(by[16], 2)}, 127. token ${nf(by[127], 2)}: bağlamın en çok ilk 10–16 token'ı işe yarıyor.`,
-          en: `A window's first token (nothing before it) ${nf(by[0], 2)} nats, the 16th ${nf(by[16], 2)}, the 127th ${nf(by[127], 2)}: the first 10–16 tokens of context help most.`,
+          tr: `Bir pencerenin ilk token'ı (öncesi yok) ${nf(by[0], 2)} nat, 17. token (öncesinde 16 token) ${nf(by[16], 2)}, 128. token ${nf(by[127], 2)}: bağlamın en çok en yakın 10–16 token'ı işe yarıyor.`,
+          en: `A window's first token (nothing before it) ${nf(by[0], 2)} nats, the 17th (16 tokens before it) ${nf(by[16], 2)}, the 128th ${nf(by[127], 2)}: the nearest 10–16 tokens of context help most.`,
         }),
       ),
     );
@@ -369,8 +383,8 @@ export function writeDemo(): HTMLElement {
   withData(body, (l) => {
     const { tok, w } = l.gpt;
     const prompt = tok.encode(WRITE_PROMPT);
-    const z = nextScores(w, [0, ...prompt]);
-    const greedy = tok.decode(generate(w, prompt, 30, { temperature: 0, topK: 0, topP: 1 }, 0));
+    const z = (memo.next ??= nextScores(w, [0, ...prompt]));
+    const greedy = (memo.greedy ??= tok.decode(generate(w, prompt, 30, { temperature: 0, topK: 0, topP: 1 }, 0)));
     const out = h("div");
     const draw = () => {
       const t = kept.temperature;
@@ -378,7 +392,11 @@ export function writeDemo(): HTMLElement {
       const list = Array.from(order.subarray(0, 8), (id, i) => ({ id, p: p[i] }));
       let entropy = 0;
       for (const q of p) if (q > 0) entropy -= q * Math.log2(q);
-      const sample = tok.decode(generate(w, prompt, 30, { temperature: t, topK: 0, topP: 1 }, 1));
+      let sample = memo.samples.get(t);
+      if (sample === undefined) {
+        sample = tok.decode(generate(w, prompt, 30, { temperature: t, topK: 0, topP: 1 }, 1));
+        memo.samples.set(t, sample);
+      }
       out.replaceChildren(
         bars(
           list.map((c) => ({ name: showToken(tok.vocab[c.id]), value: c.p, text: pct(c.p, 1) })),
@@ -473,7 +491,7 @@ export function factsDemo(): HTMLElement {
           "aria-live": "polite",
           text: T({
             tr: `20 örnekte yazılan ilk sayılardan ${distinct.size} tanesi farklı; doğru değer (${right[r.prompt]}) ${hits} kez. Bu olgu eğitim metninde ${inCorpus[r.prompt]} kez geçiyor.`,
-            en: `Among the first numbers written in 20 samples, ${distinct.size} are different; the right value (${right[r.prompt]}) appears ${hits} times. The fact stands ${inCorpus[r.prompt]} times in the training text.`,
+            en: `Among the first numbers written in 20 samples, ${distinct.size} are different; the right value (${right[r.prompt]}) appears ${hits === 1 ? "once" : `${hits} times`}. The fact stands ${inCorpus[r.prompt] === 1 ? "once" : `${inCorpus[r.prompt]} times`} in the training text.`,
           }),
         }),
       );
@@ -481,7 +499,9 @@ export function factsDemo(): HTMLElement {
     const run = button(
       T({ tr: "20 kez yazdır", en: "Write 20 times" }),
       async () => {
-        run.disabled = true;
+        if (facts.running) return; // aria-disabled, not disabled: the button keeps the keyboard focus
+        facts.running = true;
+        facts.button?.setAttribute("aria-disabled", "true");
         const prompt = l.gpt.tok.encode(prompts[kept.facts]);
         const samples: string[] = [];
         const which = kept.facts;
@@ -494,11 +514,15 @@ export function factsDemo(): HTMLElement {
           })(),
         );
         kept.factsRun = { prompt: which, samples };
-        run.disabled = false;
-        show();
+        facts.running = false;
+        facts.button?.setAttribute("aria-disabled", "false");
+        facts.show?.(); // the demo shown now, also when the language changed meanwhile
       },
       "btn btn-primary",
     );
+    run.setAttribute("aria-disabled", String(facts.running));
+    facts.button = run;
+    facts.show = show;
     const picker = seg(
       prompts.map((p, k) => [k, p] as [number, string]),
       kept.facts,
@@ -531,9 +555,11 @@ export function layersDemo(): HTMLElement {
   const body = h("div");
   withData(body, (l) => {
     const { tok, w } = l.gpt;
-    const ids = [0, ...tok.encode(EXAMPLES[0])].slice(0, 16);
-    const tr = trace(w, ids);
-    const rows = lens(w, tr);
+    memo.lens ??= (() => {
+      const ids = [0, ...tok.encode(EXAMPLES[0])].slice(0, 16);
+      return { ids, rows: lens(w, trace(w, ids)) };
+    })();
+    const { ids, rows } = memo.lens;
     const stages = [T({ tr: "Vektörler", en: "Vectors" }), ...w.blocks.map((_, b) => T({ tr: `Blok ${b + 1}`, en: `Block ${b + 1}` }))];
     const table = h(
       "table",
@@ -905,8 +931,8 @@ export function scaleDemo(): HTMLElement {
     h("div", { class: "yo-table-wrap" }, table),
     caption(
       T({
-        tr: "GPT-2 ve GPT-3'ün sayıları makalelerinden; bizim modelin sayıları bu bölümün kodundan.",
-        en: "GPT-2's and GPT-3's numbers are from their papers; our model's from this chapter's code.",
+        tr: "GPT-3'ün sayıları makalesinden. GPT-2'nin parametre sayısı yayımlanan modelden (makale 117 milyon diyordu); eğitim token'ı makalede yok, metin yaklaşık 40 GB'tı. Bizim modelin sayıları bu bölümün kodundan.",
+        en: "GPT-3's numbers are from its paper. GPT-2's parameter count is from the released model (the paper said 117 million); the paper gives no token count, the text was about 40 GB. Our model's numbers are from this chapter's code.",
       }),
     ),
   );

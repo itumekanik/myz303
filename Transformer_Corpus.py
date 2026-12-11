@@ -1,8 +1,9 @@
 """
 The Transformer on our own corpus (chapter 8 of the learning path): chapter 6's 210 Turkish documents, read this
 time as running text. A small GPT, four Transformer blocks on top of each other, learns to predict the next token
-of the text, and then it writes. Its tokens come from chapter 6's BPE algorithm, run on the raw text the way GPT-2
-does it: the space belongs to the next word (" kiriş"), digits stay one by one, punctuation is kept. Every block is
+of the text, and then it writes. Its tokens come from chapter 6's BPE algorithm, run on the raw text much as GPT-2
+does it: the space belongs to the next word (" kiriş") and punctuation is kept; digits stay one by one (GPT-2
+merges runs of digits, LLaMA does not). Every block is
 chapter 7's self-attention with a causal mask (a token sees only the tokens before it), a small feed-forward network
 on every token, residual connections and layer normalisation.
 
@@ -38,11 +39,13 @@ Needs: pip install torch numpy, and next to this file Embeddings_Corpus.py (chap
 import argparse
 import copy
 import heapq
+import json
 import math
 import re
 import sys
 import time
 import unicodedata
+import zipfile
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -87,6 +90,8 @@ SETTINGS = {
 RUNS = Path("runs/transformer")
 SPACE = "▁"                # ▁ stands for the space a piece starts with: "▁kiriş" is " kiriş"
 DOC, UNK = "[DOC]", "[?]"       # token 0 starts every document; token 1 is a character never seen in training
+SPACES = r"[ \t\x0b\x0c\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+"   # the page lists the same characters
+UNSEEN = "\uffff"               # such a character while a text is split: not a text character, never a learned piece
 VALID_SEED = 1                  # which training document of each branch is kept for validation (as in chapter 7)
 BETAS = (0.9, 0.99)             # AdamW's two averages
 
@@ -120,10 +125,11 @@ def settings(**changes):
 # 1. Tokens: chapter 6's BPE on the raw text
 # =====================================================================
 def normalise(text):
-    """The text as the model reads it: one code point per letter (NFC), a tab is a space, runs of spaces are one
-    space, no space at the start or end of a line, at most one empty line in a row."""
+    """The text as the model reads it: one code point per letter (NFC), a tab or another space character (a no-break
+    space from a word processor, a thin space …) is a space, runs of spaces are one space, no space at the start or
+    end of a line, at most one empty line in a row."""
     text = unicodedata.normalize("NFC", text).replace("\r\n", "\n").replace("\r", "\n")
-    lines = [re.sub(r"[ \t]+", " ", line).strip(" ") for line in text.split("\n")]
+    lines = [re.sub(SPACES, " ", line).strip(" ") for line in text.split("\n")]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip("\n")
 
 
@@ -138,9 +144,10 @@ def kind(ch):
 
 
 def pretokens(text):
-    """GPT-2's first cut, before BPE: a run of letters, one number character, a run of other characters (punctuation,
-    symbols) or a run of line breaks; a single space in front of a letter, number or symbol goes with it (as ▁).
-    Merges never cross these borders, so a piece is never half a word and half a comma."""
+    """The first cut before BPE, much like GPT-2's: a run of letters, one number character, a run of other characters
+    (punctuation, symbols) or a run of line breaks; a single space in front of a letter, number or symbol goes with
+    it (as ▁). Merges never cross these borders, so a piece is never half a word and half a comma. GPT-2 keeps a run
+    of digits together; here every digit stays alone, as in LLaMA."""
     out, i, n = [], 0, len(text)
     while i < n:
         lead = ""
@@ -234,7 +241,7 @@ class Tokenizer:
         """The pieces of a pre-token: among neighbouring pieces, the merge learned first goes first."""
         hit = self.cache.get(pre)
         if hit is None:
-            s = [ch if ch in self.index else UNK for ch in pre]
+            s = [ch if ch in self.index else UNSEEN for ch in pre]
             while len(s) > 1:
                 ranks = [self.rank.get(p, math.inf) for p in zip(s, s[1:])]
                 j = min(range(len(ranks)), key=ranks.__getitem__)
@@ -245,10 +252,10 @@ class Tokenizer:
         return hit
 
     def pieces(self, text):
-        return [p for pre in pretokens(normalise(text)) for p in self.split(pre)]
+        return [UNK if p == UNSEEN else p for pre in pretokens(normalise(text)) for p in self.split(pre)]
 
     def encode(self, text):
-        return [self.index[p] for p in self.pieces(text)]
+        return [1 if p == UNSEEN else self.index[p] for pre in pretokens(normalise(text)) for p in self.split(pre)]
 
     def decode(self, ids):
         return "".join("" if i == 0 else "�" if i == 1 else self.vocab[i] for i in ids).replace(SPACE, " ")
@@ -479,7 +486,7 @@ def evaluate(model, src, device="cpu", batch=64):
     tokens it was measured on."""
     L = model.s["context"]
     n = (len(src) - 1) // L
-    if n == 0:
+    if n <= 0:
         return math.nan, 0
     X = torch.tensor(src[:n * L].reshape(n, L))
     Y = torch.tensor(src[1:n * L + 1].reshape(n, L))
@@ -494,7 +501,7 @@ def evaluate(model, src, device="cpu", batch=64):
 
 def bits_per_char(loss, src, chars):
     """A loss per token as bits per character: models with other tokens can be compared."""
-    return loss * (len(src) - 1) / chars / math.log(2)
+    return loss * (len(src) - 1) / chars / math.log(2) if chars and len(src) > 1 else math.nan
 
 
 def optimizer(model, s):
@@ -526,16 +533,18 @@ def train(docs, log=print, device="cpu", dtype=torch.float32, tag=None, at=None,
         if at and step in at:
             at[step](model)
         if step % s["eval_every"] == 0 or step == s["steps"]:
-            valid, _ = evaluate(model, data.valid, device) if len(data.valid) > s["context"] else (math.nan, 0)
+            checked = len(data.valid) > s["context"]
+            valid, _ = evaluate(model, data.valid, device) if checked else (math.nan, 0)
             row = {"step": step, "train": float(np.mean(running)) if running else math.nan, "valid": valid}
             history.append(row)
             running = []
-            score = valid if not math.isnan(valid) else -step      # no validation: the last step is kept
+            score = (valid if math.isfinite(valid) else math.inf) if checked else -step   # no validation: the last
             if best is None or score < best[0]:
                 best = (score, step, copy.deepcopy(model.state_dict()))
             if log:
-                num = lambda v: "    –" if math.isnan(v) else f"{v:.3f}"     # step 0 has no training loss yet
-                log(f"  step {step:5d}  train {num(row['train'])}  valid {num(valid)}  ({time.time() - started:.0f} s)")
+                train_loss = f"{row['train']:.3f}" if step else "    –"                  # step 0: none yet
+                valid_loss = f"{valid:.3f}" if checked else "    –"
+                log(f"  step {step:5d}  train {train_loss}  valid {valid_loss}  ({time.time() - started:.0f} s)")
         if step == s["steps"]:
             break
         for g in opt.param_groups:
@@ -543,6 +552,9 @@ def train(docs, log=print, device="cpu", dtype=torch.float32, tag=None, at=None,
         x, y = windows(data.train, s["batch"], s["context"], rand)
         z = model(x.to(device))
         loss = F.cross_entropy(z.reshape(-1, V), y.reshape(-1).to(device))
+        if not math.isfinite(loss.item()):
+            raise SystemExit(f"the loss stopped being a number at step {step}: the training diverged. Try a smaller "
+                             f"step size than --lr {s['lr']} (nothing was saved)")
         opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -585,6 +597,8 @@ def load_model(docs, path, s, device="cpu", train_if_missing=True, tag=None):
                 model.load_state_dict(saved["state"])
                 model.best_step = saved["best_step"]
                 return model.to(device), data, saved["history"]
+        if not train_if_missing:
+            raise SystemExit(f"{path} was trained with other settings or another corpus")
         print(f"{path} was trained with other settings or another corpus: training it again")
     if not train_if_missing:
         raise SystemExit(f"{path} is not there yet: train it first")
@@ -599,16 +613,32 @@ def from_page(docs, path, device="cpu"):
     their 8-bit numbers turned back into float32) becomes the main model's file, runs/transformer/gpt.pt, in place of
     one trained here; every command uses it then. It was trained with the default settings on our corpus: the tokens
     are learned again here and must come out the same."""
+    path = Path(path)
+    if not path.exists():
+        raise SystemExit(f"{path} is not there: download gpt_page.npz from the chapter's Coding tab")
     s = settings()
     data = corpus_data(docs, s)
     model = GPT(len(data.tok.vocab), s, E.Rand(s["seed"]))
     state = model.state_dict()
-    with np.load(path) as page:
-        for name in page.files:
-            if name not in state or tuple(state[name].shape) != page[name].shape:
-                raise SystemExit(f"{path}: {name} does not fit this model (another corpus, or other settings?)")
-            state[name] = torch.from_numpy(page[name])
-        missing = [k for k in state if k not in page.files and k != "positions"]   # sine positions are computed
+    try:
+        with np.load(path) as page:
+            arrays = {name: page[name] for name in page.files}
+    except (zipfile.BadZipFile, ValueError, OSError):
+        raise SystemExit(f"{path} is not a gpt_page.npz made by the page (a broken download?)")
+    made = arrays.pop("tokenizer", None)            # the page's tokens: they must be the ones this corpus gives
+    if made is not None:
+        made = json.loads(bytes(made).decode("utf-8"))
+        pairs = [(a, b) for a, b, _ in data.tok.merges]
+        if made["chars"] != data.tok.chars or [tuple(m) for m in made["merges"]] != pairs:
+            raise SystemExit(f"{path} was made with other tokens than this corpus gives: the page's model needs our "
+                             "corpus (corpus/ or corpus.zip next to this file)")
+    for name, array in arrays.items():
+        if name not in state or tuple(state[name].shape) != array.shape:
+            raise SystemExit(f"{path}: {name} does not fit this model (another corpus, or other settings?)")
+        if not np.isfinite(array).all():
+            raise SystemExit(f"{path}: {name} has numbers that are not finite")
+        state[name] = torch.from_numpy(array)
+    missing = [k for k in state if k not in arrays and k != "positions"]   # sine positions are computed
     if missing:
         raise SystemExit(f"{path} has no {', '.join(missing)}")
     model.load_state_dict(state)
@@ -785,7 +815,7 @@ def copy_test(model, V, device="cpu", length=50, n=32, seed=0):
     after [DOC]: the mean loss on the first and on the second copy. A model that copies predicts the second copy."""
     rand = E.Rand(seed)
     length = min(length, (model.s["context"] - 1) // 2)
-    pool = np.arange(100, min(V, 1500))
+    pool = np.arange(100 if V > 200 else 2, min(V, 1500))      # a tiny vocabulary: all but [DOC] and [?]
     seqs = pool[np.floor(rand.uniform(n * length) * len(pool)).astype(np.int64)].reshape(n, length)
     x = torch.tensor(np.concatenate([np.zeros((n, 1), dtype=np.int64), seqs, seqs], 1), device=device)
     with evaluating(model), torch.no_grad():
@@ -806,8 +836,10 @@ def toy_settings(**changes):
     if unknown:
         raise SystemExit(f"unknown toy setting: {', '.join(sorted(unknown))}")
     t = {**TOY, **changes}
-    if t["half"] < 3 or t["symbols"] < t["half"] or t["layers"] < 1 or t["dim"] % t["heads"]:
-        raise SystemExit("the toy needs half ≥ 3, symbols ≥ half, layers ≥ 1 and dim a multiple of heads")
+    if t["heads"] < 1 or t["dim"] < 1 or t["half"] < 3 or t["symbols"] < t["half"] or t["layers"] < 1 or \
+            t["dim"] % t["heads"] or t["steps"] < 1 or t["batch"] < 1:
+        raise SystemExit("the toy needs half ≥ 3, symbols ≥ half, at least 1 layer, head, step and sequence, "
+                         "and dim a multiple of heads")
     # the same GPT: attention only (no feed-forward network), positions learned, no dropout. Two choices differ from
     # the main model, found by trying: an output matrix of its own, and symbol vectors that start large (spread 1,
     # PyTorch's default). With the token vectors as output layer, or with GPT-2's small 0.02, the toy does not learn
@@ -913,7 +945,7 @@ def classifier_accuracy(model, rows, device):
         for a in range(0, len(rows), 256):
             x, mask, y = pad(rows[a:a + 256], device)
             right += (model(x, mask).argmax(1) == y).sum().item()
-    return right / len(rows)
+    return right / len(rows) if rows else math.nan
 
 
 def finetune(docs, base, data, per_branch=None, mode="finetune", device="cpu", seed=0):
@@ -923,6 +955,8 @@ def finetune(docs, base, data, per_branch=None, mode="finetune", device="cpu", s
     best validation accuracy is kept; returns (validation, test) accuracy."""
     names = E.branches(docs)
     rows = labelled_sentences(docs, data, names, base.s["context"])
+    if not (rows["train"] and rows["valid"] and rows["test"]):
+        raise SystemExit("finetune needs training, validation and test sentences: give every branch at least 4 files")
     rng = np.random.default_rng(seed)
     train_rows = rows["train"]
     if per_branch:
@@ -982,6 +1016,8 @@ def hf(docs, name="dbmdz/bert-base-turkish-cased", per_branch=100, epochs=2, dev
         return rows
 
     train_rows, test_rows = sentences(held[0]), sentences(held[2])
+    if not test_rows:
+        raise SystemExit("hf needs test sentences: give every branch at least 3 files")
     picked = []
     for c in range(len(names)):
         mine = [r for r in train_rows if r[1] == c]
@@ -1038,20 +1074,28 @@ def show_tokens(docs, s):
 def show_heads(model, data, device):
     print("the mean weight a token gives to the token before it, to itself, to [DOC] at the start of the document; how "
           "far it looks on average (tokens)")
-    for r in head_roles(model, data.test if len(data.test) > model.s["context"] else data.train, device):
-        name = f"block {r['block'] + 1} head {r['head'] + 1}"
-        print(f"  {name:15s} before it {r['previous']:.2f}  itself {r['itself']:.2f}  [DOC] {r['first']:.2f}  "
-              f"distance {r['distance']:.1f}")
-    L = model.s["context"]                         # token i spreading its weight evenly: 1/(i+1) to each token so far
-    even = sum(1 / (i + 1) for i in range(1, L)) / (L - 1)
-    print(f"  {'spread evenly':15s} before it {even:.2f}  itself {(even * (L - 1) + 1) / L:.2f}  [DOC] {even:.2f}  "
-          f"distance {(L - 1) / 4:.1f}")
+    L = model.s["context"]
+    if not model.s["attention"]:
+        print("  this model has no attention, so it has no heads")
+    else:
+        for r in head_roles(model, data.test if len(data.test) > L else data.train, device):
+            name = f"block {r['block'] + 1} head {r['head'] + 1}"
+            print(f"  {name:15s} before it {r['previous']:.2f}  itself {r['itself']:.2f}  [DOC] {r['first']:.2f}  "
+                  f"distance {r['distance']:.1f}")
+        even = sum(1 / (i + 1) for i in range(1, L)) / (L - 1)   # token i spreading evenly: 1/(i+1) to each
+        print(f"  {'spread evenly':15s} before it {even:.2f}  itself {(even * (L - 1) + 1) / L:.2f}  [DOC] {even:.2f}  "
+              f"distance {(L - 1) / 4:.1f}")
+    if (L - 1) // 2 < 2:
+        print(f"a context of {L} tokens has no room for the copy test (two copies of at least 2 tokens)")
+        return
     first, second = copy_test(model, len(data.tok.vocab), device)
     print(f"random tokens written twice: loss on the first copy {first:.2f}, on the second {second:.2f} "
           + ("(the model copies)" if second < first - 1 else "(the model does not copy)"))
 
 
 def compare_ngrams(model, data, device):
+    if len(data.test) < 2:
+        raise SystemExit("no test documents: a branch keeps a test document only when it has at least 3 files")
     print(f"test: {len(data.test):,} tokens, {data.chars['test']:,} characters")
     for order, name in ((1, "unigram (frequency)"), (2, "bigram"), (3, "trigram")):
         m = NGram(data.train, len(data.tok.vocab), order)
@@ -1103,7 +1147,8 @@ if __name__ == "__main__":
             print(f"not right on 90 % of the repeat within {t['steps']} steps{why}")
         sys.exit()
     docs = E.read_corpus(args.corpus)
-    tag = None if Path(args.corpus).resolve() == E.CORPUS else Path(args.corpus).stem
+    own = Path(args.corpus).resolve()
+    tag = None if own == E.CORPUS else own.stem or "own"     # "--corpus .": the folder's name, not the main model's
     # for generate, --seed is the seed of the sampling, not a setting of the model: the main model writes
     model_keys = ("merges", "layers", "dim", "heads", "context", "ffn", "steps", "batch", "warmup", "lr", "dropout",
                   "positions", "norm") + (() if args.command == "generate" else ("seed",))
@@ -1114,6 +1159,12 @@ if __name__ == "__main__":
         changes["residual"] = False
     if args.no_attention:
         changes["attention"] = False
+    if args.branches and not args.what and args.command in ("generate", "score", "lens"):
+        known, k = set(E.branches(docs)), 0       # --branches hidrolik "Kanalda akım": the text after the branches
+        while k < len(args.branches) and args.branches[k] in known:
+            k += 1
+        if 0 < k < len(args.branches):
+            args.what, args.branches = args.branches[k:], args.branches[:k]
     if args.branches:
         changes["branches"] = tuple(args.branches)
     chosen = settings(**changes)
@@ -1138,6 +1189,10 @@ if __name__ == "__main__":
             print(data.tok.decode(prompt) + "⟨" + data.tok.decode(written) + "⟩")
         elif args.command == "score":
             ids = data.tok.encode(text or "Kolonlar düşey yükleri temele aktarır.")
+            C = model.s["context"]
+            if len(ids) > C:
+                print(f"the model sees at most {C} tokens: the last {len(ids) - C} are left out")
+                ids = ids[:C]
             p = surprise(model, ids, args.device)
             tri = NGram(data.train, len(data.tok.vocab), 3)
             full = [0] + ids

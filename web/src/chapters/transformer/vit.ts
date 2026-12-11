@@ -97,16 +97,12 @@ function digitCanvas(
 // ---------------------------------------------------------------------
 // Drawing by hand
 // ---------------------------------------------------------------------
-function pad(): HTMLElement {
-  const canvas = h("canvas", {
-    class: "tf-pad",
-    width: "280",
-    height: "280",
-    "aria-label": T({
-      tr: "Çizim alanı: fareyle ya da parmağınızla bir rakam çizin",
-      en: "Drawing area: draw a digit with the mouse or a finger",
-    }),
-  }) as HTMLCanvasElement;
+/** The drawing pad lives as long as the page: redrawing the tab (a click, a language switch) must not wipe it. */
+let padCanvas: HTMLCanvasElement | null = null;
+let clearPad: (() => void) | null = null;
+
+function makePad(): HTMLCanvasElement {
+  const canvas = h("canvas", { class: "tf-pad", width: "280", height: "280" }) as HTMLCanvasElement;
   const ctx = canvas.getContext("2d")!;
   const clear = () => {
     ctx.fillStyle = "#000";
@@ -114,6 +110,7 @@ function pad(): HTMLElement {
     inked = false;
   };
   clear();
+  clearPad = clear;
   let drawing = false;
   let last: [number, number] = [0, 0];
   const point = (e: PointerEvent): [number, number] => {
@@ -140,11 +137,17 @@ function pad(): HTMLElement {
     if (!out) return;
     input = Float64Array.from(out);
     state.picked = null;
+    // the test digit picked before is no longer the one shown
+    for (const b of document.querySelectorAll("#tv-root .tf-pick[aria-pressed='true']")) b.setAttribute("aria-pressed", "false");
     predict();
     renderResult();
   };
   canvas.addEventListener("pointerdown", (e) => {
-    canvas.setPointerCapture(e.pointerId);
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      // a pointer the browser does not know (a made-up event) cannot be captured; drawing works without it
+    }
     if (state.picked !== null) clear();
     drawing = true;
     last = point(e);
@@ -163,9 +166,21 @@ function pad(): HTMLElement {
   };
   canvas.addEventListener("pointerup", end);
   canvas.addEventListener("pointercancel", end);
-  const erase = button(T({ tr: "Temizle", en: "Clear" }), () => clear(), "btn btn-small");
+  return canvas;
+}
+
+function pad(): HTMLElement {
+  padCanvas ??= makePad();
+  padCanvas.setAttribute(
+    "aria-label",
+    T({
+      tr: "Çizim alanı: fareyle ya da parmağınızla bir rakam çizin",
+      en: "Drawing area: draw a digit with the mouse or a finger",
+    }),
+  );
+  const erase = button(T({ tr: "Temizle", en: "Clear" }), () => clearPad!(), "btn btn-small");
   erase.id = "tv-clear";
-  return h("div", { class: "tf-pad-box" }, canvas, erase);
+  return h("div", { class: "tf-pad-box" }, padCanvas, erase);
 }
 
 function picks(): HTMLElement {
