@@ -7,7 +7,7 @@
  */
 import { h } from "../../shared/core.js";
 import { runSliced } from "../../engines/run.ts";
-import { nextScores, softmaxInPlace, trace } from "../../engines/transformer/gpt.ts";
+import { nextScores, trace } from "../../engines/transformer/gpt.ts";
 import { lens } from "../../engines/transformer/read.ts";
 import { candidates, generate } from "../../engines/transformer/sample.ts";
 import { clsAttention, vitForward } from "../../engines/transformer/vit.ts";
@@ -307,53 +307,66 @@ export function measureDemo(): HTMLElement {
       plot.wrap,
       caption(
         T({
-          tr: `Konum grafiği Python kaydındaki tam pencerelerden gelir. Tek görünür girdiyle sonraki hedefin ortalama kaybı ${nf(by[0], 2)} nat, 17 girdiyle ${nf(by[16], 2)}. Her nokta başka hedefleri ortalar. Alttaki deneme aynı hedefleri sabit tutar.`,
-          en: `The position chart uses the full windows from the Python record. Mean next-token loss is ${nf(by[0], 2)} nats with one visible input and ${nf(by[16], 2)} with 17. Each point averages different targets. The experiment below holds its targets fixed.`,
+          tr: `Konum grafiği Python kaydındaki tam pencerelerden gelir. Tek görünür girdiyle sonraki hedefin ortalama kaybı ${nf(by[0], 2)} nat, 17 girdiyle ${nf(by[16], 2)}. Her nokta başka hedefleri ortalar. Alttaki tablo aynı hedefleri sabit tutar.`,
+          en: `The position chart uses the full windows from the Python record. Mean next-token loss is ${nf(by[0], 2)} nats with one visible input and ${nf(by[16], 2)} with 17. Each point averages different targets. The table below holds its targets fixed.`,
         }),
       ),
-      contextExperiment(l),
+      contextTable(),
     );
   });
   return demo(head(T({ tr: "Saymak ve öğrenmek", en: "Counting and learning" })), body);
 }
 
-function contextExperiment(l: Lab): HTMLElement {
-  const result = h("p", { class: "rq-readout", role: "status" });
-  const run = button(T({ tr: "Aynı hedefleri farklı bağlamla puanla", en: "Score the same targets with different contexts" }), async () => {
-    run.disabled = true;
-    const src = l.data.test;
-    const max = l.gpt.w.cfg.context;
-    const offsets: number[] = [];
-    for (let t = max; t < src.length; t += Math.max(1, Math.floor(src.length / 8))) {
-      if (!src.subarray(t - max, t + 1).includes(0)) offsets.push(t);
-    }
-    const lengths = [1, 4, 16, 32, max];
-    const scores = await runSliced(
-      (function* () {
-        const mean: number[] = [];
-        for (const n of lengths) {
-          let total = 0;
-          for (const t of offsets) {
-            const z = nextScores(l.gpt.w, src.subarray(t - n, t));
-            softmaxInPlace(z);
-            total -= Math.log(z[src[t]]);
-            yield;
-          }
-          mean.push(total / offsets.length);
-        }
-        return mean;
-      })(),
-    );
-    result.textContent =
-      scores && offsets.length
-        ? T({
-            tr: `Aynı ${offsets.length} test hedefinde ortalama kayıp (nat): ${scores.map((v, i) => `${lengths[i]} girdi → ${nf(v, 2)}`).join(" · ")}. Her önek 0. konumdan başlar.`,
-            en: `Mean loss (nats) for the same ${offsets.length} test targets: ${scores.map((v, i) => `${lengths[i]} inputs → ${nf(v, 2)}`).join(" · ")}. Each prefix starts at position 0.`,
-          })
-        : T({ tr: "Ölçüme uygun hedef bulunamadı.", en: "No eligible targets were found." });
-    run.disabled = false;
+/**
+ * The same 250 test targets scored by the page's GPT with only their last n tokens visible, the prefix starting at
+ * position 0 (TF-04 of review2/05): every 504th position of the test stream whose 129 tokens stay inside one
+ * document, nextScores on the page's 8-bit weights. It takes 82 s in Node, too long for the page, so the means are
+ * kept here; the computation is described in reviews/12. Paired with 128 inputs, the differences are 1,04 ± 0,13,
+ * 0,26 ± 0,08, 0,02 ± 0,05 and 0,004 ± 0,04 nats (mean ± standard error).
+ */
+const FIXED_TARGETS = { targets: 250, lengths: [1, 4, 16, 32, 128], loss: [4.716, 3.933, 3.7015, 3.6813, 3.677] };
+
+function contextTable(): HTMLElement {
+  const { targets, lengths, loss } = FIXED_TARGETS;
+  const title = T({
+    tr: `Aynı ${int(targets)} test hedefinde ortalama kayıp (nat), yalnızca son n token görünürken`,
+    en: `Mean loss (nats) on the same ${int(targets)} test targets, with only the last n tokens visible`,
   });
-  return h("div", {}, run, result);
+  return h(
+    "div",
+    { id: "gt-fixed-targets" },
+    h(
+      "div",
+      { class: "yo-table-wrap", tabindex: 0, role: "region", "aria-label": title },
+      h(
+        "table",
+        { class: "yo-table" },
+        h("caption", { text: title }),
+        h(
+          "tbody",
+          {},
+          h(
+            "tr",
+            {},
+            h("th", { scope: "row", text: T({ tr: "Görünen girdi (n)", en: "Visible inputs (n)" }) }),
+            ...lengths.map((n) => h("td", { text: int(n) })),
+          ),
+          h(
+            "tr",
+            {},
+            h("th", { scope: "row", text: T({ tr: "Ortalama kayıp", en: "Mean loss" }) }),
+            ...loss.map((v) => h("td", { text: nf(v, 2) })),
+          ),
+        ),
+      ),
+    ),
+    caption(
+      T({
+        tr: `Her önek 0. konumdan başlar ve hedefler hep aynıdır. 1 girdiden 4 girdiye geçiş kaybı ${nf(loss[0] - loss[1], 2)} nat, 4'ten 16'ya ${nf(loss[1] - loss[2], 2)} nat düşürür; 16 girdiden sonra fark ${nf(loss[2] - loss[4], 2)} nat, ölçüm gürültüsünden küçük. Bu küçük model bağlamın çoğunu son birkaç düzine token'dan alıyor. Tablo sayfanın GPT'siyle önceden hesaplandı: ${int(targets * lengths.length)} ayrı hesap tarayıcıda bir dakikadan uzun sürerdi.`,
+        en: `Every prefix starts at position 0 and the targets are always the same. Going from 1 input to 4 lowers the loss by ${nf(loss[0] - loss[1], 2)} nats, from 4 to 16 by ${nf(loss[1] - loss[2], 2)}; after 16 inputs the difference is ${nf(loss[2] - loss[4], 2)} nats, smaller than the measurement noise. This small model takes most of its context from the last few dozen tokens. The table was computed in advance with the page's GPT: ${int(targets * lengths.length)} separate passes would take more than a minute in the browser.`,
+      }),
+    ),
+  );
 }
 
 // ---------------------------------------------------------------------

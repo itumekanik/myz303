@@ -170,19 +170,34 @@ export interface Reply {
   stopped: boolean;
 }
 
+/**
+ * Replies already written, per model and prompt: greedy decoding always gives the same reply, so a page redrawn
+ * after a language switch shows its replies again at once instead of running the model again.
+ */
+const written = new WeakMap<Weights, Map<string, Reply>>();
+
 /** Run the same deterministic decoder for both checkpoints. Token 0 ends the completion. */
 export function* replySteps(w: Weights, prompt: ChatPrompt, limit = MAX_REPLY_TOKENS): Generator<number, Reply> {
   const writer = new Writer(w, prompt.ids);
   if (writer.ids.length + limit > w.cfg.context) throw new RangeError("The prompt and reply must fit the context window");
+  let memo = written.get(w);
+  if (!memo) written.set(w, (memo = new Map()));
+  const key = `${limit}:${prompt.ids.join(",")}`;
+  const known = memo.get(key);
+  if (known) return { ids: [...known.ids], stopped: known.stopped };
   const rand = new Rand(0);
   const ids: number[] = [];
   for (let i = 0; i < limit; i++) {
     const z = yield* writer.scoreSteps();
     const id = nextToken(z, rand, GREEDY);
-    if (id === 0) return { ids, stopped: true };
+    if (id === 0) {
+      memo.set(key, { ids: [...ids], stopped: true });
+      return { ids, stopped: true };
+    }
     writer.add(id);
     ids.push(id);
     yield ids.length;
   }
+  memo.set(key, { ids: [...ids], stopped: false });
   return { ids, stopped: false };
 }

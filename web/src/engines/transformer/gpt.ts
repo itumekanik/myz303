@@ -483,6 +483,14 @@ export class Session {
 
   /** Adds a token; returns the scores of the token after it. */
   push(id: number): Float64Array {
+    return scoresOf(this.w, this.feed(id));
+  }
+
+  /**
+   * Adds a token without scoring the one after it (a prompt's tokens before its last: the 2,171 scores are not
+   * needed); returns the last block's vector. push() is feed() and then the scores, so both give the same numbers.
+   */
+  feed(id: number): Float64Array {
     const { cfg } = this.w;
     const { dim: d, heads } = cfg;
     if (this.length >= cfg.context) throw new Error("the context is full");
@@ -540,7 +548,7 @@ export class Session {
     });
     this.length++;
     if (this.w.norm) normForward(x, 1, d, this.w.norm, x);
-    return scoresOf(this.w, x);
+    return x;
   }
 }
 

@@ -710,7 +710,10 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
               },
             },
             {
-              text: { tr: "Modelin ne kadar ezberden yazdığını", en: "How much the model writes from memory" },
+              text: {
+                tr: "Yazılan metnin eğitim metniyle ne kadar örtüştüğünü",
+                en: "How much the written text overlaps the training text",
+              },
             },
             {
               text: { tr: "Metnin dilbilgisini", en: "The text's grammar" },
@@ -729,8 +732,8 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           ],
           answer: 1,
           explain: {
-            tr: "Aynen geçen uzun parçalar ezberdir. Bu model çoğunlukla kopyalamıyor: gördüğü kısa parçaları yeni biçimde birleştiriyor. Ezber ve uydurma ayrı sorulardır: model ezberlemeden de yanlış yazabilir.",
-            en: "Long pieces found word for word are memory. This model mostly does not copy: it puts short pieces it has seen together in new ways. Memory and hallucination are separate questions: a model can write wrongly without copying.",
+            tr: "Aynen geçen uzun parçalar eğitim metniyle örtüşmeyi gösterir; bir eşleşme metnin nasıl üretildiğini tek başına söylemez. Bu model çoğunlukla uzun parçaları aynen yazmıyor: gördüğü kısa parçaları yeni biçimde birleştiriyor. Örtüşme ve uydurma ayrı sorulardır: model kopyalamadan da yanlış yazabilir.",
+            en: "Long pieces found word for word show overlap with the training text; a match alone does not say how the text was produced. This model mostly does not write long pieces word for word: it puts short pieces it has seen together in new ways. Overlap and hallucination are separate questions: a model can write wrongly without copying.",
           },
         },
       ],

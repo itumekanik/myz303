@@ -164,7 +164,7 @@ export function chatTrainingCard(gpt: Gpt): HTMLElement {
       class: "btn small",
       href: "#",
       "data-go": "chat",
-      text: T({ tr: "GPT ve Sohbet deneyini aç", en: "Open the GPT and Chat lab" }),
+      text: T({ tr: "Sohbet sekmesini aç", en: "Open the Chat tab" }),
     }),
     sources,
   );

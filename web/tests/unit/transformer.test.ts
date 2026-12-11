@@ -27,6 +27,7 @@ import {
   readStream,
   scoresOf,
   sequenceLoss,
+  Session,
   softmaxInPlace,
   trace,
 } from "../../src/engines/transformer/gpt.ts";
@@ -319,6 +320,28 @@ describe("chapter 8: what the review found", () => {
     const b = new Writer(gpt.w, gpt.tok.encode(EXAMPLE_LONG));
     assert.ok(a.ids.length > gpt.w.cfg.context);
     assert.deepEqual(finish(a.scoreSteps()), b.scores());
+  });
+
+  it("feeds a prompt that fits the window a token at a time, with the numbers of one pass", () => {
+    const prompt = gpt.tok.encode(EXAMPLE_LONG).slice(0, 60);
+    const a = new Writer(gpt.w, prompt);
+    const steps = a.scoreSteps();
+    let yields = 0;
+    let r = steps.next();
+    for (; !r.done; r = steps.next()) yields++;
+    assert.equal(yields, prompt.length); // [DOC] and 59 tokens fed, the 60th scored
+    // the same numbers as pushing every token through the cache, as the writer did before
+    const pushAll = (ids: number[]) => {
+      const s = new Session(gpt.w);
+      let z: Float64Array = new Float64Array(0);
+      for (const id of ids) z = s.push(id);
+      return z;
+    };
+    assert.deepEqual(r.value, pushAll([0, ...prompt]));
+    // a token added later costs one step, and nothing new means the whole text again
+    a.add(prompt[0]);
+    assert.deepEqual(finish(a.scoreSteps()), pushAll([0, ...prompt, prompt[0]]));
+    assert.deepEqual(finish(a.scoreSteps()), pushAll([0, ...prompt, prompt[0]]));
   });
 
   it("keeps an unseen character apart from a learned piece that reads [?]", () => {

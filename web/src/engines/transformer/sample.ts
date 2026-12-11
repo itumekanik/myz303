@@ -5,6 +5,7 @@
  * Sums are taken one by one, as numpy's cumsum does, so the page and Python write the same tokens.
  */
 import { Rand } from "../rand.ts";
+import { finish } from "../run.ts";
 import { nextScores, nextScoresSteps, Session, type Weights } from "./gpt.ts";
 
 export interface Sampling {
@@ -104,23 +105,30 @@ export class Writer {
       this.fed = this.ids.length; // the window slides: no cache, the last C tokens from position 0
       return nextScores(this.w, this.ids.slice(-C));
     }
-    let z: Float64Array | null = null;
-    while (this.fed < this.ids.length) z = this.session.push(this.ids[this.fed++]);
-    if (!z) {
+    return finish(this.scoreSteps());
+  }
+
+  /**
+   * scores() for a page that must keep drawing: a prompt goes in a token at a time (a RAG prompt of 90 tokens took
+   * 0.3 s in one piece), and once the window slides the pass yields after every block. The same steps in the same
+   * order as scores(): the same numbers.
+   */
+  *scoreSteps(): Generator<number, Float64Array> {
+    const C = this.w.cfg.context;
+    if (this.ids.length > C) {
+      this.fed = this.ids.length; // the window slides: no cache, the last C tokens from position 0
+      return yield* nextScoresSteps(this.w, this.ids.slice(-C));
+    }
+    if (this.fed >= this.ids.length) {
       // nothing new since the last call: compute again from the start
       this.session = new Session(this.w);
       this.fed = 0;
-      while (this.fed < this.ids.length) z = this.session.push(this.ids[this.fed++]);
     }
-    return z!;
-  }
-
-  /** scores() for a page that must keep drawing: once the window slides, the pass yields after every block. */
-  *scoreSteps(): Generator<number, Float64Array> {
-    const C = this.w.cfg.context;
-    if (this.ids.length <= C) return this.scores();
-    this.fed = this.ids.length;
-    return yield* nextScoresSteps(this.w, this.ids.slice(-C));
+    while (this.fed < this.ids.length - 1) {
+      this.session.feed(this.ids[this.fed++]);
+      yield this.fed;
+    }
+    return this.session.push(this.ids[this.fed++]);
   }
 
   add(id: number): void {

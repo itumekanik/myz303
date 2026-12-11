@@ -1,6 +1,7 @@
 import { runSliced } from "../../engines/run.ts";
 import { loadPointerModel, POINTER_REPLY_TOKENS } from "../../engines/transformer/evidence-pointer.ts";
 import { h } from "../../shared/core.js";
+import { isBusy, setBusy } from "../../shared/ui.ts";
 import { nf, T } from "../../shared/plots.ts";
 import { CASES, PASSAGES, type RagExample } from "./cases.ts";
 import { compareRetrievers, finishReply, loadWordVectors, type FinishRun, type SearchHit } from "./compare-retrievers.ts";
@@ -212,7 +213,8 @@ export function courseFinish(): HTMLElement {
     progress.observation = "";
     note.value = "";
     status.textContent = "";
-    submit.disabled = generate.disabled = false;
+    setBusy(submit, false);
+    setBusy(generate, false);
     draw();
   }
 
@@ -231,9 +233,10 @@ export function courseFinish(): HTMLElement {
   });
   element.querySelector("form")!.addEventListener("submit", async (event: Event) => {
     event.preventDefault();
+    if (isBusy(submit)) return;
     const request = ++revision;
     const cancelled = () => request !== revision || !element.isConnected;
-    submit.disabled = true;
+    setBusy(submit, true);
     status.textContent = T({ tr: "Aramalar hazırlanıyor…", en: "Preparing both searches…" });
     try {
       const model = await loadWordVectors();
@@ -244,15 +247,16 @@ export function courseFinish(): HTMLElement {
     } catch {
       if (!cancelled()) status.textContent = T({ tr: "Arama hazırlanamadı. Tekrar deneyin.", en: "Search could not start. Try again." });
     } finally {
-      if (!cancelled()) submit.disabled = false;
+      if (!cancelled()) setBusy(submit, false);
     }
   });
   generate.addEventListener("click", async () => {
     const ranks = progress.ranks;
-    if (!ranks) return;
+    if (!ranks || isBusy(generate)) return;
     const request = ++revision;
     const cancelled = () => request !== revision || !element.isConnected;
-    submit.disabled = generate.disabled = true;
+    setBusy(submit, true);
+    setBusy(generate, true);
     status.textContent = T({ tr: "GPT üç koşulda çalışıyor…", en: "GPT is running in three conditions…" });
     try {
       const { model } = await loadPointerModel();
@@ -274,7 +278,10 @@ export function courseFinish(): HTMLElement {
     } catch {
       if (!cancelled()) status.textContent = T({ tr: "GPT çalıştırılamadı. Tekrar deneyin.", en: "GPT could not run. Try again." });
     } finally {
-      if (!cancelled()) submit.disabled = generate.disabled = false;
+      if (!cancelled()) {
+        setBusy(submit, false);
+        setBusy(generate, false);
+      }
     }
   });
   note.addEventListener("input", () => {

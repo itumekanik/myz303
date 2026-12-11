@@ -225,3 +225,34 @@ test("retrieval: the sentence ID renders only the actual sentence in the matched
   await expect(check).toHaveCount(0);
   void errors;
 });
+
+test("retrieval: the run buttons keep focus, and a language switch keeps the replies and the nested labs", async ({ page, errors }) => {
+  await open(page, "retrieval.html#deneme");
+  const panel = page.locator("#panel-play");
+  await panel.getByRole("button", { name: "Cümle kimliği örneği · Montaj kaydı" }).click();
+  await expect(panel.locator("#rr-pointer-example")).toBeFocused();
+  const gen = panel.locator("#rr-generation");
+  await gen.locator("#rr-prediction").selectOption("gold");
+  await gen.locator("#rr-generate").focus();
+  await page.keyboard.press("Enter");
+  const lab = gen.locator("#rr-pointer");
+  await expect(lab.getByRole("combobox", { name: "Karşılaştırma kaynağı" })).toHaveValue("gold", { timeout: 60_000 });
+  await expect(gen.locator("#rr-generate")).toBeFocused();
+  await lab.getByRole("button", { name: "Cümle kimliğiyle çalıştır" }).click();
+  await expect(lab.locator("[data-source-id]")).toHaveAttribute("data-source-id", "P1.2", { timeout: 60_000 });
+  await expect(lab.getByRole("button", { name: "Cümle kimliğiyle çalıştır" })).toBeFocused();
+  const first = lab.locator("#rr-evidence-first");
+  await first.getByRole("button", { name: "Kaynak cümlelerini puanla" }).click();
+  await first.getByRole("button", { name: "Seçilen cümleyle cevapla" }).click();
+  await expect(first.locator("[data-evidence-first-answer]")).toHaveText("Yanıt: 6. Dayanak: P1.2.", { timeout: 60_000 });
+
+  await page.locator('#lang-switch [data-lang="en"]').click();
+  await expect(gen.getByRole("button", { name: "Compare the three conditions" })).toBeVisible();
+  await expect(gen.locator("#rr-prediction")).toHaveValue("gold");
+  await expect(gen.locator("#rr-model-results [data-condition]")).toHaveCount(3);
+  await expect(lab.getByRole("heading", { name: "Read the same source using sentence IDs" })).toBeVisible();
+  await expect(lab.locator("[data-source-id]")).toHaveAttribute("data-source-id", "P1.2");
+  await expect(first.locator("[data-evidence-first-answer]")).toHaveText("Yanıt: 6. Dayanak: P1.2.");
+  await expect(first.locator("[data-evidence-first-answer]")).toHaveAttribute("lang", "tr");
+  void errors;
+});

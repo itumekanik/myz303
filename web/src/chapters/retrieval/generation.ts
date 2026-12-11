@@ -1,4 +1,5 @@
 import { h } from "../../shared/core.js";
+import { isBusy, setBusy } from "../../shared/ui.ts";
 import { T } from "../../shared/plots.ts";
 import { runSliced } from "../../engines/run.ts";
 import {
@@ -36,6 +37,11 @@ const VERDICTS = [
   ["abstained", { tr: "Asistan kanıt yetersiz dedi", en: "The assistant reported insufficient evidence" }],
 ] as const;
 let loaded: Promise<Gpt> | undefined;
+/**
+ * What the reader chose and ran, per question and retrieved passages: a language switch draws the card again, which
+ * then runs again (the replies come from replySteps' memory) and shows the same results in the other language.
+ */
+const readerChoices = new Map<string, { prediction: string; ran: boolean }>();
 
 function model(): Promise<Gpt> {
   loaded ??= Promise.all([loadTransformer(), loadChat()])
@@ -152,14 +158,18 @@ function panel(kind: Condition, prompt: ChatPrompt, answer: Reply, m: Gpt, passa
     "section",
     { class: "rag-response", "data-condition": kind },
     h("h3", { text: T(CONDITIONS[kind]) }),
-    h("p", { class: "rag-answer", text: body || T({ tr: "Görünür cevap üretmedi.", en: "The model produced no visible answer." }) }),
+    h("p", {
+      class: "rag-answer",
+      lang: body ? "tr" : null,
+      text: body || T({ tr: "Görünür cevap üretmedi.", en: "The model produced no visible answer." }),
+    }),
     citationCheck,
     h("p", { class: "sub", text: end }),
     h(
       "details",
       {},
       h("summary", { text: T({ tr: "Modele verilen tam girdi", en: "Exact input sent to the model" }) }),
-      h("pre", { class: "rag-prompt", text: prompt.text }),
+      h("pre", { class: "rag-prompt", lang: "tr", text: prompt.text }),
       h("p", {
         class: "sub",
         text: T({
@@ -282,6 +292,7 @@ export function generationCard(example: RagExample) {
   );
   let revision = 0;
   let selected: readonly Passage[] = [];
+  let key = "";
 
   function stage(at: number): void {
     steps.forEach((step, i) => {
@@ -302,6 +313,7 @@ export function generationCard(example: RagExample) {
   function setRetrieved(query: string, passages: readonly Passage[]): void {
     revision++;
     selected = passages;
+    key = `${example.question.tr}|${passages.map((p) => p.id).join(",")}`;
     readouts[0].textContent = query || T({ tr: "Boş sorgu", en: "Empty query" });
     readouts[1].textContent = list(passages);
     readouts[2].textContent = T({ tr: "Üretim bekliyor", en: "Waiting to generate" });
@@ -315,20 +327,32 @@ export function generationCard(example: RagExample) {
     prediction.disabled = false;
     output.replaceChildren();
     clearComparison();
-    compare.disabled = false;
+    setBusy(compare, false);
     stage(1);
+    const kept = readerChoices.get(key);
+    if (kept) {
+      prediction.value = kept.prediction;
+      if (kept.ran) queueMicrotask(() => void run());
+    }
   }
 
-  compare.addEventListener("click", async () => {
+  prediction.addEventListener("change", () => {
+    readerChoices.set(key, { prediction: prediction.value, ran: readerChoices.get(key)?.ran ?? false });
+  });
+  compare.addEventListener("click", () => void run());
+
+  async function run(): Promise<void> {
+    if (isBusy(compare)) return;
     const chosen = predictions.find(([value]) => value === prediction.value);
     if (!chosen) {
       status.textContent = T({ tr: "Cevapları görmeden önce bir tahmin seçin.", en: "Choose a prediction before seeing the replies." });
       prediction.focus();
       return;
     }
+    readerChoices.set(key, { prediction: prediction.value, ran: true });
     const request = ++revision;
     const isOutdated = () => revision !== request || !element.isConnected;
-    compare.disabled = true;
+    setBusy(compare, true);
     prediction.disabled = true;
     status.textContent = T({ tr: "Model hazırlanıyor…", en: "Preparing the model…" });
     diagnosis.textContent = "";
@@ -420,11 +444,11 @@ export function generationCard(example: RagExample) {
       readouts[3].textContent = T({ tr: "Yeniden denenebilir", en: "Retry available" });
     } finally {
       if (!isOutdated()) {
-        compare.disabled = false;
+        setBusy(compare, false);
         prediction.disabled = false;
       }
     }
-  });
+  }
 
   return { element, setRetrieved };
 }

@@ -8,6 +8,7 @@
 import { h } from "../../shared/core.js";
 import { preprocessDrawing } from "../../engines/cnn/drawing.ts";
 import { clsAttention, positionSimilarity, swapPatches, vitForward, type VitPass } from "../../engines/transformer/vit.ts";
+import { sci } from "../../shared/plots.ts";
 import { onThemeChange } from "../../shared/ui.ts";
 import { button, color, int, keepFocus, nf, pct, T, type VitLab, vitLab } from "./page.ts";
 
@@ -17,7 +18,7 @@ import { button, color, int, keepFocus, nf, pct, T, type VitLab, vitLab } from "
  */
 const PICKS = [3, 2, 1, 18, 4, 8, 11, 0, 61, 7, 247, 340];
 
-const state = { picked: 0 as number | null, patch: 24, cursor: 24, probe: 24, probeHidden: false };
+const state = { picked: 0 as number | null, patch: 24, cursor: 24, probe: 24, probeHidden: false, probeSwapped: false };
 
 let V: VitLab | null = null;
 let started = false;
@@ -39,6 +40,7 @@ function predict(): void {
 function pick(index: number): void {
   inputRevision++;
   state.probeHidden = false;
+  state.probeSwapped = false;
   state.picked = index;
   const px = V!.pixels.subarray(index * 784, index * 784 + 784);
   for (let i = 0; i < 784; i++) input[i] = px[i] / 255;
@@ -157,6 +159,7 @@ function makePad(): HTMLCanvasElement {
     pointer = e.pointerId;
     state.picked = null;
     state.probeHidden = false;
+    state.probeSwapped = false;
     pass = null;
     attention = null;
     for (const b of root().querySelectorAll(".tf-pick[aria-pressed='true']")) b.setAttribute("aria-pressed", "false");
@@ -196,6 +199,7 @@ function pad(): HTMLElement {
       clearPad!();
       state.picked = null;
       state.probeHidden = false;
+      state.probeSwapped = false;
       pass = null;
       attention = null;
       for (const b of root().querySelectorAll(".tf-pick[aria-pressed='true']")) b.setAttribute("aria-pressed", "false");
@@ -305,6 +309,7 @@ function patchProbe(p: VitPass, att: NonNullable<typeof attention>): HTMLElement
   select.addEventListener("change", () => {
     state.probe = Number(select.value);
     state.probeHidden = false;
+    state.probeSwapped = false;
     exchanged.replaceChildren();
     show();
   });
@@ -313,7 +318,7 @@ function patchProbe(p: VitPass, att: NonNullable<typeof attention>): HTMLElement
     show();
   });
   run.id = "tv-blank-patch";
-  const swap = button(T({ tr: "İki yamanın yerini değiştir", en: "Swap two patches" }), () => {
+  const showSwap = () => {
     const first = state.probe;
     const second = Math.floor(first / v.side) * v.side + ((first + 1) % v.side);
     const swapped = swapPatches(v, input, first, second);
@@ -328,8 +333,8 @@ function patchProbe(p: VitPass, att: NonNullable<typeof attention>): HTMLElement
       h("p", {
         class: "eb-count",
         text: T({
-          tr: `${patchLocation(first, v.side)} ↔ ${patchLocation(second, v.side)}. En büyük logit değişimi konum vektörleriyle ${nf(positioned, 6)}, konum vektörleri çıkarılınca ${unpositioned.toExponential(2)}.`,
-          en: `${patchLocation(first, v.side)} ↔ ${patchLocation(second, v.side)}. The largest logit change is ${nf(positioned, 6)} with position vectors and ${unpositioned.toExponential(2)} with position vectors removed.`,
+          tr: `${patchLocation(first, v.side)} ↔ ${patchLocation(second, v.side)}. En büyük logit değişimi konum vektörleriyle ${nf(positioned, 6)}, konum vektörleri çıkarılınca ${sci(unpositioned, 2)}.`,
+          en: `${patchLocation(first, v.side)} ↔ ${patchLocation(second, v.side)}. The largest logit change is ${nf(positioned, 6)} with position vectors and ${sci(unpositioned, 2)} with position vectors removed.`,
         }),
       }),
       digitCanvas(swapped, 112, {
@@ -337,8 +342,13 @@ function patchProbe(p: VitPass, att: NonNullable<typeof attention>): HTMLElement
         grid: true,
       }),
     );
+  };
+  const swap = button(T({ tr: "İki yamanın yerini değiştir", en: "Swap two patches" }), () => {
+    state.probeSwapped = true;
+    showSwap();
   });
   show();
+  if (state.probeSwapped) showSwap(); // kept across a language switch
   return h(
     "fieldset",
     { class: "eb-rows" },

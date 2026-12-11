@@ -152,6 +152,7 @@ function play(panel: HTMLElement): void {
     "btn small",
   );
   pointerExampleLink.setAttribute("aria-pressed", String(pointerExample === state.example));
+  pointerExampleLink.id = "rr-pointer-example";
 
   const query = h("input", { type: "search", class: "eb-input eb-wide", id: "rr-query" }) as HTMLInputElement;
   const limit = h(
@@ -167,7 +168,11 @@ function play(panel: HTMLElement): void {
   const generation = generationCard(example);
 
   const draw = () => {
-    const found = retrieve(lang(), issued(), state.limit, example.passages);
+    // a prepared query ranks the Turkish passages in either language: the GPT reads them, so its input stays the same
+    const found =
+      typeof state.query === "string"
+        ? retrieve(lang(), state.query, state.limit, example.passages)
+        : retrieve("tr", state.query.tr, state.limit, example.passages);
     const evidence = found.find(({ passage }) => passage.id === example.evidence)?.passage;
     const contradiction = found.find(({ passage }) => passage.id === example.contradiction)?.passage;
     const expectation = evidence?.id ?? (contradiction ? `against-${contradiction.id}` : "none");

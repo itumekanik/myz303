@@ -18,6 +18,9 @@ import { groundedAssessmentCard, type EvidenceView } from "./grounded-assessment
 import { gptLab, int, keepFocus, nf, pct, showToken, T } from "./page.ts";
 import { pointerAssessmentCard, type PointerView } from "./pointer-assessment.ts";
 import { chatRouteTask, takeWritingDraft } from "./route-task.ts";
+import { doublePress } from "../../shared/ui.ts";
+
+const secondPress = doublePress();
 
 interface Study {
   file: ChatFile;
@@ -207,6 +210,7 @@ function form(): HTMLElement {
   );
   tools.addEventListener("submit", (event: SubmitEvent) => {
     event.preventDefault();
+    if (secondPress()) return; // a double click is one press
     if (phase === "running") {
       runNumber++;
       phase = "stopped";
@@ -235,7 +239,10 @@ function output(title: string, prompt: ChatPrompt, reply: Reply): HTMLElement {
     }),
     h("p", {
       class: "sub",
-      text: T({ tr: `${int(reply.ids.length)} token yazıldı. ${reason}`, en: `${int(reply.ids.length)} tokens written. ${reason}` }),
+      text: T({
+        tr: `${int(reply.ids.length)} token yazıldı. ${reason}`,
+        en: `${int(reply.ids.length)} ${reply.ids.length === 1 ? "token" : "tokens"} written. ${reason}`,
+      }),
     }),
   );
 }
@@ -417,8 +424,8 @@ function evidence(study: Study): HTMLElement {
       h("p", {
         class: "sub",
         text: T({
-          tr: `İnce ayar ${int(training.train_questions)} soruyla yapıldı. Eğitim konularını başka sözcüklerle soran ${int(training.validation_questions)} doğrulama örneğiyle ${int(training.selected_step)}. adım seçildi. Aşağıda her iki modele aynı Soru ve Cevap işaretleri verildi.`,
-          en: `Fine-tuning used ${int(training.train_questions)} questions. ${int(training.validation_questions)} validation examples rephrased the taught topics and selected step ${int(training.selected_step)}. Both tables give the same Question and Answer markers to both models.`,
+          tr: `İnce ayar ${int(training.train_questions)} soruyla yapıldı. ${int(training.selected_step)}. adım, eğitimde kullanılmayan ${int(training.validation_questions)} doğrulama örneğiyle seçildi: eğitim konularını başka sözcüklerle soran sorular ve kaynaklı cevap örnekleri. Aşağıda her iki modele aynı Soru ve Cevap işaretleri verildi.`,
+          en: `Fine-tuning used ${int(training.train_questions)} questions. Step ${int(training.selected_step)} was selected with ${int(training.validation_questions)} validation examples not used in training: taught topics asked in other words, and source-based answers. Both tables give the same Question and Answer markers to both models.`,
         }),
       }),
       comparisonTable(
@@ -429,6 +436,16 @@ function evidence(study: Study): HTMLElement {
         caption(evaluation.base, { tr: "İlk küme · Ayrı test konuları", en: "Original split · Held-out topics" }),
         evaluation,
       ),
+      // checked by replaying the 26 held-out questions with this model (reviews/12); a retrained model needs a new check
+      evaluation.chat.exact_matches === 3
+        ? h("p", {
+            class: "sub",
+            text: T({
+              tr: "Sohbet modelinin buradaki 3 birebir eşleşmesinin üçü de eğitimde öğrendiği “Bu soruyu yanıtlamak için yeterli bilgim yok.” cevabı. Bu eşleşmeler yeni bir konuyu doğru cevaplamayı değil, bilinmeyen bir soruyu reddetmeyi gösteriyor.",
+              en: "All 3 of the chat model's exact matches here are the reply it learned in training, “Bu soruyu yanıtlamak için yeterli bilgim yok.” (“I don't have enough information to answer this question.”). They show it declining an unknown question, not answering a new topic.",
+            }),
+          })
+        : null,
       archive
         ? h("p", {
             id: "tc-archived-evaluation",

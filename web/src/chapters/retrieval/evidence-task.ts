@@ -132,7 +132,7 @@ export function evidenceTask(): HTMLElement {
   }
 
   function showResults() {
-    submit.disabled = state.searching;
+    submit.setAttribute("aria-disabled", String(state.searching)); // focusable while it searches (search() checks)
     status.textContent = state.searching
       ? T({ tr: "Ders derlemi aranıyor…", en: "Searching the course corpus…" })
       : state.failed

@@ -1,4 +1,5 @@
 import { h } from "../../shared/core.js";
+import { isBusy, setBusy } from "../../shared/ui.ts";
 import { nf, T } from "../../shared/plots.ts";
 import { sourceAnswerCheckView } from "../../shared/source-answer-check.ts";
 import { runSliced } from "../../engines/run.ts";
@@ -63,7 +64,13 @@ function inspectAnswer(question: string, resolution: PointerResolution): HTMLEle
   );
 }
 
+/** Whether the reader scored the sentences and answered, per question and input (kept across a language switch). */
+const firstChoices = new Map<string, { ranked: boolean; answered: boolean }>();
+
 export function evidenceFirstLab(question: string, input: PointerPrompt, model: Gpt, fullReply: string): HTMLElement {
+  const key = `${question}|${input.prompt.ids.join(",")}`;
+  const kept = firstChoices.get(key) ?? { ranked: false, answered: false };
+  firstChoices.set(key, kept);
   const rank = h("button", {
     class: "btn small",
     type: "button",
@@ -72,7 +79,7 @@ export function evidenceFirstLab(question: string, input: PointerPrompt, model: 
   const answer = h("button", {
     class: "btn small",
     type: "button",
-    disabled: true,
+    "aria-disabled": "true",
     text: T({ tr: "Seçilen cümleyle cevapla", en: "Answer with the selected sentence" }),
   }) as HTMLButtonElement;
   const scores = h("ol", {
@@ -106,8 +113,11 @@ export function evidenceFirstLab(question: string, input: PointerPrompt, model: 
   let selection: EvidenceSelection | null = null;
   const detached = () => !element.isConnected;
 
-  rank.addEventListener("click", async () => {
-    rank.disabled = true;
+  rank.addEventListener("click", () => void score());
+  async function score(): Promise<void> {
+    if (isBusy(rank)) return;
+    kept.ranked = true;
+    setBusy(rank, true); // the scores do not change: one press is enough
     status.textContent = T({ tr: "Cümle seçici yükleniyor…", en: "Loading the sentence ranker…" });
     try {
       file = await loadEvidenceFirstFile();
@@ -131,17 +141,19 @@ export function evidenceFirstLab(question: string, input: PointerPrompt, model: 
         en: `Validation chose a score threshold of ${nf(file.ranker.threshold, 2)} and a minimum gap of ${nf(file.ranker.margin, 2)} between the two top candidates.`,
       });
       rule.hidden = false;
-      answer.disabled = !selection.selected;
+      setBusy(answer, !selection.selected);
     } catch {
       if (detached()) return;
-      rank.disabled = false;
+      setBusy(rank, false);
       status.textContent = T({ tr: "Cümle seçici yüklenemedi. Yeniden deneyin.", en: "The sentence ranker could not load. Try again." });
     }
-  });
+  }
 
-  answer.addEventListener("click", async () => {
-    if (!file || !selection?.selected) return;
-    answer.disabled = true;
+  answer.addEventListener("click", () => void reply());
+  async function reply(): Promise<void> {
+    if (!file || !selection?.selected || isBusy(answer)) return;
+    kept.answered = true;
+    setBusy(answer, true);
     result.replaceChildren();
     verification.replaceChildren();
     status.textContent = T({ tr: "GPT seçilen cümleyi okuyor…", en: "GPT is reading the selected sentence…" });
@@ -186,7 +198,7 @@ export function evidenceFirstLab(question: string, input: PointerPrompt, model: 
             "details",
             {},
             h("summary", { text: T({ tr: "Tek cümleli model girdisi", en: "Exact input with one sentence" }) }),
-            h("pre", { class: "rag-prompt", text: run.prompt.text }),
+            h("pre", { class: "rag-prompt", lang: "tr", text: run.prompt.text }),
           ),
         ),
       );
@@ -196,8 +208,13 @@ export function evidenceFirstLab(question: string, input: PointerPrompt, model: 
       if (!detached())
         status.textContent = T({ tr: "Cevap üretilemedi. Yeniden deneyin.", en: "The reply could not be generated. Try again." });
     } finally {
-      if (!detached()) answer.disabled = false;
+      if (!detached()) setBusy(answer, false);
     }
-  });
+  }
+  if (kept.ranked)
+    queueMicrotask(async () => {
+      await score();
+      if (kept.answered) await reply();
+    });
   return element;
 }

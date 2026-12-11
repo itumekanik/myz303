@@ -254,9 +254,9 @@ function attentionCard(): HTMLElement {
           class: "eb-count",
           role: "status",
           text:
-            T({ tr: `Konum ${sel}: ${showToken(ws[sel!])} → `, en: `Position ${sel}: ${showToken(ws[sel!])} → ` }) +
+            T({ tr: `Konum ${sel! + 1}: ${showToken(ws[sel!])} → `, en: `Position ${sel! + 1}: ${showToken(ws[sel!])} → ` }) +
             topK(row, 5)
-              .map(({ id, p }) => `${showToken(ws[id])} [${id}]: ${pcs(p)}`)
+              .map(({ id, p }) => `${showToken(ws[id])} [${id + 1}]: ${pcs(p)}`)
               .join(" · "),
         })
       : null,

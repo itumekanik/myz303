@@ -336,6 +336,14 @@ test("GPT chat displays separate answer and literal evidence checks and replays 
     current.quoteExact + " / " + current.answerable,
     current.fullyGrounded + " / " + current.answerable,
     current.abstained + " / " + current.unanswerable,
+    // refusals where the source holds the answer (3 of 10 for this model)
+    data.cases.filter(
+      (c) =>
+        c.reference !== null &&
+        /^bu soruyu yanıtlamak için yeterli bilgim yok\.?$/u.test(c.outputs.chat.text.trim().toLocaleLowerCase("tr")),
+    ).length +
+      " / " +
+      current.answerable,
   ]);
 
   const picker = panel.getByRole("combobox", { name: "Kaynak değerlendirme sorusu" });

@@ -20,8 +20,11 @@ import {
   type EvidenceSentence,
 } from "../../engines/transformer/evidence-pointer.ts";
 import { h } from "../../shared/core.js";
+import { doublePress } from "../../shared/ui.ts";
 import { sourceAnswerCheckView } from "../../shared/source-answer-check.ts";
 import { int, nf, T } from "./page.ts";
+
+const secondPress = doublePress();
 
 const conditions = ["all", "selected"] as const;
 const names = {
@@ -309,6 +312,7 @@ function inspect(base: Gpt, file: EvidenceFirstFile, item: EvidenceFirstCase, vi
     text: T(view.running ? { tr: "Durdur", en: "Stop" } : { tr: "Bu soruyu iki koşulda çalıştır", en: "Run this question both ways" }),
   });
   run.addEventListener("click", async () => {
+    if (secondPress()) return; // a double click is one press
     if (view.running) {
       view.revision++;
       view.running = false;

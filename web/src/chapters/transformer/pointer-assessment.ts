@@ -12,7 +12,10 @@ import {
   type PointerOutput,
 } from "../../engines/transformer/evidence-pointer.ts";
 import { h } from "../../shared/core.js";
+import { doublePress } from "../../shared/ui.ts";
 import { int, T } from "./page.ts";
+
+const secondPress = doublePress();
 
 const methods = ["previous", "chat"] as const;
 type Method = (typeof methods)[number];
@@ -231,6 +234,7 @@ function inspector(previous: Gpt, file: PointerFile, item: PointerCase, view: Po
   });
 
   run.addEventListener("click", async () => {
+    if (secondPress()) return; // a double click is one press
     if (view.running) {
       view.revision++;
       view.running = false;

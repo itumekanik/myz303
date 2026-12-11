@@ -1,11 +1,15 @@
 import type { Text } from "../../shared/chapters.ts";
 import { h } from "../../shared/core.js";
+import { isBusy, setBusy } from "../../shared/ui.ts";
 import { int, T } from "../../shared/plots.ts";
 import { runSliced } from "../../engines/run.ts";
 import { replySteps, type ChatPrompt } from "../../engines/transformer/chat.ts";
 import { loadPointerModel, pointerPrompt, POINTER_REPLY_TOKENS, resolvePointerReply } from "../../engines/transformer/evidence-pointer.ts";
 import type { Passage } from "./cases.ts";
 import { evidenceFirstLab } from "./evidence-first-lab.ts";
+
+/** The source the reader compared and whether they ran it, per question and runs (kept across a language switch). */
+const pointerChoices = new Map<string, { context: string; ran: boolean }>();
 
 export interface CitationRun {
   kind: "retrieved" | "gold";
@@ -31,7 +35,7 @@ function promptView(title: Text, prompt: ChatPrompt): HTMLElement {
     "details",
     {},
     h("summary", { text: T(title) }),
-    h("pre", { class: "rag-prompt", text: prompt.text }),
+    h("pre", { class: "rag-prompt", lang: "tr", text: prompt.text }),
     h("p", {
       class: "sub",
       text: T({
@@ -50,6 +54,9 @@ export function citationLab(question: string, runs: readonly CitationRun[]): HTM
     ...runs.map(({ kind, label }) => h("option", { value: kind, text: T(label) })),
   ) as HTMLSelectElement;
   context.value = runs.find(({ kind }) => kind === "gold")?.kind ?? runs[0].kind;
+  const key = `${question}|${runs.map((r) => `${r.kind}:${r.prompt.ids.join(",")}`).join(";")}`;
+  const kept = pointerChoices.get(key);
+  if (kept) context.value = kept.context;
   const start = h("button", {
     type: "button",
     class: "btn small",
@@ -90,17 +97,20 @@ export function citationLab(question: string, runs: readonly CitationRun[]): HTM
 
   context.addEventListener("change", () => {
     revision++;
-    start.disabled = false;
+    pointerChoices.set(key, { context: context.value, ran: false });
+    setBusy(start, false);
     status.textContent = "";
     clearOutput();
   });
 
-  start.addEventListener("click", async () => {
+  start.addEventListener("click", () => void compare());
+  async function compare(): Promise<void> {
     const run = runs.find(({ kind }) => kind === context.value);
-    if (!run) return;
+    if (!run || isBusy(start)) return;
+    pointerChoices.set(key, { context: context.value, ran: true });
     const request = ++revision;
     const cancelled = () => request !== revision || !element.isConnected;
-    start.disabled = true;
+    setBusy(start, true);
     clearOutput();
     status.textContent = T({ tr: "Cümle kimliği modeli hazırlanıyor…", en: "Loading the sentence-ID model…" });
     try {
@@ -159,8 +169,9 @@ export function citationLab(question: string, runs: readonly CitationRun[]): HTM
     } catch {
       if (!cancelled()) status.textContent = T({ tr: "Model çalıştırılamadı. Yeniden deneyin.", en: "The model run failed. Try again." });
     } finally {
-      if (!cancelled()) start.disabled = false;
+      if (!cancelled()) setBusy(start, false);
     }
-  });
+  }
+  if (kept?.ran) queueMicrotask(() => void compare());
   return element;
 }

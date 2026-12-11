@@ -72,8 +72,8 @@ test.describe("chapter 8: the Transformer", () => {
     await expect(page.locator("#gt-measure")).toContainText("129.381 hedefi");
     await page.locator("#gt-measure summary").filter({ hasText: "Önceki ölçüm düzeni" }).click();
     await expect(page.locator("#gt-measure details[open]").filter({ hasText: "Önceki ölçüm düzeni" })).toContainText("129.280");
-    await page.locator("#gt-measure").getByRole("button", { name: "Aynı hedefleri farklı bağlamla puanla" }).click();
-    await expect(page.locator("#gt-measure .rq-readout")).toContainText("128 girdi", { timeout: 60_000 });
+    await expect(page.locator("#gt-fixed-targets")).toContainText("Aynı 250 test hedefinde");
+    await expect(page.locator("#gt-fixed-targets")).toContainText("3,68");
     // 4: a typed text's tokens (the corpus is read first: slower in Firefox and Safari)
     await expect(page.locator("#gt-tokens .rq-readout")).toContainText("27 token", { timeout: 60_000 });
     // 5: greedy decoding loops
@@ -171,6 +171,20 @@ test.describe("chapter 8: the Transformer", () => {
     void errors;
   });
 
+  test("generate: a double click on Write all is one press, not a start and a stop", async ({ page, errors }) => {
+    test.setTimeout(120_000);
+    await open(page, "transformer.html#uretim");
+    await expect(page.locator("#tg-go")).toBeVisible({ timeout: 60_000 });
+    await page.evaluate(() => {
+      const length = document.querySelector<HTMLInputElement>("#tg-length")!;
+      length.value = "20";
+      length.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await page.locator("#tg-go").dblclick();
+    await expect(page.locator("#tg-root")).toContainText("20 token yazıldı", { timeout: 60_000 });
+    void errors;
+  });
+
   test("layers: sixteen heads, where a token looks, the logit lens and the heads' roles", async ({ page, errors }) => {
     test.setTimeout(120_000);
     await open(page, "transformer.html#katmanlar");
@@ -183,7 +197,7 @@ test.describe("chapter 8: the Transformer", () => {
     await page.locator('[data-focus="tl-tok-5"]').click();
     await expect(page.locator('[data-focus="tl-tok-5"]')).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#tl-root .tf-tok.shaded").first()).toBeVisible();
-    await expect(page.locator("#tl-weight-readout")).toContainText("Konum 5");
+    await expect(page.locator("#tl-weight-readout")).toContainText("Konum 6"); // the sixth token, counted from 1 as in the selects
     await page.getByRole("combobox", { name: "Bakan token (satır)" }).selectOption("0");
     await page.getByRole("combobox", { name: "Bakılan token (sütun)" }).selectOption("1");
     await expect(page.locator("#tl-cell-readout")).toContainText("gelecekte kaldığı için maskeli");
@@ -214,7 +228,7 @@ test.describe("chapter 8: the Transformer", () => {
     await expect(tokens.getByText("[SON]", { exact: false })).toHaveCount(1);
     await objective.getByRole("button", { name: "Ön eğitim hedefi" }).click();
     await expect(summary).toContainText(`${mask[2]} / ${mask[2]} hedef kayıpta`);
-    await objective.getByRole("link", { name: "GPT ve Sohbet deneyini aç" }).click();
+    await objective.getByRole("link", { name: "Sohbet sekmesini aç" }).click();
     await expect(page.locator("#tab-chat")).toHaveAttribute("aria-selected", "true");
     void errors;
   });

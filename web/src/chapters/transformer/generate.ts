@@ -152,15 +152,12 @@ async function writeAll(): Promise<void> {
 }
 
 function press(): void {
-  if (running) {
-    stopAsked = true;
-    return;
-  }
   const now = performance.now();
-  if (now - lastPress < 500 && writer === lastPressWriter) return; // a double click is one press
+  if (now - lastPress < 500 && writer === lastPressWriter) return; // a double click is one press (Stop works after it)
   lastPress = now;
   lastPressWriter = writer;
-  if (steps.length < state.length) void writeAll();
+  if (running) stopAsked = true;
+  else if (steps.length < state.length) void writeAll();
 }
 
 // ---------------------------------------------------------------------

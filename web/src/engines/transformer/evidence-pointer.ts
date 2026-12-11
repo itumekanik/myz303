@@ -11,6 +11,9 @@ const ANSWER_PREFIX = /^yan[ıiIİ]t\s*:\s*/iu;
 const EVIDENCE_FIELD = /(?:^|\s)dayanak\s*:\s*/giu;
 const ABSTENTION = "bu soruyu yanıtlamak için yeterli bilgim yok";
 
+/** The chat models' refusal sentence (“Bu soruyu yanıtlamak için yeterli bilgim yok.”). */
+export const isAbstention = (text: string): boolean => normalise(text).trim().toLocaleLowerCase("tr").replace(/\.$/u, "") === ABSTENTION;
+
 export interface EvidencePassage {
   readonly id: string;
   readonly sentences: readonly string[];

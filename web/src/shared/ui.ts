@@ -29,6 +29,25 @@ export function restoreFocus(host: Element, key: string | null): void {
 }
 
 /**
+ * A start/stop button's double-click guard: true for a press within `ms` of the previous one, which a double click
+ * would otherwise turn into a start and an immediate stop (chapter 7's Train button, chapter 8's Generate). Keep one
+ * per button at module level, so that a redraw between the two clicks does not forget the first.
+ */
+export function doublePress(ms = 500): () => boolean {
+  let last = -Infinity;
+  return () => {
+    const now = performance.now();
+    if (now - last < ms) return true;
+    last = now;
+    return false;
+  };
+}
+
+/** A button that stays focusable while it cannot be used: aria-disabled, which its handler checks with isBusy(). */
+export const setBusy = (button: HTMLElement, busy: boolean): void => button.setAttribute("aria-disabled", String(busy));
+export const isBusy = (button: HTMLElement): boolean => button.getAttribute("aria-disabled") === "true";
+
+/**
  * Draws `host` again and puts the keyboard focus back on the control that had it: the same `data-focus` key
  * (chips of a sentence), the same id, or the same button text in a group of the same name.
  */

@@ -1,5 +1,6 @@
 import { h } from "../../shared/core.js";
 import { parseEvidenceReply, type EvidenceAssessment, type EvidenceCase, type EvidenceModel } from "../../engines/transformer/chat.ts";
+import { isAbstention } from "../../engines/transformer/evidence-pointer.ts";
 import { int, T } from "./page.ts";
 
 export interface EvidenceView {
@@ -42,6 +43,7 @@ function summary(data: EvidenceAssessment): HTMLElement {
           {},
           h("th", { scope: "col", text: T({ tr: "Model", en: "Model" }) }),
           ...checks.map(([, , label]) => h("th", { scope: "col", text: T(label) })),
+          h("th", { scope: "col", text: T({ tr: "Gereksiz çekimserlik", en: "Unnecessary abstention" }) }),
         ),
       ),
       h(
@@ -54,6 +56,9 @@ function summary(data: EvidenceAssessment): HTMLElement {
             {},
             h("th", { scope: "row", text: T(names[model]) }),
             ...checks.map(([key, group]) => h("td", { text: totals[group] === 0 ? "—" : `${int(totals[key])} / ${int(totals[group])}` })),
+            h("td", {
+              text: `${int(data.cases.filter((c) => c.reference !== null && isAbstention(c.outputs[model].text)).length)} / ${int(totals.answerable)}`,
+            }),
           );
         }),
       ),
@@ -202,8 +207,8 @@ export function groundedAssessmentCard(
       h("p", {
         class: "sub",
         text: T({
-          tr: "Cevap için kabul edilen kısa ifadeler aranır. Dayanak için beklenen kaynak cümlesiyle birebir eşleşme aranır. Çekimserlik, kaynağı yetersiz sorularda sayılır. Bir cevaba gerçekten dayanak olup olmadığına karar vermek için pasajı ve model çıktısını birlikte okuyun.",
-          en: "The answer check looks for accepted short phrases. The evidence check looks for a verbatim match to the expected source sentence. Abstentions are counted on questions with insufficient sources. Read the passage and the model output together to decide whether the quotation supports the answer.",
+          tr: "Cevap için kabul edilen kısa ifadeler aranır. Dayanak için beklenen kaynak cümlesiyle birebir eşleşme aranır. Çekimserlik, kaynağı yetersiz sorularda sayılır; gereksiz çekimserlik, cevabı kaynakta olan bir soruda modelin yine de reddettiği durumlardır. Kaynağı yetersiz ayrı sorular eğitimdeki kalıpları kullanır (eksik kaynak, listede olmayan öğe, boş kaynak): uygun çekimserlik bu kalıpları tanımayı ölçer. Bir cevaba gerçekten dayanak olup olmadığına karar vermek için pasajı ve model çıktısını birlikte okuyun.",
+          en: "The answer check looks for accepted short phrases. The evidence check looks for a verbatim match to the expected source sentence. Abstentions are counted on questions with insufficient sources; an unnecessary abstention is a refusal on a question whose answer is in the source. The held-out questions with insufficient sources reuse the training patterns (a missing source, an item not in the list, an empty source): appropriate abstention measures recognising those patterns. Read the passage and the model output together to decide whether the quotation supports the answer.",
         }),
       }),
       selected

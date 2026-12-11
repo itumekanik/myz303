@@ -1,5 +1,8 @@
 import { h } from "../../shared/core.js";
 import { keepFocus, seg, T } from "./page.ts";
+import { doublePress } from "../../shared/ui.ts";
+
+const secondPlay = doublePress();
 
 type Architecture = "both" | "encoder" | "decoder";
 
@@ -71,7 +74,7 @@ export function familyDemo(): HTMLElement {
         "aria-valuetext",
         T({ tr: `Adım ${value + 1} / ${max + 1} · ${target}`, en: `Step ${value + 1} / ${max + 1} · ${target}` }),
       );
-      next.disabled = value >= max;
+      next.setAttribute("aria-disabled", String(value >= max)); // focusable at the last step
       if (bert) {
         const masked = SOURCE.map((piece, i) => (i === value ? "[MASK]" : piece));
         output.replaceChildren(
@@ -141,10 +144,12 @@ export function familyDemo(): HTMLElement {
       paint(Number(range.value));
     });
     next.addEventListener("click", () => {
+      if (next.getAttribute("aria-disabled") === "true") return;
       pause();
       advance();
     });
     play.addEventListener("click", () => {
+      if (secondPlay()) return; // a double click is one press
       if (timer) {
         pause();
         return;
