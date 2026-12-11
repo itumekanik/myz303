@@ -1,7 +1,7 @@
 # 11 · Transformer bölümünün incelemesi
 
 - **Tarih:** 2026-12-11
-- **Sürüm:** 1.9.0 yayında. 8. bölüm yalnızca yerelde commit edildi; sürüm numarası değişmedi, push yapılmadı.
+- **Sürüm:** inceleme 1.9.0 yayındayken yapıldı; bölüm 2026-12-11'de 1.10.0 sürümüyle yayımlandı (aşağıda, Takip).
 - **Plan:** [plans/2026-12-11_transformer.md](../plans/2026-12-11_transformer.md), 7. aşama.
 
 ## Kapsam
@@ -60,6 +60,8 @@
 | T34 | İçerik taraması, değişen sayılara yapıştırılmış ekler: İç yapı'da `${dh}'şer` | Çözüldü: cümle eke gerek bırakmıyor |
 | T35 | İçerik taraması, yazım: birimlerde kesme işareti ("bit'e", "bit'te", "bit'le", "nat'ı", "Nat'tan"), "2/3'ü", "SimpleCNN.py'u"; İngilizcede tekil-çoğul ("1 tokens written", "kept 1 candidates", "stands 1 times") | Çözüldü: "bite", "bitte", "bitle", "natı", "Nattan", "2/3'si", "SimpleCNN.py'si"; tekil ve çoğul ayrı; tek aday kalınca adım metni bunu söylüyor |
 | T36 | Kendi taramam, öbür tarayıcılar: bölümün uçtan uca testlerinden 10'u Firefox, WebKit ve iPhone profillerinde kırıldı. Hepsi testin varsayımıydı: WebKit'te (Safari'de olduğu gibi) bir tıklama düğmeye odak vermiyor; Firefox ve WebKit derlemi Chromium'dan yavaş okuyor (5 s'lik bekleme yetmedi); WebKit'te oyuncağın 1.500 adımı öbür testlerin yanında 200 s'ye sığmadı; iPhone öykünmesinde bir dokunmadan sonraki fare basışı `pointerdown` göndermiyor. Sayfa doğru davranıyor: çizim alanında `touch-action: none` var, parmakla çizilir | Çözüldü: testler önceki bölümlerdeki gibi odağı klavyeyle deniyor ve yavaş tarayıcılara uzun süre tanıyor; iPhone'da çizim dokunma olaylarıyla. Sayfa, yakalanamayan bir işaretçiyle de çiziyor |
+| T37 | CI, 1.10.0: `main`'in ilk çalışması Üretim testinde kırıldı. "Hepsini yaz"daki yarım saniyelik çift tıklama koruması, CI'ın hızlı çalıştırıcısında açgözlü metin 100 ms'den kısa sürede yazılınca, yeni bir başlangıç için yapılan ikinci basışı yutuyordu; yerel çalıştırmalar bunu göstermeyecek kadar yavaştı. Site yayımlanmadı | Çözüldü (d5fb864): koruma yalnızca aynı yazmanın basışlarını sayıyor; yeni bir başlangıçtan ya da ayardan sonra basış hep yazıyor. Yarışı her makinede yaratan bir uçtan uca testi eklendi. Bu commit'in çalışması geçti ve siteyi yayımladı |
+| T38 | CI, 1.10.0: etiketin Firefox, WebKit ve telefon işi 30 dakikalık sınıra takılıp kesildi (1.9.0'da 29 dakika sürmüştü; 8. bölümün eğitimleri ekledi) | Çözüldü: iş akışının sınırı 75 dakika. Bu sürümün bu testleri yerelde çalıştırıldı: 750 testten 732'si geçti, 16'sı koşula bağlı atlandı, ikisi yük altında zaman aşımına uğradı ve tek başına geçti |
 
 ## İçerik
 
@@ -106,5 +108,7 @@ Doğru bulunanlar (içerik ve motor taramaları, veri dosyalarıyla ve PyTorch'l
 
 ## Takip
 
-- **Sürüm:** bölüm yerelde commit edildi; yayın öğretim üyesi isteyince.
+- **Sürüm:** bölüm 2026-12-11'de 1.10.0 sürümüyle yayımlandı: sürüm commit'i 2175eb1, etiket v1.10.0. `main`'in ilk
+  çalışması bir testte kırıldı (T37); düzeltme d5fb864 siteyi yayımladı, etiket sürüm commit'inde kaldı. Etiketin
+  tarayıcı işi süre sınırına takıldı (T38); bu testler yerelde çalıştırıldı.
 - **Açık:** T22, Kodlama sekmesinin ilk açılışı (ortak kod).

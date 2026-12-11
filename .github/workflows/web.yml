@@ -148,7 +148,7 @@ jobs:
     name: Firefox, WebKit and emulated phones
     if: github.repository == 'itumekanik/myz303' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75   # 29 minutes for chapters 1–7 (1.9.0); chapter 8's trainings in Firefox and WebKit add more
     steps:
       - uses: actions/checkout@v7
 

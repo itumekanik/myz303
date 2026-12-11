@@ -1,8 +1,9 @@
 # 8. bölüm planı: "Transformer"
 
 - **Tarih:** 2026-12-11
-- **Durum:** onaylandı (2026-12-11: "tamam, bitince haber ver"). 0. aşamanın (ön deneme) sonuçları "0. aşamanın
-  sonuçları"nda.
+- **Durum:** onaylandı (2026-12-11: "tamam, bitince haber ver"), yapıldı ve 2026-12-11'de 1.10.0 sürümüyle
+  yayımlandı ("evet yayına al"; sürüm commit'i 2175eb1, etiket v1.10.0; siteyi d5fb864 yayımladı). 0. aşamanın (ön
+  deneme) sonuçları "0. aşamanın sonuçları"nda.
 - **Öğretim üyesinin isteği (2026-12-11):** 1.9.0 sürümünden sonra: "8. bölümle (Transformer) devam edelim".
 - **Dayanak:**
   - MYZ303E ders planının 12. haftası, "Dikkat ve Transformerlar":
