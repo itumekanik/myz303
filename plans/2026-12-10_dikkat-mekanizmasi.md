@@ -309,3 +309,9 @@ denetim: 33 bulgu, 31'i çözüldü, ikisi gerekçesiyle bırakıldı. Ayrıntı
   grafikleri tek turda da görünüyor ve durum satırı dil değişince yeni dilde.
 - **Metin:** 1. başlık "daha geniş" bakıyor (bütün cümleye değil); konumsuz model kayıpta aradaki farkın %79'unu
   kapatıyor; test sızıntısı uyarısı; 6. bölümün aramasının ağırlıklı ortalama olduğu.
+
+## 8. aşama: sürüm
+
+2026-12-11, öğretim üyesinin "evet yayına al"ıyla: 1.9.0 (ffb2d46, etiket v1.9.0), `myz303` ve `origin`'e gönderildi.
+`main`'in çalışması (lint, testler, Python dosyaları, yayın) ve etiketin tarayıcı testleri geçti; site 1.9.0'ı
+gösteriyor.

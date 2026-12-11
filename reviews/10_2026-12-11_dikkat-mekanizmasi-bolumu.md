@@ -128,7 +128,10 @@ Bu incelemenin commit'inden önce, bütün düzeltmelerle:
 
 ## Takip
 
-- Sürüm (1.9.0, CHANGELOG) öğretim üyesi "yayına al" deyince.
+- Bölüm 2026-12-11'de 1.9.0 sürümüyle yayımlandı (ffb2d46, etiket v1.9.0). `main`'in çalışması ilk denemede geçti
+  ve siteyi yayımladı; etiketin Firefox, WebKit ve telefon testleri de CI'da geçti. İş akışı artık
+  `Attention_Corpus.py` değişince de siteyi yeniden kuruyor (Kodlama sekmesi ondan kesiliyor); Python işi dosyayı
+  rastgele başlangıç vektörleriyle bir dalda bir tur çalıştırıyor.
 - 6. bölümün corpus.zip düğmesinde de aynı çift indirme olabilir (T21); bu inceleme 7. bölümle sınırlı, orada
   denenmedi.
 - Ders: bir hesabın tablosu sayfa açılınca arka planda doldurulurken bile tek parça kalırsa sayfa donar.
