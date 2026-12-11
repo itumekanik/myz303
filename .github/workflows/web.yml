@@ -9,9 +9,9 @@ on:
   push:
     branches: [main]
     tags: ["v*"]   # path filters do not apply to tags
-    paths: ["web/**", "Perceptron.py", "MLP.py", "SimpleCNN.py", "YOLO_SpaceNet.py", "YOLO_SpaceNet_data.py", "RNN_Earthquake.py", "Embeddings_Corpus.py", "corpus/**", "dashboard.py", "requirements.txt", "CHANGELOG.md", ".github/workflows/web.yml"]
+    paths: ["web/**", "Perceptron.py", "MLP.py", "SimpleCNN.py", "YOLO_SpaceNet.py", "YOLO_SpaceNet_data.py", "RNN_Earthquake.py", "Embeddings_Corpus.py", "Attention_Corpus.py", "corpus/**", "dashboard.py", "requirements.txt", "CHANGELOG.md", ".github/workflows/web.yml"]
   pull_request:
-    paths: ["web/**", "Perceptron.py", "MLP.py", "SimpleCNN.py", "YOLO_SpaceNet.py", "YOLO_SpaceNet_data.py", "RNN_Earthquake.py", "Embeddings_Corpus.py", "corpus/**", "dashboard.py", "requirements.txt", "CHANGELOG.md", ".github/workflows/web.yml"]
+    paths: ["web/**", "Perceptron.py", "MLP.py", "SimpleCNN.py", "YOLO_SpaceNet.py", "YOLO_SpaceNet_data.py", "RNN_Earthquake.py", "Embeddings_Corpus.py", "Attention_Corpus.py", "corpus/**", "dashboard.py", "requirements.txt", "CHANGELOG.md", ".github/workflows/web.yml"]
   workflow_dispatch:
 
 permissions:
@@ -64,6 +64,13 @@ jobs:
           python Embeddings_Corpus.py ppmi
           python Embeddings_Corpus.py train --epochs 1 --device cpu
           python Embeddings_Corpus.py analogy beton basınç donatı --epochs 1
+
+      - name: The attention file cuts the corpus into sentences, trains a layer for an epoch on one branch, fills a blank and reads its heads (random first vectors; chapter 6's word2vec would take minutes)
+        run: |
+          python Attention_Corpus.py sentences
+          python Attention_Corpus.py train --init random --epochs 1 --branches hidrolik --device cpu
+          python Attention_Corpus.py fill "kanaldaki suyun [MASK] manning formülüyle hesaplanır" --init random --epochs 1 --branches hidrolik --device cpu
+          python Attention_Corpus.py heads --init random --epochs 1 --branches hidrolik --device cpu
 
       - name: The dashboard starts and speaks the page's API version
         run: |

@@ -488,6 +488,17 @@ test("rnn → embeddings: the next-chapter card opens chapter 6's theory", async
   void errors;
 });
 
+test("embeddings → attention: the next-chapter card opens chapter 7's theory", async ({ page, errors }) => {
+  await open(page, "embeddings.html#teori/e-recap");
+  await expect(page.locator("#e-recap a.pc-next")).toContainText("7 · Dikkat mekanizması (Attention)");
+  await page.locator('#lang-switch [data-lang="en"]').click();
+  await expect(page.locator("#e-recap a.pc-next")).toContainText("The attention mechanism");
+  await page.locator("#e-recap a.pc-next").click();
+  await expect(page).toHaveURL(/attention\.html#teori$/);
+  await expect(page.locator("#a-intro")).toBeVisible({ timeout: 15_000 });
+  void errors;
+});
+
 test("mlp: a See also link opens the CNN Math tab at that section", async ({ page, errors }) => {
   await open(page, "mlp.html#matematik");
   await expect(page.locator("#mm-main .m-link-soon")).toHaveCount(0);

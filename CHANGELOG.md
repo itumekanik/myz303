@@ -10,6 +10,48 @@ The site shows the newest version here at the bottom of the start page and of th
 page title, top left). To release one, add a section below with the version and the date, set the
 same version in `web/package.json`, and push to `main`. The build fails if the two differ.
 
+## [1.9.0] - 2026-12-11
+
+### Added
+
+- **Chapter 7, the attention mechanism:** how a network learns which word of a sentence to look at,
+  on chapter 6's corpus again, sentence by sentence (21,310 sentences). One layer of self-attention
+  learns to fill a blank in a sentence, the task BERT is trained on, starting from chapter 6's
+  word2vec. Three models alike in all but one thing come with the site: attention with sine position
+  codes, the same weight for every other word, and attention without positions. On the 7,204 blanks
+  of the 45 test documents the right word is among the first five guesses 19.8%, 15.3% and 15.9% of
+  the time (9.4% with word frequency alone). The page trains the same layer with the same numbers as
+  PyTorch and `Attention_Corpus.py`, step for step. The chapter is the first half of week 12's
+  interactive page; the Transformer follows in chapter 8.
+  - **Theory:** eight sections with live demos: the limit of one vector per word ("basınç" in
+    concrete and in hydraulics); a soft dictionary of unit weights from our corpus (query, key,
+    value); averaging with one learned query, which finds a sentence's branch (trained on the page);
+    the scaled dot product and why √d; self-attention and its matrix; learning by filling blanks;
+    order and position; multi-head attention, meaning in context and the n² cost, with the honest
+    finding that a plain average tells a sentence's topic as well (better for six of seven words).
+    Nine glossary terms in a new group.
+  - **Attention map tab:** a test sentence or your own, where each word looks in each head, the
+    whole matrix, and the three models' guesses for a hidden word.
+  - **Meanings tab:** a word with several meanings in all its sentences: a map of its vectors
+    coloured by branch, what the model expects in its place in each branch, and how well three
+    kinds of vectors keep the branches apart.
+  - **Training tab:** Python's three models with their curves, and the layer trained in the browser
+    on up to three branches (attention or the same weight, positions or none, 1, 2 or 5 heads, fixed
+    or fine-tuned vectors).
+  - **Inside, Math, Coding and Practice:** a sentence through the layer, number by number; six Math
+    sections whose widgets compute with the engine (the gradient checked against finite
+    differences); eleven steps through `Attention_Corpus.py`, with an optional one on a Turkish BERT
+    from Hugging Face; 25 questions and five experiments.
+- **Chapter 6, end of the Theory tab:** the "Next chapter" card now leads to chapter 7.
+
+### Fixed
+
+- **Chapter 6:** a language switch no longer starts the Theory demos over (the typed text, the toy
+  BPE's step, the token cost, the trained classifier and the word2vec map stay, and a running
+  training goes on), and counting 15 branches with a window of 10 no longer freezes the page.
+- **Every chapter:** one listener for theme changes instead of one per drawing, and the header of a
+  code box fits a 320 px screen (its Copy button was cut).
+
 ## [1.8.0] - 2026-12-10
 
 ### Added
