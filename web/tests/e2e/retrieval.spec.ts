@@ -108,3 +108,59 @@ test("retrieval: direct verified context is independent of search and omitted wh
   expect(await overflows(page)).toBe(false);
   void errors;
 });
+
+test("retrieval: the worked training example answers and quotes the verified record", async ({ page, errors }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await open(page, "retrieval.html#deneme");
+  const panel = page.locator("#panel-play");
+  const examples = panel.getByRole("group", { name: "İncelemek için iki örnek" });
+  await examples.getByRole("button", { name: "Atölye kaydı" }).click();
+  await expect(panel.locator('[data-rag-provenance="training"]')).toBeVisible();
+  const gen = panel.locator("#rr-generation");
+  await gen.locator("#rr-prediction").selectOption("gold");
+  await gen.getByRole("button", { name: "Üç koşulu karşılaştır" }).click();
+  await expect(gen.locator(".rag-answer")).toHaveCount(3, { timeout: 60_000 });
+
+  const expectedReply = /Yanıt:\s*4(?: bant)?\.\s*Dayanak:\s*Atölyede 4 bant kuruldu\./;
+  const plain = gen.locator('[data-condition="plain"]');
+  const retrieved = gen.locator('[data-condition="retrieved"]');
+  const gold = gen.locator('[data-condition="gold"]');
+  await expect(plain.locator(".rag-answer")).not.toHaveText(expectedReply);
+  await expect(retrieved.locator(".rag-prompt")).toContainText("P2: Atölye çizelgesi hazırlandı.");
+  await expect(retrieved.locator(".rag-answer")).not.toHaveText(expectedReply);
+  await expect(gold.locator(".rag-prompt")).toContainText("P1: Atölyede 4 bant kuruldu.");
+  await expect(gold.locator(".rag-answer")).toHaveText(expectedReply);
+  await expect(gold.locator('[data-quote-match="present"]')).toContainText("P1");
+  await gen.locator("#rr-source-key").getByText("Dersin kanıt anahtarını aç", { exact: true }).click();
+  await expect(gen.locator("#rr-source-key")).toContainText("Beklenen kısa cevap · 4 bant");
+  expect(await overflows(page)).toBe(false);
+  void errors;
+});
+
+test("retrieval: the held-out example gives a correct number with an invented quotation", async ({ page, errors }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await open(page, "retrieval.html#deneme");
+  const panel = page.locator("#panel-play");
+  const examples = panel.getByRole("group", { name: "İncelemek için iki örnek" });
+  await examples.getByRole("button", { name: "Fuar kaydı" }).click();
+  await expect(panel.locator('[data-rag-provenance="held-out"]')).toBeVisible();
+  const gen = panel.locator("#rr-generation");
+  await gen.locator("#rr-prediction").selectOption("gold");
+  await gen.getByRole("button", { name: "Üç koşulu karşılaştır" }).click();
+  await expect(gen.locator(".rag-answer")).toHaveCount(3, { timeout: 60_000 });
+
+  const retrieved = gen.locator('[data-condition="retrieved"]');
+  const gold = gen.locator('[data-condition="gold"]');
+  await expect(retrieved.locator(".rag-prompt")).toContainText("P1: Fuar alanında 9 stant kuruldu. Sabah kapılar açıldı.");
+  await expect(gold.locator(".rag-prompt")).toHaveText((await retrieved.locator(".rag-prompt").textContent()) ?? "");
+  await expect(gold.locator(".rag-answer")).toHaveText("Yanıt: 9. Dayanak: Fırça sayısı 9.");
+  await expect(gold.locator('[data-quote-match="absent"]')).toBeVisible();
+  await gold.getByText("Cevabı kaynakla sınayın", { exact: true }).click();
+  await gold.getByLabel("Cevabın kaynakla durumu").selectOption("support");
+  await gold.getByLabel("Karara dayanak olan cümle").selectOption("P1-1");
+  await expect(gold.getByRole("status")).toContainText("Fuar alanında 9 stant kuruldu.");
+  await gen.locator("#rr-source-key").getByText("Dersin kanıt anahtarını aç", { exact: true }).click();
+  await expect(gen.locator("#rr-source-key")).toContainText("Beklenen kısa cevap · 9 stant");
+  expect(await overflows(page)).toBe(false);
+  void errors;
+});

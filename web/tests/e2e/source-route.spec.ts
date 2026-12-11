@@ -4,6 +4,11 @@ test("source route carries a written beginning into Chat and a chosen claim into
   test.setTimeout(120_000);
   await open(page, "transformer.html#uretim");
 
+  const pilot = page.locator("#tg-pilot");
+  await pilot.locator("summary").click();
+  await pilot.getByRole("button", { name: "Pilotu başlat" }).click();
+  await expect(pilot.getByRole("status")).toContainText("Süre başladı");
+
   const beginning = page.getByRole("textbox", { name: "Başlangıç metni" });
   await beginning.fill("Kolon donatısında");
   await beginning.press("Enter");
@@ -24,6 +29,8 @@ test("source route carries a written beginning into Chat and a chosen claim into
   const worksheet = page.locator("#rr-claim");
   await expect(worksheet).toContainText("Kolon donatısı nedir?");
   await expect(worksheet.getByRole("textbox", { name: "Denetlenecek iddia" })).toHaveValue(claim);
+  const summary = worksheet.getByRole("textbox", { name: "Kopyalanabilir pilot özeti" });
+  await expect(summary).toHaveValue(/Üretimden Sohbet’e · \d+:\d{2}[\s\S]*Henüz tamamlanmadı/);
   const query = worksheet.getByRole("textbox", { name: "Ders derlemi sorgusu" });
   await expect(query).toHaveValue(claim);
   await query.fill("kolon donatısı");
@@ -37,6 +44,10 @@ test("source route carries a written beginning into Chat and a chosen claim into
   await worksheet.getByRole("radio", { name: "Eldeki kaynaklar yetersiz" }).check();
   await worksheet.getByRole("button", { name: "Değerlendirmemi göster" }).click();
   await expect(worksheet.locator("#rr-claim-feedback")).toContainText("Eldeki kaynaklar yetersiz");
+  await worksheet.getByRole("textbox", { name: "En çok nerede duraksadınız?" }).fill("Sorguyu ikinci kez yazdım.");
+  await expect(summary).toHaveValue(/RAG’de ilk kanıt değerlendirmesine dek · \d+:\d{2}[\s\S]*Son karar · Eldeki kaynaklar yetersiz/);
+  await expect(summary).toHaveValue(/Gözlem · Sorguyu ikinci kez yazdım\./);
+  expect(await summary.inputValue()).not.toContain(claim);
 
   await page.setViewportSize({ width: 320, height: 800 });
   expect(await overflows(page)).toBe(false);

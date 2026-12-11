@@ -13,6 +13,7 @@ import {
 } from "../../engines/transformer/chat.ts";
 import { gptOf, type Gpt } from "../../engines/transformer/data.ts";
 import { assessmentCard, type AssessmentView } from "./assessment.ts";
+import { groundedAssessmentCard, type EvidenceView } from "./grounded-assessment.ts";
 import { gptLab, int, keepFocus, nf, pct, showToken, T } from "./page.ts";
 import { chatRouteTask, takeWritingDraft } from "./route-task.ts";
 
@@ -37,6 +38,7 @@ let loading = false;
 let loadingFailed = false;
 let question = "";
 let rolesOnBase = false;
+let replyLimit: number = MAX_REPLY_TOKENS;
 let lastResult: Result | null = null;
 let phase: "idle" | "running" | "stopped" | "done" | "error" = "idle";
 let runNumber = 0;
@@ -46,6 +48,7 @@ let tokenStep = 0;
 let animation = 0;
 let writingDraft: ReturnType<typeof takeWritingDraft> = null;
 const assessmentView: AssessmentView = { open: false, caseId: null, rubricOpen: false };
+const evidenceView: EvidenceView = { open: false, caseId: null };
 
 const splitLabels = {
   train: { tr: "Eğitimden", en: "From training" },
@@ -55,14 +58,20 @@ const splitLabels = {
 
 const baseName = () => T({ tr: "Temel GPT", en: "Base GPT" });
 const chatName = () => T({ tr: "Sohbet için eğitilen GPT", en: "Chat-tuned GPT" });
-const tokenLimit = () => study!.base.w.cfg.context - MAX_REPLY_TOKENS;
+const tokenLimit = (limit = replyLimit) => study!.base.w.cfg.context - limit;
 const inputSize = (text: string) => 1 + promptWithRoles(study!.base.tok, text).ids.length;
-const fitsInput = (text: string) => text.length <= INPUT_CHAR_LIMIT && inputSize(text) <= tokenLimit();
+const fitsInput = (text: string, limit = replyLimit) =>
+  text.length <= INPUT_CHAR_LIMIT &&
+  Number.isInteger(limit) &&
+  limit > 0 &&
+  limit <= MAX_REPLY_TOKENS &&
+  inputSize(text) <= tokenLimit(limit);
 
-function changeInput(text: string): void {
+function changeInput(text: string, limit = MAX_REPLY_TOKENS): void {
   if (phase === "running") runNumber++;
   phase = "idle";
   question = text;
+  replyLimit = limit;
 }
 
 function receiveDraft(): void {
@@ -89,9 +98,9 @@ function draftCard(): HTMLElement | null {
   );
 }
 
-function useAssessmentInput(input: string): void {
-  if (!fitsInput(input)) return;
-  changeInput(input);
+function useAssessmentInput(input: string, limit = MAX_REPLY_TOKENS): void {
+  if (!fitsInput(input, limit)) return;
+  changeInput(input, limit);
   rolesOnBase = true;
   render();
   document.getElementById("tc-question")?.focus();
@@ -101,8 +110,8 @@ function inputMessage(tokens: number): string {
   const count = int(tokens);
   const limit = int(tokenLimit());
   return T({
-    tr: `Sohbet girdisi işaretlerle ${count} / ${limit} token. Çıktıya ${MAX_REPLY_TOKENS} token ayrıldı.`,
-    en: `Chat input with markers ${count} / ${limit} tokens. ${MAX_REPLY_TOKENS} tokens reserved for the output.`,
+    tr: `Sohbet girdisi işaretlerle ${count} / ${limit} token. Çıktıya ${int(replyLimit)} token ayrıldı.`,
+    en: `Chat input with markers ${count} / ${limit} tokens. ${int(replyLimit)} tokens reserved for the output.`,
   });
 }
 
@@ -172,6 +181,7 @@ function form(): HTMLElement {
     }
     question = entry.question;
     field.value = question;
+    replyLimit = MAX_REPLY_TOKENS;
     updateDraft();
   });
   template.addEventListener("change", () => (rolesOnBase = template.checked));
@@ -446,14 +456,15 @@ async function compare(): Promise<void> {
   const formatted = promptWithRoles(base.tok, text);
   const matched = rolesOnBase;
   const plain = matched ? formatted : { text, ids: base.tok.encode(text) };
+  const limit = replyLimit;
   const current = ++runNumber;
   const cancelled = () => current !== runNumber;
   phase = "running";
   render();
   try {
-    const first = await runSliced(replySteps(base.w, plain), cancelled);
+    const first = await runSliced(replySteps(base.w, plain, limit), cancelled);
     if (!first || cancelled()) return;
-    const second = await runSliced(replySteps(chat.w, formatted), cancelled);
+    const second = await runSliced(replySteps(chat.w, formatted, limit), cancelled);
     if (!second || cancelled()) return;
     lastResult = {
       input: text,
@@ -508,7 +519,12 @@ function render(): void {
         "div",
         { class: "eb-tab" },
         experiment,
-        study.file.assessment ? assessmentCard(study.file.assessment, assessmentView, fitsInput, useAssessmentInput) : null,
+        study.file.evidenceAssessment
+          ? groundedAssessmentCard(study.file.evidenceAssessment, evidenceView, fitsInput, useAssessmentInput)
+          : null,
+        study.file.assessment
+          ? assessmentCard(study.file.assessment, assessmentView, (input) => fitsInput(input, MAX_REPLY_TOKENS), useAssessmentInput)
+          : null,
         evidence(study),
       ),
     );

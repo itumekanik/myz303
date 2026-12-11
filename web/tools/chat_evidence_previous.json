@@ -1,0 +1,71 @@
+{
+  "suite_sha256": "4c833362c4d100ad0d3d1f8683984925e74884c4e46386fff149a3449de6286e",
+  "base_sha256": "578d2cae901e7c010357c05fd650f489ac439525b6ca3e9a18761c97f34f8142",
+  "previous_asset_sha256": "0d345d27e3e04eb2beae5889dc8454428d3fa6f9bd4c8e6fa75c3a8739b39e17",
+  "replies": {
+    "fair-stands": {
+      "text": "Eşik adımı 6.",
+      "stopped": true
+    },
+    "spool-width": {
+      "text": "Maksimum havuzlama.",
+      "stopped": true
+    },
+    "deck-volume": {
+      "text": "Açgözlü.",
+      "stopped": true
+    },
+    "shelf-balls": {
+      "text": "Etiket sayısı 12.",
+      "stopped": true
+    },
+    "blue-arrow": {
+      "text": "Model bir tokenını seçti. Yeni gizli token sınırı da çok uzun yanıtları kesebilir.",
+      "stopped": true
+    },
+    "purple-square": {
+      "text": "Vektör sayısı 15.",
+      "stopped": true
+    },
+    "amber-circle": {
+      "text": "Model bitiş tokenını seçtiğinde üretim durur. Bir token sınırı da çok uzun yanıtları kesebilir.",
+      "stopped": false
+    },
+    "white-tab": {
+      "text": "Model bitiş tokenını seçtiğinde üretim durur.",
+      "stopped": true
+    },
+    "verified-chair": {
+      "text": "Karar girdisi resim.",
+      "stopped": true
+    },
+    "last-batch": {
+      "text": "Bu soruyu yanıtlamak için yeterli bilgim yok.",
+      "stopped": true
+    },
+    "ambiguous-ticket": {
+      "text": "Etiket sayısı 51.",
+      "stopped": true
+    },
+    "ambiguous-marker": {
+      "text": "Bu soruyu yanıtlamak için yeterli bilgim yok.",
+      "stopped": true
+    },
+    "missing-weight": {
+      "text": "Bu soruyu yanıtlamak için yeterli bilgim yok.",
+      "stopped": true
+    },
+    "missing-note": {
+      "text": "Eşik adımı 15.",
+      "stopped": true
+    },
+    "missing-badge": {
+      "text": "Bağlam penceresi, ikiransformer'a.",
+      "stopped": true
+    },
+    "missing-pause": {
+      "text": "Konum kodu, tokenın dizideki yerini temsil eder. Ağa aynı tokenın farklı yerlerde bulun",
+      "stopped": false
+    }
+  }
+}

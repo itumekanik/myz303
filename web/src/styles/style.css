@@ -2479,6 +2479,8 @@ button.tf-head { cursor: pointer; }
 .rag-response[data-condition="gold"] { border-color: var(--accent-strong); }
 .rag-response h3 { margin: 0 0 6px; font-size: 14px; }
 .rag-answer, .rag-prompt { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; }
+.rag-quote-check { margin: 8px 0; padding-inline-start: 8px; border-inline-start: 2px solid var(--border); font-size: 13px; }
+.rag-quote-check[data-quote-match="present"] { border-color: var(--accent-strong); }
 .rag-response summary { cursor: pointer; color: var(--accent-strong); font-size: 13px; }
 .rag-prompt { font: 12px / 1.5 var(--mono); }
 .rag-prediction select { max-width: 100%; min-width: 0; }

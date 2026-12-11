@@ -1,0 +1,62 @@
+{
+  "id": "literal-evidence-curriculum-v1",
+  "provenance": "Fictional Turkish practice records authored as numeric, unit, definition, conflict and missing-source templates. Development rows use separate subjects and phrases.",
+  "train": {
+    "counts": [
+      ["Depoda", "kutu", "sayıldı"], ["Salonda", "pano", "kuruldu"],
+      ["Masada", "kalem", "kaldı"], ["Bahçede", "fidan", "dikildi"],
+      ["Rafta", "dosya", "bulundu"], ["Sınıfta", "sandalye", "dizildi"],
+      ["Kutuda", "pil", "bulundu"], ["Raflarda", "kitap", "kaldı"],
+      ["Pazarda", "tezgah", "açıldı"], ["Kapıda", "paket", "durdu"],
+      ["Odada", "ayna", "takıldı"], ["Araçta", "çanta", "bulundu"],
+      ["Köşede", "konik işaret", "durdu"], ["Avluda", "fener", "yakıldı"],
+      ["Tesiste", "levha", "takıldı"], ["Tezgahta", "fırça", "hazırlandı"],
+      ["Törende", "konuk", "sayıldı"], ["Tarlada", "vana", "açıldı"],
+      ["Duvarda", "saat", "asılıydı"], ["Meydanda", "bayrak", "asıldı"],
+      ["Garajda", "araç", "park etti"], ["Koridorda", "kapı", "boyandı"],
+      ["Balkonda", "saksı", "durdu"], ["Vestiyerde", "askı", "kaldı"],
+      ["Peronda", "vagon", "sayıldı"], ["Kasada", "bardak", "bulundu"],
+      ["Ekranda", "yıldız", "belirdi"], ["Kilerde", "kavanoz", "kaldı"],
+      ["Depoda", "kablo", "sarıldı"], ["Oturumda", "kart", "dağıtıldı"]
+    ],
+    "measures": [
+      ["Levha", "mm", "kalınlık"], ["Boru", "cm", "çap"],
+      ["Kutu", "cm", "yükseklik"], ["Çubuk", "cm", "uzunluk"],
+      ["Tahta", "cm", "genişlik"], ["Çanta", "kg", "kütle"],
+      ["Kap", "litre", "hacim"], ["Bidon", "litre", "hacim"],
+      ["Perde", "m", "uzunluk"], ["Masa", "cm", "genişlik"],
+      ["Kablo", "m", "uzunluk"], ["Kiriş", "mm", "genişlik"],
+      ["Tel", "mm", "çap"], ["Bardak", "cm", "yükseklik"],
+      ["Tutkal", "gram", "kütle"], ["Halka", "mm", "çap"]
+    ],
+    "definitions": [
+      ["Mavi fiş", "hazır"], ["Sarı kart", "bekleme"], ["Turuncu etiket", "kontrol"],
+      ["Mor çizgi", "çıkış"], ["Gri işaret", "durak"], ["Kırmızı kart", "dur"],
+      ["Yeşil şerit", "geçiş"], ["Beyaz pano", "duyuru"], ["Siyah fiş", "iptal"],
+      ["Mavi yuvarlak", "giriş"], ["Sarı nokta", "sıra"], ["Yeşil kart", "tamam"],
+      ["Turuncu şerit", "bekle"], ["Mor yıldız", "özel"], ["Gri çizgi", "sınır"],
+      ["Kırmızı üçgen", "uyarı"], ["Beyaz yıldız", "başlangıç"], ["Siyah kare", "kapalı"]
+    ]
+  },
+  "validation": {
+    "counts": [
+      ["Müzede", "resim", "asıldı"], ["Büroda", "mühür", "bulundu"],
+      ["Otelde", "havlu", "katlandı"], ["Atölyede", "çekiç", "sayıldı"],
+      ["Bankoda", "zarf", "kaldı"], ["Sergide", "çerçeve", "takıldı"],
+      ["Lobide", "koltuk", "dizildi"], ["Sokakta", "koni", "bırakıldı"]
+    ],
+    "measures": [
+      ["Varil", "litre", "hacim"], ["Tepsi", "cm", "genişlik"],
+      ["Kova", "cm", "yükseklik"], ["Rulo", "m", "uzunluk"]
+    ],
+    "definitions": [
+      ["Mor halka", "açık"], ["Sarı çizgi", "park"], ["Beyaz üçgen", "son"],
+      ["Yeşil yuvarlak", "onay"], ["Gri kart", "ayır"], ["Mavi şerit", "yön"]
+    ]
+  },
+  "demonstration": [
+    {"sources":[],"question":"Atölyede kaç bant kuruldu?","answer":null,"evidence":null},
+    {"sources":[null,"Atölye çizelgesi hazırlandı."],"question":"Atölyede kaç bant kuruldu?","answer":null,"evidence":null},
+    {"sources":["Atölyede 4 bant kuruldu."],"question":"Atölyede kaç bant kuruldu?","answer":"4","evidence":"Atölyede 4 bant kuruldu."}
+  ]
+}

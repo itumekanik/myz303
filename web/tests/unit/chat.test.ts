@@ -5,10 +5,13 @@ import { runInNewContext } from "node:vm";
 import { finish } from "../../src/engines/run.ts";
 import {
   MAX_REPLY_TOKENS,
+  literalEvidenceMatch,
+  parseEvidenceReply,
   promptWithRoles,
   replySteps,
   type AssessmentOutcome,
   type ChatFile,
+  type Reply,
 } from "../../src/engines/transformer/chat.ts";
 import { gptOf, type TransformerFile } from "../../src/engines/transformer/data.ts";
 
@@ -65,6 +68,56 @@ it("replays the trained chat export through the browser's tokenizer and inferenc
       const reply = finish(replySteps(weights, prompt));
       assert.equal(base.tok.decode(reply.ids).trim(), item.outputs[model].text.trim(), item.id + " " + model);
       assert.equal(reply.stopped, item.outputs[model].stopped, item.id + " " + model);
+    }
+  }
+});
+
+it("keeps the evidence quote separate from the answer and allows formatting-only changes", () => {
+  const raw = "YANIT: 5 metre.\n Dayanak: “Ölçülen  uzunluk 5 metredir.”";
+  const { answer, quote } = parseEvidenceReply(raw);
+  assert.equal(answer, "5 metre.");
+  assert.ok(quote);
+  assert.equal(quote, "“Ölçülen  uzunluk 5 metredir.”");
+  assert.ok(literalEvidenceMatch(quote, "Ölçülen uzunluk 5 metredir.".normalize("NFD")));
+  assert.ok(!literalEvidenceMatch(quote, "Ölçülen uzunluk 5 metredir"));
+  assert.ok(!literalEvidenceMatch(quote, "Ölçülen uzunluk 6 metredir."));
+  assert.deepEqual(parseEvidenceReply("Kaynak bunu belirtmiyor."), { answer: "Kaynak bunu belirtmiyor.", quote: null });
+  assert.deepEqual(parseEvidenceReply("Yanıt: Örnek. Dayanak: "), { answer: "Örnek.", quote: null });
+});
+
+it("replays quoted evidence and abstention at the assessment's reply budget", async () => {
+  const main = exportOf<TransformerFile>("transformer-models");
+  const fixture = exportOf<ChatFile>("transformer-chat");
+  const data = fixture.evidenceAssessment;
+  assert.ok(data);
+  assert.equal(data.limit, 32);
+  const answerable = data.cases.filter(({ reference }) => reference !== null);
+  const missing = data.cases.filter(({ reference }) => reference === null);
+  assert.ok(answerable.length);
+  assert.ok(missing.length);
+  for (const model of ["previous", "chat"] as const) {
+    assert.deepEqual(data.models[model], {
+      answerable: answerable.length,
+      unanswerable: missing.length,
+      answerCorrect: answerable.filter(({ outputs }) => outputs[model].answerCorrect).length,
+      quoteExact: answerable.filter(({ outputs }) => outputs[model].quoteExact).length,
+      fullyGrounded: answerable.filter(({ outputs }) => outputs[model].answerCorrect && outputs[model].quoteExact).length,
+      abstained: missing.filter(({ outputs }) => outputs[model].abstained).length,
+    });
+  }
+
+  const chat = await gptOf({ ...main.gpt, weights: fixture.weights });
+  const answered = answerable.find(({ outputs }) => outputs.chat.quoteExact) ?? answerable[0];
+  const abstained = missing.find(({ outputs }) => outputs.chat.abstained) ?? missing[0];
+  for (const item of [answered, abstained]) {
+    const prompt = promptWithRoles(chat.tok, item.input);
+    const reply: Reply = finish(replySteps(chat.w, prompt, data.limit));
+    const output = item.outputs.chat;
+    assert.equal(chat.tok.decode(reply.ids).trim(), output.text.trim(), item.id);
+    assert.equal(reply.stopped, output.stopped, item.id);
+    if (output.quoteExact) {
+      const { quote } = parseEvidenceReply(output.text);
+      assert.ok(quote && item.evidence && literalEvidenceMatch(quote, item.evidence), item.id);
     }
   }
 });

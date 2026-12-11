@@ -1,7 +1,15 @@
 import { h } from "../../shared/core.js";
 import { T } from "../../shared/plots.ts";
 import { runSliced } from "../../engines/run.ts";
-import { loadChat, promptWithRoles, replySteps, type ChatPrompt, type Reply } from "../../engines/transformer/chat.ts";
+import {
+  literalEvidenceMatch,
+  loadChat,
+  parseEvidenceReply,
+  promptWithRoles,
+  replySteps,
+  type ChatPrompt,
+  type Reply,
+} from "../../engines/transformer/chat.ts";
 import { gptOf, loadTransformer, type Gpt } from "../../engines/transformer/data.ts";
 import type { Tokenizer } from "../../engines/transformer/tokens.ts";
 import type { Text } from "../../shared/chapters.ts";
@@ -118,6 +126,24 @@ function evidenceReview(kind: Condition, passages: readonly Passage[]): HTMLElem
 
 function panel(kind: Condition, prompt: ChatPrompt, answer: Reply, m: Gpt, passages: readonly Passage[]): HTMLElement {
   const body = m.tok.decode(answer.ids).trim();
+  const { quote } = parseEvidenceReply(body);
+  const source = quote ? passages.find((p) => p.sentences.some((sentence) => literalEvidenceMatch(quote, sentence.tr))) : undefined;
+  const citationCheck =
+    quote === null
+      ? null
+      : h(
+          "p",
+          { class: "rag-quote-check", "data-quote-match": source ? "present" : "absent" },
+          source
+            ? T({
+                tr: `${source.id} · Modelin dayanak alıntısı kaynakta birebir var. Cevabı destekleyip desteklemediğini kontrol edin.`,
+                en: `${source.id} · The model’s quotation appears verbatim in the source. Check whether it supports the answer.`,
+              })
+            : T({
+                tr: "Modelin dayanak alıntısı, bu koşulda verilen kaynak cümleleriyle eşleşmiyor.",
+                en: "The model’s quotation does not match a source sentence supplied in this condition.",
+              }),
+        );
   const end = answer.stopped
     ? T({ tr: "Model bitiş token’ını üretti.", en: "The model produced the end token." })
     : T({ tr: `${REPLY_TOKENS} tokenlık üretim sınırına ulaştı.`, en: `Reached the ${REPLY_TOKENS}-token reply limit.` });
@@ -126,6 +152,7 @@ function panel(kind: Condition, prompt: ChatPrompt, answer: Reply, m: Gpt, passa
     { class: "rag-response", "data-condition": kind },
     h("h3", { text: T(CONDITIONS[kind]) }),
     h("p", { class: "rag-answer", text: body || T({ tr: "Görünür cevap üretmedi.", en: "The model produced no visible answer." }) }),
+    citationCheck,
     h("p", { class: "sub", text: end }),
     h(
       "details",
@@ -206,6 +233,10 @@ export function generationCard(example: RagExample) {
       h("summary", { text: T({ tr: "Dersin kanıt anahtarını aç", en: "Open the lesson’s evidence key" }) }),
       h("p", { text: `${gold.id} · ${T(sentence)}` }),
     );
+    if (example.worked) {
+      const value = T(example.worked.answer);
+      sourceKey.append(h("p", { class: "sub", text: T({ tr: `Beklenen kısa cevap · ${value}`, en: `Expected short answer · ${value}` }) }));
+    }
   }
   const predictionNote = h("p", { id: "rr-prediction-note", class: "sub" });
   const output = h("div", { class: "rag-responses", id: "rr-model-results" });

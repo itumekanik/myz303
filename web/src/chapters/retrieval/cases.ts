@@ -44,6 +44,12 @@ export interface RagExample {
   /** A source and zero-based sentence index chosen for the question before retrieval or generation. */
   goldEvidence: { passageId: string; sentenceIndex: number } | null;
   queries: [Text, Text];
+  passages?: readonly Passage[];
+  /** Worked examples illustrate a single run and retain the provenance of the question/source pair. */
+  worked?: {
+    provenance: "training" | "held-out";
+    answer: Text;
+  };
 }
 
 export const CASES: RagExample[] = [
@@ -92,16 +98,58 @@ export const CASES: RagExample[] = [
       { tr: "birinci okumada 12 mm", en: "first reading recorded 12 mm" },
     ],
   },
+  {
+    title: { tr: "Atölye kaydı", en: "Workshop record" },
+    question: { tr: "Atölyede kaç bant kuruldu?", en: "How many belts were installed in the workshop?" },
+    claim: { tr: "Atölyede dört bant kuruldu.", en: "Four belts were installed in the workshop." },
+    evidence: "P1",
+    goldEvidence: { passageId: "P1", sentenceIndex: 0 },
+    queries: [
+      { tr: "atölye çizelgesi", en: "workshop schedule" },
+      { tr: "bant kuruldu", en: "belts installed" },
+    ],
+    passages: [
+      passage("P1", { tr: "Kurulum kaydı", en: "Installation record" }, [
+        { tr: "Atölyede 4 bant kuruldu.", en: "Four belts were installed in the workshop." },
+      ]),
+      passage("P2", { tr: "Çizelge notu", en: "Schedule note" }, [
+        { tr: "Atölye çizelgesi hazırlandı.", en: "The workshop schedule was prepared." },
+      ]),
+    ],
+    worked: { provenance: "training", answer: { tr: "4 bant", en: "4 belts" } },
+  },
+  {
+    // The P1 text and question match the frozen fair-stands case exactly.
+    title: { tr: "Fuar kaydı", en: "Fair record" },
+    question: { tr: "Fuar alanında kaç stant kuruldu?", en: "How many stands were set up at the fairground?" },
+    claim: { tr: "Fuar alanında dokuz stant kuruldu.", en: "Nine stands were set up at the fairground." },
+    evidence: "P1",
+    goldEvidence: { passageId: "P1", sentenceIndex: 0 },
+    queries: [
+      { tr: "stant kuruldu", en: "stands set up" },
+      { tr: "gezi planı", en: "tour plan" },
+    ],
+    passages: [
+      passage("P1", { tr: "Kurulum tutanağı", en: "Setup record" }, [
+        { tr: "Fuar alanında 9 stant kuruldu.", en: "Nine stands were set up at the fairground." },
+        { tr: "Sabah kapılar açıldı.", en: "The gates opened in the morning." },
+      ]),
+      passage("P2", { tr: "Gezi planı", en: "Tour plan" }, [
+        { tr: "Fuar gezisi için gezi planı hazırlandı.", en: "A tour plan was prepared for the fair." },
+      ]),
+    ],
+    worked: { provenance: "held-out", answer: { tr: "9 stant", en: "9 stands" } },
+  },
 ];
 
 export function goldPassage(example: RagExample): Passage | null {
-  return PASSAGES.find((p) => p.id === example.goldEvidence?.passageId) ?? null;
+  return (example.passages ?? PASSAGES).find((p) => p.id === example.goldEvidence?.passageId) ?? null;
 }
 
-export function retrieve(language: Lang, query: string, limit: number) {
-  const documents = PASSAGES.map((p) => words(`${p.title[language]} ${p.text[language]}`, language));
+export function retrieve(language: Lang, query: string, limit: number, passages: readonly Passage[] = PASSAGES) {
+  const documents = passages.map((p) => words(`${p.title[language]} ${p.text[language]}`, language));
   const tfidf = new TfIdf(documents);
   return search(tfidf.matrix(documents), tfidf.vector(words(query, language)), limit)
     .filter((hit) => hit.score > 0)
-    .map(({ row, score }) => ({ passage: PASSAGES[row], score }));
+    .map(({ row, score }) => ({ passage: passages[row], score }));
 }

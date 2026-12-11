@@ -294,6 +294,20 @@ reading by a person. The earlier model's generated replies are archived in
 `web/tools/chat_assessment_previous.json`. Supply its packed export with `--previous` to regenerate
 that archive.
 
+### Short answers with literal evidence
+
+The grounded-answer model adds training cases for numbers and units, definitions, conflicting
+records and missing sources. From the repository root, recreate the lesson recipe with:
+
+```bash
+python web/tools/train_transformer_chat.py --evidence --steps 2100 --eval-every 140 --batch 32
+```
+
+This run stores a separate checkpoint under `runs/transformer-chat-evidence/`. The fixed questions
+in `web/tools/chat_evidence_holdout.json` are evaluated after checkpoint selection. The table in Chat
+reports the short-answer rule, a verbatim match to the expected citation sentence and appropriate
+abstention. The exact model answers and source passages can be inspected in the same panel.
+
 ### From a completion to checking a claim
 
 After generating a continuation, open **Turn this beginning into a question**. The Chat tab keeps the
@@ -301,6 +315,10 @@ original text visible while you rewrite the beginning as a question. After gener
 one claim and open the RAG exit task. You can look up a passage in the course corpus or add an excerpt
 from a source you have read. Record which words support or contradict the claim, or mark the available
 evidence as insufficient. The worksheet records the reader's judgment.
+
+The optional **15-minute learner pilot** in Generate times the steps through Chat and the RAG
+worksheet. Its copyable summary includes step times, the evidence judgment and the observer's note.
+The timers are kept locally for the session. See the [pilot guide](../review2/09-ogrenci-pilotu.md).
 
 The prepared RAG experiment keeps the question, assistant weights and reply budget fixed. Forecast
 which condition will help, then compare replies without context, with retrieved context and with the

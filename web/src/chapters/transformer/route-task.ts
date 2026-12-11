@@ -1,4 +1,4 @@
-import { claimHref } from "../../shared/claim-transfer.ts";
+import { claimHref, type PilotTimes } from "../../shared/claim-transfer.ts";
 import { h } from "../../shared/core.js";
 import { T } from "./page.ts";
 
@@ -9,6 +9,45 @@ interface WritingDraft {
 
 let writingDraft: WritingDraft | null = null;
 let claimDraft: { question: string; answer: string; claim: string; open: boolean } | null = null;
+let pilotStart: number | null = null;
+let pilotChat: number | null = null;
+
+export function routePilot(): HTMLElement {
+  const control = h("button", { type: "button", class: "btn small" });
+  const status = h("p", { class: "sub", role: "status" });
+  function update() {
+    const running = pilotStart !== null;
+    control.textContent = running
+      ? T({ tr: "Pilot kaydını kapat", en: "Stop pilot recording" })
+      : T({ tr: "Pilotu başlat", en: "Start the pilot" });
+    status.textContent = running
+      ? T({
+          tr: "Süre başladı. Kendi başlangıcınızı yazın, Sohbet’e geçin ve bir iddiayı RAG’de sınayın.",
+          en: "Timing started. Write your beginning, move to Chat and check one claim in RAG.",
+        })
+      : "";
+  }
+  control.addEventListener("click", () => {
+    pilotStart = pilotStart === null ? Date.now() : null;
+    pilotChat = null;
+    update();
+  });
+  update();
+  return h(
+    "details",
+    { class: "tc-reference", id: "tg-pilot", open: pilotStart !== null },
+    h("summary", { text: T({ tr: "15 dakikalık öğrenci pilotu", en: "15-minute learner pilot" }) }),
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Amacınız bir metin başlangıcını soruya dönüştürmek ve cevaptaki tek bir iddiayı kaynakla sınamak. Adım süreleri bu oturumda yerelde tutulur. RAG’de özeti ve kendi gözleminizi birlikte görebilirsiniz.",
+        en: "Turn a text beginning into a question and check one claim against a source. Step times are kept locally for this session. RAG shows the summary alongside your observation.",
+      }),
+    }),
+    control,
+    status,
+  );
+}
 
 export function writingDraftLink(prompt: string, continuation: string): HTMLElement {
   const link = h("a", {
@@ -19,6 +58,7 @@ export function writingDraftLink(prompt: string, continuation: string): HTMLElem
   });
   link.addEventListener("click", () => {
     writingDraft = { prompt, continuation };
+    if (pilotStart !== null) pilotChat ??= Math.max(pilotStart, Date.now());
   });
   return link;
 }
@@ -73,7 +113,11 @@ export function chatRouteTask(question: string, replyText: string): HTMLElement 
       area.reportValidity();
       return;
     }
-    location.assign(claimHref({ question, claim }));
+    const pilot: PilotTimes | undefined =
+      pilotStart !== null && pilotChat !== null
+        ? { startedAt: pilotStart, chatAt: pilotChat, evidenceAt: Math.max(pilotChat, Date.now()) }
+        : undefined;
+    location.assign(claimHref({ question, claim, pilot }));
   });
 
   const details = h(

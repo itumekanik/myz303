@@ -29,6 +29,7 @@ from pathlib import Path
 import torch
 from torch.nn import functional as F
 
+import chat_evidence as evidence
 from chat_assessment import PREVIOUS, SUITE, read_suite, report, source_prompt
 from export_transformer_assets import E, ROOT, T, pack, r, read_export, twin_of, unpack_weights
 
@@ -36,6 +37,7 @@ from export_transformer_assets import E, ROOT, T, pack, r, read_export, twin_of,
 DATA = Path(__file__).with_name("chat_curriculum.json")
 OUT = ROOT / "web" / "public" / "data" / "transformer-chat.js"
 RUN = ROOT / "runs" / "transformer-chat-lab" / "chat.pt"
+EVIDENCE_RUN = ROOT / "runs" / "transformer-chat-evidence" / "chat.pt"
 EOS = 0
 ANSWER_LIMIT = 48
 IGNORE = -100
@@ -71,12 +73,12 @@ class Turn:
         return len(self.prompt) + len(self.answer) - 1
 
 
-def read_dataset(path, tok, context):
+def read_dataset(path, tok, context, evidence_path=None):
     dataset = json.loads(path.read_text(encoding="utf-8"))
     parts = {part: [] for part in ("train", "validation", "test", "paraphrase")}
     families, questions = {}, {}
 
-    def add(part, family, question, reference):
+    def add(part, family, question, reference, reply_limit=ANSWER_LIMIT):
         key = question_text(question).casefold().rstrip("?!.")
         if not key or key in questions:
             raise SystemExit(f"Empty or repeated question in {path}: {question!r}")
@@ -85,7 +87,7 @@ def read_dataset(path, tok, context):
         turn = Turn(family, question, reference, prompt, answer)
         if 1 in prompt + answer or len(answer) <= 1:
             raise SystemExit(f"Unknown character or empty answer in {family}: {question!r} / {reference!r}")
-        if len(answer) > ANSWER_LIMIT or turn.length >= context:
+        if len(answer) > reply_limit or turn.length >= context:
             raise SystemExit(f"Turn exceeds model limits in {family}: {question!r} / {reference!r}")
         questions[key] = part
         parts[part].append(turn)
@@ -112,6 +114,13 @@ def read_dataset(path, tok, context):
         if part not in ("train", "validation") or family not in grounded_training or family in families:
             raise SystemExit(f"Invalid source-exercise split or family: {family}")
         add(part, family, source_prompt(item["source"], item["question"]), item["answer"])
+
+    if evidence_path:
+        extension = json.loads(evidence_path.read_text(encoding="utf-8"))
+        dataset["id"] = f"{dataset['id']}+{extension['id']}"
+        dataset["provenance"] = f"{dataset['provenance']} {extension['provenance']}"
+        for part, family, question, reference in evidence.practice(evidence_path):
+            add(part, family, question, reference, evidence.OUTPUT_LIMIT)
 
     if any(not turns for turns in parts.values()):
         raise SystemExit("Every question split needs at least one turn")
@@ -198,11 +207,11 @@ def fit(model, parts, args):
 
 
 @torch.inference_mode()
-def answer(model, turn):
+def answer(model, turn, limit=ANSWER_LIMIT):
     """Greedy decoding, the same token budget and stopping rule in Python and the browser."""
     ids = list(turn.prompt)
     out = []
-    for _ in range(min(ANSWER_LIMIT, model.s["context"] - len(ids))):
+    for _ in range(min(limit, model.s["context"] - len(ids))):
         score = model.read(model.stream(torch.tensor([ids]))[:, -1])
         next_id = int(score.argmax())
         if next_id == EOS:
@@ -248,23 +257,27 @@ def example_results(dataset, parts, base, chat, tok, outputs):
     return results
 
 
-def assess_model(model, cases, tok):
+def assess_model(model, cases, tok, *, limit=ANSWER_LIMIT, make_input=None):
     decoded = {}
     for case in cases:
-        question = source_prompt(case["source"], case["question"])
+        question = make_input(case) if make_input else source_prompt(case["source"], case["question"])
         prompt = prompt_ids(tok, question)
-        if 1 in prompt or len(prompt) + ANSWER_LIMIT > model.s["context"]:
+        if 1 in prompt or len(prompt) + limit > model.s["context"]:
             raise SystemExit(f"Assessment prompt cannot be decoded with the shared reply budget: {case['id']}")
-        turn = Turn(case["family"], question, case["reference"], prompt, [])
-        tokens, stopped = answer(model, turn)
+        turn = Turn(case["family"], question, case["reference"] or "", prompt, [])
+        tokens, stopped = answer(model, turn, limit)
         decoded[case["id"]] = {"text": tok.decode(tokens), "stopped": stopped}
     return decoded
 
 
+def read_chat_export(path):
+    text = path.read_text(encoding="utf-8-sig")
+    return json.loads(text.split('["transformer-chat"] = ', 1)[1].strip().removesuffix(";"))
+
+
 def previous_outputs(args, cases, build, tok, suite_digest, base_digest):
     if args.previous:
-        text = args.previous.read_text(encoding="utf-8-sig")
-        payload = json.loads(text.split('["transformer-chat"] = ', 1)[1].strip().removesuffix(";"))
+        payload = read_chat_export(args.previous)
         if payload["training"]["base_sha256"] != base_digest:
             raise SystemExit("Previous chat asset used a different base model")
         previous = twin_of(build, unpack_weights(payload["weights"]))
@@ -285,15 +298,47 @@ def previous_outputs(args, cases, build, tok, suite_digest, base_digest):
     return archive
 
 
+def evidence_input(case):
+    return evidence.source_input(case["sources"], case["question"])
+
+
+def evidence_report(args, cases, build, chat, tok, base_digest):
+    digest = json_file_hash(args.evidence_holdout)
+    options = {"limit": evidence.OUTPUT_LIMIT, "make_input": evidence_input}
+    if args.evidence_previous:
+        payload = read_chat_export(args.evidence_previous)
+        if payload["training"]["base_sha256"] != base_digest:
+            raise SystemExit("Previous evidence comparison model used a different base")
+        previous = twin_of(build, unpack_weights(payload["weights"]))
+        archive = {"suite_sha256": digest, "base_sha256": base_digest,
+                   "previous_asset_sha256": sha256(args.evidence_previous.read_bytes()),
+                   "replies": assess_model(previous, cases, tok, **options)}
+        args.evidence_previous_results.write_text(json.dumps(archive, ensure_ascii=False, indent=2) + "\n",
+                                                  encoding="utf-8", newline="\n")
+    else:
+        archive = json.loads(args.evidence_previous_results.read_text(encoding="utf-8"))
+    if (archive["base_sha256"] != base_digest or archive["suite_sha256"] != digest or
+            set(archive["replies"]) != {case["id"] for case in cases}):
+        raise SystemExit("Evidence archive does not match the base or frozen suite")
+    result = evidence.report(cases, {"previous": archive["replies"], "chat": assess_model(chat, cases, tok, **options)})
+    result.update({"suite_sha256": digest, "previous_asset_sha256": archive["previous_asset_sha256"]})
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", type=Path, default=DATA)
     parser.add_argument("--output", type=Path, default=OUT)
-    parser.add_argument("--checkpoint", type=Path, default=RUN)
+    parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--assessment", type=Path, default=SUITE)
     parser.add_argument("--previous", type=Path, help="score the earlier packed chat export")
     parser.add_argument("--previous-results", type=Path, default=PREVIOUS,
                         help="frozen replies of the earlier model, regenerated with --previous")
+    parser.add_argument("--evidence", action="store_true", help="include short answers with literal quotations")
+    parser.add_argument("--evidence-curriculum", type=Path, default=evidence.CURRICULUM)
+    parser.add_argument("--evidence-holdout", type=Path, default=evidence.HOLDOUT)
+    parser.add_argument("--evidence-previous", type=Path, help="score the previous packed model on quotation tasks")
+    parser.add_argument("--evidence-previous-results", type=Path, default=evidence.PREVIOUS)
     parser.add_argument("--export-only", action="store_true", help="export from the saved chat checkpoint")
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cuda" if torch.cuda.is_available() else "cpu")
     parser.add_argument("--steps", type=int, default=700)
@@ -302,6 +347,8 @@ def main():
     parser.add_argument("--lr", type=float, default=0.00035)
     parser.add_argument("--seed", type=int, default=7)
     args = parser.parse_args()
+    if args.checkpoint is None:
+        args.checkpoint = EVIDENCE_RUN if args.evidence else RUN
     if min(args.steps, args.eval_every, args.batch) <= 0 or args.lr <= 0 or args.seed < 0:
         parser.error("positive steps, eval interval, batch and learning rate, and a nonnegative seed are required")
     if args.device == "cuda" and not torch.cuda.is_available():
@@ -314,7 +361,8 @@ def main():
     base_file = shipped["gpt"]
     settings = T.settings(**base_file["settings"])
     tok = T.Tokenizer(base_file["chars"], base_file["merges"])
-    dataset, parts = read_dataset(args.dataset, tok, settings["context"])
+    dataset, parts = read_dataset(args.dataset, tok, settings["context"],
+                                  args.evidence_curriculum if args.evidence else None)
     cases = read_suite(args.assessment)
     seen_families = {turn.family for part in ("train", "validation") for turn in parts[part]}
     seen_inputs = {question_text(turn.question).casefold().rstrip("?!.")
@@ -323,9 +371,16 @@ def main():
            question_text(source_prompt(case["source"], case["question"])).casefold().rstrip("?!.") in seen_inputs
            for case in cases):
         raise SystemExit("Assessment families and examples must be held out")
+    evidence_cases = evidence.read_holdout(args.evidence_holdout) if args.evidence else []
+    if any(case["family"] in seen_families or
+           question_text(evidence_input(case)).casefold().rstrip("?!.") in seen_inputs
+           for case in evidence_cases):
+        raise SystemExit("Quotation assessment families and examples must be held out")
     base_numbers = unpack_weights(base_file["weights"])
     fingerprints = {"dataset_sha256": json_file_hash(args.dataset),
                     "base_sha256": sha256(json.dumps(base_file["weights"], sort_keys=True).encode())}
+    if args.evidence:
+        fingerprints["evidence_curriculum_sha256"] = json_file_hash(args.evidence_curriculum)
     for part, turns in parts.items():
         print(f"{part}: {len(turns)} questions, {len({turn.family for turn in turns})} families", flush=True)
 
@@ -372,6 +427,8 @@ def main():
                "paraphrases": paraphrases, "examples": example_results(dataset, parts, base, chat, tok, outputs),
                "answer_limit": ANSWER_LIMIT, "end_token": EOS, "assessment": assessment,
                "archived_evaluation": previous["archive_evaluation"]}
+    if args.evidence:
+        results["evidenceAssessment"] = evidence_report(args, evidence_cases, build, chat, tok, fingerprints["base_sha256"])
     data = json.dumps(results, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     text = ('/* Generated by web/tools/train_transformer_chat.py. Do not edit. */\n'
             '(window.__AI_DATA__ ||= {})["transformer-chat"] = ' + data + ';\n')
@@ -382,6 +439,8 @@ def main():
     print(f"wrote {args.output} ({len(text.encode('utf-8')) / 1e6:.2f} MB)", flush=True)
     print(f"test: {evaluation}; paraphrases: {paraphrases}", flush=True)
     print(f"assessment: {assessment['models']}", flush=True)
+    if args.evidence:
+        print(f"evidence assessment: {results['evidenceAssessment']['models']}", flush=True)
 
 
 if __name__ == "__main__":

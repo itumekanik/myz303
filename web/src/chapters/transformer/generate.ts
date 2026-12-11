@@ -31,7 +31,7 @@ import {
   withLab,
   type Lab,
 } from "./page.ts";
-import { writingDraftLink } from "./route-task.ts";
+import { routePilot, writingDraftLink } from "./route-task.ts";
 
 /** A written token: its number, its probability under the model (temperature 1), and the candidates it was drawn from. */
 interface Step {
@@ -437,6 +437,7 @@ function writeCard(): HTMLElement {
         en: "Start by writing one token and selecting it. Compare the model's original probabilities with the candidates kept for sampling. Then set the temperature to 0 and try the same prompt: each step writes the most probable token.",
       }),
     ),
+    routePilot(),
     promptBlock(),
     toolsHost,
     settings,

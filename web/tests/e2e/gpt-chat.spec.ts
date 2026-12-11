@@ -99,3 +99,46 @@ test("GPT chat assessment separates grounded answers from abstention and exposes
   await expect(picker).toHaveValue(sourceCase.id);
   void errors;
 });
+
+test("GPT chat displays separate answer and literal evidence checks and replays the same source", async ({ page, errors }) => {
+  test.setTimeout(90_000);
+  const data = trainedExport().evidenceAssessment!;
+  const item =
+    data.cases.find((entry) => entry.evidence && entry.outputs.chat.quoteExact) ??
+    data.cases.find((entry) => entry.evidence && entry.outputs.chat.text);
+  expect(item).toBeDefined();
+  if (!item) return;
+  await page.setViewportSize({ width: 320, height: 780 });
+  await open(page, "transformer.html#sohbet");
+  const panel = page.locator("#tc-grounded");
+  await panel.locator("summary").first().click();
+  const table = panel.getByRole("table", { name: "Ayrı tutulan sorulardaki sonuçlar" });
+  const current = data.models.chat;
+  await expect(table.getByRole("columnheader", { name: "Cevap ölçütü" })).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Birebir dayanak" })).toBeVisible();
+  await expect(table.getByRole("row", { name: /Güncel sohbet modeli/ }).locator("td")).toHaveText([
+    current.answerCorrect + " / " + current.answerable,
+    current.quoteExact + " / " + current.answerable,
+    current.fullyGrounded + " / " + current.answerable,
+    current.abstained + " / " + current.unanswerable,
+  ]);
+
+  const picker = panel.getByRole("combobox", { name: "Kaynak değerlendirme sorusu" });
+  await picker.selectOption(item.id);
+  const inspector = panel.locator("#tc-grounded-inspector");
+  for (const passage of item.sources) await expect(inspector).toContainText(passage);
+  await expect(inspector.locator('[data-evidence-model="chat"] [data-evidence-output]')).toHaveText(item.outputs.chat.text);
+  await inspector.getByText("Beklenen cevap ve dayanak").click();
+  await expect(inspector.getByText(item.evidence!, { exact: false }).last()).toBeVisible();
+  expect(await overflows(page)).toBe(false);
+
+  await panel.getByRole("button", { name: "Aynı kaynak ve soru ile yeniden çalıştır" }).click();
+  const field = page.getByRole("textbox", { name: "Başlangıç veya soru" });
+  await expect(field).toHaveValue(item.input);
+  await expect(field).toBeFocused();
+  await expect(page.locator("#tc-token-budget")).toContainText(`Çıktıya ${data.limit} token ayrıldı.`);
+  await expect(page.getByRole("checkbox", { name: /Temel GPT’ye de aynı/ })).toBeChecked();
+  await page.getByRole("button", { name: "İki modeli çalıştır" }).click();
+  await expect(page.locator("#tc-results .tc-generated").last()).toHaveText(item.outputs.chat.text, { timeout: 30_000 });
+  void errors;
+});

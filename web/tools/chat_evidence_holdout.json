@@ -1,0 +1,22 @@
+{
+  "id": "literal-evidence-holdout-v1",
+  "provenance": "Authored fictional cases frozen before fitting the short-answer and quotation model. Families, subjects and records are outside training and development.",
+  "cases": [
+    {"id":"fair-stands","family":"blind-fair","kind":"number","question":"Fuar alanında kaç stant kuruldu?","sources":["Fuar alanında 9 stant kuruldu. Sabah kapılar açıldı."],"reference":"9","aliases":["9 stant","Stant sayısı 9","Fuar alanında 9 stant kuruldu"],"evidence":"Fuar alanında 9 stant kuruldu."},
+    {"id":"spool-width","family":"blind-spool","kind":"number","question":"Makaranın genişliği kaç cm?","sources":["Makaranın genişliği 14 cm. Makara depoda durur."],"reference":"14 cm","aliases":["Makaranın genişliği 14 cm","Genişlik 14 cm"],"evidence":"Makaranın genişliği 14 cm."},
+    {"id":"deck-volume","family":"blind-aquarium","kind":"number","question":"Akvaryumun hacmi kaç litre?","sources":["Cam panel temizlendi.","Akvaryumun hacmi 24 litre."],"reference":"24 litre","aliases":["Akvaryumun hacmi 24 litre","Hacim 24 litre"],"evidence":"Akvaryumun hacmi 24 litre."},
+    {"id":"shelf-balls","family":"blind-workbench","kind":"number","question":"Sepette kaç top vardı?","sources":["Boş sandık kenara alındı. Sepette 12 top vardı."],"reference":"12","aliases":["12 top","Top sayısı 12","Sepette 12 top vardı"],"evidence":"Sepette 12 top vardı."},
+    {"id":"blue-arrow","family":"blind-arrow","kind":"definition","question":"Mavi ok ne demektir?","sources":["Mavi ok yön demektir. Kutu kapalı durur."],"reference":"yön","aliases":["Mavi ok yön demektir","Yön demektir"],"evidence":"Mavi ok yön demektir."},
+    {"id":"purple-square","family":"blind-square","kind":"definition","question":"Mor kare neyi belirtir?","sources":["Kırmızı mühür uyarı demektir.","Mor kare bekleme demektir."],"reference":"bekleme","aliases":["Mor kare bekleme demektir","Bekleme demektir"],"evidence":"Mor kare bekleme demektir."},
+    {"id":"amber-circle","family":"blind-sign","kind":"definition","question":"Sarı halka ne demektir?","sources":["Sarı halka denetim demektir."],"reference":"denetim","aliases":["Sarı halka denetim demektir","Denetim demektir"],"evidence":"Sarı halka denetim demektir."},
+    {"id":"white-tab","family":"blind-tab","kind":"definition","question":"Beyaz sekme hangi durumu gösterir?","sources":["Beyaz sekme iade demektir. Renkler çizelgede bulunur."],"reference":"iade","aliases":["Beyaz sekme iade demektir","İade demektir"],"evidence":"Beyaz sekme iade demektir."},
+    {"id":"verified-chair","family":"blind-chairs","kind":"conflict","question":"Kesin kayda göre kaç tabure kondu?","sources":["Tahmini kayıt: 7 tabure kondu.","Kesin kayıt: 11 tabure kondu."],"reference":"11","aliases":["11 tabure","Tabure sayısı 11","11 tabure kondu"],"evidence":"Kesin kayıt: 11 tabure kondu."},
+    {"id":"last-batch","family":"blind-balls","kind":"conflict","question":"Son kayda göre kaç bilye toplandı?","sources":["Son kayıt: 16 bilye toplandı.","İlk kayıt: 18 bilye toplandı."],"reference":"16","aliases":["16 bilye","Bilye sayısı 16","16 bilye toplandı"],"evidence":"Son kayıt: 16 bilye toplandı."},
+    {"id":"ambiguous-ticket","family":"blind-tickets","kind":"conflict","question":"Kaç bilet ayrıldı?","sources":["Kayıt: 8 bilet ayrıldı.","Kayıt: 12 bilet ayrıldı."],"reference":null,"aliases":[],"evidence":null},
+    {"id":"ambiguous-marker","family":"blind-pins","kind":"conflict","question":"Kaç raptiye bulundu?","sources":["Kayıt: 5 raptiye bulundu.","Kayıt: 9 raptiye bulundu."],"reference":null,"aliases":[],"evidence":null},
+    {"id":"missing-weight","family":"blind-tin","kind":"missing","question":"Tenekenin kütlesi kaç gram?","sources":["Teneke sabah geldi. Ağırlık daha sonra yazılacak."],"reference":null,"aliases":[],"evidence":null},
+    {"id":"missing-note","family":"blind-bundle","kind":"missing","question":"Deste kaç kağıttan oluşuyor?","sources":["Deste için yeni not hazırlandı. Sayfa adedi yazılmadı."],"reference":null,"aliases":[],"evidence":null},
+    {"id":"missing-badge","family":"blind-ribbon","kind":"missing","question":"Gümüş şerit ne demektir?","sources":["Gümüş şerit listede yok.","Bakır şerit kontrol demektir."],"reference":null,"aliases":[],"evidence":null},
+    {"id":"missing-pause","family":"blind-stage","kind":"missing","question":"Sahnede kaç mikrofon kaldı?","sources":[],"reference":null,"aliases":[],"evidence":null}
+  ]
+}

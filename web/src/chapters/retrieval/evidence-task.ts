@@ -4,6 +4,7 @@ import { search, TfIdf } from "../../engines/text/tfidf.ts";
 import { takeClaimTransfer } from "../../shared/claim-transfer.ts";
 import { h } from "../../shared/core.js";
 import { lang, nf, T } from "../../shared/plots.ts";
+import { pilotReceipt } from "./pilot-receipt.ts";
 
 interface PassageHit {
   source: string;
@@ -79,6 +80,7 @@ async function lookUp() {
 }
 
 export function evidenceTask(): HTMLElement {
+  const pilot = transfer?.pilot ? pilotReceipt(transfer.pilot) : null;
   const field = (key: "claim" | "query" | "source" | "quote", label: string, max: number, rows?: number) => {
     const id = "rr-claim-" + key;
     const input = h(rows ? "textarea" : "input", { class: rows ? "eb-text" : "eb-input eb-wide", id, maxlength: max, rows }) as
@@ -225,6 +227,7 @@ export function evidenceTask(): HTMLElement {
     }
     state.saved = state.verdict;
     showVerdict();
+    pilot?.markChecked(verdicts[state.verdict as keyof typeof verdicts]);
   });
 
   refreshResults = showResults;
@@ -249,5 +252,6 @@ export function evidenceTask(): HTMLElement {
     status,
     results,
     assessment,
+    pilot?.element ?? null,
   );
 }

@@ -32,8 +32,24 @@ Kapanış görevinde Üretim sekmesindeki metin Sohbet'e taşınıyor. Öğrenci
 Sohbetten seçtiği tek iddiayı RAG'de derlemden bulduğu veya kendisinin eklediği bir alıntıyla
 karşılaştırıyor. İddia, alıntı ve değerlendirme ekranda birlikte izlenebiliyor.
 
-Sohbet eğitimine kaynaklı cevaplar, çelişen bilgiyi ayırt etme ve kaynak yetersizken çekimser
-kalma örnekleri eklendi. Ayrı değerlendirmede 14 cevaplanabilir ve 8 cevaplanamaz soru bulunuyor.
-Yeni model, cevaplanamaz 8 sorunun 4'ünde uygun çekimserlik gösterdi. Cevaplanabilir 14 soruda
+İkinci sohbet koşusunda kaynaklı cevaplar, çelişen bilgiyi ayırt etme ve kaynak yetersizken çekimser
+kalma örnekleri eklendi. Bu değerlendirmede 14 cevaplanabilir ve 8 cevaplanamaz soru bulunuyor.
+O koşuda model, cevaplanamaz 8 sorunun 4'ünde uygun çekimserlik gösterdi. Cevaplanabilir 14 soruda
 ölçütün aradığı kavramları doğrulayan cevap üretmedi. Derste bu iki sonuç ayrı tablolarda ve
 modelin gerçek çıktılarıyla gösteriliyor.
+
+Üretim'deki isteğe bağlı pilot, Sohbet'e ve RAG'ye geçiş sürelerini ölçüyor. RAG'de öğrenci kanıt
+kararını ve nerede duraksadığını yerel özette görebiliyor. [15 dakikalık öğrenci pilotu](09-ogrenci-pilotu.md)
+
+## Kısa cevap ve dayanak cümlesi
+
+Üçüncü sohbet koşusunda sayı ve birim, tanım, çelişen kayıt ve eksik kaynak örnekleri kullanıldı.
+Ayrı tutulan 16 sorunun 10'u cevaplanabiliyor. Önceki modelin kısa cevap ölçütü 0/10,
+güncel modelinki 7/10. Yetersiz veya belirsiz kaynakta uygun çekimserlik 2/6'dan 6/6'ya
+yükseldi. İki model de beklenen kaynak cümlesini 10 sorunun hiçbirinde birebir aktaramadı.
+Sohbet ekranı cevabı ve alıntıyı ayrı ölçüyor.
+
+RAG'deki Atölye örneği eğitimde görüldü. Model, doğru fiş eklenince 4 cevabını fişten
+birebir alıntıyla verdi. Ayrı testteki Fuar örneğinde doğru pasajı okurken 9 cevabını
+verdi ve kaynakta bulunmayan bir dayanak yazdı. Üç koşulda da ders, paketli modelin
+ürettiği metni gösteriyor.

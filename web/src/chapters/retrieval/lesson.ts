@@ -95,18 +95,25 @@ function theory(panel: HTMLElement): void {
 
 function play(panel: HTMLElement): void {
   const example = CASES[state.example];
+  const chooseExample = (index: number) => {
+    state.example = index;
+    state.query = CASES[index].queries[0];
+    state.draft = null;
+    state.checked = null;
+    play(panel);
+  };
   const scenarios = h(
     "select",
     { class: "eb-input", id: "rr-case" },
     ...CASES.map((c, i) => h("option", { value: String(i), text: T(c.title) })),
   ) as HTMLSelectElement;
   scenarios.value = String(state.example);
-  scenarios.addEventListener("change", () => {
-    state.example = Number(scenarios.value);
-    state.query = CASES[state.example].queries[0];
-    state.draft = null;
-    state.checked = null;
-    play(panel);
+  scenarios.addEventListener("change", () => chooseExample(Number(scenarios.value)));
+  const workedExamples = CASES.flatMap((item, index) => {
+    if (!item.worked) return [];
+    const action = button(T(item.title), () => chooseExample(index), "btn small");
+    action.setAttribute("aria-pressed", String(index === state.example));
+    return [action];
   });
 
   const query = h("input", { type: "search", class: "eb-input eb-wide", id: "rr-query" }) as HTMLInputElement;
@@ -123,7 +130,7 @@ function play(panel: HTMLElement): void {
   const generation = generationCard(example);
 
   const draw = () => {
-    const found = retrieve(lang(), issued(), state.limit);
+    const found = retrieve(lang(), issued(), state.limit, example.passages);
     const evidence = found.find(({ passage }) => passage.id === example.evidence)?.passage;
     const contradiction = found.find(({ passage }) => passage.id === example.contradiction)?.passage;
     const expectation = evidence?.id ?? (contradiction ? `against-${contradiction.id}` : "none");
@@ -302,11 +309,33 @@ function play(panel: HTMLElement): void {
         h("p", {
           class: "sub",
           text: T({
-            tr: "Arama üç kurgu belgeyi TF-IDF ile sıralar. Önce modelin üç koşuldaki sonuçlarını karşılaştırın. Aşağıdaki ayrı alıştırmada ders için hazırlanmış bir iddiayı da kaynakla sınayabilirsiniz.",
-            en: "Search ranks three fictional documents with TF-IDF. Compare the model's three conditions first. In the separate exercise below, you can also check a prepared claim against a source.",
+            tr: "Arama, görevdeki kurgu belgeleri TF-IDF ile sıralar. Önce modelin üç koşuldaki sonuçlarını karşılaştırın. Aşağıdaki ayrı alıştırmada ders için hazırlanmış bir iddiayı da kaynakla sınayabilirsiniz.",
+            en: "Search ranks the task’s fictional documents with TF-IDF. Compare the model's three conditions first. In the separate exercise below, you can also check a prepared claim against a source.",
           }),
         }),
+        h(
+          "div",
+          { class: "eb-tools", role: "group", "aria-label": T({ tr: "İncelemek için iki örnek", en: "Two examples to inspect" }) },
+          ...workedExamples,
+        ),
         h("div", { class: "eb-tools" }, h("label", { for: "rr-case", text: T({ tr: "Görev", en: "Task" }) }), scenarios),
+        example.worked
+          ? h("p", {
+              class: "sub",
+              "data-rag-provenance": example.worked.provenance,
+              text: T(
+                example.worked.provenance === "training"
+                  ? {
+                      tr: "Eğitimden örnek · Model bu soru ve kaynak biçimini eğitimde gördü. Üç koşuldaki farkı inceleyin.",
+                      en: "Training example · The model saw this question and source format during training. Inspect the differences across the three conditions.",
+                    }
+                  : {
+                      tr: "Ayrılmış değerlendirmeden örnek · Model bu soruyu ve pasajı eğitim sırasında görmedi. Üç koşuldaki farkı inceleyin.",
+                      en: "Held-out assessment example · The model did not see this question and passage during training. Inspect the differences across the three conditions.",
+                    },
+              ),
+            })
+          : null,
         h("p", { class: "eb-intro", text: T(example.question) }),
         searchForm,
         h("div", { class: "eb-tools" }, ...example.queries.map((q) => button(T(q), () => run(q), "btn small"))),

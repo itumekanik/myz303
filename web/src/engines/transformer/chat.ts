@@ -55,6 +55,46 @@ export interface ChatAssessment {
   cases: AssessmentCase[];
 }
 
+export type EvidenceModel = "previous" | "chat";
+export type EvidenceKind = "number" | "definition" | "conflict" | "missing";
+
+export interface EvidenceOutput {
+  text: string;
+  stopped: boolean;
+  answerCorrect: boolean;
+  quoteExact: boolean;
+  abstained: boolean;
+}
+
+export interface EvidenceCase {
+  id: string;
+  family: string;
+  kind: EvidenceKind;
+  question: string;
+  input: string;
+  sources: string[];
+  reference: string | null;
+  evidence: string | null;
+  outputs: Record<EvidenceModel, EvidenceOutput>;
+}
+
+export interface EvidenceTotals {
+  answerable: number;
+  unanswerable: number;
+  answerCorrect: number;
+  quoteExact: number;
+  fullyGrounded: number;
+  abstained: number;
+}
+
+export interface EvidenceAssessment {
+  protocol: string;
+  limit: number;
+  families: number;
+  cases: EvidenceCase[];
+  models: Record<EvidenceModel, EvidenceTotals>;
+}
+
 export interface ChatFile {
   version: 1;
   answer_limit: 48;
@@ -76,6 +116,7 @@ export interface ChatFile {
   archived_evaluation?: { base: ChatScore; chat: ChatScore };
   examples: ChatExample[];
   assessment?: ChatAssessment;
+  evidenceAssessment?: EvidenceAssessment;
 }
 
 export function loadChat(): Promise<ChatFile> {
@@ -90,6 +131,30 @@ export interface ChatPrompt {
 
 export function questionText(text: string): string {
   return normalise(text).replace(/\n+/g, " ");
+}
+
+/** Read the model's answer and literal-quotation fields without altering their content. */
+export function parseEvidenceReply(text: string): { answer: string; quote: string | null } {
+  const content = text.trim();
+  const marker = /(?:^|\s)dayanak\s*:/iu.exec(content);
+  const answer = (marker ? content.slice(0, marker.index) : content).replace(/^yan[ıiIİ]t\s*:\s*/iu, "").trim();
+  return {
+    answer,
+    quote: marker ? content.slice(marker.index + marker[0].length).trim() || null : null,
+  };
+}
+
+/** Compare full sentences after folding Unicode and spaces, then removing outer quotation marks. */
+export function literalEvidenceMatch(quote: string, sentence: string): boolean {
+  const compact = (text: string) =>
+    text
+      .normalize("NFC")
+      .trim()
+      .replace(/^["“”‘’']+|["“”‘’']+$/gu, "")
+      .trim()
+      .replace(/\s+/gu, " ");
+  const candidate = compact(quote);
+  return candidate !== "" && candidate === compact(sentence);
 }
 
 /** Trailing newline is a token on its own since encode() strips trailing whitespace. */
