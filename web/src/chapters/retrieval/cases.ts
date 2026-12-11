@@ -29,12 +29,15 @@ export const PASSAGES = [
   },
 ];
 
+export type Passage = (typeof PASSAGES)[number];
+
 interface Example {
   title: Text;
   question: Text;
   claim: Text;
   /** This is a prepared answer key for the exercise, not an automatic fact checker. */
   evidence: string | null;
+  contradiction?: string;
   queries: [Text, Text];
 }
 
@@ -67,6 +70,17 @@ export const CASES: Example[] = [
     queries: [
       { tr: "K-17 saha özeti", en: "K-17 field summary" },
       { tr: "ikinci okumada ölçüm günü", en: "second reading measurement date" },
+    ],
+  },
+  {
+    title: { tr: "Çelişen cevap", en: "Contradicted answer" },
+    question: { tr: "K-17 ilk okumada ne kadar yer değiştirdi?", en: "How far did K-17 move at the first reading?" },
+    claim: { tr: "K-17 ilk okumada 18 mm yer değiştirdi.", en: "K-17 moved 18 mm at the first reading." },
+    evidence: null,
+    contradiction: "P1",
+    queries: [
+      { tr: "saha özeti", en: "field summary" },
+      { tr: "birinci okumada 12 mm", en: "first reading recorded 12 mm" },
     ],
   },
 ];

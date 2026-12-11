@@ -30,6 +30,8 @@ Dersin korunması gereken yanı, öğrencinin gerçek bir hesabı izleyebilmesi.
 
 ## Kapsam ve öncelik
 
+Güncel Astra dalındaki karşılıklar [uygulama durumu tablosunda](08-uygulama-durumu.md) yer alıyor.
+
 Web dersinin girişini, sekiz bölümün sekmelerini, ilgili Python örneklerini, veri üretme ve dışa aktarma akışlarını, ortak arayüzü, derlem belgelerini ve testleri öğrenci görevleri üzerinden izledim. Önceki `reviews/` belgeleri, önceki bulguların durumunu anlamak için referans. Bu inceleme güncel kaynak hakkında. İncelemeler sayısal karşı örnek, tarayıcı tekrarı veya kod yolu kanıtını işaretliyor. Tarihsel ve kaynak kökeni ayrıntıları ilgili raporda bulunuyor. Tüm derlem belgelerinin mesleki doğruluğu için ayrı bir uzman incelemesi gerekir.
 
 - **P1** Doğrudan yanlış bir kavramı, yanlış ölçümü veya girdiyle uyuşmayan sonucu öğrenciye öğretebilecek sorun.

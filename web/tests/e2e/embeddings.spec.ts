@@ -203,6 +203,7 @@ test.describe("chapter 6: embeddings", () => {
     await query.press("Enter");
     await expect(root.locator(".eb-hits")).toHaveCount(0);
     await expect(root).toContainText("Eşleşen bir şey yok");
+    await expect(root.getByRole("link", { name: "RAG laboratuvarı" })).toHaveAttribute("href", "retrieval.html#deneme");
     expect(await overflows(page)).toBe(false);
     void errors;
   });

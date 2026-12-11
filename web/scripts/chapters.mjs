@@ -16,6 +16,7 @@ const TAB_IDS = [
   "attend",
   "senses",
   "generate",
+  "chat",
   "layers",
   "vit",
   "inside",

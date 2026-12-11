@@ -471,6 +471,41 @@ function buildBoundaryDemo() {
 // Chosen so AND, OR and NAND all end with every point clearly off the boundary
 const RULE_START = { w: [-0.4, 0.4], b: 0.1 };
 const RS = { gate: "and", eta: 0.2, model: null, i: 0, epoch: 1, mistakes: 0, history: [], log: [], last: null, done: false, timer: 0 };
+const ruleProbe = { bias: -1, label: 1 };
+
+function buildRuleProbe() {
+  const bias = h("select", {}, ...[-1, 0].map((b) => h("option", { value: b, selected: b === ruleProbe.bias, text: fmtNum(b, 0) })));
+  const label = h("select", {}, ...[0, 1].map((y) => h("option", { value: y, selected: y === ruleProbe.label, text: String(y) })));
+  const result = h("p", { id: "p-rule-probe-result", role: "status" });
+
+  function update() {
+    ruleProbe.bias = Number(bias.value);
+    ruleProbe.label = Number(label.value);
+    const point = [0, 0];
+    const model = { w: [0, 0], b: ruleProbe.bias };
+    const before = ruleStep(model, point, ruleProbe.label, 0.2);
+    const score = zOf(model.w, model.b, point);
+    const prediction = stepFn(score);
+    result.textContent = L({
+      tr: `Puan z ${nf(before.z, 1)} → ${nf(score, 1)} · tahmin ${before.yHat} → ${prediction} · hedef ${ruleProbe.label} · ${before.e ? "bias güncellendi" : "güncelleme yok"}.`,
+      en: `Score z ${nf(before.z, 1)} → ${nf(score, 1)} · prediction ${before.yHat} → ${prediction} · target ${ruleProbe.label} · ${before.e ? "bias updated" : "no update"}.`,
+    });
+  }
+
+  bias.addEventListener("change", update);
+  label.addEventListener("change", update);
+  update();
+  return h("details", { id: "p-rule-probe" },
+    h("summary", { text: L({ tr: "Puan değişince sınıf da değişir mi?", en: "Does the class change when the score does?" }) }),
+    h("p", { text: L({
+      tr: "Tek örnekte x = (0, 0), w = (0, 0) ve η = 0,2. Başlangıç puanını sıfır seçin, ardından iki etiketi de deneyin. Hangi durumda düzeltme yapılır?",
+      en: "For this single example x = (0, 0), w = (0, 0) and η = 0.2. Set the starting score to zero and try both labels. When does an update happen?",
+    }) }),
+    h("div", { class: "t-controls" },
+      h("label", {}, L({ tr: "Başlangıç puanı z ", en: "Starting score z " }), bias),
+      h("label", {}, L({ tr: "Hedef etiket y ", en: "Target label y " }), label)),
+    result);
+}
 function resetRule() {
   RS.model = { w: [...RULE_START.w], b: RULE_START.b };
   Object.assign(RS, { i: 0, epoch: 1, mistakes: 0, history: [], log: [], last: null, done: false });
@@ -873,10 +908,7 @@ function buildTheory() {
     sectionCard("p-boundary", 2, B, [html("p", {}, B.p1), formula(R`w_1 x_1 + w_2 x_2 + b = 0`), html("p", {}, B.p2), html("p", {}, B.p3),
       html("p", {}, B.p4), html("div", { class: "in-model" }, B.model)], buildBoundaryDemo()),
     sectionCard("p-rule", 3, Rt, [html("p", {}, Rt.p1), formula(R`\mathbf w \leftarrow \mathbf w + \eta\,(y - \hat y)\,\mathbf x \qquad b \leftarrow b + \eta\,(y - \hat y)`),
-      cases, html("p", {}, Rt.p2), html("p", {}, {
-        tr: R`Bir düzeltme, puanı doğru tarafa iter. Örneğin \(\mathbf{x} = (0,0)\), \(y = 1\), \(b = -1\) ve \(\eta = 0{,}2\) iken \(b\) değeri −0,8 olur. Puan artar ama henüz sıfırı geçmediği için tahmin hâlâ 0'dır.`,
-        en: R`A correction moves the score toward the right side. With \(\mathbf{x} = (0,0)\), \(y = 1\), \(b = -1\) and \(\eta = 0.2\), the new \(b\) is −0.8. The score goes up but the prediction stays 0 until the score crosses zero.`,
-      }), html("p", {}, Rt.p3), html("div", { class: "in-model" }, Rt.model)], buildRuleDemo()),
+      cases, html("p", {}, Rt.p2), buildRuleProbe(), html("p", {}, Rt.p3), html("div", { class: "in-model" }, Rt.model)], buildRuleDemo()),
     sectionCard("p-converge", 4, C, [html("p", {}, C.p1), html("p", {}, C.p2), formula(R`\text{${L({ tr: "düzeltme sayısı", en: "corrections" })}} \;\le\; \left(\frac{R}{\gamma}\right)^{2}`),
       html("p", {}, C.p3), html("div", { class: "in-model" }, C.model)], buildConvergeDemo()),
     sectionCard("p-xor", 5, X, [html("p", {}, X.p1), html("p", {}, X.try), html("p", {}, X.p2), html("p", {}, X.p3), html("div", { class: "in-model" }, X.model),

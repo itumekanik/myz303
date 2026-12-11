@@ -160,8 +160,8 @@ const S: Record<string, Section> = {
         en: R`Softmax is hard against large gaps: when the scores spread far apart, nearly all the weight goes to the largest one. Then the gradients of the other words get close to zero too, and attention struggles to learn. [[scaled-dot-product|Scaled dot-product attention]] (Vaswani et al. 2017) divides the score by \(\sqrt d\): the variance is back to 1 whatever the dimension.`,
       },
       {
-        tr: R`Bölmek softmax'ın sıcaklığını sabitler. Demoda boyutu büyütün: bölünmeden en büyük ağırlık 1'e yaklaşır; bölününce boyuttan bağımsız kalır. 2. kısımdaki keskinlik β da aynı işi görüyordu: skorları bir sayıyla çarpmak.`,
-        en: R`Dividing fixes the softmax's temperature. Raise the dimension in the demo: undivided, the largest weight approaches 1; divided, it stays the same whatever the dimension. The sharpness β of section 2 did the same job: multiplying the scores by a number.`,
+        tr: R`Demoda boyutu büyütün. Ölçeklenmemiş skorların farkı büyüdükçe en yüksek ağırlık ortalamada 1'e yaklaşır. Bu rastgele vektör deneyinde ölçekleme, ortalama en yüksek ağırlığın boyutlar arasında benzer kalmasını sağlar. 2. kısımdaki keskinlik β da softmax'tan önce skorların ölçeğini değiştiriyordu.`,
+        en: R`Increase the dimension in the demo. As the unscaled scores spread, the largest weight approaches 1 on average. In this random-vector experiment, scaling keeps the mean largest weight similar across dimensions. The sharpness β in section 2 also changed the scale of the scores before softmax.`,
       },
     ],
     model: {
@@ -194,16 +194,16 @@ const S: Record<string, Section> = {
     h: { tr: "Boşluk doldurma: ağırlıklar nasıl öğrenilir?", en: "Filling blanks: how the weights are learned" },
     p: [
       {
-        tr: R`Dikkat ağırlıklarına kimse etiket vermez. Ağ bir göreve göre eğitilir ve ağırlıklar o görevi iyi yapacak biçimde oluşur. Görevimiz BERT'in ön eğitim görevlerinden biri, [[masked-language-model|maskeli dil modeli]]: her cümlenin bilinen kelimelerinin %15'i [MASK] olur ve model gizlenen kelimeyi 6.775 kelime arasından tahmin eder.`,
-        en: R`Nobody labels the attention weights. The network is trained for a task, and the weights take the shape that does the task well. Our task is one of BERT's pre-training tasks, a [[masked-language-model|masked language model]]: 15% of every sentence's known words become [MASK] and the model guesses the hidden word among 6,775.`,
+        tr: R`Dikkat ağırlıkları, bir sonuca ulaşmaya çalışan ağ tarafından öğrenilir. Buradaki [[masked-language-model|maskeli dil modeli]], BERT'in ön eğitim hedeflerinden birinin küçük bir örneğidir. Bilinen kelimelerin yaklaşık %15'i gizlenir. Boşluğun hem solundaki hem sağındaki kelimeler ipucu verir. GPT'nin sonraki token görevinde ise hedef, girdinin hemen sağındaki henüz görünmeyen tokendır. <a href="https://arxiv.org/abs/1810.04805">BERT çalışması</a>.`,
+        en: R`The network learns attention weights while pursuing an objective. The [[masked-language-model|masked language model]] here is a small example of one of BERT's pretraining objectives. About 15% of the known words are hidden. Words on both sides of a blank provide clues. In GPT's next-token objective, the target is the unseen token immediately to the right of the input. <a href="https://arxiv.org/abs/1810.04805">BERT paper</a>.`,
       },
       {
         tr: R`Gizlenen yerdeki çıktı h her kelimenin vektörüyle çarpılır ve softmax olasılıklara çevirir; vektörler girdidekilerin aynısıdır (bağlı ağırlıklar). Kayıp, doğru kelimenin olasılığının eksi logaritmasıdır ([[cross-entropy|çapraz entropi]]). [[backprop|Geri yayılım]] bu kaybın gradyanını \(W_O\)'ya, değerlere ve softmax'tan geçip \(W_Q\) ile \(W_K\)'ya taşır: boşluğu doldurmaya yarayan kelimeye bakmak kaybı düşürür, o yüzden öğrenilir.`,
         en: R`The output h at the hidden place is multiplied by every word's vector and softmax turns that into probabilities; the vectors are the same as at the input (tied weights). The loss is minus the logarithm of the right word's probability ([[cross-entropy|cross-entropy]]). [[backprop|Backpropagation]] carries the gradient of this loss to \(W_O\), to the values and, through the softmax, to \(W_Q\) and \(W_K\): looking at the word that helps fill the blank lowers the loss, so it is learned.`,
       },
       {
-        tr: R`Hiç bilgi yokken 6.775 kelimeden birini seçmenin kaybı \(\ln 6775 = 8{,}82\). Yalnızca kelime sıklığını bilen bir model (her boşluğa "ve, bir, m, bu, için") test boşluklarında 7,62'ye iniyor; ilk beş tahmininde doğru kelime %9,4. Bağlamı eşit ağırlıkla okuyan model 6,34 ve %15,3; dikkat 6,07 ve %19,8. Eğitimde 13.562 cümle ve her turda yeni boşluklar kullanıldı; [[val-set|doğrulama]] kaybının en düşük olduğu 21. tur saklandı ([[early-stopping|erken durdurma]]).`,
-        en: R`With no information at all, picking one of 6,775 words costs \(\ln 6775 = 8.82\). A model that knows only how frequent the words are (for every blank "ve, bir, m, bu, için") gets down to 7.62 on the test blanks; the right word is among its first five guesses 9.4% of the time. The model that reads the context with equal weights gets 6.34 and 15.3%; attention 6.07 and 19.8%. Training used 13,562 sentences with new blanks in every epoch; the epoch with the lowest [[val-set|validation]] loss, the 21st, was kept ([[early-stopping|early stopping]]).`,
+        tr: R`6.775 kelimeye eşit olasılık veren modelin kaybı \(\ln 6775 = 8{,}82\). Arşiv deneyinde ilk beş isabet, kelime sıklığıyla %9,4, eşit ağırlıklı bağlamla %15,3 ve öğrenilmiş dikkatle %19,8 oldu. Arşiv koşusunun başlangıç sözlüğü ve gömmeleri bütün derlemi kullanmıştı. Eğitim sekmesinde yalnız eğitim belgeleriyle yeniden kurulan dört modeli aynı test boşluklarında karşılaştırabilirsiniz.`,
+        en: R`A model that assigns equal probability to 6,775 words has a loss of \(\ln 6775 = 8.82\). In the archived experiment, top-5 was 9.4% for word frequency, 15.3% for equal-weight context and 19.8% for learned attention. The archived runs used the entire corpus for their starting vocabulary and embeddings. The Training tab compares four models built from training documents only on matching test blanks.`,
       },
     ],
     model: {
@@ -249,8 +249,8 @@ const S: Record<string, Section> = {
       },
     ],
     model: {
-      tr: R`Ön denemede 1 başlık ilk beşte %19,1, 2 başlık %19,9, 5 başlık yine %19,9 verdi: bu derlem için iki başlık yetiyor. Eğitim sekmesinde başlık sayısını değiştirip kendiniz deneyebilirsiniz.`,
-      en: R`In the pilot, 1 head gave 19.1% top-5, 2 heads 19.9%, 5 heads 19.9% again: two heads are enough for this corpus. You can change the number of heads in the Training tab and try it yourself.`,
+      tr: R`Ön denemede ilk beş isabet bir başlıkta %19,1, iki başlıkta %19,9 ve beş başlıkta %19,9'du. Bu koşuda iki başlıktan beşe çıkmak puanı artırmadı. Eğitim sekmesinde başlık sayısını değiştirip kendi koşunuzu ölçün.`,
+      en: R`In the pilot, top-5 was 19.1% with one head, 19.9% with two and 19.9% with five. Moving from two to five heads did not improve this run's score. Change the number of heads in the Training tab and measure your own run.`,
     },
   },
 };

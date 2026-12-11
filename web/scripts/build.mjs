@@ -33,6 +33,7 @@ const TAB_LABELS = {
   attend: 'Dikkat<span class="tab-long"> haritası</span>',
   senses: "Anlamlar",
   generate: "Üretim",
+  chat: "Sohbet",
   layers: "Katmanlar",
   vit: "ViT",
   inside: "İç yapı",

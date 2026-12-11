@@ -53,7 +53,6 @@ const kept = {
   temperature: 0.8,
   facts: 0,
   factsRun: null as { prompt: number; samples: string[] } | null,
-  family: "decoder" as "encoder" | "decoder" | "both",
   vit: 0,
   vitShown: false,
   calc: { layers: 4, dim: 128, vocab: 2171, context: 128 },
@@ -687,104 +686,6 @@ export function layersDemo(): HTMLElement {
     );
   });
   return demo(head(T({ tr: "Tahmin blok blok", en: "The guess block by block" })), body);
-}
-
-// ---------------------------------------------------------------------
-// 8. Encoder, decoder, both
-// ---------------------------------------------------------------------
-export function familyDemo(): HTMLElement {
-  const body = h("div");
-  const draw = () => {
-    const fam = kept.family;
-    const cell = (see: boolean, kind = "") =>
-      h("td", { class: see ? kind : "tf-masked", style: see ? "--w: 40%" : null, text: see ? "✓" : "" });
-    const grid = (rows: string[], cols: string[], see: (i: number, j: number) => boolean, label: string, kind = "") =>
-      h(
-        "div",
-        { class: "at-matrix-wrap" },
-        h(
-          "table",
-          { class: "at-matrix tf-mask", "aria-label": label },
-          h(
-            "thead",
-            {},
-            h("tr", {}, h("td", { class: "at-corner" }), ...cols.map((c) => h("th", { scope: "col" }, h("span", { text: c })))),
-          ),
-          h(
-            "tbody",
-            {},
-            ...rows.map((r, i) => h("tr", {}, h("th", { scope: "row", text: r }), ...cols.map((_, j) => cell(see(i, j), kind)))),
-          ),
-        ),
-      );
-    const src = ["kolon", "·düşey", "·yük", "·taşır", "."];
-    const tgt = ["column", "·carries", "·vertical", "·load", "."];
-    const parts: Node[] = [];
-    if (fam === "encoder")
-      parts.push(grid(src, src, () => true, T({ tr: "Kodlayıcı: herkes herkesi görür", en: "Encoder: everyone sees everyone" })));
-    else if (fam === "decoder")
-      parts.push(
-        grid(
-          src,
-          src,
-          (i, j) => j <= i,
-          T({ tr: "Kod çözücü: her konum kendisini ve solunu görür", en: "Decoder: each position sees itself and its left context" }),
-        ),
-      );
-    else
-      parts.push(
-        h("p", {
-          class: "eb-muted",
-          text: T({
-            tr: "Kodlayıcı (Türkçe cümle, maskesiz) ve kod çözücünün kendi dikkati (İngilizce, nedensel):",
-            en: "The encoder (the Turkish sentence, no mask) and the decoder's own attention (the English one, causal):",
-          }),
-        }),
-        grid(src, src, () => true, T({ tr: "Kodlayıcı", en: "Encoder" })),
-        grid(tgt, tgt, (i, j) => j <= i, T({ tr: "Kod çözücü", en: "Decoder" })),
-        h("p", {
-          class: "eb-muted",
-          text: T({
-            tr: "Çapraz dikkat: kod çözücünün her token'ı kodlayıcının bütün token'larına bakar:",
-            en: "Cross-attention: every token of the decoder looks at all the encoder's tokens:",
-          }),
-        }),
-        grid(tgt, src, () => true, T({ tr: "Çapraz dikkat", en: "Cross-attention" })),
-      );
-    const text = {
-      encoder: {
-        tr: "Kodlayıcı (BERT, 7. bölümün katmanı): her token iki yanını görür. Metni anlamaya, boşluk doldurmaya, sınıflandırmaya uygun; metin yazamaz.",
-        en: "Encoder (BERT, chapter 7's layer): every token sees both sides. Good for understanding text, filling blanks, classifying; it cannot write.",
-      },
-      decoder: {
-        tr: "Kod çözücü (GPT, bu bölümün modeli): her konum kendisini ve solunu görür. Sağındaki ilk token'ı tahmin eder.",
-        en: "Decoder (GPT, this chapter's model): every position sees itself and its left context. It predicts the first token to its right.",
-      },
-      both: {
-        tr: "İkisi birden (2017'nin asıl Transformer'ı, T5): kodlayıcı kaynak metni okur, kod çözücü hedef metni yazar ve çapraz dikkatle kaynağa bakar. Çeviri ve özetleme için tasarlandı.",
-        en: "Both (2017's original Transformer, T5): the encoder reads the source text, the decoder writes the target and looks at the source through cross-attention. Designed for translation and summarising.",
-      },
-    }[fam];
-    body.replaceChildren(
-      seg(
-        [
-          ["encoder", T({ tr: "Kodlayıcı (BERT)", en: "Encoder (BERT)" })],
-          ["decoder", T({ tr: "Kod çözücü (GPT)", en: "Decoder (GPT)" })],
-          ["both", T({ tr: "İkisi birden", en: "Both" })],
-        ] as ["encoder" | "decoder" | "both", string][],
-        fam,
-        T({ tr: "Mimari", en: "Architecture" }),
-        (v) => {
-          kept.family = v;
-          keepFocus(body, draw);
-        },
-      ),
-      ...parts,
-      h("p", { class: "rq-readout", "aria-live": "polite", text: T(text) }),
-    );
-  };
-  draw();
-  return demo(head(T({ tr: "Kim kimi görür?", en: "Who sees whom?" })), body);
 }
 
 // ---------------------------------------------------------------------

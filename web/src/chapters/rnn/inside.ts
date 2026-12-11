@@ -331,6 +331,30 @@ function render(): void {
     stop();
     setMoment(peakOf(current!.y));
   });
+  let forgetGuide: HTMLElement | null = null;
+  if (c.model.kind === "lstm") {
+    const result = h("p", { class: "sub", id: "ri-forget-result", role: "status" });
+    const inspect = h("button", {
+      type: "button",
+      class: "btn small",
+      text: T({ tr: "Tepe öncesinde unutma kapısını oku", en: "Read the forget gate just before the peak" }),
+    });
+    inspect.addEventListener("click", () => {
+      stop();
+      const record = current!;
+      const peak = peakOf(record.y);
+      const before = Math.max(0, peak - 1);
+      const { H } = record.model;
+      const forget = record.sig.gates.f;
+      state.neuron = 0;
+      setMoment(before);
+      result.textContent = T({
+        tr: `Nöron 1 için f, ${nf(before * DT, 2)} s anında ${nf(forget[before * H], 5)}, simülasyon tepesinde ${nf(forget[peak * H], 5)}. f büyüdükçe önceki hücre durumunun doğrudan taşınan payı artar.`,
+        en: `For neuron 1, f is ${nf(forget[before * H], 5)} at ${nf(before * DT, 2)} s and ${nf(forget[peak * H], 5)} at the simulated peak. A larger f passes more of the previous cell state along the direct path.`,
+      });
+    });
+    forgetGuide = h("div", {}, inspect, result);
+  }
   const speed = seg(
     [
       [1, "×1"],
@@ -418,6 +442,7 @@ function render(): void {
           en: "Each heat-map row is a neuron and each column a moment (0.02 s). Change the moment and neuron using the sliders or by selecting a cell. The selected cell values are shown next to each map.",
         }),
         h("div", { class: "ri-signal-controls" }, signalTime, signalNeuron, signalStatus),
+        forgetGuide,
         h("div", { id: "ri-rows" }),
       ),
       card(
@@ -456,7 +481,10 @@ function render(): void {
 /** Recomputes the record and the signals (unless just done) and redraws everything. */
 function update(again = true): void {
   if (!loaded) return;
-  if (again) compute();
+  if (again) {
+    compute();
+    root().querySelector("#ri-forget-result")?.replaceChildren();
+  }
   const c = current!;
   timeSlider.input.max = String(c.sig.steps - 1);
   timeSlider.set(state.t!);

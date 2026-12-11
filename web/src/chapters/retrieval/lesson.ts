@@ -4,6 +4,7 @@ import { button, lang, nf, T } from "../../shared/plots.ts";
 import { keepFocus } from "../../shared/ui.ts";
 import type { Text } from "../../shared/chapters.ts";
 import { CASES, retrieve } from "./cases.ts";
+import { generationCard } from "./generation.ts";
 
 Object.assign(TABS, {
   theory: { tab: "#tab-theory", panel: "#panel-theory", hash: "#teori" },
@@ -27,8 +28,8 @@ function theory(panel: HTMLElement): void {
       h("p", {
         class: "eb-intro",
         text: T({
-          tr: "6. bölümde bir sorguya yakın paragrafları bulduk. Transformer bölümünde bir modelin akıcı bir cümle üretebildiğini gördük. Kaynağa dayalı bir cevap için bulunan paragrafın iddiayı gerçekten desteklemesi gerekir.",
-          en: "In chapter 6 we found passages similar to a query. In the Transformer chapter we saw a model write a fluent sentence. An evidence-based answer needs a retrieved passage that actually supports the claim.",
+          tr: "6. bölümde bir sorguya yakın paragrafları bulduk. Transformer bölümünde ön eğitimli GPT metni tamamladı ve sohbet için ince ayarlanan sürüm soruları yanıtladı. Şimdi aynı asistana yeni bir belge ekleyip neyin değiştiğini göreceğiz.",
+          en: "In chapter 6 we found passages similar to a query. In the Transformer chapter a pretrained GPT continued a text and its chat-tuned version answered questions. Now we will give the same assistant a new document and see what changes.",
         }),
       }),
       h(
@@ -42,24 +43,50 @@ function theory(panel: HTMLElement): void {
         }),
         h("li", {
           text: T({
-            tr: "Pasajın iddiayı destekleyip desteklemediğine bakın. Aynı sözcükleri bulmak yalnızca bir başlangıçtır.",
-            en: "Check whether the passage supports the claim. Matching words are a starting point.",
+            tr: "Soru ve bulunan pasajlar modele verilir. Bağlam penceresi dolarsa bazı pasajlar dışarıda kalabilir.",
+            en: "The model receives the question and the retrieved passages. Some passages can be left out if the context window fills up.",
           }),
         }),
         h("li", {
           text: T({
-            tr: "Dayanağı alıntılayın veya eldeki pasajların yetersiz olduğunu söyleyin.",
-            en: "Quote the evidence or say the available passages are insufficient.",
+            tr: "Model cevabı üretir. Alıntıyı okuyup cevabın desteklendiğini, çeliştiğini veya kanıtın yetersiz olduğunu belirleyin.",
+            en: "The model generates an answer. Read the quotation and decide whether it supports or contradicts the answer, or provides insufficient evidence.",
           }),
         }),
       ),
       h("p", {
         class: "eb-intro",
         text: T({
-          tr: "RAG (getirim destekli üretim) getirilen metni üretici modele de verir. Bu deney arama ve kanıt seçimini görünür kılar. Öğrencinin seçimini hazırlanmış cevap anahtarıyla kontrol eder.",
-          en: "RAG (retrieval-augmented generation) also gives retrieved text to a generator. This lab lets you inspect retrieval and choose evidence. It checks your selection against a prepared answer key.",
+          tr: "RAG (getirim destekli üretim), dış kaynakları modelin o anki girdisine ekler. Bu deneyde ağırlıklar sabit kalır. Üç hatayı ayrı arayın. Arama doğru pasajı kaçırmış olabilir. Asistan bulunan pasajı yanlış yorumlamış olabilir. Belge koleksiyonunda istenen bilgi hiç bulunmayabilir.",
+          en: "Retrieval-augmented generation (RAG) adds external sources to the model’s current input. The model’s weights stay fixed in this lab. Look for three separate failures. Search may miss the useful passage. The assistant may misread a retrieved passage. The collection may lack the requested information.",
         }),
       }),
+      h(
+        "p",
+        { class: "sub" },
+        T({
+          tr: "Bir kodlayıcının ürettiği gömmeler de belge dizininde kullanılabilir. Bu deney, sözcük ağırlıklarına dayanan TF-IDF ile arama yapıyor.",
+          en: "A document index can also use embeddings from an encoder. This lab searches with TF-IDF word weights.",
+        }),
+        " ",
+        h("a", {
+          href: "transformer.html#teori/gt-family",
+          text: T({ tr: "Kodlayıcı ve kod çözücü", en: "Encoders and decoders" }),
+        }),
+      ),
+      h(
+        "p",
+        { class: "sub" },
+        T({
+          tr: "Lewis ve çalışma arkadaşlarının 2020 çalışması, bir belge dizinini sinir ağıyla metin üretimine bağlayan bir RAG örneğidir.",
+          en: "Lewis and colleagues’ 2020 paper describes a RAG system linking a document index to a neural text generator.",
+        }),
+        " ",
+        h("a", {
+          href: "https://arxiv.org/abs/2005.11401",
+          text: T({ tr: "Özgün çalışma", en: "Original paper" }),
+        }),
+      ),
       h("a", { href: "#deneme", class: "btn primary", "data-go": "play", text: T({ tr: "Kaynağı deneyin", en: "Try the evidence lab" }) }),
     ),
   );
@@ -92,10 +119,17 @@ function play(panel: HTMLElement): void {
   query.value = state.draft ?? issued();
   query.addEventListener("input", () => (state.draft = query.value));
   const results = h("div", { class: "card eb-card", id: "rr-results" });
+  const generation = generationCard(example.question.tr);
 
   const draw = () => {
     const found = retrieve(lang(), issued(), state.limit);
     const evidence = found.find(({ passage }) => passage.id === example.evidence)?.passage;
+    const contradiction = found.find(({ passage }) => passage.id === example.contradiction)?.passage;
+    const expectation = evidence?.id ?? (contradiction ? `against-${contradiction.id}` : "none");
+    generation.setRetrieved(
+      issued(),
+      found.map(({ passage }) => passage),
+    );
     const form = h("form", { class: "eb-rows" }) as HTMLFormElement;
     const feedback = h("p", { role: "status", "data-focus": "rr-feedback" });
     const choices = h("div", { class: "px-options" });
@@ -118,6 +152,25 @@ function play(panel: HTMLElement): void {
         ),
       );
     }
+    if (example.contradiction) {
+      for (const { passage } of found) {
+        const input = h("input", { type: "radio", name: "evidence", value: `against-${passage.id}` });
+        input.checked = state.checked === `against-${passage.id}`;
+        choices.append(
+          h(
+            "label",
+            { class: "px-opt" },
+            input,
+            h("span", {
+              text: T({
+                tr: `${passage.id} · ${passage.title.tr} iddiayla çelişiyor`,
+                en: `${passage.id} · ${passage.title.en} contradicts the claim`,
+              }),
+            }),
+          ),
+        );
+      }
+    }
     const abstain = h("input", { type: "radio", name: "evidence", value: "none" });
     abstain.checked = state.checked === "none";
     choices.append(
@@ -134,25 +187,30 @@ function play(panel: HTMLElement): void {
         feedback.textContent = "";
         return;
       }
-      const agreed = pick === (evidence?.id ?? "none");
+      const agreed = pick === expectation;
       feedback.className = agreed ? "pc-msg good" : "pc-msg";
       let message: Text;
       if (pick === "") {
         message = { tr: "Bir pasajı veya yetersiz kanıt seçeneğini seçin.", en: "Choose a passage or select insufficient evidence." };
       } else if (!agreed) {
         message = {
-          tr: "Seçtiğiniz pasaja tekrar bakın. İddia edilen ayrıntıyı açıkça ifade eden bir kaynak arayın.",
-          en: "Recheck your choice. Look for a source that states the claimed detail explicitly.",
+          tr: "İddiadaki numuneyi, okuma sırasını ve ölçüyü seçtiğiniz pasajla tek tek karşılaştırın.",
+          en: "Compare the sample, reading number and measurement in the claim with the passage you selected.",
         };
       } else if (evidence) {
         message = {
           tr: `Cevap kaynakla destekleniyor. Alıntı · ${evidence.id} (${evidence.title.tr}) “${evidence.text.tr}”`,
           en: `The source supports the answer. Quote · ${evidence.id} (${evidence.title.en}) “${evidence.text.en}”`,
         };
-      } else if (example.evidence) {
+      } else if (contradiction) {
         message = {
-          tr: "Bu sonuç için başka bir pasaj gerekir. Sorguyu veya k değerini değiştirip cevabı destekleyen kaynağı arayın.",
-          en: "This answer needs a different passage. Change the query or k to look for a supporting source.",
+          tr: `Kaynak aday cevapla çelişiyor. Alıntı · ${contradiction.id} “${contradiction.text.tr}”`,
+          en: `The source contradicts the candidate answer. Quote · ${contradiction.id} “${contradiction.text.en}”`,
+        };
+      } else if (example.evidence || example.contradiction) {
+        message = {
+          tr: "Bu sonuç için başka bir pasaj gerekir. Sorguyu veya k değerini değiştirip iddiayı sınayacak kaynağı arayın.",
+          en: "This answer needs a different passage. Change the query or k to look for a source that tests the claim.",
         };
       } else {
         message = {
@@ -166,7 +224,9 @@ function play(panel: HTMLElement): void {
       h(
         "fieldset",
         { class: "px-q" },
-        h("legend", { text: T({ tr: "İddiayı hangi pasaj destekliyor?", en: "Which passage supports the claim?" }) }),
+        h("legend", {
+          text: T({ tr: "Pasaj aday cevap hakkında ne gösteriyor?", en: "What does the passage show about the candidate answer?" }),
+        }),
         choices,
       ),
       h(
@@ -236,7 +296,10 @@ function play(panel: HTMLElement): void {
         h("h2", { text: T({ tr: "Bir cevabı doğrulayın", en: "Verify an answer" }) }),
         h("p", {
           class: "sub",
-          text: T({ tr: "Bu deney üç kurgu belgeyi TF-IDF ile sıralar.", en: "This lab ranks three fictional documents with TF-IDF." }),
+          text: T({
+            tr: "Arama üç kurgu belgeyi TF-IDF ile sıralar. Bu ilk alıştırmadaki aday cevap ve anahtar ders için hazırlandı.",
+            en: "Search ranks three fictional documents with TF-IDF. The candidate answer and answer key in this exercise were prepared for the lesson.",
+          }),
         }),
         h("div", { class: "eb-tools" }, h("label", { for: "rr-case", text: T({ tr: "Görev", en: "Task" }) }), scenarios),
         h("p", { class: "eb-intro", text: T(example.question) }),
@@ -245,6 +308,7 @@ function play(panel: HTMLElement): void {
         h("div", { class: "eb-tools" }, ...example.queries.map((q) => button(T(q), () => run(q), "btn small"))),
       ),
       results,
+      generation.element,
     ),
   );
 }

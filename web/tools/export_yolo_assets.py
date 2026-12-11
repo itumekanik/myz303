@@ -273,7 +273,7 @@ def matrix_at(records: list, conf: float, nc: int) -> np.ndarray:
 
 def matches_at(d: dict, b: dict, conf: float, iou_thres: float = 0.5) -> list[tuple]:
     """(predicted class or -1, true class or -1, detection index or -1, truth index or -1) per entry of the matrix,
-    with ConfusionMatrix.process_batch's greedy, class-agnostic matching (box IoU > 0.5, highest score first)."""
+    with ConfusionMatrix.process_batch's class-agnostic matching (box IoU > 0.5)."""
     from ultralytics.utils.metrics import box_iou
 
     keep = (d["conf"] > conf).nonzero().flatten().tolist()
@@ -281,17 +281,16 @@ def matches_at(d: dict, b: dict, conf: float, iou_thres: float = 0.5) -> list[tu
     out, matched = [], set()
     if keep and gt_cls:
         iou = box_iou(b["bboxes"], d["bboxes"][keep]).numpy()
-        gt_match = np.full(len(gt_cls), -1)
-        scores = d["conf"][keep].numpy()
-        candidates = np.flatnonzero((iou > iou_thres).any(0))
-        for j in candidates[np.argsort(-scores[candidates], kind="stable")]:
-            g = iou[:, j].argmax()
-            if iou[g, j] > iou_thres:
-                gt_match[g] = j
-                iou[g] = 0
-        matched = set(gt_match[gt_match >= 0].tolist())
+        pairs = np.argwhere(iou > iou_thres)
+        if len(pairs):
+            pairs = pairs[iou[pairs[:, 0], pairs[:, 1]].argsort()[::-1]]
+            pairs = pairs[np.unique(pairs[:, 1], return_index=True)[1]]
+            pairs = pairs[iou[pairs[:, 0], pairs[:, 1]].argsort()[::-1]]
+            pairs = pairs[np.unique(pairs[:, 0], return_index=True)[1]]
+        gt_match = dict(pairs.tolist())
+        matched = set(gt_match.values())
         for g, gc in enumerate(gt_cls):
-            j = gt_match[g]
+            j = gt_match.get(g, -1)
             out.append((int(d["cls"][keep[j]]) if j >= 0 else -1, gc, keep[j] if j >= 0 else -1, g))
     else:
         out += [(-1, gc, -1, g) for g, gc in enumerate(gt_cls)]

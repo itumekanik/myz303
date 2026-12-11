@@ -696,6 +696,16 @@ function searchCard(): HTMLElement {
       run();
     }),
     searchBox,
+    h(
+      "p",
+      { class: "sub" },
+      T({
+        tr: "Bir arama sonucu soruya yakın görünebilir. Cevabın hangi cümleye dayandığını bir sonraki deneyde sınayın.",
+        en: "A search result can look relevant to the question. In the next experiment, check which sentence actually supports the answer.",
+      }),
+      " ",
+      h("a", { href: "retrieval.html#deneme", text: T({ tr: "RAG laboratuvarı", en: "RAG lab" }) }),
+    ),
   );
 }
 

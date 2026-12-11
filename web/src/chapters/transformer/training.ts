@@ -11,6 +11,7 @@ import { Rand } from "../../engines/rand.ts";
 import { runSliced } from "../../engines/run.ts";
 import { initWeights, params, trace } from "../../engines/transformer/gpt.ts";
 import { TOY, toyConfig, ToyTrainer, toySequence, type Toy } from "../../engines/transformer/train.ts";
+import { chatTrainingCard } from "./chat-training-lesson.ts";
 import { button, heatCanvas, int, keepFocus, lineLegend, nf, pct, seg, slider, T, withLab, XYPlot, type Lab } from "./page.ts";
 
 const state = { layers: 2, heads: 2, seed: 0, replay: 4000 };
@@ -402,6 +403,18 @@ function replayCard(): HTMLElement {
       }),
     }),
     h("ul", { class: "tf-samples" }, ...snap.samples.map((s) => h("li", { text: s }))),
+    h(
+      "details",
+      {},
+      h("summary", { text: T({ tr: "Ön eğitimin yeniden çalıştırılması", en: "Repeating the pretraining run" }) }),
+      h("p", {
+        class: "sub",
+        text: T({
+          tr: "Aynı 4.000 adımlık tarifle RTX 2060 üzerinde yapılan ayrı koşuda doğrulama kaybı 3.900. adımı seçti. Tam duyarlıklı ağırlıklar 129.381 test hedefinde 3,772 nat/token ve 1,726 bit/karakter verdi. Yukarıdaki eğri ve tarayıcıdaki model bölümün arşiv koşusundan geliyor.",
+          en: "A separate RTX 2060 run with the same 4,000-step recipe selected step 3,900 by validation loss. Full-precision weights achieved 3.772 nats/token and 1.726 bits/character over 129,381 test targets. The chart above and the browser model come from the chapter's archived run.",
+        }),
+      }),
+    ),
   );
 }
 
@@ -481,8 +494,13 @@ function variantsCard(): HTMLElement {
 }
 
 function render(): void {
-  if (!L) return;
-  keepFocus(root(), () => root().replaceChildren(h("div", { class: "eb-tab" }, toyCard(), insideCard(), replayCard(), variantsCard())));
+  const lesson = L;
+  if (!lesson) return;
+  keepFocus(root(), () =>
+    root().replaceChildren(
+      h("div", { class: "eb-tab" }, replayCard(), chatTrainingCard(lesson.gpt), toyCard(), insideCard(), variantsCard()),
+    ),
+  );
 }
 
 function start(): void {

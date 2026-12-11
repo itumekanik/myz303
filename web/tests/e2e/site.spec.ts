@@ -186,14 +186,27 @@ test("perceptron: the learning rule demo steps through the examples", async ({ p
   const before = await demo.locator(".pc-msg").textContent();
   await demo.getByRole("button", { name: "Sonraki örnek" }).click();
   await expect(demo.locator(".pc-msg")).not.toHaveText(before ?? "");
+  await demo.getByText("Puan değişince sınıf da değişir mi?", { exact: true }).click();
+  const probe = demo.locator("#p-rule-probe-result");
+  await expect(probe).toContainText("tahmin 0 → 0");
+  await demo.getByRole("combobox", { name: "Başlangıç puanı z" }).selectOption("0");
+  await expect(probe).toContainText("tahmin 0 → 1");
+  await demo.getByRole("combobox", { name: "Hedef etiket y" }).selectOption("0");
+  await expect(probe).toContainText("tahmin 0 → 0");
+  await expect(probe).toContainText("güncelleme yok");
   void errors;
 });
 
 test("mlp: the hidden layer learns XOR in the browser", async ({ page, errors }) => {
   await open(page, "mlp.html#teori/ml-hidden");
   const demo = page.locator("#ml-hidden");
+  await demo.getByText("Gizli katmandaki gradyanı ölç", { exact: true }).click();
+  const gradient = demo.locator("#ml-hidden-gradient");
+  await expect(gradient).toContainText("8 gizli etkinleşmenin");
+  const initial = await gradient.textContent();
   await demo.getByRole("button", { name: "▶ Eğit" }).click();
   await expect(demo.locator(".pc-msg")).toContainText("Çözüldü", { timeout: 20_000 });
+  await expect(gradient).not.toHaveText(initial ?? "");
   void errors;
 });
 

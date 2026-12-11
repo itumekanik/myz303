@@ -1,5 +1,5 @@
 /**
- * Chapter 8, Theory tab: ten sections in two sessions (1–5: a GPT itself; 6–10: reading it and its place), each
+ * Chapter 8, Theory tab: ten sections from the original architecture to GPT, transfer and ViT, each
  * next to a live demo (theory-demos.ts).
  *
  * Texts are { tr, en } pairs of HTML; \( TeX \) is typeset by math.js and [[key|text]] links a glossary term.
@@ -9,11 +9,11 @@
 import { $, h } from "../../shared/core.js";
 import { KIT } from "../../shared/kit.js";
 import type { Text } from "../../shared/chapters.ts";
+import { familyDemo } from "./architecture-demo.ts";
 import { T } from "./page.ts";
 import {
   blockDemo,
   factsDemo,
-  familyDemo,
   layersDemo,
   measureDemo,
   nextDemo,
@@ -50,8 +50,8 @@ const INTRO = {
       en: R`This chapter's model is a small [[gpt|GPT]]: four blocks, 1.07 million parameters. It reads chapter 6's corpus as running text and learns to predict the next token at every place; it writes by making that prediction again and again. Its tokens come from chapter 6's BPE algorithm, this time on the raw text: spaces, digits and punctuation are part of the text too. Next to it a small ViT shows that the same blocks can read images of digits as well.`,
     },
     {
-      tr: R`Tarayıcı Python'da eğitilmiş 8 bitlik ağırlıkları kullanır. Kodlama sekmesindeki sayfa ağırlıklarıyla aynı başlangıç ve tohumu verdiğinizde iki uygulamayı karşılaştırabilirsiniz. Önce <a href="#" data-go="generate">Üretim</a> sekmesinde tek token yazdırın ve adaylara bakın. Ardından Teori 1–5 ile tahmini, 6–10 ile modelin çıktısını ve sınırlarını inceleyin.`,
-      en: R`The browser uses the 8-bit weights trained in Python. The page weights in Coding let you compare both implementations with the same prompt and seed. Start in <a href="#" data-go="generate">Generate</a> by writing one token and reading the candidates. Then explore prediction in Theory 1–5 and the model's output and limits in 6–10.`,
+      tr: R`İlk durak <a href="#" data-go="theory:gt-family">2017'nin çeviri modeli</a>. Bir hedef parçasının hangi bilgiyi okuyabildiğini izleyin ve GPT ile BERT'e geçin. Ardından <a href="#" data-go="generate">Üretim</a>'de kendi başlangıcınızı devam ettirin. <a href="#" data-go="chat">GPT ve Sohbet</a>'te ham GPT ile soru-cevap için ince ayarlanmış kopyasını karşılaştırın.`,
+      en: R`Start with <a href="#" data-go="theory:gt-family">the 2017 translation model</a>. Follow what each target piece can read, then switch to GPT and BERT. Continue your own prompt in <a href="#" data-go="generate">Generate</a>. In <a href="#" data-go="chat">GPT and Chat</a>, compare the base GPT with a copy fine-tuned for question answering.`,
     },
   ],
   compare: {
@@ -70,7 +70,7 @@ const INTRO = {
       [
         { tr: "Görev", en: "Task" },
         { tr: "gizlenen kelime (iki yana bakar)", en: "a hidden word (looks both ways)" },
-        { tr: "sonraki token (yalnızca geçmişe bakar)", en: "the next token (looks only back)" },
+        { tr: "sonraki token (kendi konumu ve solu)", en: "the next token (sees its own position and the left)" },
       ],
       [
         { tr: "Token", en: "Token" },
@@ -245,24 +245,24 @@ const S: Record<string, Section> = {
     },
   },
   family: {
-    h: { tr: "Kodlayıcı, kod çözücü ve ikisi birden", en: "Encoder, decoder, and both" },
+    h: { tr: "2017'de çeviri, 2018'de GPT ve BERT", en: "Translation in 2017, GPT and BERT in 2018" },
     p: [
       {
-        tr: R`Transformer aileleri dikkat maskesi, eğitim hedefi ve blokların bağlantısında ayrılır. [[encoder-decoder|Kodlayıcıda]] (BERT, 2018) her token iki yanını görür. Kod çözücüde (GPT, 2018) her konum kendisini ve solunu görür, sağdaki ilk token'ı tahmin eder.`,
-        en: R`Transformer families differ in masks, training objectives and how blocks connect. In an [[encoder-decoder|encoder]] (BERT, 2018) every token can see both sides. In a decoder (GPT, 2018) each position sees itself and its left context and predicts the first token to its right.`,
+        tr: R`Bir çevirinin ilk kelimesini yazarken kaynak cümlenin sonunu okuyabilir misiniz? <strong>Evet, bütün kaynak elinizde.</strong> 2017'nin Transformer'ında [[encoder-decoder|kodlayıcı]] kaynak cümlede her konuma iki yönlü bir temsil verir. Kod çözücü kendi tarafında başlangıç işaretini ve o ana kadarki hedef önekini okur. Eğitimde aynı işlemin tüm hedef adımları bir anda hesaplanabilir. Nedensel maske her konumdan sonraki hedef parçalarını kapatır.`,
+        en: R`When writing the first word of a translation, can you read the end of the source sentence? <strong>Yes, the entire source is available.</strong> In the 2017 Transformer the [[encoder-decoder|encoder]] builds a bidirectional representation at each source position. On the target side, the decoder reads a start marker and the target prefix so far. Training can compute all target steps at once. A causal mask hides later target pieces from each position.`,
       },
       {
-        tr: R`2017'nin asıl Transformer'ı ikisini birden kullanır: bir kodlayıcı kaynak cümleyi (örneğin Türkçe) okur, bir kod çözücü hedef cümleyi (İngilizce) yazar. Kod çözücünün her bloğunda bir dikkat daha vardır, [[cross-attention|çapraz dikkat]]: sorgular kod çözücüden, anahtarlar ve değerler kodlayıcıdan gelir. Bu bölümde çeviri modeli eğitilmedi: derlemin 30 çevrilmiş belgesi bir çeviri modeline yetmez.`,
-        en: R`2017's original Transformer uses both: an encoder reads the source sentence (say Turkish), a decoder writes the target sentence (English). Every block of the decoder has one more attention, [[cross-attention|cross-attention]]: the queries come from the decoder, the keys and values from the encoder. No translation model was trained in this chapter: the corpus's 30 translated documents are not enough for one.`,
+        tr: R`İki akış [[cross-attention|çapraz dikkatte]] buluşur. Sorgu (Q) kod çözücüden gelir. Anahtar ve değer (K, V) için kodlayıcının bütün kaynak temsilleri kullanılabilir. Şemayı bir adım ilerletin. Hedef önekinin uzadığını, kaynak temsillerinin her adımda erişilebilir olduğunu görün. <a href="https://arxiv.org/abs/1706.03762">Vaswani ve arkadaşları, 2017</a>.`,
+        en: R`The two streams meet in [[cross-attention|cross-attention]]. The query (Q) comes from the decoder. Keys and values (K, V) can come from every source representation in the encoder. Advance the diagram one step. The target prefix grows while all source representations remain available. <a href="https://arxiv.org/abs/1706.03762">Vaswani et al., 2017</a>.`,
       },
       {
-        tr: R`Bugün sohbet eden büyük modellerin çoğu yalnızca kod çözücüdür: soruyu da cevabı da aynı akışta okur ve yazar.`,
-        en: R`Most large models that chat today are decoders only: they read the question and write the answer in the same stream.`,
+        tr: R`2018'de GPT ve BERT bu tasarımın farklı parçalarını uyarladı. <strong>GPT</strong> nedensel öz-dikkatli yığını alır. Tek dizide bir sonraki token'ı tahmin eder, ayrı kaynak kodlayıcısı ve çapraz dikkat katmanı kullanmaz. <strong>BERT</strong> kodlayıcı yığınını alır. Bozulmuş girdide sağ ve sol bağlamı birlikte kullanarak saklanan token'ları tahmin eder. Öğrendiği temsiller sınıflandırma ve verilen metinden cevap aralığı seçme gibi görevlere uyarlanabilir. <a href="https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf">Radford ve arkadaşları, 2018</a> · <a href="https://aclanthology.org/N19-1423/">Devlin ve arkadaşları, 2019</a>.`,
+        en: R`In 2018, GPT and BERT adapted different parts of this design. <strong>GPT</strong> uses the causal self-attention stack. It predicts the next token in one stream, with no separate source encoder or cross-attention layer. <strong>BERT</strong> uses the encoder stack. It predicts masked tokens from the left and right context of a corrupted input. Its representations can be adapted to classification and selecting answer spans in a supplied passage. <a href="https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf">Radford et al., 2018</a> · <a href="https://aclanthology.org/N19-1423/">Devlin et al., 2019</a>.`,
       },
     ],
     model: {
-      tr: R`<strong>Bölümün modelinde:</strong> yalnızca kod çözücü (nedensel maske). Bloğun kodu ViT'de maskesiz, yani kodlayıcı olarak kullanılıyor.`,
-      en: R`<strong>In the chapter's model:</strong> a decoder only (causal mask). The block's code is used without the mask, as an encoder, in the ViT.`,
+      tr: R`<strong>Şimdi deneyin.</strong> Şemada BERT'e geçip boşluğu bir konum sağa kaydırın. Sonra GPT'ye geçip ilk adımda görünen öneki okuyun. 7. bölümdeki küçük boşluk doldurma modeli BERT'in iki yönlü hedefini örnekliyor. Bu bölümdeki GPT ve onun <a href="#" data-go="chat">sohbet için ince ayarlanmış kopyası</a> nedensel maske kullanıyor.`,
+      en: R`<strong>Try it now.</strong> Switch the diagram to BERT and move the blank one position right. Switch to GPT and read the visible prefix at the first step. Chapter 7's small fill-the-blank model illustrates BERT's bidirectional objective. This chapter's GPT and its <a href="#" data-go="chat">chat-tuned copy</a> use a causal mask.`,
     },
   },
   pretrain: {
@@ -324,13 +324,14 @@ const RECAP = {
     en: R`(1) The addition provides a direct gradient path around the sub-layer. (2) With a fixed position, no: neighbouring token content cannot flow. (3) The same context selects the same most likely token and can form a loop. (4) Without position vectors and a mask, the [CLS] result is unchanged.`,
   },
   next: {
-    tr: R`Çıkış görevi: Üretim'de bir iddia seçin. Gömmeler bölümünde onu destekleyebilecek bir paragraf arayın. Paragrafı alıntılayın ve iddianın hangi kısmını desteklediğini yazın. Dayanak bulamazsanız neyin eksik olduğunu belirtin.`,
-    en: R`Exit task: pick a claim in Generate. Search for a supporting paragraph in Embeddings. Quote it and say exactly which part of the claim it supports. If you find no support, identify what is missing.`,
+    tr: R`Çıkış görevi. <a href="#" data-go="chat">GPT ve Sohbet</a>'te bir cevap alın. Doğrulanabilir bir iddia seçin ve <a href="retrieval.html#deneme">RAG laboratuvarı</a>nda o iddiayı destekleyen bir pasaj arayın. Pasajın hangi cümlesinin iddiayı desteklediğini gösterin. Dayanak bulamazsanız cevabın hangi kısmı açıkta kaldı?`,
+    en: R`Exit task. Get an answer in <a href="#" data-go="chat">GPT and Chat</a>. Choose a claim you can check and search for evidence in the <a href="retrieval.html#deneme">RAG lab</a>. Identify the sentence that supports the claim. If you find no evidence, which part of the answer remains unsupported?`,
   },
 };
 
 type Formulas = Record<number, string | Text>;
 const ORDER: [string, Section, Formulas, () => HTMLElement][] = [
+  ["gt-family", S.family, {}, familyDemo],
   [
     "gt-block",
     S.block,
@@ -364,7 +365,6 @@ const ORDER: [string, Section, Formulas, () => HTMLElement][] = [
   ["gt-write", S.write, { 1: R`p_i(T) = \frac{e^{z_i/T}}{\sum_j e^{z_j/T}}` }, writeDemo],
   ["gt-facts", S.facts, {}, factsDemo],
   ["gt-layers", S.layers, {}, layersDemo],
-  ["gt-family", S.family, {}, familyDemo],
   ["gt-pretrain", S.pretrain, {}, pretrainDemo],
   ["gt-vit", S.vit, {}, vitDemo],
 ];

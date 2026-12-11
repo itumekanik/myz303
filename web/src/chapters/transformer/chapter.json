@@ -8,13 +8,14 @@
   "title": { "tr": "Transformer", "en": "Transformer" },
   "sub": { "tr": "Modern dil modellerinin temeli", "en": "The foundation of modern language models" },
   "route": {
-    "question": {"tr":"Model bir sonraki token’ı nasıl seçiyor?","en":"How does the model choose the next token?"},
-    "task": {"tr":"Bir başlangıç seçip tek bir token üretin. Seçilen token’ı açıp diğer adaylara bakın.","en":"Choose a prompt and generate a single token. Select that token to inspect the other candidates."},
-    "takeaway": {"tr":"Akıcı bir devamın tek başına neden güvenilir bir cevap olmadığını açıklayın.","en":"Explain why a fluent continuation alone is insufficient evidence for an answer."},
-    "tab": "generate"
+    "question": { "tr": "Çeviri başlarken kaynak cümlenin sonu okunabilir mi?", "en": "Can the model read the end of the source before it starts translating?" },
+    "task": { "tr": "Çeviriyi bir adım ilerletin. Sonra GPT ve BERT'te aynı bilginin görünür olup olmadığını kontrol edin.", "en": "Advance the translation one step. Then check what information is visible in GPT and BERT." },
+    "takeaway": { "tr": "GPT'nin bir metni tamamlaması ile soru-cevap için eğitilmesi arasındaki farkı açıklayın.", "en": "Explain what changes when GPT is trained to answer questions as well as continue text." },
+    "tab": "theory",
+    "section": "gt-family"
   },
   "page": {
     "title": { "tr": "Transformer", "en": "The Transformer" },
-    "tabs": ["theory", "generate", "layers", "train", "vit", "inside", "math", "code", "practice"]
+    "tabs": ["theory", "generate", "chat", "layers", "train", "vit", "inside", "math", "code", "practice"]
   }
 }

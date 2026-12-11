@@ -265,6 +265,26 @@ scores. GPT and the counting models score the same test targets, including the l
 window, with input context reset at the same boundary. The previous scores and the training
 records stay in the export. This mode needs an existing export and does not train any model.
 
+### The chat fine-tuning lab
+
+The **GPT and Chat** tab compares raw text continuation, the base model with a question/answer
+template, and a fine-tuned copy using the same template. Opening the tab loads
+`public/data/transformer-chat.js`. Both models generate in the browser. The **Training** tab calculates
+next-token losses on one example and shows which targets contribute under each objective.
+
+```bash
+python web/tools/train_transformer_chat.py
+```
+
+Run the command from the repository root with PyTorch and NumPy installed. It starts from the
+shipped base model's packed weights and reads the Turkish examples in `web/tools/chat_curriculum.json`.
+It writes its checkpoint under `runs/transformer-chat/` and the browser weights under
+`web/public/data/`. Use `--device cpu` for a CPU run and `--export-only` to reuse the checkpoint.
+The supervised loss covers the reply tokens and end marker. Validation uses new questions about
+taught concepts to select the checkpoint. Separate test sets measure new questions about taught
+concepts and questions about unseen topics. The tab shows the reference-answer loss and actual
+greedy outputs so students can inspect an answer even when its format looks convincing.
+
 ## How it works
 
 ```

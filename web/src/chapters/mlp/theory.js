@@ -91,8 +91,8 @@ const TEXT = {
       en: R`The plane on the right shows the points in these new coordinates: the <b>hidden space</b>. Press <b>Train</b> and watch: the network sets the hidden weights so that the four points move in the hidden space and finally become separable by a single line. The output neuron works there like a perceptron; the curved boundary on the left is that line seen in the input space. The hidden neurons often learn something like the OR, AND or NAND gates of chapter 1: a learned version of the network we built for XOR by hand.` },
     p3: { tr: R`İşin özü bu: gizli katmanlar veriyi, sonraki katmanın işini kolaylaştıran bir gösterime çevirir. Bu gösterimi biz tasarlamayız; ağ onu [[backprop|geri yayılımla]] kendisi öğrenir. 1986 makalesinin başlığı da bunu söyler: <i>Learning representations by back-propagating errors</i>, "geri yayılan hatalarla gösterim öğrenmek".`,
       en: R`That is the heart of it: hidden layers turn the data into a representation that makes the next layer's job easy. We do not design that representation; the network learns it by itself with [[backprop|backpropagation]]. The title of the 1986 paper says just that: <i>Learning representations by back-propagating errors</i>.` },
-    model: { tr: R`<b>Bazen takılır:</b> <b>Yeni başlangıç</b>'a iki kez basıp (başlangıç 3) eğitin. Bazı başlangıçlarda kayıp 0,35 civarında durur ve iki nokta \(\hat y \approx 0{,}5\)'te kalır. Sağdaki düzleme bakın: etiketleri farklı iki nokta gizli uzayda üst üste düşmüştür, çıktı nöronu onları ayıramaz. Gizli nöronlar doymuştur, gradyan neredeyse sıfırdır: ağırlıklar kayıp yüzeyinin çok düz bir bölgesindedir ve küçük adımlar kaybı fark edilir biçimde azaltmaz. Uygulamada bir [[local-minimum|yerel minimum]] gibi davranır (bu küçük ağın kayıp yüzeyi literatürde tartışılmıştır; takılan durumlar doymuş, çok düz bölgelerdir). Başka rastgele ağırlıklarla genelde çözülür; daha fazla gizli nöron da bu sorunu büyük ölçüde azaltır (Deneme alanında deneyin).`,
-      en: R`<b>Sometimes it gets stuck:</b> press <b>New start</b> twice (start 3) and train. For some starts the loss stops near 0.35 and two points stay at \(\hat y \approx 0.5\). Look at the plane on the right: two points with different labels have landed on top of each other in the hidden space, and the output neuron cannot separate them. The hidden neurons have saturated and the gradient is almost zero: the weights are in a very flat region of the loss surface, and small steps do not lower the loss noticeably. In practice it behaves like a [[local-minimum|local minimum]] (the loss surface of this small network has been debated in the literature; the stuck states are saturated, very flat regions). With other random weights it usually works; more hidden neurons also largely remove the problem (try it in the Playground).` },
+    model: { tr: R`<b>Bazen takılır.</b> İlk başlangıcı eğitin ve gizli katmanın gradyanını okuyun. Sonra <b>Yeni başlangıç</b>'a iki kez basıp başlangıç 3'ü eğitin. Kayıp 0,35 dolayında düzleşirse sağdaki düzlemde farklı etiketli iki noktanın birbirine yaklaşıp yaklaşmadığını inceleyin. Ölçüm, bu koşudaki küçük gradyanı ve doymaya yakın etkinleşmeleri ayrı ayrı gösterir.`,
+      en: R`<b>Some runs stall.</b> Train the first start and read the hidden-layer gradient. Then press <b>New start</b> twice to train start 3. If loss levels off near 0.35, look for differently labelled points that move close together in hidden space. The readout shows the small gradient and near-saturated activations separately for this run.` },
   },
   loss: {
     h: PLACE_TITLES["ml-loss"],
@@ -247,13 +247,28 @@ function buildHiddenDemo() {
   const status = msg("");
   const lossHost = chartHost(150);
   const net = h("div", { class: "ml-mini-net" });
+  const probeReadout = h("p", { class: "sub", id: "ml-hidden-gradient" });
+  const probe = h("details", {}, h("summary", { text: L({ tr: "Gizli katmandaki gradyanı ölç", en: "Measure the hidden-layer gradient" }) }), probeReadout);
   host.append(h("div", { class: "t-controls" }, play, again), two, status,
-    h("div", { class: "mini-title", text: L({ tr: "Kayıp (ortalama çapraz entropi)", en: "Loss (mean cross-entropy)" }) }), lossHost, net);
+    h("div", { class: "mini-title", text: L({ tr: "Kayıp (ortalama çapraz entropi)", en: "Loss (mean cross-entropy)" }) }), lossHost, probe, net);
+
+  function measure() {
+    if (!probe.open) return;
+    const { W, b } = NET.gradient(HS.net, XOR)[0];
+    const max = Math.max(...[...W.flat(), ...b].map(Math.abs)).toExponential(2);
+    const activations = XOR.flatMap(({ x }) => NET.forward(HS.net, x).as[1]);
+    const nearFlat = activations.filter((a) => a * (1 - a) < 0.02).length;
+    probeReadout.textContent = L({
+      tr: `Gizli katmanda en büyük mutlak gradyan ${max}. Dört örnekteki ${activations.length} gizli etkinleşmenin ${nearFlat} tanesinde sigmoid eğimi 0,02’nin altında.`,
+      en: `The largest absolute hidden-layer gradient is ${max}. The sigmoid slope is below 0.02 for ${nearFlat} of ${activations.length} hidden activations across the four examples.`,
+    });
+  }
+  probe.addEventListener("toggle", measure);
 
   const running = () => Boolean(HS.timer);
   play.addEventListener("click", () => {
     if (running()) { HS.timer = stop(HS.timer); update(); return; }
-    if (HS.status === "done" || HS.status === "stuck") resetHidden();
+    if (["done", "plateau", "limit"].includes(HS.status)) resetHidden();
     HS.timer = every(30, () => {
       for (let k = 0; k < 8; k++) {
         NET.trainEpoch(HS.net, XOR, { lr: HS_LR });
@@ -264,7 +279,7 @@ function buildHiddenDemo() {
       const h = HS.history;
       const flat = HS.net.epoch >= 1000 && h.length > 400 && h.at(-400) - h.at(-1) < 0.002 && h.at(-1) > 0.05;
       if (solved || flat || HS.net.epoch >= HS_MAX) {
-        HS.status = solved ? "done" : "stuck";
+        HS.status = solved ? "done" : flat ? "plateau" : "limit";
         HS.timer = stop(HS.timer);
       } else HS.status = "running";
       update();
@@ -308,9 +323,11 @@ function buildHiddenDemo() {
       idle: [L({ tr: `Rastgele ağırlıklar (başlangıç ${HS.seed}). ${right_}/4 doğru. Eğit'e basın.`, en: `Random weights (start ${HS.seed}). ${right_}/4 right. Press Train.` }), ""],
       running: [L({ tr: `Epoch ${n.epoch} · kayıp ${nf(lossNow, 3)} · ${right_}/4 doğru`, en: `Epoch ${n.epoch} · loss ${nf(lossNow, 3)} · ${right_}/4 right` }), ""],
       done: [L({ tr: `Çözüldü ✓ ${n.epoch} epoch'ta. Sağda: dört nokta gizli uzayda artık bir doğruyla ayrılıyor.`, en: `Solved ✓ in ${n.epoch} epochs. On the right: in the hidden space the four points are now separated by a line.` }), "good"],
-      stuck: [L({ tr: `Koşu ${n.epoch} epoch sınırına ulaştı. Kayıp ${nf(lossNow, 3)}, doğru ${right_}/4. Farklı başlangıç ağırlıklarıyla tekrar deneyin.`, en: `The run reached its limit of ${n.epoch} epochs. Loss ${nf(lossNow, 3)}, correct ${right_}/4. Try again with different initial weights.` }), "bad"],
+      plateau: [L({ tr: `Kayıp son yaklaşık 400 epoch’ta 0,002’den az iyileşti. Epoch ${n.epoch} · kayıp ${nf(lossNow, 3)} · ${right_}/4 doğru.`, en: `Loss improved by less than 0.002 over roughly 400 epochs. Epoch ${n.epoch} · loss ${nf(lossNow, 3)} · ${right_}/4 correct.` }), "bad"],
+      limit: [L({ tr: `Koşu ${n.epoch} epoch sınırına ulaştı. Kayıp ${nf(lossNow, 3)}, doğru ${right_}/4.`, en: `The run reached its limit of ${n.epoch} epochs. Loss ${nf(lossNow, 3)}, correct ${right_}/4.` }), "bad"],
     };
     setMsg(status, ...texts[HS.status]);
+    measure();
     const hist = HS.history;
     const stepX = Math.max(1, Math.ceil(hist.length / 300));
     const pts = hist.filter((_, i) => i % stepX === 0).map((v, i) => [i + 1, v]);
@@ -747,8 +764,8 @@ function buildCapacityDemo() {
     play.textContent = CP.timer ? L({ tr: "❚❚ Durdur", en: "❚❚ Pause" }) : L({ tr: "▶ Eğit", en: "▶ Train" });
     const mse = NET.lossOf(n, cpData(), "mse") * 2;
     const good = mse < 0.005;
-    setMsg(status, L({ tr: `H = ${CP.hidden} nöron (${NET.paramCount([1, CP.hidden, 1])} parametre) · epoch ${n.epoch} · ortalama kare hata ${nf(mse, 4)}${n.epoch >= CP_MAX ? (good ? " · iyi uyuyor ✓" : " · bu kadar nöronla daha iyisi zor") : ""}`,
-      en: `H = ${CP.hidden} neurons (${NET.paramCount([1, CP.hidden, 1])} parameters) · epoch ${n.epoch} · mean squared error ${nf(mse, 4)}${n.epoch >= CP_MAX ? (good ? " · a good fit ✓" : " · hard to do better with this many neurons") : ""}` }),
+    setMsg(status, L({ tr: `H = ${CP.hidden} nöron (${NET.paramCount([1, CP.hidden, 1])} parametre) · başlangıç tohumu ${11 + CP.hidden} · epoch ${n.epoch}/${CP_MAX} · eğitim noktalarında ortalama kare hata ${nf(mse, 4)}`,
+      en: `H = ${CP.hidden} neurons (${NET.paramCount([1, CP.hidden, 1])} parameters) · initial seed ${11 + CP.hidden} · epoch ${n.epoch}/${CP_MAX} · mean squared error on training points ${nf(mse, 4)}` }),
       n.epoch >= CP_MAX ? (good ? "good" : "bad") : "");
   }
   CP.update = update;

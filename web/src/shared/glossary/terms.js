@@ -1925,10 +1925,10 @@ export const GLOSSARY = {
   "masked-language-model": {
     group: "attention",
     name: { tr: "Maskeli dil modeli (boşluk doldurma)", en: "Masked language model (filling blanks)" },
-    aka: ["mlm", "masked language model", "mask", "[mask]", "bert", "boşluk doldurma", "cloze"],
+    aka: ["mlm", "masked language model", "mask", "[mask]", "boşluk doldurma", "cloze"],
     def: {
-      tr: "Cümlenin kelimelerinin bir kısmı (BERT'te %15) gizlenir ve model onları geri kalanından tahmin eder. Etiket gerekmez: metnin kendisi cevaptır. BERT (Devlin ve ark. 2018) böyle eğitildi: seçilen kelimelerin %80'i [MASK] olur, %10'u rastgele bir kelimeyle değişir, %10'u kalır; ayrıca iki cümlenin art arda gelip gelmediğini de tahmin etti. Öğrendiği vektörler sonra başka işler için ince ayarlanır. Bu bölümün modeli seçilen kelimelerin hepsini [MASK] yapar.",
-      en: "Part of a sentence's words (15% in BERT) are hidden and the model guesses them from the rest. No labels are needed: the text itself is the answer. BERT (Devlin et al. 2018) was trained this way: 80% of the chosen words become [MASK], 10% are replaced by a random word, 10% stay; it also guessed whether two sentences follow each other. The vectors it learns are then fine-tuned for other jobs. This chapter's model turns all the chosen words into [MASK].",
+      tr: "[[bert|BERT]] girdi token'larının %15'ini tahmin hedefi olarak seçer. Seçilenlerin %80'ini [MASK] ile, %10'unu rastgele bir token'la değiştirir ve %10'unu olduğu gibi bırakır. Modelin hedefi her seçili konumdaki özgün token'dır. Dikkat bölümündeki küçük model seçilen kelimelerin hepsini [MASK] yapar.",
+      en: "[[bert|BERT]] selects 15% of input tokens as prediction targets. It replaces 80% of those with [MASK], replaces 10% with a random token and leaves 10% unchanged. The model predicts the original token at each selected position. The Attention chapter's small model uses [MASK] for every selected word.",
     },
     see: ["attention", "cross-entropy"],
     link: [{ chapter: "attention", tab: "theory", section: "a-train" }, { chapter: "attention", tab: "train" }],
@@ -2122,10 +2122,10 @@ export const GLOSSARY = {
   "encoder-decoder": {
     group: "transformer",
     name: { tr: "Kodlayıcı ve kod çözücü", en: "Encoder and decoder" },
-    aka: ["encoder", "decoder", "kodlayıcı", "kod çözücü", "bert", "t5", "seq2seq", "encoder-decoder"],
+    aka: ["encoder", "decoder", "kodlayıcı", "kod çözücü", "t5", "seq2seq", "encoder-decoder"],
     def: {
-      tr: "Transformer'ın üç ailesi maskeyle ayrılır. Kodlayıcıda (BERT) her token iki yanını görür; anlamak ve sınıflandırmak için. Kod çözücüde ([[gpt|GPT]]) her token yalnızca öncekileri görür; yazmak için. İkisi birden (2017'nin Transformer'ı, T5): kodlayıcı kaynağı okur, kod çözücü hedefi yazar ve [[cross-attention|çapraz dikkatle]] kaynağa bakar.",
-      en: "The Transformer's three families differ by their mask. In an encoder (BERT) every token sees both sides; for understanding and classifying. In a decoder ([[gpt|GPT]]) every token sees only the ones before; for writing. Both (2017's Transformer, T5): the encoder reads the source, the decoder writes the target and looks at the source through [[cross-attention|cross-attention]].",
+      tr: "[[bert|BERT]]'in kodlayıcısı her token'ın iki yanındaki bağlamı okur. [[gpt|GPT]]'nin nedensel kod çözücüsü her konumu kendisine ve soluna bağlar. 2017'nin çeviri Transformer'ında iki yığın birlikte çalışır. Kodlayıcı kaynağı okur, kod çözücü hedefi üretir ve [[cross-attention|çapraz dikkatle]] kaynağa erişir.",
+      en: "The [[bert|BERT]] encoder reads context on both sides of each token. The [[gpt|GPT]] causal decoder connects each position to itself and those on its left. The 2017 translation Transformer uses both stacks. The encoder reads the source, the decoder generates the target and accesses the source through [[cross-attention|cross-attention]].",
     },
     see: ["causal-mask", "masked-language-model"],
     link: [{ chapter: "transformer", tab: "theory", section: "gt-family" }],
@@ -2135,11 +2135,44 @@ export const GLOSSARY = {
     name: { tr: "Çapraz dikkat", en: "Cross-attention" },
     aka: ["cross attention", "çapraz dikkat", "encoder-decoder attention", "kodlayıcı-kod çözücü dikkati"],
     def: {
-      tr: "Sorguların bir diziden, anahtar ve değerlerin başka bir diziden geldiği dikkat. Çeviri modelinde kod çözücünün her token'ı kodlayıcının bütün token'larına bakar; Bahdanau'nun 2014'teki dikkati de buydu.",
-      en: "Attention whose queries come from one sequence and whose keys and values from another. In a translation model every token of the decoder looks at all the encoder's tokens; Bahdanau's attention of 2014 was this.",
+      tr: "Sorguların bir diziden, anahtar ve değerlerin başka bir diziden geldiği dikkat. 2017'nin çeviri Transformer'ında sorgular kod çözücüden gelir. Her hedef konumu kodlayıcının kaynak temsillerine erişebilir.",
+      en: "Attention whose queries come from one sequence and whose keys and values come from another. In the 2017 translation Transformer, queries come from the decoder. Each target position can access encoder representations of the source.",
     },
     see: ["encoder-decoder", "query-key-value"],
     link: [{ chapter: "transformer", tab: "theory", section: "gt-family" }],
+  },
+  bert: {
+    group: "transformer",
+    name: { tr: "BERT", en: "BERT" },
+    aka: ["bert", "bidirectional encoder representations from transformers", "çift yönlü transformer kodlayıcı"],
+    def: {
+      tr: "İki yönlü Transformer kodlayıcısı. Özgün BERT, seçili token'ları bağlamdan tahmin etmeyi ve iki metin parçasının art arda gelip gelmediğini öğrenir. Ön eğitimden sonra bağlama duyarlı temsilleri sınıflandırma ve verilen pasajda cevap aralığı seçme gibi görevlere uyarlanabilir.",
+      en: "A bidirectional Transformer encoder. The original BERT learns to predict selected tokens from context and whether two text segments follow one another. After pretraining, its contextual representations can be adapted to tasks such as classification and selecting an answer span in a supplied passage.",
+    },
+    see: ["masked-language-model", "encoder-decoder", "gpt"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-family" }, { chapter: "attention", tab: "train" }],
+  },
+  sft: {
+    group: "transformer",
+    name: { tr: "Gözetimli ince ayar (SFT)", en: "Supervised fine-tuning (SFT)" },
+    aka: ["sft", "supervised fine-tuning", "sohbet eğitimi", "assistant-only loss", "chat training"],
+    def: {
+      tr: "Ön eğitimli modeli istenen davranışı gösteren örnek çiftlerle eğitme. Sohbet deneyinde soru bağlamda kalır. Kayıp, örnek cevabı ve cevabın bitiş işaretini tahmin etme üzerinden hesaplanır.",
+      en: "Training a pretrained model on demonstration pairs for a desired behavior. In the chat lab, the question remains visible as context. The loss is computed on predicting the example reply and its end marker.",
+    },
+    see: ["gpt", "fine-tuning", "rag"],
+    link: [{ chapter: "transformer", tab: "train", section: "tw-chat-training" }, { chapter: "transformer", tab: "chat" }],
+  },
+  rag: {
+    group: "transformer",
+    name: { tr: "Getirim destekli üretim (RAG)", en: "Retrieval-augmented generation (RAG)" },
+    aka: ["rag", "retrieval augmented generation", "getirim destekli üretim", "kaynağa dayalı cevap"],
+    def: {
+      tr: "Soruyla ilgili pasajları bir derlemden getirip modele cevap üretirken bağlam olarak verme. Pasaj seçimi ve cevabın kaynakla desteklenmesi ayrı ayrı ölçülür. Modelin ağırlıkları her sorguda yeniden eğitilmez.",
+      en: "Retrieving passages relevant to a question from a collection and giving them to the model as context when it generates an answer. Passage selection and source support are evaluated separately. The model's weights stay fixed when a question is asked.",
+    },
+    see: ["embedding", "sft", "hallucination"],
+    link: [{ chapter: "retrieval", tab: "theory" }, { chapter: "retrieval", tab: "play" }],
   },
   pretraining: {
     group: "transformer",
@@ -2157,8 +2190,8 @@ export const GLOSSARY = {
     name: { tr: "İnce ayar", en: "Fine-tuning" },
     aka: ["fine-tune", "fine tuning", "ince ayar", "linear probe", "doğrusal sonda", "hugging face"],
     def: {
-      tr: "[[pretraining|Ön eğitimli]] bir modeli yeni bir işin az sayıdaki etiketli örneğiyle küçük adımlarla eğitmek. Yalnızca üstüne eklenen katmanı eğitmek (model sabit) daha ucuz bir yoldur. Etiket azken ikisi de rastgele ağırlıklarla başlamaktan çok daha iyidir; etiket çoğaldıkça fark kapanır.",
-      en: "Training a [[pretraining|pretrained]] model with small steps on the few labelled examples of a new job. Training only a layer added on top (the model frozen) is a cheaper way. With few labels both do much better than starting from random weights; with many labels the gap closes.",
+      tr: "[[pretraining|Ön eğitimli]] ağırlıkları yeni görevin örnekleriyle güncelleme. Sabit özellik deneyinde taban ağırlıklar dondurulur ve yalnızca eklenen sınıflandırıcı eğitilir. Dersteki az etiketli sınıflandırma deneyinde her iki yaklaşım da sıfırdan eğitime göre daha yüksek test doğruluğuna ulaştı.",
+      en: "Updating [[pretraining|pretrained]] weights on examples of a new task. In a frozen-feature probe, the base weights stay fixed and only the added classifier learns. Both approaches achieved higher test accuracy than training from scratch in the lesson's low-label classification experiment.",
     },
     see: ["pretraining", "transfer-learning"],
     link: [{ chapter: "transformer", tab: "theory", section: "gt-pretrain" }],
@@ -2168,8 +2201,8 @@ export const GLOSSARY = {
     name: { tr: "Vision Transformer (ViT)", en: "Vision Transformer (ViT)" },
     aka: ["vit", "vision transformer", "yama", "patch", "patches", "cls", "[cls]", "görüntü transformer"],
     def: {
-      tr: "Görüntüyü yamalara bölüp her yamayı bir token yapan Transformer (Dosovitskiy ve ark. 2020). Başa eklenen [CLS] token'ının son vektöründen sınıf okunur; konumlar öğrenilen vektörlerle verilir. Evrişimin yerellik varsayımı yoktur, bu yüzden CNN'den çok daha fazla veri ister; çok büyük veriyle CNN'leri geçer.",
-      en: "A Transformer that cuts an image into patches and makes every patch a token (Dosovitskiy et al. 2020). The class is read from the last vector of a [CLS] token put in front; positions are given by learned vectors. It lacks the convolution's assumption of locality, so it needs much more data than a CNN; with very large data it beats CNNs.",
+      tr: "Görüntüyü yamalara bölüp her yamayı bir token yapan Transformer (Dosovitskiy ve ark. 2020). Başa eklenen [CLS] token'ının son vektöründen sınıf okunur. Öğrenilen konum vektörleri yamaların yerini belirtir. Yama oluşturma yerel bir işlemdir. Dikkat bundan sonra uzak yamalar arasında da bilgi taşır.",
+      en: "A Transformer that turns image patches into tokens (Dosovitskiy et al. 2020). The class is read from the final vector of a [CLS] token. Learned position vectors identify patch locations. Patch construction is local, and subsequent attention can carry information between distant patches.",
     },
     model: {
       tr: "28 × 28'lik MNIST rakamı 4 × 4 piksellik 49 yama; 4 blok, 64 boyut, 205 bin parametre.",

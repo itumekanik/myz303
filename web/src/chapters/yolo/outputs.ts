@@ -278,8 +278,8 @@ const SECTIONS: Section[] = [
         },
       },
       {
-        tr: R`Burada \(N\) kedi fotoğraflarının sayısıdır (4). Ultralytics ve COCO eğrinin önce "zarfını" alır (her duyarlılıkta, o noktadan sonraki en yüksek kesinlik), sonra 0, 0,01, …, 1 olmak üzere 101 duyarlılık düzeyinde okur; sonuç çok yakındır (0,83). [[average-precision|mAP]] sınıfların AP'lerinin ortalamasıdır: \((0{,}83 + 0{,}77 + 0{,}42)/3 \approx 0{,}67\).`,
-        en: R`Here \(N\) is the number of cat photos (4). Ultralytics and COCO first take the curve's "envelope" (at every recall, the highest precision from there on), then read it at 101 recall levels 0, 0.01, …, 1; the result is very close (0.83). [[average-precision|mAP]] is the mean of the classes' APs: \((0.83 + 0.77 + 0.42)/3 \approx 0.67\).`,
+        tr: R`Burada \(N\) kedi fotoğraflarının sayısıdır (4). COCO tarzı hesap, kesinlik zarfını 101 sabit duyarlılık düzeyinde okuyup ortalar. Ultralytics de 101 düzey kullanır ve noktalar arasında doğrusal ara değerlerle trapez alanını hesaplar. Yöntem değişince aynı tahmin listesinde AP değişebilir. [[average-precision|mAP]] sınıfların AP'lerinin ortalamasıdır. Bu üç sınıfın elle hesaplanan ortalaması \((0{,}83 + 0{,}77 + 0{,}42)/3 \approx 0{,}67\).`,
+        en: R`Here \(N\) is the number of cat photos (4). The COCO-style calculation averages the precision envelope at 101 fixed recall levels. Ultralytics also uses 101 levels and calculates trapezoid area with linear interpolation. The method can change AP for the same ranked predictions. [[average-precision|mAP]] averages the class APs. The hand-calculated mean for these three classes is \((0.83 + 0.77 + 0.42)/3 \approx 0.67\).`,
       },
       {
         tr: R`Tespitte tek fark "✓"nin anlamıdır: bir kutu, aynı sınıftan bir gerçek nesneyle [[iou|IoU]]'su eşiği geçiyorsa doğrudur. mAP50 bu eşiği 0,5 alır. mAP50-95 ise AP'yi 0,50, 0,55, …, 0,95 eşikleriyle on kez hesaplayıp ortalar: aynı kutu 0,5'te ✓, 0,8'de ✗ olabilir.`,
@@ -298,8 +298,8 @@ const SECTIONS: Section[] = [
     h: { tr: "Karışıklık matrisi III: tespitte matris", en: "Confusion matrix III: the matrix in detection" },
     p: [
       {
-        tr: R`Tespitte "pozitif", bir kutudur. Bir kutunun doğru sayılması için bir gerçek nesneyle [[iou|IoU]]'sunun 0,5'i geçmesi gerekir. Ultralytics eşleştirmeyi şöyle yapar: eşiği geçen kutular skora göre sıralanır; her kutu, henüz alınmamış gerçek nesneler arasından en çok örtüştüğünü alır (IoU > 0,5 ise). Eşleştirme <b>sınıfa bakmaz</b>; sınıf ancak sonra, matrisin hangi hücresine yazılacağını belirler.`,
-        en: R`In detection a "positive" is a box. For a box to count as correct, its [[iou|IoU]] with a true object must pass 0.5. Ultralytics matches like this: the boxes above the threshold are sorted by score; each box takes the free true object it overlaps most (if the IoU is above 0.5). The matching <b>ignores the class</b>; the class only decides afterwards which cell of the matrix the pair goes into.`,
+        tr: R`Kutu matrisinde önce güven eşiğini geçen tahminler tutulur. Her tahmin için [[iou|IoU]] değeri 0,5'in üstünde olan en iyi referans çifti seçilir. Bir referansa birden fazla tahmin kaldıysa en yüksek IoU kazanır. Geometri eşleşmesinden sonra iki sınıf etiketi matris hücresini belirler.`,
+        en: R`The box matrix first keeps predictions above the confidence threshold. Each prediction retains its best reference pair with [[iou|IoU]] above 0.5. If several predictions retain the same reference, the highest IoU wins. The two class labels determine the matrix cell after geometric matching.`,
       },
       {
         tr: R`Matrise bir "arka plan" satırı ve sütunu eklenir. Arka plan <b>sütunu</b>, hiçbir gerçek nesneyle eşleşmeyen kutulardır (FP): boş zemine konmuş kutular, aynı nesneye ikinci kez konmuş kutular, nesneyi çok kötü çerçeveleyen kutular. Arka plan <b>satırı</b>, hiçbir kutunun bulamadığı gerçek nesnelerdir (FN). Doğru yeri bulup yanlış sınıf veren bir kutu köşegenin dışına düşer: kendi sınıfı için FP, gerçek sınıf için FN sayılır.`,
@@ -325,8 +325,8 @@ const SECTIONS: Section[] = [
         en: R`<code>confusion_matrix.png</code> is drawn at the end of training, with <code>best.pt</code> on the 131 validation tiles. The most common mistake in reading it: Ultralytics validates at a [[confidence-score|confidence threshold]] of <b>0.001</b> (computing mAP from the whole PR curve needs even the lowest-scoring detections), and the matrix is filled at that threshold too. Since every box scoring over 0.001 counts, the background column fills up with thousands of FPs. That is not how the model behaves at the threshold it is used with.`,
       },
       {
-        tr: R`Kaydırıcıyla eşiği değiştirin: matris her eşikte, Ultralytics'in kendi <code>ConfusionMatrix</code> koduyla yeniden hesaplandı. Kendi eğitiminizde aynısını görmek için doğrulamayı kullanacağınız eşikle tekrarlayın: <code>yolo val model=best.pt conf=0.25</code> (mAP'i ise varsayılan eşikle okuyun). <code>confusion_matrix_normalized.png</code> her <b>sütunu</b> 1'e böler: köşegen, her sınıfın duyarlılığıdır.`,
-        en: R`Move the threshold with the slider: the matrix was rebuilt at every threshold with Ultralytics' own <code>ConfusionMatrix</code> code. To see the same for your own run, repeat the validation at the threshold you will use: <code>yolo val model=best.pt conf=0.25</code> (and read the mAP at the default threshold). <code>confusion_matrix_normalized.png</code> divides every <b>column</b> so it adds up to 1: the diagonal is each class's recall.`,
+        tr: R`Kaydırıcıyla güven eşiğini değiştirin. Arşivdeki matris sayıları her eşikte Ultralytics'in kendi <code>ConfusionMatrix</code> koduyla hesaplandı. Hücre altındaki eski görsel örnekleri, güven sırasıyla seçilmiş açıklayıcı kırpımlardır. <code>confusion_matrix_normalized.png</code> her <b>sütunu</b> toplamı 1 olacak şekilde ölçekler. Köşegen, her sınıfın duyarlılığıdır.`,
+        en: R`Move the confidence threshold with the slider. The archived matrix counts at every threshold come from Ultralytics' <code>ConfusionMatrix</code> implementation. Older example images shown below the cells are illustrative crops selected in confidence order. <code>confusion_matrix_normalized.png</code> scales every <b>column</b> to sum to 1. The diagonal is each class's recall.`,
       },
     ],
     model: {

@@ -1141,25 +1141,22 @@ const toyIou = (a: Box, b: Box) => {
 };
 
 /**
- * Ultralytics' ConfusionMatrix.process_batch on the toy tile: detections above the threshold, highest
- * score first, each claims the free truth it overlaps most if that IoU is above 0.5, whatever the
- * classes. Returns the matrix (rows predicted, columns true, last = background) and which boxes fell
- * in which cell.
+ * Box confusion matrix on the toy tile. After the confidence filter, each detection retains its
+ * highest-IoU pair. Where several detections retain the same reference, the greatest IoU wins.
+ * Class labels determine the matrix cell after matching.
  */
 export function toyMatrix(threshold: number): { counts: number[][]; members: string[][][] } {
   const preds = TOY_PREDS.filter((p) => p.score > threshold);
-  const iou = TOY_TRUTHS.map((t) => preds.map((p) => toyIou(t.box, p.box)));
   const match = TOY_TRUTHS.map(() => -1);
-  const candidates = preds.map((_, j) => j).filter((j) => iou.some((row) => row[j] > 0.5));
-  candidates.sort((a, b) => preds[b].score - preds[a].score);
-  for (const j of candidates) {
-    let g = 0;
-    for (let k = 1; k < TOY_TRUTHS.length; k++) if (iou[k][j] > iou[g][j]) g = k;
-    if (iou[g][j] > 0.5) {
+  const matchedIou = TOY_TRUTHS.map(() => 0.5);
+  preds.forEach((pred, j) => {
+    const overlaps = TOY_TRUTHS.map((truth) => toyIou(truth.box, pred.box));
+    const g = overlaps.indexOf(Math.max(...overlaps));
+    if (overlaps[g] > matchedIou[g]) {
+      matchedIou[g] = overlaps[g];
       match[g] = j;
-      iou[g] = iou[g].map(() => 0);
     }
-  }
+  });
   const counts = [0, 1, 2].map(() => [0, 0, 0]);
   const members = [0, 1, 2].map(() => [[], [], []] as string[][]);
   TOY_TRUTHS.forEach((t, g) => {

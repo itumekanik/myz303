@@ -47,6 +47,13 @@ test("the RNN heat map exposes an exact moment, neuron and values without pointe
   await expect(page.locator("#ri-neuron")).toContainText("Nöron 2");
   await expect(page.locator("#ri-signals .ri-heat-value").first()).toHaveText(/^-?\d+,\d+$/);
   await expect(page.locator(".ri-signal-controls [role=status]")).toContainText("Gizli durum h");
+  const guide = page.getByRole("button", { name: "Tepe öncesinde unutma kapısını oku" });
+  await guide.focus();
+  await page.keyboard.press("Enter");
+  await expect(neuron).toHaveValue("1");
+  const reading = await page.locator("#ri-forget-result").textContent();
+  expect(reading).toContain(await time.getAttribute("aria-valuetext"));
+  expect(reading).toMatch(/anında 0,\d{5}, simülasyon tepesinde 0,\d{5}/);
   void errors;
 });
 

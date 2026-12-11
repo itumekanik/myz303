@@ -83,9 +83,18 @@ test.describe("chapter 8: the Transformer", () => {
     // 6: twenty samples, no readable number matches the reference
     await page.locator("#gt-facts").getByRole("button", { name: "20 kez yazdır" }).click();
     await expect(page.locator("#gt-facts .rq-readout")).toContainText("Referans sayı 30 ile 0 eşleşme", { timeout: 60_000 });
-    // 8: the three families
-    await page.locator("#gt-family").getByRole("button", { name: "İkisi birden" }).click();
-    await expect(page.locator("#gt-family .rq-readout")).toContainText("çapraz dikkatle");
+    const family = page.locator("#gt-family");
+    await family.getByRole("button", { name: "İkisi birden" }).click();
+    await expect(family.getByRole("status")).toContainText("çapraz dikkatle 4 kaynak temsilini");
+    await family.getByRole("button", { name: "Sonraki adım" }).click();
+    await expect(family.getByRole("status")).toContainText("2 hedef konumunu");
+    await expect(family.getByRole("list", { name: "Sıradaki hedef", exact: true })).toHaveText("column");
+    await family.getByRole("button", { name: "BERT", exact: true }).click();
+    await expect(family.getByRole("list", { name: "Görünen metin", exact: true })).toContainText("[MASK]");
+    await family.getByRole("slider", { name: "Saklanacak parçanın konumu" }).press("ArrowRight");
+    await expect(family.getByRole("status")).toContainText("taşır");
+    await family.getByRole("button", { name: "GPT", exact: true }).click();
+    await expect(family.getByRole("list", { name: "Görünen metin", exact: true })).toHaveText("[BAŞLA]");
     // 9: pretraining wins with few labels
     await expect(page.locator("#gt-pretrain")).toContainText("%14,6");
     // 10: the ViT on a test digit, loaded when asked
@@ -191,6 +200,22 @@ test.describe("chapter 8: the Transformer", () => {
     // another text
     await page.getByRole("button", { name: "Örnek 2" }).click();
     await expect(page.locator("#tl-text")).toHaveValue(/^Kanalda akım/);
+    void errors;
+  });
+
+  test("training objectives: the question stays in context and only the reply is scored in chat", async ({ page, errors }) => {
+    await open(page, "transformer.html#egitim/tw-chat-training");
+    const objective = page.locator("#tw-chat-training");
+    const summary = objective.getByRole("status");
+    await expect(summary).toContainText(/\d+ \/ \d+ hedef kayıpta/);
+    const mask = (await summary.innerText()).match(/(\d+) \/ (\d+)/)!;
+    expect(Number(mask[1])).toBeLessThan(Number(mask[2]));
+    const tokens = objective.getByRole("list", { name: "Eğitim hedefleri" });
+    await expect(tokens.getByText("[SON]", { exact: false })).toHaveCount(1);
+    await objective.getByRole("button", { name: "Ön eğitim hedefi" }).click();
+    await expect(summary).toContainText(`${mask[2]} / ${mask[2]} hedef kayıpta`);
+    await objective.getByRole("link", { name: "GPT ve Sohbet deneyini aç" }).click();
+    await expect(page.locator("#tab-chat")).toHaveAttribute("aria-selected", "true");
     void errors;
   });
 

@@ -10,6 +10,7 @@ import PY from "../../../../Transformer_Corpus.py";
 import PYV from "../../../../ViT_MNIST.py";
 import PY6 from "../../../../Embeddings_Corpus.py";
 import PY3 from "../../../../SimpleCNN.py";
+import PYCHAT from "../../../tools/train_transformer_chat.py";
 import { createLesson } from "../../shared/lesson.js";
 import { h } from "../../shared/core.js";
 import { loadCorpusFile } from "../../engines/text/corpus.ts";
@@ -22,6 +23,7 @@ const F = "Transformer_Corpus.py";
 const FV = "ViT_MNIST.py";
 const F6 = "Embeddings_Corpus.py";
 const F3 = "SimpleCNN.py";
+const FC = "web/tools/train_transformer_chat.py";
 const NPZ = "gpt_page.npz";
 
 const GPU_STEP = {
@@ -1038,7 +1040,7 @@ const CODE = [
   },
   {
     id: "gc-finetune",
-    title: { tr: "Ön eğitim ve ince ayar", en: "Pretraining and fine-tuning" },
+    title: { tr: "Ön eğitim, sınıflandırma ve sohbet", en: "Pretraining, classification and chat" },
     blocks: [
       {
         p: {
@@ -1092,7 +1094,26 @@ const CODE = [
           en: R`With 10 sentences per branch (150 labels) the pretrained model reaches about 37%, the same network trained from scratch 14.6% (chance is 6.7%). With more labels the gap closes: fine-tuning on all sentences 57.5%, from scratch 54.6%. Pretraining helps most when labels are few; that is where the value of large pretrained models comes from. The table in the Theory tab is the same experiment with the unrounded model in Python; the numbers differ in the decimals (for example 37.8% and 37.7%).`,
         },
       },
-      { links: [{ tab: "theory", section: "gt-pretrain" }] },
+      {
+        p: {
+          tr: R`Sohbet için aynı GPT'nin paketli ağırlıklarıyla başlayın ve <code>python web/tools/train_transformer_chat.py</code> komutunu repo kökünde çalıştırın. Her örnek <code>Soru</code> ve <code>Cevap</code> ile biçimlenir. Bir konumdaki çıktı, akışın sağındaki ilk token'ı puanlar. Hedefleri kaydırdıktan sonra <code>IGNORE</code> işaretli soru ve dolgu konumları kayıptan çıkar. Cevabın son işareti de öğrenilen hedeflerden biridir.`,
+          en: R`For chat, start from the same GPT's packaged weights and run <code>python web/tools/train_transformer_chat.py</code> from the repository root. Every example is formatted with <code>Soru</code> and <code>Cevap</code>. The output at one position scores the first token to its right. After shifting the targets, the loss excludes question and padding positions marked <code>IGNORE</code>. The end-of-answer marker is also a training target.`,
+        },
+      },
+      {
+        file: {
+          source: FC,
+          from: "def batch_of(turns, device):",
+          to: "    return F.cross_entropy(logits, targets[selected], reduction=reduction)",
+        },
+      },
+      {
+        p: {
+          tr: R`<code>web/tools/chat_curriculum.json</code> örnek soru-cevap çiftlerini ve ayrımlarını içerir. Derlenmiş model iki ayrı sınavla ölçülür. Öğrenilen bir konunun farklı soruluşunu cevaplamak ile hiç çalışılmamış bir konuyu cevaplamak iki ayrı beceridir. GPT ve Sohbet sekmesinde her ikisini de gerçek çıktılarla sınayabilirsiniz.`,
+          en: R`<code>web/tools/chat_curriculum.json</code> contains the question-answer pairs and their splits. The packaged model is evaluated in two tests. Answering a reworded question about a taught concept and answering a question about an unseen concept are separate skills. Try both against the real model in GPT and Chat.`,
+        },
+      },
+      { links: [{ tab: "theory", section: "gt-pretrain" }, { tab: "train", section: "tw-chat-training" }, { tab: "chat" }] },
     ],
   },
   {
@@ -1311,5 +1332,6 @@ createLesson({
   sources: [
     { text: PY, name: F },
     { text: PYV, name: FV },
+    { text: PYCHAT, name: FC },
   ],
 });

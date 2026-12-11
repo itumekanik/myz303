@@ -24,6 +24,7 @@ export { keepFocus } from "../../shared/ui.ts";
 Object.assign(TABS, {
   theory: { tab: "#tab-theory", panel: "#panel-theory", hash: "#teori" },
   generate: { tab: "#tab-generate", panel: "#panel-generate", hash: "#uretim" },
+  chat: { tab: "#tab-chat", panel: "#panel-chat", hash: "#sohbet" },
   layers: { tab: "#tab-layers", panel: "#panel-layers", hash: "#katmanlar" },
   train: { tab: "#tab-train", panel: "#panel-train", hash: "#egitim" },
   vit: { tab: "#tab-vit", panel: "#panel-vit", hash: "#vit" },

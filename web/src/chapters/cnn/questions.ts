@@ -36,11 +36,28 @@ function testImage(test: ImageSet, k: number): Float32Array {
   return Float32Array.from(test.pixels.subarray(k * 784, (k + 1) * 784), (v) => v / 255);
 }
 
-/** The image moved dx pixels to the right; what falls off the edge is lost. */
+/** Move horizontally with zero fill. Pixels carried outside the frame are lost. */
 function shifted(image: Float32Array, dx: number): Float32Array {
   const out = new Float32Array(784);
-  for (let r = 0; r < 28; r++) for (let c = 0; c + dx < 28; c++) out[r * 28 + c + dx] = image[r * 28 + c]!;
+  for (let r = 0; r < 28; r++) {
+    for (let c = Math.max(0, -dx); c < Math.min(28, 28 - dx); c++) out[r * 28 + c + dx] = image[r * 28 + c]!;
+  }
   return out;
+}
+
+/** Move the whole digit into the shared region of the two frames, keeping all nonzero pixels. */
+function prepareShift(image: Float32Array, dx: number): Float32Array | null {
+  let left = 28;
+  let right = -1;
+  image.forEach((value, i) => {
+    if (value === 0) return;
+    const x = i % 28;
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+  });
+  if (right < left) return image;
+  const spare = 28 - dx - (right - left + 1);
+  return spare < 0 ? null : shifted(image, Math.floor(spare / 2) - left);
 }
 
 function topClass(probabilities: Float32Array): number {
@@ -51,30 +68,28 @@ function topClass(probabilities: Float32Array): number {
   return best;
 }
 
-async function rightAfterShift({ weights, test }: CnnLab, dx: number): Promise<number> {
-  let right = 0;
+async function shiftExperiment({ weights, test }: CnnLab, dx: number, controlled = false) {
+  const scores = { original: 0, clipped: 0, lost: 0, preparedCount: 0, prepared: 0, moved: 0 };
+  const correct = (image: Float32Array, digit: number) => Number(topClass(forward(weights, image).probabilities) === digit);
   for (let k = 0; k < IMAGES; k++) {
-    if (topClass(forward(weights, shifted(testImage(test, k), dx)).probabilities) === test.labels[k]) right++;
-    await breathe();
-  }
-  return right;
-}
-
-/** The share of inked pixels (in percent) that are still inked after the shift. */
-function inkStaying({ test }: CnnLab, dx: number): number {
-  let inked = 0;
-  let stay = 0;
-  for (let k = 0; k < IMAGES; k++) {
-    const a = testImage(test, k);
-    const b = shifted(a, dx);
-    for (let i = 0; i < 784; i++) {
-      if (a[i]! > 0.5) {
-        inked++;
-        if (b[i]! > 0.5) stay++;
+    const image = testImage(test, k);
+    const digit = test.labels[k];
+    scores.original += correct(image, digit);
+    scores.clipped += correct(shifted(image, dx), digit);
+    for (let r = 0; r < 28; r++) {
+      for (let c = 28 - dx; c < 28; c++) scores.lost += image[r * 28 + c]!;
+    }
+    if (controlled) {
+      const prepared = prepareShift(image, dx);
+      if (prepared) {
+        scores.preparedCount++;
+        scores.prepared += correct(prepared, digit);
+        scores.moved += correct(shifted(prepared, dx), digit);
       }
     }
+    await breathe();
   }
-  return Math.round((100 * stay) / inked);
+  return scores;
 }
 
 export function buildPractice(lab: () => Promise<CnnLab>): PracticeSection[] {
@@ -1057,18 +1072,17 @@ export function buildPractice(lab: () => Promise<CnnLab>): PracticeSection[] {
           ],
           answer: 2,
           run: async () => {
-            const data = await lab();
-            const right = await rightAfterShift(data, 2);
-            return { answer: right >= 36 ? 2 : right >= 16 ? 1 : 0, values: [right, inkStaying(data, 2)] };
+            const { original, clipped, lost } = await shiftExperiment(await lab(), 2);
+            return { answer: clipped >= 36 ? 2 : clipped >= 16 ? 1 : 0, values: [clipped, original, lost] };
           },
-          describe: ([right, stay]) => ({
-            tr: `40 rakamın ${right} tanesini doğru bildi. Aynı yerde kalan mürekkepli piksel oranı ise yalnızca %${stay}.`,
-            en: `It got ${right} of the 40 digits right, although only ${stay}% of the inked pixels stayed in place.`,
+          describe: ([right, original, lost]) => ({
+            tr: `40 rakamın ${right} tanesini doğru bildi. Kaydırmadan önce ${original}/40 doğru vardı. Taşan yoğunluk, tam beyaz ${decimal(lost, 1).tr} piksele eşdeğer.`,
+            en: `It got ${right} of the 40 digits right. Before the move it got ${original}/40 right. The lost intensity is equivalent to ${decimal(lost, 1).en} fully white pixels.`,
           }),
           tryIt: { tab: "infer" },
           explain: {
-            tr: R`Mürekkepli piksellerin yarısından fazlası yer değiştirdi, ama filtreler aynı desenleri yeni konumda da bulur ve max pooling küçük kaymalara dayanıklılık sağlar. Bu dayanıklılık birkaç pikselle sınırlıdır: 4 piksel kaydırınca test setinin tamamında CNN'in doğruluğu da yaklaşık %82'ye düşer. MLP bölümündeki kaydırma deneyiyle karşılaştırın.`,
-            en: R`More than half of the inked pixels moved, but the filters find the same patterns at the new position and max pooling adds robustness to small shifts. That robustness only lasts a few pixels: shifted by 4 pixels, the CNN too drops to about 82% on the whole test set. Compare it with the shifting experiment in the MLP chapter.`,
+            tr: R`Bir filtre, aynı deseni değişen konumlarda bulabilir. Burada sınıflandırıcıyı bir bütün olarak ölçtünüz. Sonraki deneyde basit kaydırmayı, görüntüden yoğunluk kaybetmeyen bir koşulla karşılaştırın.`,
+            en: R`A filter can find the same pattern in different positions. Here you measured the complete classifier. In the next experiment, compare this shift with a condition that preserves all of the image intensity.`,
           },
         },
         {
@@ -1085,17 +1099,17 @@ export function buildPractice(lab: () => Promise<CnnLab>): PracticeSection[] {
           ],
           answer: 2,
           run: async () => {
-            const right = await rightAfterShift(await lab(), 8);
-            return { answer: right >= 36 ? 0 : right >= 20 ? 1 : 2, values: [right] };
+            const { clipped, original, lost, preparedCount, prepared, moved } = await shiftExperiment(await lab(), 8, true);
+            return { answer: clipped >= 36 ? 0 : clipped >= 20 ? 1 : 2, values: [clipped, original, preparedCount, prepared, moved, lost] };
           },
-          describe: ([right]) => ({
-            tr: `40 rakamın ${right} tanesini doğru bildi.`,
-            en: `It got ${right} of the 40 digits right.`,
+          describe: ([right, original, count, before, after, lost]) => ({
+            tr: `40 rakamın ${right} tanesini doğru bildi (özgün görüntülerde ${original}/40). Taşan yoğunluk, tam beyaz ${decimal(lost, 1).tr} piksele eşdeğer. Kırpmasız koşulda, önce rakamı sola yerleştirince ${before}/${count}, ardından 8 piksel sağa kaydırınca ${after}/${count} doğru vardı.`,
+            en: `It got ${right} of the 40 digits right (${original}/40 on the originals). The lost intensity is equivalent to ${decimal(lost, 1).en} fully white pixels. In the crop-free condition, placing the digit on the left yielded ${before}/${count}, then moving it 8 pixels right yielded ${after}/${count}.`,
           }),
           tryIt: { tab: "infer" },
           explain: {
-            tr: R`CNN küçük kaymalara dayanıklıdır, ama tam bir kayma değişmezliği yoktur. MNIST rakamları ortalanmıştır ve sondaki tam bağlı katmanlar özniteliklerin konumuna bağlıdır. Eğitimde görmediği kadar uzak bir konum modeli şaşırtır.`,
-            en: R`A CNN is robust to small shifts but not fully shift invariant. MNIST digits are centered, and the fully connected layers at the end depend on where the features are. A position much farther than anything seen in training confuses the model.`,
+            tr: R`Doğrudan 8 piksellik kaydırma konumu değiştirir ve bazı pikselleri keser. Kırpmasız ölçümde önce rakamı 20 sütunluk sol bölgeye yerleştirdik. Böylece sağa kayarken piksel değerlerinin tümü korundu. Bu iki eşlenik görüntüde sınıflandırıcının yer değişimine tepkisini okuyabilirsiniz. Özgün görüntülerden başlayarak ölçülen düşüş, konum değişimi ve kırpmanın birlikte sonucudur.`,
+            en: R`The direct 8-pixel move changes the position and clips some pixels. For the crop-free measurement we first placed each digit within the left 20 columns. Moving it right then kept every pixel value. This pair isolates the classifier’s response to a position change. The drop measured from the original images reflects position and cropping together.`,
           },
         },
         {

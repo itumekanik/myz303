@@ -151,8 +151,8 @@ const S: Record<string, Section> = {
     h: { tr: "Tokenizer'ın bedeli", en: "What a tokenizer costs" },
     p: [
       {
-        tr: R`Dil modelleri metni token olarak okur; ücret, hız ve modelin bir seferde görebileceği metnin uzunluğu (bağlam penceresi) token'la ölçülür. Aynı içerik bir dilde daha çok token tutuyorsa o dil daha pahalıdır ve pencereye daha az sığar.`,
-        en: R`Language models read text as tokens; cost, speed and the length of text a model can see at once (the context window) are measured in tokens. If the same content takes more tokens in one language, that language costs more and less of it fits in the window.`,
+        tr: R`Dil modelleri metni token olarak okur. Bağlam penceresinin kapasitesi token sayısıdır. Aynı tokenizer ve pencereyle daha çok token gerektiren bir metin pencerede daha çok yer kaplar. Token başına ücretlendirilen bir hizmette bu girdi daha pahalıya gelebilir.`,
+        en: R`Language models read text as tokens. The context window has a fixed capacity in tokens. With the same tokenizer and window, a text that takes more tokens occupies more of that window. It may cost more on a service that charges by token.`,
       },
       {
         tr: R`Ölçtük: 30 belge hem Türkçe hem İngilizce (Türkçede 28.934, İngilizcede 43.132 kelime). Her dil, aynı içeriğin yarısıyla eğitilmiş kendi BPE'siyle bölününce (2.000 birleştirme) Türkçe 56.991, İngilizce 59.345 token tutuyor: Türkçe daha az kelimeyle yazılıyor ama kelime başına daha çok token tutuyor, toplamda neredeyse eşitler (0,96 kat). İngilizceyle eğitilmiş BPE ise Türkçe metni 126.012 token'a böler: İngilizcenin 2,12 katı.`,
