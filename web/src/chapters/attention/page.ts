@@ -115,18 +115,23 @@ export function withLab(host: HTMLElement, use: (l: Lab) => void): void {
 // =====================================================================
 const BLANK = "qqboslukqq";
 
-/** A sentence as words and word numbers: [MASK] (or _) marks a blank; at most maxLen words. encode() in Python. */
+/**
+ * A sentence as words and word numbers: [MASK] (or _) marks a blank; at most maxLen words (the model was trained on
+ * pieces of at most 32), `cut` the words left out after them. encode() in Python.
+ */
 export function encode(
   text: string,
   vocab: readonly string[],
   index: Map<string, number>,
   maxLen = 32,
-): { words: string[]; ids: Int32Array } {
-  const ws = wordsOf(text.replace(/\[mask\]|_+/gi, ` ${BLANK} `)).slice(0, maxLen);
+): { words: string[]; ids: Int32Array; cut: number } {
+  const all = wordsOf(text.replace(/\[mask\]|_+/gi, ` ${BLANK} `));
+  const ws = all.slice(0, maxLen);
   const V = vocab.length;
   return {
     words: ws.map((w) => (w === BLANK ? "[MASK]" : w)),
     ids: Int32Array.from(ws, (w) => (w === BLANK ? V + 1 : (index.get(w) ?? V))),
+    cut: all.length - ws.length,
   };
 }
 

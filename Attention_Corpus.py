@@ -22,8 +22,9 @@ Run:  python Attention_Corpus.py sentences                    the corpus as sent
       python Attention_Corpus.py pool                         a sentence's branch: plain average or attention?
       python Attention_Corpus.py hf "Kolonlar düşey [MASK] taşır."      ★★ the same with a Turkish BERT
 Options: --heads, --mix attention|uniform, --positions sin|none, --no-residual, --init word2vec|random, --freeze,
-         --epochs, --lr, --lr-words, --batch, --dim, --seed, --branches betonarme hidrolik ... (train on a few branches, as the
-         page does), --device cpu|cuda. A model's file name holds the settings that differ from the defaults.
+         --epochs, --lr, --lr-words, --batch, --dim, --seed, --branches betonarme hidrolik ... (train on a few
+         branches, as the page does), --device cpu|cuda. A model's file name holds the settings that differ from the
+         defaults.
 
 Needs: pip install torch numpy, and next to this file Embeddings_Corpus.py (chapter 6) and the corpus (corpus/ or
        corpus.zip). The word vectors of chapter 6 come from runs/embeddings/ (python Embeddings_Corpus.py train
@@ -296,8 +297,8 @@ def evaluate(model, rows, device="cpu", batch=256, seed=EVAL_SEED):
 
 def train(docs, log=print, device="cpu", dtype=torch.float32, **kwargs):
     """Trains a model with settings(**kwargs): Adam on the mean loss of the blanks (the word vectors with a smaller
-    step), new blanks in every epoch, and the weights of the epoch with the lowest validation loss are kept. Returns the model, the data and the
-    history (one row per epoch)."""
+    step), new blanks in every epoch, and the weights of the epoch with the lowest validation loss are kept.
+    Returns the model, the data and the history (one row per epoch)."""
     s = settings(**kwargs)
     data = corpus_data(docs, s)
     V = len(data.vocab)
@@ -366,7 +367,8 @@ def load_model(docs, path, s, device="cpu", train_if_missing=True):
         if saved["settings"] == s:
             data = corpus_data(docs, s)
             if saved["vocab"] == data.vocab:
-                model = FillBlank(len(data.vocab), s, None, data.counts, E.Rand(s["seed"]))   # its numbers: from the file
+                # its numbers come from the file: the first weights drawn here are replaced at once
+                model = FillBlank(len(data.vocab), s, None, data.counts, E.Rand(s["seed"]))
                 model.load_state_dict(saved["state"])
                 return model.to(device), data, saved["history"]
         print(f"{path} was trained with other settings or another corpus: training it again")
@@ -608,7 +610,8 @@ def hf(text, name="dbmdz/bert-base-turkish-cased"):
     for i in holes:
         p = torch.softmax(out.logits[0, i], -1)
         top = torch.topk(p, 5)
-        print(f"  blank {i}: " + ", ".join(f"{tok.decode([j]).strip()} {float(q):.2f}" for q, j in zip(top.values, top.indices)))
+        guesses = [f"{tok.decode([j]).strip()} {float(q):.2f}" for q, j in zip(top.values, top.indices)]
+        print(f"  blank {i}: " + ", ".join(guesses))
         last = out.attentions[-1][0, :, i]                      # the last layer: heads x pieces
         for head in range(min(3, last.shape[0])):
             best = torch.topk(last[head], 3)
@@ -696,8 +699,8 @@ if __name__ == "__main__":
     docs = E.read_corpus(args.corpus)
     tag = None if Path(args.corpus).resolve() == E.CORPUS else Path(args.corpus).stem
     chosen = settings(heads=args.heads, mix=args.mix, positions=args.positions, residual=not args.no_residual,
-                      init=args.init, freeze=args.freeze, epochs=args.epochs, lr=args.lr, lr_words=args.lr_words, batch=args.batch,
-                      dim=args.dim, seed=args.seed, branches=tuple(args.branches))
+                      init=args.init, freeze=args.freeze, epochs=args.epochs, lr=args.lr, lr_words=args.lr_words,
+                      batch=args.batch, dim=args.dim, seed=args.seed, branches=tuple(args.branches))
     if chosen["init"] == "word2vec" and chosen["dim"] != E.DIM:
         raise SystemExit(f"chapter 6's word vectors have {E.DIM} numbers: use --dim {E.DIM}, or --init random")
     if args.command == "sentences":

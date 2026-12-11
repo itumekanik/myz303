@@ -1,8 +1,8 @@
 # 7. bölüm planı: "Dikkat mekanizması"
 
 - **Tarih:** 2026-12-10
-- **Durum:** öneri, öğretim üyesinin onayını bekliyor. 0. aşama (ön deneme) yapıldı; sonuçları "0. aşamanın
-  sonuçları"nda.
+- **Durum:** onaylandı (2026-12-10: "tamam, bitince haber ver"); 1–6. aşamalar yapıldı, sonuçları "1–6.
+  aşamaların sonuçları"nda. 0. aşamanın (ön deneme) sonuçları "0. aşamanın sonuçları"nda.
 - **Öğretim üyesinin isteği (2026-12-10):** 6. bölümün açık iki bulgusu düzeltildikten sonra: "Sonra da yeni bölümle
   devam edelim. Oldukça öğretici bir yeni bölüm olmalı."
 - **Dayanak:**
@@ -250,3 +250,41 @@ alanlar bağlaçlar ve yardımcı kelimeler (ise, ile, ve, için, yani). Teori 3
 
 **Tarayıcıda hız** (düz JavaScript, ileri ve geri geçiş, tam softmax): 15 dal ve 6.778 kelimeyle cümle başına
 5,5 ms, tur başına yaklaşık 83 s; 3 dal ve 2.600 kelimeyle tur başına 8,5 s, 32 boyutla 4,9 s.
+
+## 1–6. aşamaların sonuçları
+
+2026-12-11, yerel commit'ler 66b444d (motor, Python, eşlik), 38a76c3 (sayfa, Dikkat haritası, Anlamlar, Eğitim),
+f9a7665 (Teori), b21d040 (Matematik, İç yapı) ve ardından Kodlama ile Alıştırma.
+
+**Ön denemeden ayrılan kararlar:**
+
+- **İki adım boyu.** Tek adımla (0,003) doğrulama kaybı 5. turda en düşüktü, isabet ise 25. tura kadar artıyordu:
+  doğrulama kaybıyla erken durdurma zayıf bir model saklıyordu (test ilk beşte %16,7). Kelime vektörlerine ve
+  sapmalarına küçük adım (0,001), dikkate 0,003 verilince ikisi aynı yöne gidiyor: 24 tur, 21. tur saklandı.
+- **Doğrulama.** Eğitim belgelerinden her dalın bir belgesi (15 belge, 1.363 cümle) turu seçer; test 6. bölümün 45
+  belgesi. Eğitim 150 belgenin 13.562 cümlesi.
+- **Sapma** kelimenin log sıklığından başlar (yalnızca sıklıkla kayıp 7,62, ilk beş %9,4): "yalnızca sıklık"
+  karşılaştırmanın tabanı oldu.
+- **Sözlük** 6. bölümünki; [UNK] ve [MASK] sona eklenir, kelime numaraları 6. bölümünkiyle aynı kalır.
+- **Modeller CPU'da eğitildi** (6. bölüm gibi; öğrencinin dizüstünde alacağı sonuç). GPU'daki eğitimle aynı özet
+  sayıları verdi.
+
+**Sonuçlar** (test, 7.204 boşluk; ilk tahmin / ilk beş / kayıp):
+
+| Model | Python | Sayfa (kelime vektörleri 8 bit) |
+| --- | --- | --- |
+| Yalnızca sıklık | %3,0 / %9,4 / 7,62 | aynı |
+| Eşit ağırlık (17. tur) | %4,4 / %15,4 / 6,34 | %4,4 / %15,3 / 6,34 |
+| Dikkat, konumsuz (6. tur) | %4,6 / %15,9 / 6,12 | %4,6 / %15,9 / 6,13 |
+| Dikkat, konumlu (21. tur) | %6,1 / %19,8 / 6,07 | %6,2 / %19,8 / 6,07 |
+
+- Başlıklar: 0. başlık kendisine %25, komşularına %14 ve %16; 1. başlık 6 kelimeden uzaklara %19 (öbürü %8).
+- Anlamlar (en kalabalık üç dal): "basınç" en kalabalık dal %39, dikkat (kelime yerinde / gizli) %80 / %82, düz
+  ortalama %89; öbür kelimelerde de düz ortalama önde. Bölüm bunu dürüstçe söyler.
+- Dal sınıflandırıcısı: Python (tam vektörler) %60,5 / %63,0; sayfa (8 bit) %60,6 / %63,1.
+- Sayfanın motoru PyTorch'la adım adım aynı: üç küçük eğitim 1e-9 sınırında; gönderilen modellerin çıktıları,
+  tahminleri, test skorları, başlıkları, anlam payları ve sınıflandırıcı Python'la aynı (tests/unit/attention.test.ts).
+- Tarayıcıda eğitim: 2 dal, 6 tur yaklaşık 19 s; kareler arası en çok 67 ms (cümleler bir kez bölünüp yeniden
+  kullanılıyor).
+- Alıştırma: 25 soru ve 5 deney; her cevap birim testinde motorla ve modellerle yeniden hesaplanır.
+

@@ -54,7 +54,7 @@ const HEAD_NOTES: Text[] = [
   { tr: "Ortalamada 1. başlık ağırlığını bütün cümleye yayar.", en: "On average head 1 spreads its weight over the whole sentence." },
 ];
 
-function sentence(): { words: string[]; ids: Int32Array } {
+function sentence(): { words: string[]; ids: Int32Array; cut: number } {
   return encode(state.text, L!.vocab, L!.data.index, L!.models.attention.s.maxLen);
 }
 
@@ -76,7 +76,7 @@ function pickerView(ws: string[], ids: Int32Array, redraw: () => void): HTMLElem
 function lookCard(): HTMLElement {
   const box = h("div", { class: "eb-rows", "aria-live": "polite" });
   const draw = () => {
-    const { words: ws, ids } = sentence();
+    const { words: ws, ids, cut } = sentence();
     const V = L!.vocab.length;
     const w = L!.models[state.model];
     if (state.selected !== null && state.selected >= ws.length) state.selected = ws.length - 1;
@@ -89,6 +89,16 @@ function lookCard(): HTMLElement {
       h("h3", { class: "eb-h3", text: T({ tr: "Cümle (bir kelimeye tıklayın)", en: "The sentence (click a word)" }) }),
       pickerView(ws, ids, draw),
     ];
+    if (cut)
+      parts.push(
+        h("p", {
+          class: "sub",
+          text: T({
+            tr: `Cümlenin ilk ${ws.length} kelimesi kullanıldı, son ${cut} kelime dışarıda kaldı: model en çok ${ws.length} kelimelik parçalarla eğitildi.`,
+            en: `The sentence's first ${ws.length} words were used and the last ${cut} left out: the model was trained on pieces of at most ${ws.length} words.`,
+          }),
+        }),
+      );
     if (ids.some((id) => id === V))
       parts.push(
         h("p", {

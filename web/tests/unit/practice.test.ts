@@ -12,6 +12,10 @@ import { PRACTICE as MLP_PRACTICE } from "../../src/chapters/mlp/questions.ts";
 import { buildPractice as buildYoloPractice, type YoloLab } from "../../src/chapters/yolo/questions.ts";
 import { buildPractice as buildRnnPractice, type RnnLab } from "../../src/chapters/rnn/questions.ts";
 import { buildPractice as buildEmbPractice, type EmbLab } from "../../src/chapters/embeddings/questions.ts";
+import { buildPractice as buildAttPractice, type AttLab } from "../../src/chapters/attention/questions.ts";
+import { MODEL_ORDER, weightsOf, type AttentionFile } from "../../src/engines/attention/data.ts";
+import { corpusData } from "../../src/engines/attention/sentences.ts";
+import type { Weights } from "../../src/engines/attention/model.ts";
 import { corpusOf, modelOf, type CorpusFile, type ModelsFile } from "../../src/engines/text/corpus.ts";
 import { unitRows, wordBranches } from "../../src/engines/text/space.ts";
 import { trainBPE } from "../../src/engines/text/bpe.ts";
@@ -108,6 +112,22 @@ const embLab = (): Promise<EmbLab> => {
   return loadedEmb;
 };
 
+/** The attention experiments: the three models of data/attention-models.js and the corpus's sentences, as the page has them. */
+let loadedAtt: Promise<AttLab> | null = null;
+const attLab = (): Promise<AttLab> => {
+  loadedAtt ??= (async () => {
+    const packed = dataFile<{ json: { gzip: string } }>("text-corpus").json.gzip;
+    const corpus = corpusOf(JSON.parse(new TextDecoder().decode(gunzipSync(fromBase64(packed)))) as CorpusFile);
+    const words = dataFile<ModelsFile>("text-models").words;
+    const file = structuredClone(dataFile<AttentionFile>("attention-models"));
+    const models = {} as Record<(typeof MODEL_ORDER)[number], Weights>;
+    for (const name of MODEL_ORDER) models[name] = await weightsOf(file.models[name]);
+    const data = corpusData(corpus.docs, words);
+    return { vocab: words, index: data.index, models, heads: file.heads, rows: [...data.train, ...data.valid, ...data.test] };
+  })();
+  return loadedAtt;
+};
+
 const BANKS = [
   { name: "perceptron", sections: PRACTICE, count: 20, theory: ["p-neuron", "p-boundary", "p-rule", "p-converge", "p-xor", undefined] },
   {
@@ -139,6 +159,12 @@ const BANKS = [
     sections: buildEmbPractice(embLab),
     count: 33,
     theory: ["e-text", "e-words", "e-bpe", "e-cost", "e-tfidf", "e-count", "e-w2v", "e-space", undefined],
+  },
+  {
+    name: "attention",
+    sections: buildAttPractice(attLab),
+    count: 30,
+    theory: ["a-limit", "a-dict", "a-pool", "a-scale", "a-self", "a-train", "a-order", "a-heads", undefined],
   },
 ];
 const questions = BANKS.flatMap((b) => b.sections.flatMap((s) => s.questions));

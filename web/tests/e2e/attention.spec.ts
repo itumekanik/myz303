@@ -163,7 +163,7 @@ test.describe("chapter 7: attention", () => {
     test.setTimeout(90_000);
     await open(page, "attention.html#ic-yapi");
     const root = page.locator("#ai-root");
-    await expect(root.locator(".ei-big")).toContainText('Gizlenen kelime "zayıf": z = -1,387, 1. sırada, olasılığı %9,58', {
+    await expect(root.locator(".ei-big")).toContainText('Gizlenen kelime "zayıf": z = -1,388, 1. sırada, olasılığı %9,58', {
       timeout: 60_000,
     });
     // the weights of the third step add up to 100%, and they are the Attention map's
@@ -194,6 +194,44 @@ test.describe("chapter 7: attention", () => {
     expect(a.trim()).toBe(b.trim());
     // shuffling: the model without positions changes by rounding only
     await expect(page.locator("#am-perm")).toContainText("konumsuz", { timeout: 60_000 });
+    void errors;
+  });
+
+  test("coding: eleven steps cut from Attention_Corpus.py, and the two files it needs", async ({ page, errors }) => {
+    test.setTimeout(90_000);
+    const missing: string[] = [];
+    page.on("console", (m) => m.text().includes("note not found") && missing.push(m.text()));
+    await open(page, "attention.html#kodlama");
+    await expect(page.locator("#ac-toc li")).toHaveCount(11);
+    await expect(page.locator("#ac-main .code-line").first()).toBeVisible();
+    await expect(page.locator("#ac-main")).not.toContainText("Kod parçası bulunamadı");
+    await expect(page.locator("#ac-main")).not.toContainText("bu derlemede yok");
+    await expect(page.locator(".run-box")).toContainText("Attention_Corpus.py");
+    // chapter 6's file and the corpus, made on the page
+    const [six] = await Promise.all([page.waitForEvent("download"), page.locator(".ac-six-button").click()]);
+    expect(six.suggestedFilename()).toBe("Embeddings_Corpus.py");
+    const [zip] = await Promise.all([page.waitForEvent("download"), page.locator(".ac-zip-button").click()]);
+    expect(zip.suggestedFilename()).toBe("corpus.zip");
+    await expect(page.locator(".ec-zip-status")).toContainText("240 belge ve README");
+    // real outputs, and every excerpt's notes found in the file
+    for (const step of ["ac-sentences", "ac-train", "ac-compare", "ac-read", "ac-senses", "ac-pool", "ac-settings", "ac-model", "ac-hf"]) {
+      await open(page, `attention.html#kodlama/${step}`);
+      await expect(page.locator(`#${step}`)).toBeVisible();
+    }
+    await expect(page.locator("#ac-compare")).toContainText("attention, positions          6.1%   19.8%");
+    expect(missing).toEqual([]);
+    void errors;
+  });
+
+  test("practice: thirty questions, and an experiment runs the trained models", async ({ page, errors }) => {
+    test.setTimeout(90_000);
+    await open(page, "attention.html#alistirma");
+    await expect(page.locator(".px-q")).toHaveCount(30);
+    const q = page.locator('[data-q="x-uniform"]');
+    await q.locator(".px-opt").nth(1).click();
+    await q.getByRole("button", { name: "Tahmini sına" }).click();
+    await expect(q.locator(".px-run")).toContainText('"zayıf" 5. sırada', { timeout: 60_000 });
+    await expect(q).toHaveAttribute("data-state", "correct");
     void errors;
   });
 

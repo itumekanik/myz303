@@ -183,6 +183,19 @@ function pythonCard(): HTMLElement {
 // ---------------------------------------------------------------------
 // Training in the browser
 // ---------------------------------------------------------------------
+/** The sets of the chosen branches, as a training would cut them (kept per choice: a few tens of ms each). */
+const sizeCache = new Map<string, { train: number; valid: number; test: number; vocab: number }>();
+function sizesOf(branches: string[]): { train: number; valid: number; test: number; vocab: number } {
+  const ids = BRANCHES.map((b) => b.id).filter((b) => branches.includes(b));
+  const key = ids.join("+");
+  let s = sizeCache.get(key);
+  if (!s) {
+    const d = corpusData(L!.docs, L!.vocab, ids, undefined, L!.rows);
+    s = { train: d.train.length, valid: d.valid.length, test: d.test.length, vocab: d.vocab.length };
+    sizeCache.set(key, s);
+  }
+  return s;
+}
 const settingsOf = (): Settings => ({
   ...SETTINGS,
   mix: state.mix,
@@ -482,7 +495,7 @@ function trainCard(): HTMLElement {
     );
   };
   paint = draw;
-  const words = L!.data.train.filter((r) => state.branches.includes(r.branch)).length;
+  const sizes = sizesOf(state.branches);
   const legendItems = [
     { color: "--series-1", text: T({ tr: "eğitim (bu eğitim)", en: "training (this run)" }) },
     { color: "--series-2", text: T({ tr: "doğrulama (bu eğitim)", en: "validation (this run)" }) },
@@ -500,7 +513,13 @@ function trainCard(): HTMLElement {
       }),
     ),
     picker,
-    h("p", { class: "sub", text: T({ tr: `${int(words)} eğitim cümlesi.`, en: `${int(words)} training sentences.` }) }),
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: `${int(sizes.train)} eğitim, ${int(sizes.valid)} doğrulama, ${int(sizes.test)} test cümlesi; ${int(sizes.vocab)} kelimelik sözlük.`,
+        en: `${int(sizes.train)} training, ${int(sizes.valid)} validation, ${int(sizes.test)} test sentences; a vocabulary of ${int(sizes.vocab)} words.`,
+      }),
+    }),
     h("div", { class: "eb-tools" }, mix, state.mix === "attention" ? heads : null),
     h(
       "div",

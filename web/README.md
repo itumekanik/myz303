@@ -11,11 +11,12 @@ server and no Python: everything, including training the networks, runs in the b
   (`dist/`) and answers the CNN chapter's requests itself, so training runs in PyTorch on this
   computer instead of in the browser (see "The Python dashboard" below).
 
-Six chapters are ready: 1 the perceptron, 2 the multilayer network (MLP), 3 the convolutional
+Seven chapters are ready: 1 the perceptron, 2 the multilayer network (MLP), 3 the convolutional
 network (CNN, SimpleCNN on MNIST), 4 object detection and segmentation (YOLO26 on aerial images),
 5 recurrent networks (RNN, GRU and LSTM learning a building's response to earthquakes), 6 tokenization
-and embeddings (BPE and word2vec on a corpus of Turkish civil-engineering texts). Two more are listed
-as "coming soon": 7 the attention mechanism, 8 the Transformer.
+and embeddings (BPE and word2vec on a corpus of Turkish civil-engineering texts), 7 the attention
+mechanism (a layer of self-attention that fills blanks in the same corpus's sentences). One more is
+listed as "coming soon": 8 the Transformer.
 
 ## For students
 
@@ -39,6 +40,10 @@ In the embeddings chapter the page learns its two BPE tokenizers from the corpus
 trains word2vec itself, on the CPU: an epoch takes under a second on three branches, about five seconds
 on all fifteen. The three models of the Embedding space tab come with the site (trained with
 `Embeddings_Corpus.py` in PyTorch).
+
+In the attention chapter the three models come with the site (trained with `Attention_Corpus.py` in
+PyTorch); the Training tab trains the same layer in your browser, on the CPU, on up to three branches:
+about three seconds per epoch on two branches.
 
 ## Development
 
@@ -184,6 +189,26 @@ SVD and a small word2vec training computed in Python, which `tests/unit/text.tes
 python web/tools/export_text_assets.py            # from the repository root; trains what is missing
 ```
 
+### The attention chapter's data
+
+The page reads the corpus and chapter 6's word vectors from chapter 6's files and cuts the sentences
+itself with `engines/attention/`, which trains the same model as `Attention_Corpus.py` step for step
+(the same random generator, the same blanks, Adam as PyTorch computes it).
+[tools/export_attention_assets.py](tools/export_attention_assets.py) trains what is missing with
+`Attention_Corpus.py` on the CPU (kept in `runs/attention/`) and writes:
+
+| File | Content | Size |
+|---|---|---|
+| `attention-models.js` | three models (attention with positions, the same weight, attention without positions): word vectors in 8 bits, the attention matrices and biases in float32, the training histories and test scores, the heads' distances | 1.7 MB |
+
+and `tests/fixtures/attention-parity.json`: sentences, blanks, three small trainings in float64, the
+shipped models' outputs and scores, the heads, the meanings and the branch classifier, which
+`tests/unit/attention.test.ts` compares with `engines/attention/`.
+
+```bash
+python web/tools/export_attention_assets.py       # after export_text_assets.py; trains what is missing
+```
+
 ## How it works
 
 ```
@@ -219,7 +244,13 @@ src/
                     space.ts     neighbours, analogies, Procrustes, PCA, the branch of every word
                     linalg.ts    the small dense linear algebra they need
                     corpus.ts    loading the corpus and the trained models
-    rand.ts       mulberry32, the random generator of chapters 5 and 6 (the same numbers as in Python)
+    attention/    the attention mechanism (chapter 7), matching Attention_Corpus.py:
+                    sentences.ts sentences, the three sets, blanks
+                    model.ts     one layer of self-attention: forward, backward by hand, Adam, training
+                    pool.ts      the branch classifier of Theory 3 (one learned query)
+                    read.ts      the heads' distances, a word's vectors in context, frequency alone
+                    data.ts      loading the trained models
+    rand.ts       mulberry32, the random generator of chapters 5–7 (the same numbers as in Python)
     run.ts        long computations in slices, so the page keeps drawing
     data.ts       loading the data files in public/data/
   shared/         what every chapter page uses: i18n, core (navigation, charts, chapter menu),
@@ -298,3 +329,8 @@ The embeddings chapter brings in no other license either: its corpus was written
 Claude (Anthropic) and is shared under the repository's MIT license, and its models were trained on it
 with PyTorch. Hugging Face's tokenizers (Apache 2.0) and gensim (LGPL-2.1) are used only by two optional
 commands of `Embeddings_Corpus.py` (`hf`, `gensim`) and are not part of the site.
+
+The attention chapter brings in no other license: its models were trained on the same corpus with
+PyTorch. Hugging Face's transformers (Apache 2.0) and the Turkish BERT it downloads
+(dbmdz/bert-base-turkish-cased) are used only by the optional `hf` command of `Attention_Corpus.py`
+and are not part of the site.
