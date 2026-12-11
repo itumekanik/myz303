@@ -46,6 +46,10 @@ kapanmadığı, neyin sonraya bırakıldığı buradan izlenir.
 | [9_2026-12-10_tokenizasyon-gommeler-bolumu.md](9_2026-12-10_tokenizasyon-gommeler-bolumu.md) | 2026-12-10 | Tokenizasyon ve gömmeler bölümünün incelemesi: erişilebilirlik, kod ve içerik taraması | yok |
 | [10_2026-12-11_dikkat-mekanizmasi-bolumu.md](10_2026-12-11_dikkat-mekanizmasi-bolumu.md) | 2026-12-11 | Dikkat mekanizması bölümünün incelemesi: erişilebilirlik, kod ve içerik taraması | yok (T9 ve T22 bilerek bırakıldı) |
 | [11_2026-12-11_transformer-bolumu.md](11_2026-12-11_transformer-bolumu.md) | 2026-12-11 | Transformer bölümünün incelemesi: erişilebilirlik, kod ve içerik taraması | T22: Kodlama sekmesinin ilk açılışı (ortak kod, küçük) |
+| [12_2026-12-12_astra-dali.md](12_2026-12-12_astra-dali.md) | 2026-12-12 | `codex/astra-learning-path` dalının incelemesi (dersin ikinci denetimi, sohbet modeli, 9. bölüm RAG) ve birleştirilmesi | 12 (O1, O2, O3, O12 eğitmen kararı; O4 büyük iş) |
+
+Codex'in aynı günlerde yazdığı ikinci genel denetim [../review2/](../review2/README.md) klasöründe; o dalın
+birleştirme incelemesi ve bulgularının durumu 12 numaralı dosyada.
 
 İlk üç dosya, o günlerdeki konuşmalardan ve commit'lerden sonradan yazıldı. Onlarda yalnızca
 bulguların özeti ve bugünkü durumları var.

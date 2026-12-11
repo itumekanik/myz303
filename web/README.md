@@ -11,12 +11,14 @@ server and no Python: everything, including training the networks, runs in the b
   (`dist/`) and answers the CNN chapter's requests itself, so training runs in PyTorch on this
   computer instead of in the browser (see "The Python dashboard" below).
 
-Eight chapters are ready: 1 the perceptron, 2 the multilayer network (MLP), 3 the convolutional
+Nine chapters are ready: 1 the perceptron, 2 the multilayer network (MLP), 3 the convolutional
 network (CNN, SimpleCNN on MNIST), 4 object detection and segmentation (YOLO26 on aerial images),
 5 recurrent networks (RNN, GRU and LSTM learning a building's response to earthquakes), 6 tokenization
 and embeddings (BPE and word2vec on a corpus of Turkish civil-engineering texts), 7 the attention
 mechanism (a layer of self-attention that fills blanks in the same corpus's sentences), 8 the
-Transformer (a small GPT that writes text like the same corpus, and a Vision Transformer on MNIST).
+Transformer (a small GPT that writes text like the same corpus, a copy of it fine-tuned to answer
+questions, and a Vision Transformer on MNIST), 9 retrieval and evidence-based answers (RAG: searching
+fictional field notes and checking a GPT's answer against its source).
 
 ## For students
 
@@ -267,7 +269,7 @@ records stay in the export. This mode needs an existing export and does not trai
 
 ### The chat fine-tuning lab
 
-The **GPT and Chat** tab compares raw text continuation, the base model with a question/answer
+The **Chat** tab compares raw text continuation, the base model with a question/answer
 template, and a fine-tuned copy using the same template. Opening the tab loads
 `public/data/transformer-chat.js`. Both models generate in the browser. The **Training** tab calculates
 next-token losses on one example and shows which targets contribute under each objective.
@@ -337,24 +339,24 @@ selection from answer and citation correctness after generation.
 
 After generating the one-sentence draft, open **Check the answer against its source**. The browser
 checks the cited ID and one literal number with its unit, when present. It puts free-text drafts
-aside for manual review. In [Chat's answer check](dist/transformer.html#sohbet/tc-answer-check),
+aside for manual review. In Chat's **answer check** (`transformer.html#sohbet/tc-answer-check`),
 compare what happens when a unit changes and when the same number refers to a different object.
 The table regrades the same 26 archived questions and shows both how many correct drafts were held
 back and how many answers to unanswerable questions got through.
 
-In [Change one word in the source](dist/retrieval.html#deneme/rr-source-contrast), switch between
+In **Change one word in the source** (`retrieval.html#deneme/rr-source-contrast`), switch between
 two source sentences that differ in one word. Predict which version supports the same draft, then
 compare the exercise feedback with the browser's amount check. The three examples change the object
 counted, the property measured, or the approval status. You can also run the same GPT with both
 sources and inspect its exact inputs and outputs. Each replay uses the same question and reply budget.
 
-In [When sources disagree](dist/retrieval.html#deneme/rr-source-conflict), read two records before
+In **When sources disagree** (`retrieval.html#deneme/rr-source-conflict`), read two records before
 deciding whether either supports a single answer. The exercises contrast equally authoritative
 counts, a draft and an approved record, and measurements at different times. The optional model
 replay reads both sources twice and reverses their order while preserving their IDs. Compare the
 exact prompts, citations, and how each draft fares against the exercise key.
 
-The [final experiment](dist/retrieval.html#alistirma/rr-course-finish) ranks the same passages with
+The **final experiment** (`retrieval.html#alistirma/rr-course-finish`) ranks the same passages with
 TF-IDF and mean word2vec vectors. Each search has the same `k` and uses the same Turkish query.
 Then the same sentence-ID GPT runs without sources and with each method’s hits. The learner records
 which method retrieves the relevant passage and whether the generated draft uses it. The summary
@@ -519,3 +521,11 @@ The Transformer chapter brings in no other license: its GPT was trained on the s
 on MNIST (as in chapter 3), both with PyTorch. Hugging Face's transformers (Apache 2.0) and the models it
 downloads (dbmdz/bert-base-turkish-cased, google/vit-base-patch16-224-in21k) are used only by the
 optional `hf` commands of `Transformer_Corpus.py` and `ViT_MNIST.py` and are not part of the site.
+
+The chat and RAG material brings in no other license either. The chat models (`transformer-chat.js`,
+`transformer-citations.js`) were fine-tuned from the chapter's GPT, the sentence ranker
+(`transformer-evidence-first.js`) was fitted with the tools in `web/tools/`, and the attention runs in
+`attention-train-only.js` were trained on the corpus's training documents, all with PyTorch. Their
+questions, records and passages (`web/tools/chat_*.json`, `web/tools/evidence_first_holdout.json`,
+`src/chapters/retrieval/cases.ts`) are fictional teaching material written for this course: they hold
+no real measurements or records, and are shared under the repository's MIT license.

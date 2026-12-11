@@ -540,14 +540,25 @@ export function showTab(name) {
     if (active) panel.tabIndex = 0;
     else panel.removeAttribute("tabindex");
   }
-  $("#nav-notice").textContent = "";
+  showNotice(null);
   saveReadingPlace(CHAPTER, hashFor(name, nav.section));
   hideTip();
   document.dispatchEvent(new CustomEvent("tab-shown", { detail: name }));
 }
 
+/** The navigation notice under the tabs ({ tr, en } or null), written again when the language changes. */
+let notice = null;
+function showNotice(text) {
+  notice = text;
+  const el = $("#nav-notice");
+  if (el) el.textContent = text ? L(text) : "";
+}
+document.addEventListener("lang-change", () => notice && showNotice(notice));
+
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let scrollRequest = 0;
+/** How long a linked section may take to appear: tabs that load data draw it late (10 s on a slow laptop). */
+const SECTION_WAIT = 30_000;
 /** The scroll behavior to use: smooth only if the reader has not asked for less motion. */
 export const scrollMode = (smooth) => (smooth && !reducedMotion.matches ? "smooth" : "instant");
 
@@ -555,12 +566,24 @@ export const scrollMode = (smooth) => (smooth && !reducedMotion.matches ? "smoot
 export function scrollWhenReady({ y = null, section = null, smooth = false, flash = false, focus = false }) {
   const request = ++scrollRequest;
   const started = performance.now();
+  let watcher = null;   // after 4 s of frames: wait for the page to change instead
+  let timer = 0;
+  let startY = null;    // where the reader was when the waiting began: if they scroll away, they are not moved
+  let finished = false;
+  const finish = () => {
+    finished = true;
+    watcher?.disconnect();
+    clearTimeout(timer);
+  };
   const attempt = () => {
-    if (request !== scrollRequest) return;
+    if (finished) return;
+    if (request !== scrollRequest) return finish();
     const waited = performance.now() - started;
     if (section) {
       const target = document.getElementById(section);
       if (target && target.getClientRects().length) {
+        finish();
+        if (startY !== null && Math.abs(window.scrollY - startY) > 40) return;   // the reader went on meanwhile
         target.scrollIntoView({ behavior: scrollMode(smooth), block: "start" });
         if (focus) {   // keyboard users continue from the place they jumped to
           if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
@@ -583,15 +606,22 @@ export function scrollWhenReady({ y = null, section = null, smooth = false, flas
       }
     }
     if (waited < 4000) requestAnimationFrame(attempt);
-    else if (section && section === nav.section) {
+    else if (section && !watcher && waited < SECTION_WAIT) {
+      // a tab that loads its data draws the section later: look again whenever the page changes
+      startY = window.scrollY;
+      watcher = new MutationObserver(attempt);
+      watcher.observe(document.body, { childList: true, subtree: true });
+      timer = setTimeout(attempt, SECTION_WAIT - waited);
+    } else if (section && waited >= SECTION_WAIT) {
+      finish();
+      if (section !== nav.section) return;
       nav.section = null;
-      history.replaceState({ ...history.state, section: null, scroll: 0 }, "", hashFor(nav.tab));
+      history.replaceState({ ...history.state, section: null }, "", hashFor(nav.tab));
       saveReadingPlace(CHAPTER, hashFor(nav.tab));
-      $("#nav-notice").textContent = L({
-        tr: "Bu bağlantıdaki kısım bulunamadı. Sekmenin başı gösteriliyor.",
-        en: "That section could not be found. Showing the start of the tab.",
+      showNotice({
+        tr: "Bu bağlantıdaki kısım bulunamadı. Sekmenin kendisi gösteriliyor.",
+        en: "That section could not be found. Showing the tab itself.",
       });
-      window.scrollTo({ top: 0, behavior: "instant" });
     }
   };
   attempt();

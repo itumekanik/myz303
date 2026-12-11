@@ -3,7 +3,7 @@
   "id": "retrieval",
   "order": 9,
   "status": "ready",
-  "year": "2026",
+  "year": "2020",
   "short": "RAG",
   "title": { "tr": "Kaynak bulma ve kanıta dayalı cevap", "en": "Retrieval and evidence-based answers" },
   "sub": { "tr": "Bir iddiayı kaynakla sınayın", "en": "Check a claim against its source" },

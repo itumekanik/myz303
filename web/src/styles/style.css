@@ -189,7 +189,8 @@ main { max-width: 1320px; margin: 0 auto; padding: 20px 24px 48px; }
 }
 .skip-link:focus { clip-path: none; outline: 2px solid var(--accent); }
 #lesson-main { scroll-margin-top: var(--topbar-h, 59px); }
-body:not([data-tab="theory"]) .lesson-route, .nav-notice:empty { display: none; }
+body:not([data-tab="theory"]) .lesson-route { display: none; }
+.nav-notice:empty { margin-bottom: 0; }   /* kept in the page while empty: a live region must exist before it speaks */
 .lesson-route {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: 12px; padding: 16px 18px; margin-bottom: 16px;

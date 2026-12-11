@@ -123,7 +123,7 @@ function render(): void {
           : null,
       ),
       html("p", {
-        tr: "Her bölümde önce bir tahmin yapın, deneyde sonucu sınayın, sonra bir soruyla öğrendiğinizi açıklayın. Matematik ve Python sekmeleri ayrıntıları açar.",
+        tr: "Her bölümde önce bir tahmin yapın, deneyde sonucu sınayın, sonra bir soruyla öğrendiğinizi açıklayın. Matematik ve Kodlama sekmeleri ayrıntıları açar.",
         en: "Make a prediction, test it in the experiment, then explain what you learned. Open Math and Coding to explore the details.",
       }),
     ),

@@ -10,7 +10,7 @@
   "route": {
     "question": { "tr": "Çeviri başlarken kaynak cümlenin sonu okunabilir mi?", "en": "Can the model read the end of the source before it starts translating?" },
     "task": { "tr": "Çeviriyi bir adım ilerletin. Sonra GPT ve BERT'te aynı bilginin görünür olup olmadığını kontrol edin.", "en": "Advance the translation one step. Then check what information is visible in GPT and BERT." },
-    "takeaway": { "tr": "GPT'nin bir metni tamamlaması ile soru-cevap için eğitilmesi arasındaki farkı açıklayın.", "en": "Explain what changes when GPT is trained to answer questions as well as continue text." },
+    "takeaway": { "tr": "Kodlayıcının ve kod çözücünün hangi bağlamı gördüğünü ve bunun her birinin neye eğitildiğini nasıl belirlediğini açıklayın.", "en": "Explain what context an encoder and a decoder can see, and how that decides what each is trained to do." },
     "tab": "theory",
     "section": "gt-family"
   },
