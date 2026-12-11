@@ -46,10 +46,19 @@ function inspectAnswer(question: string, resolution: PointerResolution): HTMLEle
           en: "This step checks the ID and amount. It can still pass when the same number describes a different object.",
         }),
       }),
-      h("a", {
-        href: "transformer.html#sohbet/tc-answer-check",
-        text: T({ tr: "Sohbet’te hatalı örnekleri karşılaştır", en: "Compare failure cases in Chat" }),
-      }),
+      h(
+        "div",
+        { class: "eb-tools" },
+        h("a", {
+          href: "#deneme/rr-source-contrast",
+          "data-go": "play:rr-source-contrast",
+          text: T({ tr: "Kaynakta bir kelimeyi değiştir", en: "Change one word in the source" }),
+        }),
+        h("a", {
+          href: "transformer.html#sohbet/tc-answer-check",
+          text: T({ tr: "Sohbet’te hatalı örnekleri karşılaştır", en: "Compare failure cases in Chat" }),
+        }),
+      ),
     ),
   );
 }

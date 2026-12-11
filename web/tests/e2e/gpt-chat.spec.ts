@@ -268,6 +268,9 @@ test("GPT chat checks units before releasing a draft and shows what a matching n
   await expect(translated.getByRole("table", { name: "Effect of the answer check" })).toBeVisible();
   await expect(translated.locator("[data-answer-check-false-release]")).toContainText("expects abstention");
   expect(await overflows(page)).toBe(false);
+  await translated.getByRole("link", { name: "Change one source word in RAG" }).click();
+  await expect(page).toHaveURL(/retrieval\.html#deneme\/rr-source-contrast$/);
+  await expect(page.locator("#rr-source-contrast")).toBeVisible();
   void errors;
 });
 

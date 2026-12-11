@@ -6,6 +6,7 @@ import type { Text } from "../../shared/chapters.ts";
 import { CASES, retrieve } from "./cases.ts";
 import { evidenceTask } from "./evidence-task.ts";
 import { generationCard } from "./generation.ts";
+import { sourceContrastLab } from "./source-contrast-lab.ts";
 
 Object.assign(TABS, {
   theory: { tab: "#tab-theory", panel: "#panel-theory", hash: "#teori" },
@@ -95,7 +96,21 @@ function theory(panel: HTMLElement): void {
           text: T({ tr: "Özgün çalışma", en: "Original paper" }),
         }),
       ),
-      h("a", { href: "#deneme", class: "btn primary", "data-go": "play", text: T({ tr: "Kaynağı deneyin", en: "Try the evidence lab" }) }),
+      h(
+        "div",
+        { class: "eb-tools" },
+        h("a", {
+          href: "#deneme",
+          class: "btn primary",
+          "data-go": "play",
+          text: T({ tr: "Kaynağı deneyin", en: "Try the evidence lab" }),
+        }),
+        h("a", {
+          href: "#deneme/rr-source-contrast",
+          "data-go": "play:rr-source-contrast",
+          text: T({ tr: "Kaynakta bir kelimeyi değiştirin", en: "Change one word in the source" }),
+        }),
+      ),
     ),
   );
 }
@@ -367,6 +382,7 @@ function play(panel: HTMLElement): void {
       ),
       generation.element,
       results,
+      sourceContrastLab(),
       evidenceTask(),
     ),
   );

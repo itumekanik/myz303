@@ -467,14 +467,22 @@ function inspect(base: Gpt, file: EvidenceFirstFile, item: EvidenceFirstCase, vi
             ),
           }),
       matches && item.reference === null && check?.verdict === "pass"
-        ? h("p", {
-            class: "sub",
-            "data-answer-check-false-release": "",
-            text: T({
-              tr: "Test anahtarı bu soruda çekimserlik bekliyor. Aynı sayı, kaynakta sorulan şeyden farklı bir bilgiyi anlatıyor olabilir.",
-              en: "The test key expects abstention here. The same number in a source can describe something other than what the question asks.",
+        ? h(
+            "div",
+            { class: "eb-row" },
+            h("p", {
+              class: "sub",
+              "data-answer-check-false-release": "",
+              text: T({
+                tr: "Test anahtarı bu soruda çekimserlik bekliyor. Aynı sayı, kaynakta sorulan şeyden farklı bir bilgiyi anlatıyor olabilir.",
+                en: "The test key expects abstention here. The same number in a source can describe something other than what the question asks.",
+              }),
             }),
-          })
+            h("a", {
+              href: "retrieval.html#deneme/rr-source-contrast",
+              text: T({ tr: "RAG’de kaynakta bir kelimeyi değiştir", en: "Change one source word in RAG" }),
+            }),
+          )
         : null,
       checkScoreTable(file, view),
     ),

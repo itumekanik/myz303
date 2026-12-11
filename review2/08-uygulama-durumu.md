@@ -110,3 +110,17 @@ kaldı ve 6 soruda seçici GPT'yi çalıştırmadı.
 Teleskop sorusunda kaynak “8 kg” derken GPT “8 cm” yazdı. Miktar kontrolü taslağı durdurdu.
 Rozet sorusunda GPT'nin gösterdiği cümle “Arşivde 9 klasör kaldı.” dediği için 9 cevabı yayımlandı.
 İkinci örnekte öğrenci, sayının hangi nesneye ait olduğunu karşılaştırarak kuralın sınırını bulabilir.
+
+## Kaynakta tek bir kelimeyi değiştirerek sınama
+
+RAG'deki alıştırmada soru, taslak cevap, sayı, varsa birim ve cümle kimliği sabit. Öğrenci A ve B
+kaynakları arasında geçiş yapıp vurgulanan tek kelimeyi izler. Kararını verdikten sonra her kaynağın
+soruyu nasıl etkilediğini ve miktar kuralının ne sonuç verdiğini yan yana görür. Üç çift sırasıyla
+sayılan nesneyi, ölçülen özelliği ve kaydın onay durumunu değiştirir. Rozet taslağı önceki arşivdeki
+GPT çıktısına dayanır. Kaynak çiftleri ve alıştırma cevapları bu çalışma için hazırlandı.
+
+Öğrenci aynı GPT'yi her kaynakla ayrı çalıştırabilir. İki koşuda aynı soru, ağırlıklar ve 32 token
+bütçesi kullanılır. Gerçek GPT çıktıları ve tam girdiler açılabilir. Yerel koşuda üç çiftin de iki
+çıktısı aynıydı. GPT rozet için 9, genişlik için 8 cm, onaylı ölçüm için 12 mm yazdı ve her seferinde
+P1.1'i gösterdi. Altı kaynak varyantının tümü miktar kontrolünden geçti. Her çiftte kaynaklardan yalnızca biri
+soruyu cevaplıyordu. Sonuçlar bu alıştırmadaki üç kontrollü örneği anlatıyor.

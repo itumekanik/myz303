@@ -17,4 +17,6 @@ Bir oturumun sonucunda öğrencinin yaptığı son bağımsız eylemi ve yardım
 
 Erken bitiren öğrenciyle RAG'deki Montaj kaydını açın. Seçicinin gösterdiği cümleyi GPT'yi çalıştırmadan önce incelemesini isteyin. Yanlış bir cümle seçilmiş olsaydı sorunun hangi aşamada başlayacağını, doğru cümle verilmesine rağmen cevap yanlış olsaydı hangi aşamaya bakacağını sorun. Taslağın sayı kontrolünden geçip geçmeyeceğini tahmin etsin. Ardından [Sohbet’teki cevap kontrolüne](../web/dist/transformer.html#sohbet/tc-answer-check) geçin. Rozet sorusunda 9 sayısı kontrolden geçtiğinde, kaynak cümlesinin hangi nesneyi saydığını kendisinin göstermesini isteyin.
 
+Ek bir dakika varsa [RAG’deki kelime değiştirme alıştırmasını](../web/dist/retrieval.html#deneme/rr-source-contrast) açın. Öğrenciye genişlik veya onaylı ölçüm örneğini seçtirin. A ve B arasında geçip hangi kelimenin kararını değiştirdiğini, miktar kontrolünün neden aynı kalabileceğini açıklamasını isteyin.
+
 Tarayıcı otomasyonu pilotun mekanik akışını sınar. Okunabilirliği, öğrencinin kavramı nasıl anladığını ve hangi açıklamanın işine yaradığını öğrenci oturumunda gözlemleyin.

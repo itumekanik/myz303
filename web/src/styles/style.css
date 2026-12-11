@@ -2510,6 +2510,34 @@ button.tf-head { cursor: pointer; }
 .rag-evidence-review { display: block; margin-top: 10px; }
 .rag-evidence-review label { display: grid; gap: 4px; min-width: 0; margin-top: 8px; font-size: 13px; }
 .rag-evidence-review select { width: 100%; min-width: 0; }
+.rag-contrast-lab { gap: 14px; overflow-wrap: anywhere; }
+.rag-contrast-fixed, .rag-contrast-cards {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 10px;
+}
+.rag-contrast-fixed > *, .rag-contrast-preview, .rag-contrast-card {
+  display: grid; gap: 5px; align-content: start; min-width: 0;
+  padding: 12px; border: 1px solid var(--grid); border-radius: 9px; background: var(--surface-2);
+}
+.rag-contrast-preview { display: block; margin: 0; border-inline-start: 3px solid var(--accent-strong); background: var(--surface); }
+.rag-contrast-lab > h3 { margin: 0; }
+.rag-contrast-lab mark {
+  border-radius: 3px; padding-inline: 2px; color: var(--text); background: var(--accent-soft);
+  text-decoration: underline; text-decoration-color: var(--accent-strong); text-underline-offset: 3px;
+}
+.rag-contrast-fixed p, .rag-contrast-card p, .rag-contrast-card h4 { margin: 0; }
+.rag-contrast-card[data-supported="true"] { border-inline-start: 3px solid var(--good); }
+.rag-contrast-card[data-supported="false"] { border-inline-start: 3px solid var(--axis); }
+.rag-contrast-status:not(:empty) { margin: 0; color: var(--text-2); }
+.rag-contrast-card summary { cursor: pointer; color: var(--accent-strong); }
+.rag-contrast-lab [data-contrast-side][aria-pressed="true"] { border-color: var(--accent-strong); background: var(--accent-soft); }
+@media (prefers-reduced-motion: no-preference) {
+  .rag-contrast-preview mark { animation: rag-contrast-word 460ms ease-out; }
+  .rag-contrast-card { animation: rag-arrival 380ms ease-out both; }
+}
+@keyframes rag-contrast-word {
+  from { background: color-mix(in srgb, var(--accent) 28%, var(--surface)); box-shadow: 0 0 0 2px var(--accent-soft); }
+  to { background: var(--accent-soft); box-shadow: none; }
+}
 @media (max-width: 810px) {
   .rag-responses { grid-template-columns: minmax(0, 1fr); }
 }

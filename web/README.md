@@ -342,6 +342,12 @@ compare what happens when a unit changes and when the same number refers to a di
 The table regrades the same 26 archived questions and shows both how many correct drafts were held
 back and how many answers to unanswerable questions got through.
 
+In [Change one word in the source](dist/retrieval.html#deneme/rr-source-contrast), switch between
+two source sentences that differ in one word. Predict which version supports the same draft, then
+compare the exercise feedback with the browser's amount check. The three examples change the object
+counted, the property measured, or the approval status. You can also run the same GPT with both
+sources and inspect its exact inputs and outputs. Each replay uses the same question and reply budget.
+
 ### From a completion to checking a claim
 
 After generating a continuation, open **Turn this beginning into a question**. The Chat tab keeps the
