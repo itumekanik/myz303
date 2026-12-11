@@ -214,8 +214,8 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
         ),
         why(
           T({
-            tr: "Bölümün modeli: kayıp 3,77 nat, karakter başına 0,317 token (test belgelerinde 129.382 token, 407.887 karakter). Karakter token'larıyla (karakter başına 1 token) aynı bit/karakteri tutturmak için kaybın 1,19 nat olması gerekirdi.",
-            en: "The chapter's model: loss 3.77 nats, 0.317 tokens per character (129,382 tokens and 407,887 characters in the test documents). To match the same bits per character with character tokens (1 token per character) the loss would have to be 1.19 nats.",
+            tr: "Bölümün modeli: kayıp 3,77 nat, karakter başına 0,317 hedef (test belgelerinde 129.381 puanlanan token ve 407.887 karakter). Karakter başına bir hedef puanlansaydı aynı bit/karakteri tutturmak için kaybın 1,19 nat olması gerekirdi.",
+            en: "The chapter's model: loss 3.77 nats, 0.317 targets per character (129,381 scored tokens and 407,887 characters in the test documents). At one target per character, the loss would have to be 1.19 nats to match the same bits per character.",
           }),
         ),
       );

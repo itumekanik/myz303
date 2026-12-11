@@ -13,8 +13,14 @@ The page reads the corpus from chapter 6's text-corpus.js and the MNIST test dig
 Run from the repository root (after python web/tools/export_text_assets.py):
     python web/tools/export_transformer_assets.py
 The trainings are kept in runs/transformer/ and runs/vit/ and reused; with a GPU they take about an hour in all.
+To refresh only the test scores of an existing export using its packed weights and existing checkpoints:
+    python web/tools/export_transformer_assets.py --evaluation-only
+This mode keeps the older measurements as historical data and never trains or writes a checkpoint.
 """
+import argparse
+import base64
 import contextlib
+import gzip
 import hashlib
 import io
 import json
@@ -144,6 +150,114 @@ def model_hash(model):
     return h.hexdigest()[:16]
 
 
+def unpack_weights(packed):
+    """Reconstruct the arrays the browser sees, including float32 rounding after dequantisation."""
+    values = {}
+    for name, value in packed.items():
+        if isinstance(value, str):
+            values[name] = np.frombuffer(base64.b64decode(value), dtype="<f4")
+        else:
+            q = np.frombuffer(gzip.decompress(base64.b64decode(value["q"]["gzip"])), dtype=np.int8)
+            scale = np.frombuffer(base64.b64decode(value["scale"]), dtype="<f4")
+            values[name] = dequantize(q.reshape(len(scale), -1), scale)
+    return values
+
+
+def read_export():
+    prefix = '(window.__AI_DATA__ ||= {})["transformer-models"] = '
+    path = OUT / "transformer-models.js"
+    if not path.exists():
+        return None
+    start = path.read_text(encoding="utf-8").split(prefix, 1)
+    if len(start) != 2:
+        raise SystemExit(f"{path} is not a Transformer export")
+    return json.loads(start[1].strip().removesuffix(";"))
+
+
+def historical_evaluation(previous):
+    if not previous:
+        return None
+    if "historical_evaluation" in previous:
+        return previous["historical_evaluation"]
+    if "targets" in previous["gpt"]["test"]:
+        return None
+    return {
+        "gpt": previous["gpt"]["test"], "ngram": previous["ngram"],
+        "variants": [{"name": row["name"], "test": row["test"], "bpc": row["bpc"]} for row in previous["variants"]],
+    }
+
+
+def evaluation_protocol(data, packed_precision):
+    return {
+        "protocol": "complete-windows-v1",
+        "test_documents": len(data.parts["test"]),
+        "test_characters": data.chars["test"],
+        "main_weights": f"8-bit matrices, {packed_precision} forward pass",
+        "variant_weights": "full checkpoint, float32 forward pass",
+    }
+
+
+def refresh_evaluation():
+    """Rescore the saved models on complete test streams without changing the original weights or training records."""
+    out = read_export()
+    if not out:
+        raise SystemExit("No existing Transformer export; run the full exporter first")
+    gpt = out["gpt"]
+    docs = E.read_corpus()
+    settings = T.settings(**gpt["settings"])
+    full, data, _ = T.load_model(docs, ROOT / T.run_path(settings), settings, DEVICE, train_if_missing=False)
+    if data.tok.chars != gpt["chars"] or data.tok.merges != [tuple(m) for m in gpt["merges"]]:
+        raise SystemExit("The shipped tokenizer and the available corpus differ")
+    chars = data.chars["test"]
+    vocab = len(data.tok.vocab)
+    if len(data.test) != gpt["tokens"]["test"] or chars != gpt["chars_count"]["test"]:
+        raise SystemExit("The shipped and current test streams differ in length")
+
+    numbers = unpack_weights(gpt["weights"])
+    original = {key: value for key, value in full.state_dict().items() if key in numbers}
+    _, quantized = pack(original)
+    if any(not np.array_equal(quantized[name].reshape(-1), value.reshape(-1)) for name, value in numbers.items()):
+        raise SystemExit("The main checkpoint does not match the weights shipped to the browser")
+    twin = twin_of(lambda dtype: T.GPT(vocab, settings, E.Rand(0), dtype), numbers).float().to(DEVICE)
+    loss, targets = T.evaluate(twin, data.test, DEVICE, batch=8)
+    float_loss, _ = T.evaluate(full, data.test, DEVICE, batch=8)
+    context = settings["context"]
+    if archived := historical_evaluation(out):
+        out["historical_evaluation"] = archived
+    gpt["test"] = {"loss": r(loss), "bpc": r(T.bits_per_char(loss, data.test, chars)),
+                   "float": r(float_loss), "targets": targets, "context": context}
+    del twin
+    out["evaluation"] = evaluation_protocol(data, "float32")
+    print(f"GPT: {targets:,} targets, {gpt['test']['bpc']:.5f} bit/character (packed)", flush=True)
+
+    out["ngram"] = []
+    for order in (1, 2, 3):
+        loss = T.NGram(data.train, vocab, order).loss(data.test, window=context)
+        bpc = T.bits_per_char(loss, data.test, chars)
+        out["ngram"].append({"order": order, "loss": r(loss), "bpc": r(bpc), "targets": targets, "context": context})
+        print(f"n-gram {order}: {bpc:.5f} bit/character", flush=True)
+    for row in out["variants"]:
+        name = row["name"]
+        vs = T.settings(**VARIANTS[name])
+        m, d, _ = (full, data, None) if name == "main" else T.load_model(
+            docs, ROOT / T.run_path(vs), vs, DEVICE, train_if_missing=False,
+        )
+        if d.parts["test"] != data.parts["test"] or d.chars["test"] != chars:
+            raise SystemExit(f"{name} did not score the same test documents")
+        if vs["merges"] == settings["merges"] and not np.array_equal(d.test, data.test):
+            raise SystemExit(f"{name} did not score the same token stream")
+        if name == "main":
+            loss, count = float_loss, targets
+        else:
+            loss, count = T.evaluate(m, d.test, DEVICE, batch=8)
+        bpc = T.bits_per_char(loss, d.test, chars)
+        row.update(test=r(loss), bpc=r(bpc), targets=count, context=vs["context"])
+        print(f"{name}: {count:,} targets, {bpc:.5f} bit/character", flush=True)
+        if name != "main":
+            del m
+    write_data("transformer-models", out)
+
+
 def main_with_replay(docs):
     """The main GPT, trained with snapshots: at the steps of REPLAY, the validation loss and what it writes."""
     s = T.settings()
@@ -189,6 +303,8 @@ def main():
     started = time.time()
     docs = E.read_corpus()
     out, fx = {"source": "Transformer_Corpus.py, ViT_MNIST.py"}, {}
+    if archived := historical_evaluation(read_export()):
+        out["historical_evaluation"] = archived
 
     # ------------------------------------------------------------------ the main GPT
     model, data, history, replay = main_with_replay(docs)
@@ -199,6 +315,7 @@ def main():
     packed, numbers = pack(state)
     twin = twin_of(lambda dtype: T.GPT(V, s, E.Rand(0), dtype), numbers)
     test_loss, test_targets = T.evaluate(twin, data.test)
+    out["evaluation"] = evaluation_protocol(data, "float64")
     float_loss, _ = T.evaluate(model.cpu().double(), data.test)
     model.float().to(DEVICE)
     out["gpt"] = {
@@ -211,7 +328,7 @@ def main():
         "tokens": {k: int(len(getattr(data, k))) for k in ("train", "valid", "test")},
         "chars_count": data.chars,
         "test": {"loss": r(test_loss), "bpc": r(T.bits_per_char(test_loss, data.test, data.chars["test"])),
-                 "float": r(float_loss), "targets": test_targets},
+                 "float": r(float_loss), "targets": test_targets, "context": s["context"]},
         "weights": packed,
         "replay": replay,
     }
@@ -404,4 +521,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--evaluation-only", action="store_true", help="rescore existing weights without training")
+    if parser.parse_args().evaluation_only:
+        sys.stdout.reconfigure(encoding="utf-8")
+        os.chdir(ROOT)
+        refresh_evaluation()
+    else:
+        main()

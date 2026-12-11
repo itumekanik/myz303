@@ -17,7 +17,7 @@ import { button, color, int, keepFocus, nf, pct, T, type VitLab, vitLab } from "
  */
 const PICKS = [3, 2, 1, 18, 4, 8, 11, 0, 61, 7, 247, 340];
 
-const state = { picked: 0 as number | null, patch: 24 };
+const state = { picked: 0 as number | null, patch: 24, cursor: 24, probe: 24, probeHidden: false };
 
 let V: VitLab | null = null;
 let started = false;
@@ -38,6 +38,7 @@ function predict(): void {
 
 function pick(index: number): void {
   inputRevision++;
+  state.probeHidden = false;
   state.picked = index;
   const px = V!.pixels.subarray(index * 784, index * 784 + 784);
   for (let i = 0; i < 784; i++) input[i] = px[i] / 255;
@@ -155,6 +156,7 @@ function makePad(): HTMLCanvasElement {
     inputRevision++;
     pointer = e.pointerId;
     state.picked = null;
+    state.probeHidden = false;
     pass = null;
     attention = null;
     for (const b of root().querySelectorAll(".tf-pick[aria-pressed='true']")) b.setAttribute("aria-pressed", "false");
@@ -193,6 +195,7 @@ function pad(): HTMLElement {
       inputRevision++;
       clearPad!();
       state.picked = null;
+      state.probeHidden = false;
       pass = null;
       attention = null;
       for (const b of root().querySelectorAll(".tf-pick[aria-pressed='true']")) b.setAttribute("aria-pressed", "false");
@@ -237,6 +240,100 @@ function picks(): HTMLElement {
   return box;
 }
 
+const bestClass = (p: Float64Array): number => p.reduce((best, q, i) => (q > p[best] ? i : best), 0);
+const patchLocation = (index: number, side: number): string =>
+  T({
+    tr: `Satır ${Math.floor(index / side) + 1}, sütun ${(index % side) + 1}`,
+    en: `Row ${Math.floor(index / side) + 1}, column ${(index % side) + 1}`,
+  });
+
+/** A numeric reading of the attention maps, plus a controlled change to the same image. */
+function patchProbe(p: VitPass, att: NonNullable<typeof attention>): HTMLElement {
+  const v = V!.vit;
+  const summary = h("output", { id: "tv-patch-weights", class: "eb-count", for: "tv-probe", role: "status" });
+  const trial = h("div", { id: "tv-patch-trial", class: "eb-rows", "aria-live": "polite" });
+  const select = h(
+    "select",
+    { id: "tv-probe", class: "eb-input", "data-focus": "tv-probe" },
+    ...Array.from({ length: v.n }, (_, i) =>
+      h("option", { value: String(i), selected: i === state.probe, text: patchLocation(i, v.side) }),
+    ),
+  ) as HTMLSelectElement;
+  const show = () => {
+    const index = state.probe;
+    const weights = att.perBlock.map((m, b) => T({ tr: `blok ${b + 1}: ${pct(m[index], 2)}`, en: `block ${b + 1}: ${pct(m[index], 2)}` }));
+    summary.textContent = `${patchLocation(index, v.side)} · ${weights.join(" · ")} · ${T({ tr: "birleşik", en: "combined" })}: ${pct(att.rollout[index], 2)}`;
+    trial.replaceChildren();
+    if (!state.probeHidden) return;
+    const before = bestClass(p.p);
+    const masked = input.slice();
+    const size = v.s.patch;
+    const start = Math.floor(index / v.side) * size * 28 + (index % v.side) * size;
+    let changed = 0;
+    for (let r = 0; r < size; r++) {
+      const offsets = start + r * 28;
+      for (let c = 0; c < size; c++) if (masked[offsets + c] > 0) changed++;
+      masked.fill(0, offsets, offsets + size);
+    }
+    const after = changed ? vitForward(v, masked, 1).p : p.p;
+    const winner = bestClass(after);
+    const change = (after[before] - p.p[before]) * 100;
+    trial.append(
+      h("p", {
+        class: "eb-count",
+        text: changed
+          ? T({
+              tr: `Özgün giriş: ${before} (${pct(p.p[before], 1)}). Yama sıfırlanınca: ${winner} (${pct(after[winner], 1)}). ${before} sınıfının skoru ${pct(after[before], 1)} oldu (${nf(change, 1)} yüzde puan fark).`,
+              en: `Original: ${before} (${pct(p.p[before], 1)}). After blanking: ${winner} (${pct(after[winner], 1)}). Class ${before}'s score is now ${pct(after[before], 1)} (${nf(change, 1)} percentage-point change).`,
+            })
+          : T({
+              tr: "Bu yamanın bütün pikselleri zaten sıfır. Girdi ve sonuç aynı kaldı.",
+              en: "All pixels in this patch were already zero. The input and prediction stayed the same.",
+            }),
+      }),
+    );
+    if (changed) {
+      trial.append(
+        digitCanvas(masked, 112, {
+          label: T({ tr: "Seçili yaması boşaltılmış rakam", en: "Digit with the selected patch blanked" }),
+          grid: true,
+        }),
+      );
+    }
+  };
+  select.addEventListener("change", () => {
+    state.probe = Number(select.value);
+    state.probeHidden = false;
+    show();
+  });
+  const run = button(T({ tr: "Yamayı boşalt ve karşılaştır", en: "Blank the patch and compare" }), () => {
+    state.probeHidden = true;
+    show();
+  });
+  run.id = "tv-blank-patch";
+  show();
+  return h(
+    "fieldset",
+    { class: "eb-rows" },
+    h("legend", { text: T({ tr: "Bir yamanın ağırlığını ve etkisini karşılaştırın", en: "Compare a patch’s weight and effect" }) }),
+    h(
+      "div",
+      { class: "eb-tools" },
+      h("label", { class: "eb-row" }, h("span", { text: T({ tr: "İncelenecek yama", en: "Patch to inspect" }) }), select),
+      run,
+    ),
+    summary,
+    trial,
+    h("p", {
+      class: "eb-muted",
+      text: T({
+        tr: "Bu deneyde yalnızca bir yamanın pikselleri sıfırlanır. Model ve konumlar aynı kalır. Sonuç, bu tek görüntüde bu müdahalenin etkisini ölçer.",
+        en: "The experiment sets the pixels of one patch to zero. The model and positions stay fixed. The result measures the effect of this intervention on this image.",
+      }),
+    }),
+  );
+}
+
 // ---------------------------------------------------------------------
 // The result
 // ---------------------------------------------------------------------
@@ -253,8 +350,7 @@ function result(): HTMLElement {
         : T({ tr: "Yeni bir rakam çizin ya da test kümesinden seçin.", en: "Draw a new digit or choose one from the test set." }),
     });
   }
-  let best = 0;
-  for (let c = 1; c < 10; c++) if (p.p[c] > p.p[best]) best = c;
+  const best = bestClass(p.p);
   const label = state.picked !== null ? V!.labels[state.picked] : null;
   const bars = h(
     "div",
@@ -321,6 +417,7 @@ function result(): HTMLElement {
       text: T({ tr: "[CLS] nereye bakıyor? (başlıkların ortalaması)", en: "Where does [CLS] look? (the heads' mean)" }),
     }),
     maps,
+    patchProbe(p, att),
     h("p", {
       class: "eb-muted",
       text: T({
@@ -364,28 +461,54 @@ function positionsCard(): HTMLElement {
     class: "tf-patch-grid",
     role: "group",
     "aria-label": T({ tr: "Yamanın yeri", en: "The patch's place" }),
+    "aria-describedby": "tv-position-instructions",
     style: `--side: ${side}`,
   });
   for (let i = 0; i < v.n; i++) {
     const a = Math.max(0, row[i]);
+    const label = T({
+      tr: `${patchLocation(i, side)}: seçili yamayla benzerlik ${nf(row[i], 2)}`,
+      en: `${patchLocation(i, side)}: similarity to selected patch ${nf(row[i], 2)}`,
+    });
     const b = h("button", {
       type: "button",
       class: "tf-patch" + (i === k ? " selected" : ""),
       "aria-pressed": String(i === k),
+      "aria-label": label,
+      tabindex: i === state.cursor ? "0" : "-1",
       "data-focus": `tv-patch-${i}`,
       style: `--w: ${Math.round(a * 100)}%`,
-      title: T({
-        tr: `Satır ${Math.floor(i / side) + 1}, sütun ${(i % side) + 1}: benzerlik ${nf(row[i], 2)}`,
-        en: `Row ${Math.floor(i / side) + 1}, column ${(i % side) + 1}: similarity ${nf(row[i], 2)}`,
-      }),
+      title: label,
       text: i === k ? "●" : "",
     });
     b.addEventListener("click", () => {
-      state.patch = i;
-      keepFocus(root(), render);
+      state.patch = state.cursor = i;
+      render();
     });
     grid.append(b);
   }
+  grid.addEventListener("keydown", (event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || !(event.target instanceof HTMLButtonElement)) return;
+    const i = state.cursor;
+    const col = i % side;
+    const start = i - col;
+    const moves: Record<string, number | undefined> = {
+      ArrowLeft: col > 0 ? i - 1 : i,
+      ArrowRight: col < side - 1 ? i + 1 : i,
+      ArrowUp: i >= side ? i - side : i,
+      ArrowDown: i + side < v.n ? i + side : i,
+      Home: start,
+      End: Math.min(start + side - 1, v.n - 1),
+    };
+    const next = moves[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    event.target.tabIndex = -1;
+    const target = grid.children[next] as HTMLButtonElement;
+    state.cursor = next;
+    target.tabIndex = 0;
+    target.focus();
+  });
   const f = V!.file.vit.similarity;
   return card(
     h("h2", { text: T({ tr: "Konum vektörleri ızgarayı biliyor mu?", en: "Do the position vectors know the grid?" }) }),
@@ -395,6 +518,13 @@ function positionsCard(): HTMLElement {
         en: "A vector is added for each patch's place, and these vectors are learned: nobody tells the ViT that the patches lie on a grid. Pick a patch: the colour is the cosine similarity of its position vector with the others'. Neighbouring patches are more alike than far ones; the edge patches are alike (the edges of MNIST digits are always empty). The grid is there, but less clear than in ViTs trained on much more data.",
       }),
     ),
+    h("p", {
+      id: "tv-position-instructions",
+      text: T({
+        tr: "Ok tuşlarıyla konumlar arasında ilerleyin. Enter ya da Boşluk ile yeni karşılaştırma yamasını seçin.",
+        en: "Use the arrow keys to move between positions. Press Enter or Space to select a new comparison patch.",
+      }),
+    }),
     grid,
     h("p", {
       class: "eb-count",

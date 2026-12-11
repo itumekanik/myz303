@@ -4,12 +4,13 @@
  * The maths runs in the browser; the server only provides Conv1 / BatchNorm1 weights,
  * test images and the model's logits. Uses the helpers defined in app.js.
  */
-import { api, ensureCanvases, infer, modelView } from "./app.js";
+import { api, ensureCanvases, infer, modelView, openZoom } from "./app.js";
 import { $, LUTS, clamp, setHoverHost, cssVar, fmtInt, fmtNum, fmtPct, fmtTick, h, hideTip, lineChart, linearTicks, lutColor, navigate, niceStep, paint, probabilityChart, showTip, svg, svgText, watchSize } from "../../shared/core.js";
 import { I18N, L, t } from "../../shared/i18n.js";
 import { texNum } from "../../shared/math.js";
 import { termify } from "../../shared/glossary/terms.js";
 import { KIT } from "../../shared/kit.js";
+import { movePixel, pixelAtPointer } from "./pixel-navigation.js";
 
 
 export const SIZE = 28;
@@ -310,6 +311,54 @@ export function convKernel() {
   return { k: preset.k, values: preset.values, bias: 0 };
 }
 
+function inspectOutput(id, state, setPosition) {
+  const canvas = $(`#t-${id}-out`);
+  const expand = $(`#t-${id}-inspect`);
+  const status = $(`#t-${id}-readout`);
+  const select = (index, announce) => {
+    setPosition(index);
+    if (!announce) return;
+    const { ow, out } = state.data;
+    const r = Math.floor(index / ow) + 1;
+    const c = (index % ow) + 1;
+    const value = fmtNum(out[index], 3);
+    status.textContent = `${t("zoom.rc", { r, c })} · ${L({ tr: "Çıktı", en: "Output" })} = ${value}`;
+  };
+  canvas.addEventListener("focus", () => {
+    if (state.data) select(state.pos, true);
+  });
+  const enlarge = (opener, index) => {
+    select(index, false);
+    openZoom(canvas, opener, index, (selected) => select(selected, true));
+  };
+  expand.addEventListener("click", () => {
+    if (state.data) enlarge(expand, state.pos);
+  });
+  canvas.addEventListener("keydown", (event) => {
+    if (!state.data) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      enlarge(canvas, state.pos);
+      return;
+    }
+    const index = movePixel(event.key, state.pos, state.data.ow, state.data.oh);
+    if (index == null) return;
+    event.preventDefault();
+    select(index, true);
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    if (!state.data || event.pointerType === "touch") return;
+    select(pixelAtPointer(event, canvas, state.data.ow, state.data.oh), false);
+  });
+  canvas.addEventListener("click", (event) => {
+    if (!state.data) return;
+    event.stopPropagation();
+    const index = pixelAtPointer(event, canvas, state.data.ow, state.data.oh);
+    if (event.pointerType === "touch") select(index, true);
+    else enlarge(canvas, index);
+  });
+}
+
 export function fillKernelOptions() {
   const select = $("#t-conv-kernel-select");
   const value = select.value;
@@ -332,12 +381,9 @@ export function setupConv() {
   $("#t-conv-pad").addEventListener("change", (e) => { conv.pad = Number(e.target.value); stopConvAnim(); updateConv(); });
   $("#t-conv-stride").addEventListener("change", (e) => { conv.stride = Number(e.target.value); stopConvAnim(); updateConv(); });
   $("#t-conv-play").addEventListener("click", playConv);
-  const out = $("#t-conv-out");
-  out.addEventListener("pointermove", (e) => {
-    if (!conv.data) return;
+  inspectOutput("conv", conv, (index) => {
     stopConvAnim();
-    const [r, c] = cellFromEvent(e, out, conv.data.ow, conv.data.oh);
-    setConvPos(r * conv.data.ow + c);
+    setConvPos(index);
   });
 }
 
@@ -408,6 +454,7 @@ export function paintConvOut() {
   const canvas = $("#t-conv-out");
   const draw = () => {
     const { out, oh, ow, scale } = conv.data;
+    canvas._pixelValues = out;
     paint(canvas, toSigned(out, scale), ow, oh, "div", true);
     const shown = Math.min(conv.reveal, oh * ow);
     if (shown < oh * ow) {   // while sliding: hide what has not been computed yet
@@ -594,10 +641,23 @@ export function setupBN() {
     if (bnState.pick && pick.img === bnState.pick.img && r === bnState.pick.r && c === bnState.pick.c) return;
     bnState.pick = pick;
     cancelAnimationFrame(bnState.frame);
-    bnState.frame = requestAnimationFrame(updateBN);
+    bnState.frame = requestAnimationFrame(() => updateBN());
   };
-  maps.addEventListener("pointermove", pickFrom);
-  maps.addEventListener("pointerdown", pickFrom);
+  maps.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "touch") pickFrom(event);
+  });
+  maps.addEventListener("click", pickFrom);
+  $("#t-bn-coordinates").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!bnState.z) return;
+    bnState.pick = {
+      img: Number($("#t-bn-image").value) - 1,
+      r: Number($("#t-bn-row").value) - 1,
+      c: Number($("#t-bn-column").value) - 1,
+    };
+    cancelAnimationFrame(bnState.frame);
+    updateBN(true);
+  });
   $("#t-bn-channels").addEventListener("click", (event) => {
     const hit = event.target.closest?.("[data-channel]");
     if (hit) selectFilter(Number(hit.dataset.channel));
@@ -730,7 +790,7 @@ export function bnCalc(host, rows) {
     result != null ? h("strong", { text: result }) : null)));
 }
 
-export function updateBN() {
+export function updateBN(announce = false) {
   if (!T.params || !bnState.z) return;
   const { z, xh, zSorted, xhSorted, mu, sd, gamma, beta, pick } = bnState;
   const n = T.batch.length;
@@ -796,6 +856,20 @@ export function updateBN() {
   histogram($("#t-bn-h3"), ys, lo, hi, yMean, { mark: y, zero: true });
 
   const where = L({ tr: `görüntü ${pick.img + 1}, satır ${pick.r + 1}, sütun ${pick.c + 1}`, en: `image ${pick.img + 1}, row ${pick.r + 1}, column ${pick.c + 1}` });
+  const form = $("#t-bn-coordinates");
+  $("#t-bn-image").max = String(n);
+  if (announce || !form.contains(document.activeElement)) {
+    $("#t-bn-image").value = String(pick.img + 1);
+    $("#t-bn-row").value = String(pick.r + 1);
+    $("#t-bn-column").value = String(pick.c + 1);
+  }
+  const readout = $("#t-bn-readout");
+  if (announce) {
+    readout.textContent = L({
+      tr: `${where} · giriş ${fmtNum(x, 3)} · normalize değer ${fmtNum(xn, 3)} · çıkış ${fmtNum(y, 3)}`,
+      en: `${where} · input ${fmtNum(x, 3)} · normalized value ${fmtNum(xn, 3)} · output ${fmtNum(y, 3)}`,
+    });
+  } else if (readout.textContent) readout.textContent = "";
   $("#t-bn-stats").replaceChildren(
     h("span", { text: `\\(m = ${texNum(fmtInt(z.length))}\\)` }),
     h("span", { text: `\\(\\mu_B = ${tn(mu, 4)}\\)` }),
@@ -946,12 +1020,7 @@ export function setupPool() {
     pool.mode = mode;
     updatePool();
   });
-  const out = $("#t-pool-out");
-  out.addEventListener("pointermove", (e) => {
-    if (!pool.data) return;
-    const [r, c] = cellFromEvent(e, out, pool.data.ow, pool.data.oh);
-    setPoolPos(r * pool.data.ow + c);
-  });
+  inspectOutput("pool", pool, setPoolPos);
 }
 
 export function updatePool() {
@@ -962,7 +1031,9 @@ export function updatePool() {
   const scale = maxOf(x);
   pool.data = { x, rows, cols, out, oh, ow };
   showPixels($("#t-pool-in"), toUnsigned(x, scale), cols, rows, "seq", POOL_CELL);
-  showPixels($("#t-pool-out"), toUnsigned(out, scale), ow, oh, "seq", POOL_CELL);
+  const canvas = $("#t-pool-out");
+  canvas._pixelValues = out;
+  showPixels(canvas, toUnsigned(out, scale), ow, oh, "seq", POOL_CELL);
   $("#t-pool-in-cap").textContent = t("th.pool.incap", { s: `${rows}×${cols}` });
   $("#t-pool-out-cap").textContent = t("th.pool.outcap", { m: pool.mode === "max" ? "Max" : "Average", s: `${oh}×${ow}` });
   if (pool.pos == null || pool.pos >= out.length) {
@@ -989,7 +1060,7 @@ export function setPoolPos(index) {
     h("div", { class: "calc-result" },
       h("span", { class: "calc-cap", text: t("th.outpos", { r: r + 1, c: c + 1 }) }),
       h("span", { text: `${pool.mode === "max" ? "max" : t("th.pool.mean")}(${values.map((v) => fmtNum(v, 2)).join("; ")})` }),
-      h("strong", { text: `= ${fmtNum(result, 2)}` })),
+      h("strong", { text: `= ${fmtNum(result, 3)}` })),
   );
 }
 

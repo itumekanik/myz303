@@ -78,6 +78,80 @@ test.describe("chapter 3: cnn", () => {
     void errors;
   });
 
+  test("keyboard cell inspection follows convolution, pooling and BatchNorm calculations", async ({ page, errors }) => {
+    await open(page, "cnn.html#teori/t-conv");
+    for (const [id, columns] of [
+      ["conv", 24],
+      ["pool", 12],
+    ] as const) {
+      const output = page.locator(`#t-${id}-out`);
+      const readout = page.locator(`#t-${id}-readout`);
+      await expect(page.locator(`#t-${id}-calc strong`)).toContainText("=");
+      await output.focus();
+      const heading = await readout.textContent();
+      const selection = heading?.match(/Satır (\d+), sütun (\d+)/);
+      expect(selection).toBeTruthy();
+      const [, row, oldColumn] = selection!;
+      const right = Number(oldColumn) < columns;
+      await page.keyboard.press(right ? "ArrowRight" : "ArrowLeft");
+      const column = Number(oldColumn) + (right ? 1 : -1);
+      await expect(readout).toContainText(`Satır ${row}, sütun ${column} · Çıktı =`);
+      await expect(page.locator(`#t-${id}-calc`)).toContainText(`Çıktı konumu (${row}, ${column})`);
+
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      await expect(dialog.locator("#zoom-readout")).toContainText(`Satır ${row}, sütun ${column}`);
+      await dialog.getByLabel("Satır").fill("2");
+      await dialog.getByLabel("Sütun").fill("3");
+      await expect(dialog.locator("#zoom-readout")).toContainText("Satır 2, sütun 3 · Çıktı =");
+      await page.keyboard.press("Escape");
+      await expect(output).toBeFocused();
+      await expect(page.locator(`#t-${id}-calc`)).toContainText("Çıktı konumu (2, 3)");
+    }
+    const batchFields = page.locator("#t-bn-coordinates");
+    await batchFields.getByLabel("Yığındaki görüntü").fill("1");
+    await batchFields.getByLabel("Satır").fill("3");
+    await batchFields.getByLabel("Sütun").fill("4");
+    await batchFields.getByRole("button", { name: "Değeri izle" }).click();
+    await expect(page.locator("#t-bn-readout")).toContainText("görüntü 1, satır 3, sütun 4");
+    await expect(page.locator("#t-bn-c1")).toContainText("görüntü 1, satır 3, sütun 4");
+    void errors;
+  });
+
+  test("inference layer maps have a keyboard-operable map chooser", async ({ page, errors }) => {
+    await open(page, "cnn.html#cikarim");
+    await page.locator("#test-samples > *").first().click();
+    const layer = page.locator("#layers .layer-row").filter({ has: page.getByRole("heading", { name: /Conv1/ }) });
+    await layer.getByLabel("Harita").selectOption("1");
+    const expand = layer.getByRole("button", { name: /Büyüt/ });
+    await expand.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("heading")).toContainText("harita 2");
+    await expect(dialog.locator("#zoom-canvas")).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(dialog.locator("#zoom-announcement")).toContainText("Satır 1, sütun 2");
+    await page.keyboard.press("Escape");
+    await expect(expand).toBeFocused();
+    void errors;
+  });
+
+  test.describe("touch cell inspection", () => {
+    test.use({ hasTouch: true });
+
+    test("a tap selects a cell without opening the enlargement", async ({ page, errors }) => {
+      await page.setViewportSize({ width: 320, height: 740 });
+      await open(page, "cnn.html#teori/t-conv");
+      await expect(page.locator("#t-conv-calc strong")).toContainText("=");
+      await page.locator("#t-conv-out").tap({ position: { x: 4, y: 4 } });
+      await expect(page.locator("#t-conv-readout")).toContainText("Satır 1, sütun 1 · Çıktı =");
+      await expect(page.locator("#zoom")).toBeHidden();
+      await expect(page.locator("#t-conv-calc")).toContainText("Çıktı konumu (1, 1)");
+      void errors;
+    });
+  });
+
   test("Theory, Math and Practice teach the smallest CNN first, then Dropout and BatchNorm", async ({ page, errors }) => {
     const ids = (selector: string) => page.locator(selector).evaluateAll((els) => els.map((el) => el.id));
     await open(page, "cnn.html#teori");

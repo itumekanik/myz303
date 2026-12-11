@@ -206,6 +206,25 @@ test.describe("chapter 7: attention", () => {
     void errors;
   });
 
+  test("train-only comparison: keyboard access, shared test targets and a second model's guess", async ({ page, errors }) => {
+    await open(page, "attention.html#egitim");
+    const summary = page.locator("#aw-clean-toggle");
+    await summary.focus();
+    await summary.press("Enter");
+    const table = page.locator("#aw-clean-test");
+    await expect(table.getByRole("row")).toHaveCount(6);
+    await expect(table.locator("caption")).toContainText("6.819");
+    await expect(page.locator("#aw-clean-answer")).toContainText("Doğru kelime");
+    const model = page.locator("#aw-clean-model");
+    await model.selectOption("uniform_nopos");
+    await expect(page.locator("#aw-clean-answer")).toContainText("sırasında");
+    await expect(page.locator("#aw-clean .at-guesses li")).toHaveCount(5);
+    await page.locator('#lang-switch [data-lang="en"]').click();
+    await expect(model).toHaveValue("uniform_nopos");
+    await expect(page.locator("#aw-clean-answer")).toContainText("The model ranks the correct word");
+    void errors;
+  });
+
   test("inside: a sentence through the layer, number by number", async ({ page, errors }) => {
     test.setTimeout(90_000);
     await open(page, "attention.html#ic-yapi");

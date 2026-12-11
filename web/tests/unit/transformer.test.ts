@@ -168,6 +168,26 @@ describe("chapter 8: the shipped GPT", () => {
     }
   });
 
+  it("stores comparable scores on the same complete target stream and retains the old protocol", () => {
+    const targets = streams.test.length - 1;
+    const context = w.cfg.context;
+    assert.equal(file.evaluation?.protocol, "complete-windows-v1");
+    assert.equal(file.evaluation.test_characters, streams.chars.test);
+    assert.equal(file.gpt.test.targets, targets);
+    assert.equal(file.gpt.test.context, context);
+    assert.equal(file.variants.find((r) => r.name === "noattn")?.targets, targets);
+    assert.equal(file.variants.find((r) => r.name === "chars")?.context, 256);
+    assert.ok(file.historical_evaluation);
+    const tri = new NGram(streams.train, tok.vocab.length, 3);
+    const archived = file.historical_evaluation.ngram[2];
+    const refreshed = file.ngram[2];
+    assert.equal(refreshed.targets, targets);
+    assert.equal(refreshed.context, context);
+    near(tri.losses(streams.test).mean, archived.loss, 2e-6, "continuous trigram");
+    near(tri.losses(streams.test, context).mean, refreshed.loss, 2e-6, "windowed trigram");
+    assert.notEqual(archived.bpc, refreshed.bpc);
+  });
+
   it("keeps a causal score unchanged when a later input token changes", () => {
     const ids = Array.from(streams.test.subarray(0, 5));
     const changed = [...ids];

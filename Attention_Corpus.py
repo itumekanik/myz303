@@ -1,29 +1,30 @@
 """
 The attention mechanism on our own corpus (chapter 7 of the learning path): chapter 6's 210 Turkish documents on
 fifteen branches of civil engineering, read sentence by sentence. One layer of self-attention learns to fill a
-blank in a sentence ("kolonlar düşey [MASK] taşır"), the task BERT is trained on. Its word vectors start from
-chapter 6's word2vec; every word asks the others a question (query), every word answers (key) and hands over what
-it carries (value), and the weights of the answers are learned from the blanks alone.
+blank in a sentence ("kolonlar düşey [MASK] taşır"), the task BERT is trained on. Every word asks the others a
+question (query), every word answers (key) and hands over what it carries (value), and the weights of the answers
+are learned from the blanks alone.
 
-Three models, alike in all but one thing: attention with positions (the main one), every other word the same
-weight (chapter 6's average), and attention without positions. A sentence's branch from its words, by a plain
-average and by an average whose weights one learned query chooses. The chapter's web page runs the same model with
-the same random numbers.
+The archived models use chapter 6's word2vec and compare learned attention with equal weights or omitted
+positions. The train-only comparison fits its vocabulary and word2vec on the separated training documents and
+tries all four combinations of those two settings. A separate example predicts a sentence's branch from its
+words, by a plain average and by an average whose weights one learned query chooses.
 
 Run:  python Attention_Corpus.py sentences                    the corpus as sentences; words with several meanings
       python Attention_Corpus.py train                        the main model (about two minutes on a CPU)
       python Attention_Corpus.py train --mix uniform          ... every other word the same weight
       python Attention_Corpus.py train --positions none       ... attention that does not see the order
       python Attention_Corpus.py compare                      the three models and word frequency on the test
+      python Attention_Corpus.py compare --init train-word2vec   four runs with a vocabulary and vectors learned only from training documents
       python Attention_Corpus.py fill "kolonlar düşey [MASK] taşır"     the five best words for the blank
       python Attention_Corpus.py attend "kirişlerde eğilme ve eşdeğer basınç bloğu"    who looks at whom
       python Attention_Corpus.py heads                        how far each head looks
       python Attention_Corpus.py senses basınç akım           a word's vectors in its sentences: meanings apart?
       python Attention_Corpus.py pool                         a sentence's branch: plain average or attention?
       python Attention_Corpus.py hf "Kolonlar düşey [MASK] taşır."      ★★ the same with a Turkish BERT
-Options: --heads, --mix attention|uniform, --positions sin|none, --no-residual, --init word2vec|random, --freeze,
+Options: --heads, --mix attention|uniform, --positions sin|none, --no-residual, --init word2vec|train-word2vec|random, --freeze,
          --epochs, --lr, --lr-words, --batch, --dim, --seed, --branches betonarme hidrolik ... (train on a few
-         branches, as the page does), --device cpu|cuda. A model's file name holds the settings that differ from the
+         branches, as the page does), --device cpu|cuda, --run-dir. A model's file name holds the settings that differ from the
          defaults.
 
 Needs: pip install torch numpy, and next to this file Embeddings_Corpus.py (chapter 6) and the corpus (corpus/ or
@@ -32,6 +33,8 @@ Needs: pip install torch numpy, and next to this file Embeddings_Corpus.py (chap
        hf needs  pip install transformers  and downloads a Turkish BERT (about 450 MB) the first time.
 """
 import argparse
+import hashlib
+import json
 import math
 import re
 import sys
@@ -70,6 +73,7 @@ SETTINGS = {
 #----------------------------------------#
 
 RUNS = Path("runs/attention")
+TRAIN_ONLY_RUNS = Path("runs/attention-train-only")
 UNK, MASK = "[UNK]", "[MASK]"   # after the vocabulary's words: numbers V and V + 1
 EVAL_SEED = 1                   # the blanks of the validation and test sentences: the same for every model
 VALID_SEED = 1                  # which training document of each branch is kept for validation
@@ -137,39 +141,58 @@ def sentence_rows(docs, vocab, max_len, min_words):
 
 @dataclass
 class Data:
-    vocab: list          # the words a blank can be: chapter 6's vocabulary (or its words in the chosen branches)
+    vocab: list          # the words a blank can be
     train: list          # sentences to learn from
     valid: list          # sentences that choose the epoch (one training document of each branch)
-    test: list           # sentences of the 45 documents chapter 6 keeps apart: the attention never trains on them
-                         # (chapter 6's word vectors, its starting point, were trained on all the documents)
+    test: list           # sentences of the documents chapter 6 keeps apart
     counts: np.ndarray   # how often each word occurs in the training sentences
+    documents: dict      # document indices for each partition, even if a document has no eligible sentences
+    fit_sha256: str      # training and validation documents used to fit the train-only model
 
 
-def corpus_data(docs, s):
-    """The vocabulary and the three sets of sentences. The test documents are chapter 6's (three per branch,
-    split_documents); one more document of each branch is kept for validation. With s["branches"], only those
-    branches, and only the words that occur at least twice in their training sentences (as on the page)."""
-    vocab, _ = E.vocabulary(docs)                              # chapter 6's 6,775 words, the most frequent first
-    held = E.split_documents(docs)
-    picked = set(s["branches"]) or {d.branch for d in docs}
+def document_split(docs, selected=()):
+    """Choose documents before deriving a vocabulary or encoding any sentences."""
+    picked = set(selected) or {d.branch for d in docs}
     missing = picked - {d.branch for d in docs}
     if missing:
         raise SystemExit(f"no such branch: {', '.join(sorted(missing))} (the corpus has {', '.join(E.branches(docs))})")
+    held = E.split_documents(docs)
     learn = [i for i, d in enumerate(docs) if i not in held and d.branch in picked]
     valid = {learn[j] for j in E.split_documents([docs[i] for i in learn], test=1, seed=VALID_SEED)}
-    rows = [r for r in sentence_rows(docs, vocab, s["max_len"], s["min_words"]) if docs[r.doc].branch in picked]
-    if s["branches"]:     # fewer words: those of the chosen branches
-        c = Counter(w for r in rows if r.doc not in held and r.doc not in valid for w in r.words)
+    return {"train": [i for i in learn if i not in valid], "valid": sorted(valid),
+            "test": [i for i in sorted(held) if docs[i].branch in picked]}
+
+
+def document_hash(docs, indices):
+    """Identify the content as well as the filenames; a changed training file gets a new cache key."""
+    items = [(docs[i].branch, docs[i].file, docs[i].lang, docs[i].text) for i in indices]
+    return hashlib.sha256(json.dumps(items, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def corpus_data(docs, s):
+    """Encode each document partition. Train-only builds its vocabulary from training documents. The archived
+    mode starts from chapter 6's vocabulary and, when scoped to branches, keeps the words occurring at least
+    twice in the selected training sentences."""
+    split = document_split(docs, s["branches"])
+    membership = {i: part for part, indices in split.items() for i in indices}
+    clean = s["init"] == "train-word2vec"
+    basis = [docs[i] for i in split["train"]] if clean else docs
+    vocab, _ = E.vocabulary(basis)
+    rows = [r for r in sentence_rows(docs, vocab, s["max_len"], s["min_words"]) if r.doc in membership]
+    if s["branches"] and not clean:     # retain parity with chapter 6 and the old browser experiment
+        c = Counter(w for r in rows if membership[r.doc] == "train" for w in r.words)
         vocab = [w for w in vocab if c[w] >= 2]
         index = {w: i for i, w in enumerate(vocab)}
         for r in rows:
             r.ids = np.array([index.get(w, len(vocab)) for w in r.words], dtype=np.int64)
-    train = [r for r in rows if r.doc not in held and r.doc not in valid]
+    train = [r for r in rows if membership[r.doc] == "train"]
     if not train or not len(vocab):
         raise SystemExit("too little text to train on")
     ids = np.concatenate([r.ids for r in train])
     counts = np.bincount(ids[ids < len(vocab)], minlength=len(vocab))
-    return Data(vocab, train, [r for r in rows if r.doc in valid], [r for r in rows if r.doc in held], counts)
+    fingerprint = document_hash(docs, split["train"] + split["valid"]) if clean else ""
+    return Data(vocab, train, [r for r in rows if membership[r.doc] == "valid"],
+                [r for r in rows if membership[r.doc] == "test"], counts, split, fingerprint)
 
 
 def choose_blanks(ids, V, rand, share):
@@ -200,6 +223,23 @@ def word2vec_vectors(docs, vocab, tag=None):
         raise SystemExit(f"{path} was trained on another corpus ({', '.join(missing[:3])} … are not in it): "
                          "delete it and run again")
     return np.array([run["vectors"][index[w]] for w in vocab])
+
+
+def train_word2vec_vectors(docs, data, device, run_dir):
+    """Fit SGNS on exactly the documents that train the attention layer, in a separate cache."""
+    training = data.documents["train"]
+    sha = document_hash(docs, training)
+    path = run_dir / f"sgns_train_{sha}.npz"
+    expected = {"dim": E.DIM, "window": E.WINDOW, "min_count": E.MIN_COUNT, "seed": E.SEED,
+                "epochs": E.EPOCHS, "train_sha256": sha}
+    if not path.exists():
+        run = E.sgns_embeddings([docs[i] for i in training], device=device)
+        run["settings"]["train_sha256"] = sha
+        E.save_run(run, path)
+    vectors = E.load_run(path, expected)
+    if vectors["settings"].get("train_sha256") != sha or vectors["vocab"] != data.vocab:
+        raise SystemExit(f"{path} does not match the training documents and vocabulary")
+    return vectors["vectors"]
 
 
 # =====================================================================
@@ -312,14 +352,18 @@ def evaluate(model, rows, device="cpu", batch=256, seed=EVAL_SEED):
     return {"loss": loss / n, "top1": top1 / n, "top5": top5 / n, "blanks": n}
 
 
-def train(docs, log=print, device="cpu", dtype=torch.float32, tag=None, **kwargs):
+def train(docs, log=print, device="cpu", dtype=torch.float32, tag=None, run_dir=None, **kwargs):
     """Trains a model with settings(**kwargs): Adam on the mean loss of the blanks (the word vectors with a smaller
     step), new blanks in every epoch, and the weights of the epoch with the lowest validation loss are kept.
     Returns the model, the data and the history (one row per epoch)."""
     s = settings(**kwargs)
     data = corpus_data(docs, s)
     V = len(data.vocab)
-    vectors = word2vec_vectors(docs, data.vocab, tag) if s["init"] == "word2vec" else None
+    vectors = None
+    if s["init"] == "word2vec":
+        vectors = word2vec_vectors(docs, data.vocab, tag)
+    elif s["init"] == "train-word2vec":
+        vectors = train_word2vec_vectors(docs, data, device, run_dir or TRAIN_ONLY_RUNS)
     rand = E.Rand(s["seed"])
     model = FillBlank(V, s, vectors, data.counts, rand, dtype).to(device)
     mine = [model.words, model.bias]                # the words' own numbers: fine-tuned with a smaller step
@@ -359,7 +403,7 @@ def train(docs, log=print, device="cpu", dtype=torch.float32, tag=None, **kwargs
     return model, data, history
 
 
-def run_path(s, tag=None):
+def run_path(s, tag=None, run_dir=None):
     """A model's file: the settings that differ from the defaults are in its name, so a quick test never
     overwrites the main model. tag names a corpus of your own."""
     parts = []
@@ -367,12 +411,13 @@ def run_path(s, tag=None):
         if v != SETTINGS[k] and not (k == "branches" and not v):
             value = "+".join(v) if k == "branches" else v
             parts.append(f"{k}-{value}")
-    return RUNS / ("_".join(["attention"] + parts) + (f"_{tag}" if tag else "") + ".pt")
+    root = run_dir or (TRAIN_ONLY_RUNS if s["init"] == "train-word2vec" else RUNS)
+    return root / ("_".join(["attention"] + parts) + (f"_{tag}" if tag else "") + ".pt")
 
 
 def save_model(model, data, history, path):
     path.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"settings": model.s, "vocab": data.vocab, "history": history,
+    torch.save({"settings": model.s, "vocab": data.vocab, "history": history, "fit_sha256": data.fit_sha256,
                 "state": {k: v.detach().cpu() for k, v in model.state_dict().items()}}, path)
     print(f"saved {path}")
 
@@ -383,7 +428,7 @@ def load_model(docs, path, s, device="cpu", train_if_missing=True, tag=None):
         saved = torch.load(path, weights_only=False, map_location=device)
         if saved["settings"] == s:
             data = corpus_data(docs, s)
-            if saved["vocab"] == data.vocab:
+            if saved["vocab"] == data.vocab and (not data.fit_sha256 or saved.get("fit_sha256") == data.fit_sha256):
                 # its numbers come from the file: the first weights drawn here are replaced at once
                 model = FillBlank(len(data.vocab), s, None, data.counts, E.Rand(s["seed"]))
                 model.load_state_dict(saved["state"])
@@ -392,7 +437,7 @@ def load_model(docs, path, s, device="cpu", train_if_missing=True, tag=None):
     if not train_if_missing:
         raise SystemExit(f"{path} is not there yet: train it first")
     print(f"training {path.name} …")
-    model, data, history = train(docs, device=device, tag=tag, **s)
+    model, data, history = train(docs, device=device, tag=tag, run_dir=path.parent, **s)
     save_model(model, data, history, path)
     return model, data, history
 
@@ -488,7 +533,7 @@ def nearest_same_branch(vectors, branches, sentences=None):
     return float(np.mean(np.array(branches)[near] == np.array(branches)))
 
 
-def senses(docs, model, data, word, top=3, vectors=None, tag=None):
+def senses(docs, model, data, word, top=3, vectors=None, tag=None, run_dir=None):
     """A word's vector in each of its sentences of its `top` most frequent branches (h at its place, the word
     visible and the word hidden), against the plain average of the other words' vectors (chapter 6 gives the word
     itself one vector for every sentence). How well do the branches separate?"""
@@ -498,7 +543,12 @@ def senses(docs, model, data, word, top=3, vectors=None, tag=None):
     if len({id(r) for r, _ in found}) < 3:
         raise SystemExit(f"{word}: in {len({id(r) for r, _ in found})} sentences; a word needs at least 3")
     visible, hidden, average = [], [], []
-    w2v = word2vec_vectors(docs, data.vocab, tag) if vectors is None else vectors
+    if vectors is not None:
+        w2v = vectors
+    elif model.s["init"] == "train-word2vec":
+        w2v = train_word2vec_vectors(docs, data, "cpu", run_dir or TRAIN_ONLY_RUNS)
+    else:
+        w2v = word2vec_vectors(docs, data.vocab, tag)
     for r, i in found:
         H, _ = run_one(model, r.ids)
         visible.append(H[i].numpy())
@@ -693,30 +743,48 @@ def kept_epoch(history):
     return history[-1]["epoch"] if history else 0
 
 
-def compare(docs, device, tag=None):
-    rows = []
-    for name, change in (("attention, positions", {}), ("same weight for every word", {"mix": "uniform"}),
-                         ("attention, no positions", {"positions": "none"})):
-        s = settings(**change)
-        model, data, history = load_model(docs, run_path(s, tag), s, device, tag=tag)
-        rows.append((name, evaluate(model, data.test, device), kept_epoch(history)))
-    if not data.test:
-        raise SystemExit("no test sentences: a branch needs at least 3 documents for one to be kept apart")
-    # word frequency alone: the bias the models start from, the same guess for every blank
+def frequency_score(data, share):
+    """Predict the same distribution at each test blank, using the training word counts."""
     counts = data.counts
     rand = E.Rand(EVAL_SEED)
     order = np.argsort(-counts, kind="stable")
     rank = np.empty(len(counts), dtype=np.int64)
     rank[order] = np.arange(len(counts))
     p = (counts + 1) / (counts.sum() + len(counts))
-    hits = [r.ids[i] for r in data.test for i in choose_blanks(r.ids, len(counts), rand, SETTINGS["blanks"])]
-    hits = np.array(hits)
+    hits = np.array([r.ids[i] for r in data.test for i in choose_blanks(r.ids, len(counts), rand, share)], dtype=np.int64)
+    if not len(hits):
+        raise SystemExit("no eligible test blanks: provide test documents containing words from the training vocabulary")
     freq = {"loss": float(-np.log(p[hits]).mean()), "top1": float(np.mean(rank[hits] == 0)),
             "top5": float(np.mean(rank[hits] < 5)), "blanks": len(hits)}
-    print(f"{freq['blanks']} blanks in {len(data.test)} test sentences (15% of each sentence's known words)")
+    return freq, [data.vocab[i] for i in order[:5]]
+
+
+COMPARISONS = {
+    "attention": ("attention, positions", "attention", "sin"),
+    "uniform": ("same weight, positions", "uniform", "sin"),
+    "nopos": ("attention, no positions", "attention", "none"),
+    "uniform_nopos": ("same weight, no positions", "uniform", "none"),
+}
+
+
+def comparison_settings(base):
+    for key, (label, mix, positions) in COMPARISONS.items():
+        if key != "uniform_nopos" or base["init"] == "train-word2vec":
+            yield key, label, settings(**{**base, "mix": mix, "positions": positions})
+
+
+def compare(docs, device, tag=None, base=None, run_dir=None):
+    base = base or settings()
+    data = corpus_data(docs, base)
+    freq, top = frequency_score(data, base["blanks"])
+    rows = []
+    for _, name, s in comparison_settings(base):
+        model, data, history = load_model(docs, run_path(s, tag, run_dir), s, device, tag=tag)
+        rows.append((name, evaluate(model, data.test, device), kept_epoch(history)))
+    print(f"{freq['blanks']} blanks in {len(data.test)} test sentences ({base['blanks']:.0%} of each sentence's known words)")
     print(f"  {'':28s} top-1   top-5   loss")
     print(f"  {'word frequency alone':28s} {freq['top1']:5.1%}  {freq['top5']:6.1%}  {freq['loss']:.2f}"
-          f"   (always: {', '.join(data.vocab[i] for i in order[:5])})")
+          f"   (always: {', '.join(top)})")
     for name, m, epoch in rows:
         print(f"  {name:28s} {m['top1']:5.1%}  {m['top5']:6.1%}  {m['loss']:.2f}   (epoch {epoch})")
 
@@ -733,7 +801,7 @@ if __name__ == "__main__":
     parser.add_argument("--mix", choices=["attention", "uniform"], default=SETTINGS["mix"])
     parser.add_argument("--positions", choices=["sin", "none"], default=SETTINGS["positions"])
     parser.add_argument("--no-residual", action="store_true")
-    parser.add_argument("--init", choices=["word2vec", "random"], default=SETTINGS["init"])
+    parser.add_argument("--init", choices=["word2vec", "train-word2vec", "random"], default=SETTINGS["init"])
     parser.add_argument("--freeze", action="store_true")
     parser.add_argument("--epochs", type=int, default=SETTINGS["epochs"])
     parser.add_argument("--lr", type=float, default=SETTINGS["lr"])
@@ -743,6 +811,7 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=SETTINGS["seed"])
     parser.add_argument("--branches", nargs="*", default=[])
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    parser.add_argument("--run-dir", type=Path, help="Use a separate checkpoint directory for this experiment")
     args = parser.parse_args()
     docs = E.read_corpus(args.corpus)
     own = Path(args.corpus).resolve()
@@ -750,23 +819,23 @@ if __name__ == "__main__":
     chosen = settings(heads=args.heads, mix=args.mix, positions=args.positions, residual=not args.no_residual,
                       init=args.init, freeze=args.freeze, epochs=args.epochs, lr=args.lr, lr_words=args.lr_words,
                       batch=args.batch, dim=args.dim, seed=args.seed, branches=tuple(args.branches))
-    if chosen["init"] == "word2vec" and chosen["dim"] != E.DIM:
+    if chosen["init"] != "random" and chosen["dim"] != E.DIM:
         raise SystemExit(f"chapter 6's word vectors have {E.DIM} numbers: use --dim {E.DIM}, or --init random")
     if args.command == "sentences":
         show_sentences(docs)
     elif args.command == "train":
-        model, data, history = train(docs, device=args.device, tag=tag, **chosen)
-        save_model(model, data, history, run_path(chosen, tag))
+        model, data, history = train(docs, device=args.device, tag=tag, run_dir=args.run_dir, **chosen)
+        save_model(model, data, history, run_path(chosen, tag, args.run_dir))
         test = evaluate(model, data.test, args.device)
         print(f"kept epoch {kept_epoch(history)}; "
               + (f"test ({test['blanks']} blanks): top-1 {test['top1']:.1%}, top-5 {test['top5']:.1%}, "
                  f"loss {test['loss']:.2f}" if test["blanks"] else
                  "no test sentences (a branch needs at least 3 documents for one to be kept apart)"))
     elif args.command == "compare":
-        compare(docs, args.device, tag)
+        compare(docs, args.device, tag, chosen, args.run_dir)
     else:
         if args.command not in ("pool", "hf"):
-            model, data, _ = load_model(docs, run_path(chosen, tag), chosen, tag=tag)
+            model, data, _ = load_model(docs, run_path(chosen, tag, args.run_dir), chosen, tag=tag)
         if args.command == "fill":
             words, out = fill(model, data, " ".join(args.what) or "kolonlar düşey [MASK] taşır")
             print(" ".join(words))
@@ -788,7 +857,7 @@ if __name__ == "__main__":
                 print(f"  head {head}:" + "".join(f"{x:6.2f}" for x in row))
         elif args.command == "senses":
             for w in [E.tr_lower(x) for x in args.what] or POLYSEMY[:5]:
-                r = senses(docs, model, data, w, tag=tag)
+                r = senses(docs, model, data, w, tag=tag, run_dir=args.run_dir)
                 print(f"{w}: {r['occurrences']} times in {r['sentences']} sentences of its three largest branches, "
                       + ", ".join(f"{E.branch_name(b)} {n}" for b, n in r["by branch"]))
                 if not r["known"]:

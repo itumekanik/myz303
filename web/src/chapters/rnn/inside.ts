@@ -220,6 +220,10 @@ function controls(): HTMLElement {
 // =====================================================================
 let timeSlider: ReturnType<typeof slider>;
 let neuronOut: HTMLElement;
+let signalTime: ReturnType<typeof slider>;
+let signalNeuron: ReturnType<typeof slider>;
+let signalStatus: HTMLElement;
+let heatReadings: { title: string; values: Float64Array; offset: number; output: HTMLElement }[] = [];
 
 function setMoment(t: number): void {
   state.t = Math.max(0, Math.min(current!.sig.steps - 1, Math.round(t)));
@@ -289,6 +293,33 @@ function render(): void {
     },
   });
   timeSlider.id = "ri-time";
+  signalTime = slider(T({ tr: "Isı haritası anı", en: "Heat map moment" }), {
+    min: 0,
+    max: c.sig.steps - 1,
+    step: 1,
+    value: state.t!,
+    format: (v) => `${nf(v * DT, 2)} s`,
+    onInput: (v) => {
+      stop();
+      setMoment(v);
+      announceSignals();
+    },
+  });
+  signalTime.input.id = "ri-signal-time";
+  signalNeuron = slider(T({ tr: "Isı haritası nöronu", en: "Heat map neuron" }), {
+    min: 1,
+    max: c.model.H,
+    step: 1,
+    value: state.neuron + 1,
+    format: (v) => String(v),
+    onInput: (v) => {
+      stop();
+      setNeuron(v - 1);
+      announceSignals();
+    },
+  });
+  signalNeuron.input.id = "ri-signal-neuron";
+  signalStatus = h("span", { class: "visually-hidden", role: "status", "aria-atomic": "true" });
   const playButton = h("button", { type: "button", class: "btn small primary", id: "ri-play", text: T({ tr: "Oynat", en: "Play" }) });
   playButton.addEventListener("click", () => play());
   const peakButton = h("button", {
@@ -383,9 +414,10 @@ function render(): void {
         "ri-signals",
         T({ tr: "Sinyaller zamanda", en: "Signals over time" }),
         T({
-          tr: "CNN bölümündeki katman satırları gibi: her satır hücrenin bir vektörü, deprem boyunca. Isı haritalarında her satır bir nöron, her sütun bir an (0,02 s); dikey çizgi seçili an. Bir yere tıklayın: o an ve o nöron seçilir.",
-          en: "Like the layer rows of the CNN chapter: each row is one of the cell's vectors, over the whole earthquake. In the heat maps each row is a neuron and each column a moment (0.02 s); the vertical line is the moment shown. Click anywhere: that moment and that neuron are picked.",
+          tr: "Isı haritalarında her satır bir nöron, her sütun bir an (0,02 s). Anı ve nöronu kaydırıcılarla veya bir hücre seçerek değiştirin. Seçili hücrelerin sayıları her haritanın yanında yer alır.",
+          en: "Each heat-map row is a neuron and each column a moment (0.02 s). Change the moment and neuron using the sliders or by selecting a cell. The selected cell values are shown next to each map.",
         }),
+        h("div", { class: "ri-signal-controls" }, signalTime, signalNeuron, signalStatus),
         h("div", { id: "ri-rows" }),
       ),
       card(
@@ -462,6 +494,12 @@ function moment(): void {
   if (!c) return;
   const t = state.t!;
   const H = c.model.H;
+  signalTime.set(t);
+  signalNeuron.set(state.neuron + 1);
+  for (const { values, offset, output } of heatReadings) {
+    const reading = nf(values[offset + t * H + state.neuron], 5);
+    if (output.textContent !== reading) output.textContent = reading;
+  }
   const n = neuronAt(c.model, c.sig, t, state.neuron);
   const yCm = c.sig.y[t];
   neuronOut.textContent = T({ tr: `Nöron ${state.neuron + 1} / ${H}`, en: `Neuron ${state.neuron + 1} of ${H}` });
@@ -505,6 +543,10 @@ function moment(): void {
   for (const cur of cursors) cur.style.left = `calc(${PLOT_MARGIN.l}px + (100% - ${PLOT_MARGIN.l + PLOT_MARGIN.r}px) * ${frac})`;
 }
 
+function announceSignals(): void {
+  signalStatus.textContent = heatReadings.map(({ title, output }) => `${title} ${output.textContent}`).join(" · ");
+}
+
 const maxAbs = (v: Float64Array): number => {
   let m = 1e-12;
   for (const x of v) m = Math.max(m, Math.abs(x));
@@ -520,6 +562,10 @@ function rows(): void {
   const H = c.model.H;
   const steps = sig.steps;
   cursors = [];
+  heatReadings = [];
+  signalStatus.textContent = "";
+  signalTime.input.max = String(steps - 1);
+  signalNeuron.input.max = String(H);
   followers = [groundPlot];
   const host = document.getElementById("ri-rows")!;
   const meta = (title: string, shape: string, desc: string) =>
@@ -534,6 +580,8 @@ function rows(): void {
     const signed = range !== "unit";
     const scale = typeof range === "number" ? range || 1 : 1;
     const o = skipFirst ? H : 0;
+    const output = h("span", { class: "ri-heat-value" });
+    heatReadings.push({ title, values, offset: o, output });
     for (let t = 0; t < steps; t++)
       for (let k = 0; k < H; k++) {
         const v = values[o + t * H + k];
@@ -551,14 +599,16 @@ function rows(): void {
     canvas.addEventListener("click", (e) => {
       const r = canvas.getBoundingClientRect();
       stop();
-      state.neuron = Math.min(H - 1, Math.floor(((e.clientY - r.top) / r.height) * H));
+      state.neuron = Math.max(0, Math.min(H - 1, Math.floor(((e.clientY - r.top) / r.height) * H)));
       setMoment(((e.clientX - r.left) / r.width) * steps);
     });
     const shape = typeof range === "number" ? `${H} × ${steps} · |max| ${nf(range, 2)}` : `${H} × ${steps}`;
     // the same margins as the plots, so every row's moment lines up
     const wrap = h("div", { class: "ri-heat-wrap" }, canvas, cursor);
     wrap.style.padding = `0 ${PLOT_MARGIN.r}px 0 ${PLOT_MARGIN.l}px`;
-    return h("div", { class: "layer-row" }, meta(title, shape, desc), wrap);
+    const info = meta(title, shape, desc);
+    info.append(h("p", {}, T({ tr: "Seçili değer ", en: "Selected value " }), output));
+    return h("div", { class: "layer-row" }, info, wrap);
   };
   const input = new SeriesPlot({ label: T({ tr: "Girdi: zemin ivmesi", en: "Input: ground acceleration" }), unit: "g", height: 70 });
   input.set([{ values: c.x, style: "ground" }]);

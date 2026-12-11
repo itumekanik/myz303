@@ -535,16 +535,21 @@ function createGraph(host, { x, y, xTicks = [], yTicks = [], label = "", xName =
 // Controls and cards
 // =====================================================================
 function slider(label, { min, max, step, value, onInput, fmt = (v) => nf(v) }) {
-  const input = h("input", { type: "range", min, max, step, value });
-  const out = h("output", { text: fmt(value) });
+  const input = h("input", { type: "range", min, max, step, value, "aria-label": label, "aria-valuetext": fmt(value) });
+  const out = h("output", { text: fmt(value), "aria-live": "off" });
+  const show = (v) => {
+    const text = fmt(v);
+    out.textContent = text;
+    input.setAttribute("aria-valuetext", text);
+  };
   input.addEventListener("input", () => {
-    out.textContent = fmt(Number(input.value));
+    show(Number(input.value));
     onInput(Number(input.value));
   });
   const node = h("label", {}, h("span", { class: "pc-slider-name" }, label), input, out);
   node.set = (v) => {
     input.value = v;
-    out.textContent = fmt(v);
+    show(v);
   };
   return node;
 }

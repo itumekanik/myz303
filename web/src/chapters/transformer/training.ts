@@ -437,6 +437,7 @@ function variantsCard(): HTMLElement {
         ...[
           { tr: "Model", en: "Model" },
           { tr: "Parametre", en: "Parameters" },
+          { tr: "Pencere / hedef token", en: "Window / target tokens" },
           { tr: "Bit/karakter (test)", en: "Bits per character (test)" },
           { tr: "Örnek", en: "Sample" },
         ].map((t) => h("th", { scope: "col", text: T(t) })),
@@ -451,6 +452,7 @@ function variantsCard(): HTMLElement {
           { class: r.name === "main" ? "yo-total" : null },
           h("th", { scope: "row", text: T(NAMES[r.name] ?? { tr: r.name, en: r.name }) }),
           h("td", { text: int(r.parameters) }),
+          h("td", { text: r.context !== undefined && r.targets !== undefined ? `${int(r.context)} / ${int(r.targets)}` : "—" }),
           h("td", { text: nf(r.bpc, 3) }),
           h("td", { class: "tf-sample-cell", text: r.sample.slice(0, 90) + (r.sample.length > 90 ? "…" : "") }),
         ),
@@ -460,6 +462,7 @@ function variantsCard(): HTMLElement {
         {},
         h("th", { scope: "row", text: T({ tr: "Sayarak: üçlü model", en: "Counting: trigram model" }) }),
         h("td", { text: "—" }),
+        h("td", { text: tri.context !== undefined && tri.targets !== undefined ? `${int(tri.context)} / ${int(tri.targets)}` : "—" }),
         h("td", { text: nf(tri.bpc, 3) }),
         h("td", { text: "" }),
       ),
@@ -469,8 +472,8 @@ function variantsCard(): HTMLElement {
     h("h2", { text: T({ tr: "Bir parçası eksik modeller", en: "Models with one part missing" }) }),
     intro(
       T({
-        tr: "Tek tohumlu Python koşularında veri ve adım bütçesi ortak. Bazı satırlarda birden fazla ayar değişiyor. Bu tabloda tam ağırlıklar kullanıldı. Üretim sekmesi 8 bit ağırlıkları çalıştırır. Örnekler sıcaklık 0,8 ile “Betonarme kirişlerde” başlangıcından yazıldı.",
-        en: "These single-seed Python runs share the data and training budget. Some rows change multiple settings. This table uses full weights. Generate runs the 8-bit weights. Samples start with “Betonarme kirişlerde” at temperature 0.8.",
+        tr: "Tek tohumlu Python koşularında veri ve adım bütçesi ortak. Bazı satırlarda birden fazla ayar değişiyor. Karakter başına bit aynı test belgelerinde ölçülür. Tokenizer değişirse hedef sayısı, bağlam ayarı değişirse pencere de değişir. Tablodaki GPT satırları tam Python ağırlıklarını kullanır. Örnekler sıcaklık 0,8 ile “Betonarme kirişlerde” başlangıcından yazıldı.",
+        en: "These single-seed Python runs share the data and training budget. Some rows change multiple settings. Bits per character is measured on the same test documents. The target count varies with the tokenizer, and the window varies with the context setting. The GPT rows here use the full Python checkpoint weights. Samples start with “Betonarme kirişlerde” at temperature 0.8.",
       }),
     ),
     h("div", { class: "yo-table-wrap" }, table),

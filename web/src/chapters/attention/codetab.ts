@@ -426,14 +426,14 @@ run_path(s)                                     # runs/attention/attention_mix-u
       },
       {
         file: {
-          from: "def corpus_data(docs, s):",
-          to: "    return Data(vocab, train, [r for r in rows if r.doc in valid], [r for r in rows if r.doc in held], counts)",
+          from: "def document_split(docs, selected=()):",
+          to: '                [r for r in rows if membership[r.doc] == "test"], counts, split, fingerprint)',
           notes: [
             {
               at: "    held = E.split_documents(docs)",
               text: {
-                tr: "Test: 6. bölümün ayırdığı 45 belge (her daldan üç). Dikkat katmanı onların hiçbir cümlesiyle eğitilmez; ama başladığı vektörler (6. bölümün word2vec'i ve sözlüğü) bütün belgelerle kurulmuştu: test sayıları bu yüzden biraz iyimser olabilir.",
-                en: "Test: the 45 documents chapter 6 keeps apart (three per branch). The attention layer is trained on none of their sentences; but the vectors it starts from (chapter 6's word2vec and its vocabulary) were built from all the documents: so the test scores may be a little optimistic.",
+                tr: "Test için 45 belge ayrılır. Arşiv koşusu 6. bölümün bütün derlemden öğrendiği sözlüğü ve vektörleri kullanır. Yeni eğitim-belgesi koşusunda sözlük ve vektörler de eğitim belgelerinden kurulur.",
+                en: "The test split holds 45 documents. The archived runs reuse the vocabulary and vectors learned from the full corpus. The train-only runs fit both the vocabulary and vectors on the training documents.",
               },
             },
             {
@@ -541,7 +541,7 @@ run_path(s)                                     # runs/attention/attention_mix-u
     blocks: [
       {
         file: {
-          from: 'def train(docs, log=print, device="cpu", dtype=torch.float32, tag=None, **kwargs):',
+          from: 'def train(docs, log=print, device="cpu", dtype=torch.float32, tag=None, run_dir=None, **kwargs):',
           to: "    return model, data, history",
           notes: [
             {
@@ -626,7 +626,7 @@ run_path(s)                                     # runs/attention/attention_mix-u
     blocks: [
       {
         file: {
-          from: "def senses(docs, model, data, word, top=3, vectors=None, tag=None):",
+          from: "def senses(docs, model, data, word, top=3, vectors=None, tag=None, run_dir=None):",
           to: '            "average of the other words": nearest_same_branch(np.array(average), branches, where)}',
           notes: [
             {
@@ -775,6 +775,14 @@ run_path(s)                                     # runs/attention/attention_mix-u
             en: "★★★ Add a second layer: let the first layer's output be the second's input (with a feed-forward network and normalization between them, this is chapter 8's Transformer block). How does the test hit rate change?",
           },
         ],
+      },
+      {
+        callout: "info",
+        title: { tr: "Eğitim belgelerinden bağımsız değerlendirme", en: "An independent evaluation on held-out documents" },
+        text: {
+          tr: "Dört ağırlık ve konum birleşimini aynı eğitim sözlüğüyle karşılaştırın. <code>python Attention_Corpus.py compare --init train-word2vec</code> önce yalnız eğitim belgelerinden word2vec öğrenir. Sonra dört model aynı test boşluklarında ölçülür. Dosyalar <code>runs/attention-train-only/</code> altında tutulur.",
+          en: "Compare the four weight and position combinations with the same training vocabulary. <code>python Attention_Corpus.py compare --init train-word2vec</code> first learns word2vec from the training documents alone. Then it scores four models on the same test blanks. It saves them in <code>runs/attention-train-only/</code>.",
+        },
       },
       {
         callout: "info",

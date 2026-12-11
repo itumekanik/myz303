@@ -67,7 +67,12 @@ test.describe("chapter 4: yolo", () => {
     // against the true labels: correct, wrong and missed
     await page.getByLabel("Referans etiketlerle karşılaştır").check();
     await expect(page.locator("#yd-legend")).toContainText("kaçan");
+    await expect(page.locator("#yd-legend")).toContainText("eşleşmeyen tespit (×)");
     await expect(page.locator("#yd-results")).toContainText("duyarlılık");
+    const objects = page.getByRole("combobox", { name: "Haritada incelenecek nesne" });
+    await objects.selectOption({ index: 1 });
+    await expect(page.locator("#yd-object-detail")).toContainText(/^1\..*Referansla eşleşti|^1\..*Eşleşen referans yok/);
+    await expect(page.locator("#yd-object-detail")).toContainText(/Kutu: .* piksel/);
 
     // the land-cover model
     await page.getByRole("button", { name: "Arazi örtüsü" }).click();

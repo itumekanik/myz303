@@ -24,6 +24,11 @@ Open the site (or `index.html` of the downloaded copy) in a current Chrome, Edge
 Pick a chapter on the start page; the title at the top left of every chapter opens the learning path.
 The language (TR/EN) and theme switches are at the top right, the glossary next to them.
 
+Expand **Chart values** below a graph to read its plotted samples with the keyboard or by touch. Use the
+series picker when a graph has separate series, then move the sample slider with the arrow keys. In the
+RNN's Inside tab, the heat map's moment and neuron sliders show the selected numeric values beside
+each signal.
+
 In the CNN chapter, the Inference and Theory tabs use a model that comes with the site (trained with
 `SimpleCNN.py` in PyTorch, 99.29% test accuracy). The Training tab trains SimpleCNN again in your
 browser, on your GPU: about 35–40 seconds per epoch on a gaming GPU, a few minutes per epoch on a
@@ -216,6 +221,21 @@ pieces), the shipped models' outputs and scores, the heads, the meanings and the
 python web/tools/export_attention_assets.py       # after export_text_assets.py; trains what is missing
 ```
 
+The **Pretraining on training documents only** comparison loads `attention-train-only.js` on demand. It includes all four
+combinations of learned/equal weights and sine/no position codes. The 150 training documents provide the
+vocabulary, SGNS word vectors and attention weights. Another 15 documents select the epoch and 45 documents
+provide the test blanks. Scores describe the packed weights used by the browser. Unknown words can appear
+in test inputs but are excluded as answers, so the test blank count differs from the chapter 6 vocabulary
+used by the archival example above.
+
+```bash
+python Attention_Corpus.py compare --init train-word2vec  # uses CUDA when available, else CPU
+python web/tools/export_attention_assets.py --train-only
+```
+
+The checkpoints and train-only SGNS cache are stored separately in `runs/attention-train-only/`. Supply
+the same `--run-dir` to both commands to use a different location.
+
 ### The Transformer chapter's data
 
 The page reads the corpus from chapter 6's file and MNIST's test digits from chapter 3's, and runs the
@@ -236,7 +256,14 @@ which `tests/unit/transformer.test.ts` compares with `engines/transformer/`.
 
 ```bash
 python web/tools/export_transformer_assets.py     # after export_text_assets.py; trains what is missing
+python web/tools/export_transformer_assets.py --evaluation-only
 ```
+
+The evaluation-only command reuses the existing GPT checkpoints and the browser's packed weights.
+It checks that the tokenizer and main weights match the shipped model before it rewrites the test
+scores. GPT and the counting models score the same test targets, including the last partial
+window, with input context reset at the same boundary. The previous scores and the training
+records stay in the export. This mode needs an existing export and does not train any model.
 
 ## How it works
 

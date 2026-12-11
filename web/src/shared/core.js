@@ -234,6 +234,92 @@ export function smooth(values, weight = 0.95) {
   });
 }
 
+/** Read plotted samples with a native slider, without rebuilding the controls when the chart redraws. */
+export function createPlotReader() {
+  const summary = h("summary");
+  const picker = h("select");
+  const seriesLabel = h("span");
+  const seriesControl = h("label", {}, seriesLabel, picker);
+  const range = h("input", { type: "range", min: 0, max: 0, step: 1, value: 0 });
+  const sampleLabel = h("span");
+  const sampleControl = h("label", {}, sampleLabel, range);
+  const value = h("p", { class: "plot-reader-value" });
+  const element = h("details", { class: "plot-reader", hidden: true }, summary,
+    h("div", { class: "plot-reader-controls" }, seriesControl, sampleControl), value);
+  let sources = [];
+  let heading = "";
+
+  function read() {
+    const series = sources[picker.selectedIndex];
+    if (!element.open || !series) return;
+    const point = series.describe(Number(range.value));
+    const text = [point.title, ...(point.rows ?? []).map(({ label, value }) => `${label} ${value}`)].join(" · ");
+    if (value.textContent !== text) {
+      range.setAttribute("aria-valuetext", text);
+      value.textContent = text;
+    }
+  }
+
+  function setLength() {
+    const count = sources[picker.selectedIndex]?.count ?? 0;
+    const index = Number(range.value);
+    const max = Math.max(0, count - 1);
+    if (Number(range.max) !== max) range.max = String(max);
+    if (index > max) range.value = String(max);
+    sampleControl.hidden = count <= 1;
+    read();
+  }
+
+  range.addEventListener("input", read);
+  picker.addEventListener("change", () => {
+    range.value = "0";
+    setLength();
+  });
+  element.addEventListener("toggle", read);
+
+  return {
+    element,
+    update(label, series) {
+      sources = series.filter((s) => s.count > 0);
+      element.hidden = !sources.length;
+      if (!sources.length) return;
+      const title = L({ tr: "Grafik değerleri", en: "Chart values" });
+      if (heading !== `${title} · ${label}`) {
+        heading = `${title} · ${label}`;
+        summary.textContent = title;
+        summary.setAttribute("aria-label", heading);
+        seriesLabel.textContent = L({ tr: "Seri", en: "Series" });
+        sampleLabel.textContent = L({ tr: "Örnek", en: "Sample" });
+        picker.setAttribute("aria-label", `${seriesLabel.textContent} · ${label}`);
+        range.setAttribute("aria-label", `${sampleLabel.textContent} · ${label}`);
+      }
+      seriesControl.hidden = sources.length <= 1;
+      if (sources.length !== picker.options.length || sources.some((s, i) => s.label !== picker.options[i]?.value)) {
+        const previous = picker.value;
+        picker.replaceChildren(...sources.map((s) => h("option", { value: s.label, text: s.label })));
+        if (sources.some((s) => s.label === previous)) picker.value = previous;
+      }
+      setLength();
+    },
+  };
+}
+
+const chartReaders = new WeakMap();
+
+function updateChart(host, image, label, series) {
+  let reader = chartReaders.get(host);
+  if (!reader) {
+    reader = createPlotReader();
+    chartReaders.set(host, reader);
+  }
+  if (reader.element.parentElement === host && reader.element.previousElementSibling) {
+    reader.element.previousElementSibling.replaceWith(image);
+  } else {
+    host.replaceChildren(image, reader.element);
+  }
+  reader.update(label, series);
+}
+
 /**
  * Line chart with gridlines, a crosshair and a shared tooltip.
  * All series share point indexes; x values start at 1 and step by 1.
@@ -278,7 +364,7 @@ export function lineChart(host, o) {
     }
   }
 
-  host.replaceChildren(root);
+  updateChart(host, root, o.label, [{ label: o.label, count, describe: o.tooltip }]);
   if (!count) return;
 
   // Hover layer: the crosshair snaps to the nearest point; one tooltip lists every series
@@ -333,12 +419,21 @@ export function probabilityChart(host, probabilities, prediction) {
   const m = { l: 24, r: 64, t: 2, b: 2 };
   const H = m.t + m.b + rowH * 10;
   const iw = W - m.l - m.r;
-  const root = svg("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "list", "aria-label": t("a.probs") });
+  const chartLabel = t("a.probs");
+  const root = svg("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "list", "aria-label": chartLabel });
+  const description = (digit) => ({
+    title: `${t("digit")} ${digit}`,
+    rows: [{
+      value: fmtPct(probabilities[digit] * 100, 2),
+      label: digit === prediction ? L({ tr: "tahmin edilen sınıf", en: "predicted class" }) : t("probability"),
+      color: digit === prediction ? "var(--series-1)" : "var(--bar-muted)",
+    }],
+  });
 
   probabilities.forEach((p, digit) => {
     const y = m.t + digit * rowH;
     const top = digit === prediction;
-    const row = svg("g", { class: "bar-row", role: "listitem", tabindex: 0, "aria-label": `${t("digit")} ${digit}: ${fmtPct(p * 100, 1)}` });
+    const row = svg("g", { class: "bar-row", role: "listitem", "aria-label": `${t("digit")} ${digit}: ${fmtPct(p * 100, 1)}` });
     row.append(svgText(m.l - 12, y + rowH / 2 + 4, String(digit), "bar-label", "middle"));
     const w = p * iw;
     if (w >= 0.5) {
@@ -352,14 +447,15 @@ export function probabilityChart(host, probabilities, prediction) {
     const value = svgText(m.l + w + 6, y + rowH / 2 + 4, label, "bar-value");
     if (top) value.style.fill = "var(--text)";
     row.append(value, svg("rect", { x: 0, y, width: W, height: rowH, fill: "transparent" }));
-    const tipFor = (e) => showTip(e.clientX, e.clientY, `${t("digit")} ${digit}`, [
-      { value: fmtPct(p * 100, 2), label: t("probability"), color: top ? "var(--series-1)" : "var(--bar-muted)" },
-    ]);
+    const tipFor = (e) => {
+      const tip = description(digit);
+      showTip(e.clientX, e.clientY, tip.title, tip.rows);
+    };
     row.addEventListener("pointermove", tipFor);
     row.addEventListener("pointerleave", hideTip);
     root.append(row);
   });
-  host.replaceChildren(root);
+  updateChart(host, root, chartLabel, [{ label: chartLabel, count: probabilities.length, describe: description }]);
 }
 
 /**

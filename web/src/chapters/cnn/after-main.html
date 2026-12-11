@@ -16,10 +16,19 @@
     </div>
     <button type="button" class="btn small icon" id="zoom-close" aria-label="Kapat" data-i18n-attr="aria-label=a.close">×</button>
   </div>
-  <canvas class="px zoom-canvas" id="zoom-canvas"></canvas>
+  <div class="pixwrap">
+    <canvas class="px zoom-canvas cnn-pixel-picker" id="zoom-canvas" tabindex="0" role="group" aria-labelledby="zoom-title" aria-describedby="zoom-keys"></canvas>
+    <div class="cell-box" id="zoom-cell"></div>
+  </div>
+  <p class="sub" id="zoom-keys" data-i18n data-en="Use the arrow keys on the enlarged map or enter a row and column below.">Büyük haritada ok tuşlarını kullanın veya aşağıdan satır ve sütun girin.</p>
+  <div class="t-controls cnn-coordinate-fields">
+    <label><span data-i18n data-en="Row">Satır</span> <input type="number" id="zoom-row" min="1" step="1" value="1"></label>
+    <label><span data-i18n data-en="Column">Sütun</span> <input type="number" id="zoom-column" min="1" step="1" value="1"></label>
+  </div>
   <div class="zoom-foot">
     <div class="scale-legend" id="zoom-legend"></div>
-    <span class="zoom-readout" id="zoom-readout">Piksellerin üzerine gelin</span>
+    <span class="zoom-readout" id="zoom-readout"></span>
+    <span class="cnn-pixel-status" id="zoom-announcement" role="status"></span>
   </div>
   </div>
 </dialog>

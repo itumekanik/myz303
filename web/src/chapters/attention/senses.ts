@@ -218,6 +218,8 @@ function wordCard(): HTMLElement {
 // ---------------------------------------------------------------------
 let map: ScatterMap | null = null;
 let pickedBox: HTMLElement | null = null;
+let pointNumber: HTMLInputElement | null = null;
+let projection: { data: Found; mode: Mode; points: MapPoint[] } | null = null;
 
 function drawMap(): void {
   const f = found;
@@ -228,17 +230,23 @@ function drawMap(): void {
     map.set({ points: [] });
     return;
   }
-  const d = L!.models.attention.d;
-  const { points } = pca2(f.vectors[state.mode], n, d);
-  const pts: MapPoint[] = f.shown.map((o, k) => ({
-    x: points[2 * k],
-    y: points[2 * k + 1],
-    group: state.slots.indexOf(o.row.branch),
-    word: snippet(o.row, o.at),
-    index: k,
-  }));
+  if (projection?.data !== f || projection.mode !== state.mode) {
+    const { points } = pca2(f.vectors[state.mode], n, L!.models.attention.d);
+    projection = {
+      data: f,
+      mode: state.mode,
+      points: f.shown.map((o, k) => ({
+        x: points[2 * k],
+        y: points[2 * k + 1],
+        group: state.slots.indexOf(o.row.branch),
+        word: snippet(o.row, o.at),
+        index: k,
+      })),
+    };
+  }
   const near = state.picked !== null ? nearestOf(state.picked) : -1;
-  map.set({ points: pts, selected: state.picked, neighbours: near >= 0 ? [near] : [] });
+  map.set({ points: projection.points, selected: state.picked, neighbours: near >= 0 ? [near] : [] });
+  if (pointNumber && state.picked !== null) pointNumber.value = String(state.picked + 1);
   map.setLabel(
     T({
       tr: `"${f.word}" kelimesinin ${int(n)} geçişteki vektörlerinin haritası (${T(MODES[state.mode])}), dallara göre renkli`,
@@ -258,8 +266,8 @@ function drawPicked(): void {
       h("p", {
         class: "sub",
         text: T({
-          tr: "Bir noktaya tıklayın: cümlesi ve en yakın komşusu burada görünür.",
-          en: "Click a point: its sentence and its nearest neighbour show here.",
+          tr: "Bir nokta veya cümle numarası seçin. Cümlesi ve en yakın komşusu burada görünür.",
+          en: "Select a point or a sentence number. Its sentence and nearest neighbour appear here.",
         }),
       }),
     );
@@ -306,22 +314,44 @@ function drawPicked(): void {
 }
 
 function mapCard(f: Found | null): HTMLElement {
-  map = new ScatterMap(
-    T({ tr: "Kelimenin cümlelerdeki vektörleri", en: "The word's vectors in its sentences" }),
-    (k) => {
-      state.picked = k;
-      drawMap();
-    },
-    420,
-  );
+  const pick = (k: number) => {
+    state.picked = k;
+    drawMap();
+  };
+  map = new ScatterMap(T({ tr: "Kelimenin cümlelerdeki vektörleri", en: "The word's vectors in its sentences" }), pick, 420);
   pickedBox = h("div", { class: "eb-rows", "aria-live": "polite" });
   // the points one by one, for the keyboard (the map itself takes clicks only)
   const step = (by: number) => {
     const n = found?.shown.length ?? 0;
     if (!n) return;
-    state.picked = state.picked === null ? (by > 0 ? 0 : n - 1) : (state.picked + by + n) % n;
-    drawMap();
+    pick(state.picked === null ? (by > 0 ? 0 : n - 1) : (state.picked + by + n) % n);
   };
+  const count = f?.shown.length ?? 0;
+  pointNumber = null;
+  let jump: HTMLFormElement | null = null;
+  if (count >= 3) {
+    const input = h("input", {
+      id: "as-point-number",
+      type: "number",
+      min: 1,
+      max: count,
+      step: 1,
+      value: (state.picked ?? 0) + 1,
+      required: true,
+    }) as HTMLInputElement;
+    pointNumber = input;
+    jump = h(
+      "form",
+      { class: "point-editor" },
+      h("label", {}, T({ tr: "Cümle numarası", en: "Sentence number" }), input),
+      h("button", { type: "submit", class: "btn small", text: T({ tr: "Cümleyi seç", en: "Select sentence" }) }),
+    ) as HTMLFormElement;
+    jump.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const index = input.valueAsNumber - 1;
+      if (Number.isInteger(index) && index >= 0 && index < count) pick(index);
+    });
+  }
   const walk = h(
     "div",
     { class: "eb-tools", role: "group", "aria-label": T({ tr: "Haritanın noktaları", en: "The map's points" }) },
@@ -362,6 +392,7 @@ function mapCard(f: Found | null): HTMLElement {
           }),
     legend(state.slots),
     f && f.shown.length >= 3 ? walk : null,
+    jump,
     f ? pickedBox : null,
   );
 }

@@ -5,7 +5,7 @@
  */
 import { TABS } from "../../shared/page.ts";
 import { L } from "../../shared/i18n.js";
-import { cssVar, fmtNum, h, linearTicks, niceStep, watchSize } from "../../shared/core.js";
+import { createPlotReader, cssVar, fmtNum, h, linearTicks, niceStep, watchSize } from "../../shared/core.js";
 import type { Text } from "../../shared/chapters.ts";
 import { loadData } from "../../engines/data.ts";
 import { focusKey, onThemeChange, restoreFocus } from "../../shared/ui.ts";
@@ -141,12 +141,13 @@ export class SeriesPlot {
   private cursor: number | null = null;
   private marks: { at: number; label: string }[] = [];
   private readonly o: PlotOptions;
+  private readonly reader = createPlotReader();
 
   constructor(o: PlotOptions) {
     this.o = o;
     this.canvas = h("canvas", { class: "rq-plot", role: "img", "aria-label": o.label }) as HTMLCanvasElement;
     this.canvas.style.height = `${o.height ?? 180}px`;
-    this.wrap = h("div", { class: "rq-plot-wrap" }, this.canvas);
+    this.wrap = h("div", { class: "rq-plot-wrap" }, this.canvas, this.reader.element);
     watchSize(this.canvas, () => this.draw());
     onThemeChange(this, () => this.draw());
   }
@@ -154,6 +155,7 @@ export class SeriesPlot {
   set(lines: Line[], range?: [number, number]): void {
     this.lines = lines;
     if (range) this.o.range = range;
+    this.updateReader();
     this.draw();
   }
 
@@ -170,6 +172,37 @@ export class SeriesPlot {
 
   setLabel(label: string): void {
     this.canvas.setAttribute("aria-label", label);
+    this.o.label = label;
+    this.updateReader();
+  }
+
+  private updateReader(): void {
+    const shown = this.lines.map((line) => Math.min(line.values.length, line.upTo ?? line.values.length));
+    const names: Record<Line["style"], Text> = {
+      ...MODEL_NAMES,
+      ground: { tr: "Zemin ivmesi", en: "Ground acceleration" },
+      truth: { tr: "Referans", en: "Reference" },
+      damaged: { tr: "Hasarlı bina", en: "Damaged building" },
+    };
+    this.reader.update(this.o.label, [
+      {
+        label: this.o.label,
+        count: Math.max(0, ...shown),
+        describe: (i: number) => ({
+          title: `${nf((this.o.x0 ?? 0) + i * (this.o.dt ?? DT), 2)} ${this.o.xUnit ?? "s"}`.trim(),
+          rows: this.lines.flatMap((line, k) =>
+            i < shown[k]
+              ? [
+                  {
+                    label: this.lines.length === 1 ? this.o.label : T(names[line.style]),
+                    value: `${nf(line.values[i], 5)} ${this.o.unit}`.trim(),
+                  },
+                ]
+              : [],
+          ),
+        }),
+      },
+    ]);
   }
 
   draw(): void {
@@ -197,7 +230,7 @@ export class SeriesPlot {
       lo = -peak * 1.08;
       hi = peak * 1.08;
     }
-    const X = (i: number) => m.l + (i / (n - 1)) * iw;
+    const X = (i: number) => m.l + (i / Math.max(1, n - 1)) * iw;
     const Y = (v: number) => m.t + ((hi - v) / (hi - lo)) * ih;
     // grid, axes and tick labels
     ctx.font = "11px system-ui, sans-serif";
@@ -386,10 +419,16 @@ export function slider(
     step: o.step,
     value: o.value,
     "aria-label": label,
+    "aria-valuetext": o.format(o.value),
   }) as HTMLInputElement;
-  const out = h("output", { text: o.format(o.value) });
+  const out = h("output", { text: o.format(o.value), "aria-live": "off" });
+  const read = (v: number) => {
+    const text = o.format(v);
+    out.textContent = text;
+    input.setAttribute("aria-valuetext", text);
+  };
   input.addEventListener("input", () => {
-    out.textContent = o.format(Number(input.value));
+    read(Number(input.value));
     o.onInput(Number(input.value));
   });
   const node = h("label", { class: "rq-slider" }, h("span", { text: label }), out, input) as HTMLElement & {
@@ -398,7 +437,7 @@ export function slider(
   };
   node.set = (v: number) => {
     input.value = String(v);
-    out.textContent = o.format(v);
+    read(v);
   };
   node.input = input;
   return node;

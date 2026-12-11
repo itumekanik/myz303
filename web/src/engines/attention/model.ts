@@ -25,7 +25,7 @@ export interface Settings {
   /** "sin": the Transformer's sine waves added to the words; "none": no order */
   positions: "sin" | "none";
   residual: boolean;
-  init: "word2vec" | "random";
+  init: "word2vec" | "train-word2vec" | "random";
   /** the word vectors stay as they are; only the attention (and [UNK], [MASK], the biases) learns */
   freeze: boolean;
   maxLen: number;

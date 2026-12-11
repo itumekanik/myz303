@@ -12,7 +12,12 @@ The page reads the corpus (text-corpus.js) and chapter 6's word vectors (text-mo
 Run from the repository root (after python web/tools/export_text_assets.py):
     python web/tools/export_attention_assets.py
 The trainings are kept in runs/attention/ and reused; each takes one or two minutes.
+
+Export the four training-document-only models separately after training them:
+    python Attention_Corpus.py compare --init train-word2vec
+    python web/tools/export_attention_assets.py --train-only
 """
+import argparse
 import contextlib
 import io
 import json
@@ -92,9 +97,62 @@ def rounded(score, digits=5):
     return {k: (round(v, digits) if isinstance(v, float) else v) for k, v in score.items()}
 
 
+def train_only(run_dir):
+    """Export an independent comparison, preserving the vocabulary and the packed-model scores together."""
+    docs = E.read_corpus()
+    base = A.settings(init="train-word2vec")
+    data = A.corpus_data(docs, base)
+    frequency, _ = A.frequency_score(data, base["blanks"])
+    words = sum(len(row.ids) for row in data.test)
+    missing = sum(int(np.count_nonzero(row.ids == len(data.vocab))) for row in data.test)
+    rng = E.Rand(A.EVAL_SEED)
+    candidates = [r for r in data.test if np.any(r.ids < len(data.vocab))]
+    sample = candidates[int(rng.uniform(1)[0] * len(candidates))]
+    at = int(A.choose_blanks(sample.ids, len(data.vocab), rng, base["blanks"])[0])
+    out = {
+        "source": "Attention_Corpus.py compare --init train-word2vec",
+        "vocab": data.vocab,
+        "partitions": {part: {"documents": len(ids), "sha256": A.document_hash(docs, ids)}
+                       for part, ids in data.documents.items()},
+        "testWords": words, "testUnknown": missing,
+        "frequency": rounded(frequency),
+        "sample": {"words": sample.words, "ids": sample.ids.tolist(), "at": at, "predictions": {}},
+        "models": {},
+    }
+    for key, label, s in A.comparison_settings(base):
+        model, _, history = A.load_model(docs, A.run_path(s, run_dir=run_dir), s, train_if_missing=False)
+        packed, twin = shipped_model(model, len(data.vocab))
+        test = rounded(A.evaluate(twin, data.test))
+        if test["blanks"] != frequency["blanks"]:
+            raise ValueError(f"{key} and the frequency baseline must share the same target tokens")
+        out["models"][key] = {
+            "settings": s,
+            "epoch": A.kept_epoch(history),
+            "test": test,
+            **packed,
+        }
+        ids = sample.ids.copy()
+        ids[at] = twin.V + 1
+        with torch.no_grad():
+            hidden, _ = A.run_one(twin, ids)
+            out["sample"]["predictions"][key] = torch.topk(twin.logits(hidden[at]), 5).indices.tolist()
+        print(f"{label}: top-1 {test['top1']:.1%}, top-5 {test['top5']:.1%}, {test['blanks']} blanks")
+    write_data("attention-train-only", out)
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--train-only", action="store_true", help="Export the independent train-only runs")
+    parser.add_argument("--run-dir", type=Path, help="Directory containing the train-only checkpoints")
+    args = parser.parse_args()
+    run_dir = args.run_dir.resolve() if args.run_dir else None
     os.chdir(ROOT)       # Attention_Corpus.py keeps its models in runs/ under the working folder: the repository's
+    if args.train_only:
+        train_only(run_dir)
+        return
+    if run_dir is not None:
+        parser.error("--run-dir applies only to --train-only")
     started = time.time()
     docs = E.read_corpus()
     vocab, _ = E.vocabulary(docs)

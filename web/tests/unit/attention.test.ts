@@ -15,7 +15,14 @@ import { gunzipSync } from "node:zlib";
 import { fromBase64 } from "../../src/engines/data.ts";
 import { Rand, shuffled } from "../../src/engines/rand.ts";
 import { corpusOf, modelOf, type CorpusFile, type ModelsFile } from "../../src/engines/text/corpus.ts";
-import { MODEL_ORDER, settingsOf, weightsOf, type AttentionFile } from "../../src/engines/attention/data.ts";
+import {
+  MODEL_ORDER,
+  TRAIN_ONLY_ORDER,
+  settingsOf,
+  weightsOf,
+  type AttentionFile,
+  type TrainOnlyFile,
+} from "../../src/engines/attention/data.ts";
 import {
   evaluateSteps,
   forward,
@@ -41,7 +48,7 @@ import {
   occurrences,
 } from "../../src/engines/attention/read.ts";
 import { chooseBlanks, corpusData, encodeText, idsOf, sentencesOf } from "../../src/engines/attention/sentences.ts";
-import { branchesOf } from "../../src/engines/text/text.ts";
+import { branchesOf, words } from "../../src/engines/text/text.ts";
 
 const web = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -81,6 +88,53 @@ const finish = <T>(gen: Generator<unknown, T>): T => {
 };
 
 const full = corpusData(docs, vocab);
+
+describe("attention: train-only comparison", () => {
+  it("fits the vocabulary on training documents and scores every variant on the same eligible blanks", async () => {
+    const clean = data<TrainOnlyFile>("attention-train-only");
+    const cut = corpusData(docs, clean.vocab);
+    const trainDocs = new Set(cut.train.map((row) => row.doc));
+    assert.equal(trainDocs.size, clean.partitions.train.documents);
+    assert.equal(new Set(cut.valid.map((row) => row.doc)).size, clean.partitions.valid.documents);
+    assert.equal(new Set(cut.test.map((row) => row.doc)).size, clean.partitions.test.documents);
+    const counts = new Map<string, number>();
+    for (const index of trainDocs) {
+      for (const w of words(docs[index].text, docs[index].lang)) counts.set(w, (counts.get(w) ?? 0) + 1);
+    }
+    const expected = [...counts]
+      .filter(([, n]) => n >= 5)
+      .sort(([a, x], [b, y]) => y - x || (a < b ? -1 : a > b ? 1 : 0))
+      .map(([word]) => word);
+    assert.deepEqual(clean.vocab, expected);
+    const V = expected.length;
+    const testWords = cut.test.flatMap((r) => Array.from(r.ids));
+    assert.equal(clean.testWords, testWords.length);
+    assert.equal(clean.testUnknown, testWords.filter((id) => id === V).length);
+    const eligible = frequencyScore(cut.counts, cut.test);
+    assert.equal(eligible.blanks, clean.frequency.blanks);
+    assert.ok(Math.abs(eligible.top5 - clean.frequency.top5) < 0.00001);
+    const { at, ids } = clean.sample;
+    assert.ok(cut.test.some((row) => row.ids.length === ids.length && row.ids.every((id, i) => id === ids[i])));
+    assert.ok(ids[at] < V);
+    const input = [...ids];
+    input[at] = V + 1;
+    const factors = [];
+    for (const name of TRAIN_ONLY_ORDER) {
+      const m = clean.models[name];
+      assert.equal(m.test.blanks, eligible.blanks);
+      const w = await weightsOf(m);
+      assert.equal(w.V, V);
+      assert.equal(w.s.init, "train-word2vec");
+      factors.push(`${w.s.mix}/${w.s.positions}`);
+      const predicted = scores(w, forward(w, input).H, at * w.d);
+      assert.deepEqual(
+        topK(predicted, 5).map(({ word }) => word),
+        clean.sample.predictions[name],
+      );
+    }
+    assert.deepEqual(factors, ["attention/sin", "uniform/sin", "attention/none", "uniform/none"]);
+  });
+});
 
 describe("attention: sentences and blanks", () => {
   it("recognises only explicit mask markers and keeps ordinary words in order", () => {

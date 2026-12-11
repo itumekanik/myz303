@@ -144,12 +144,13 @@ export class NGram {
     return (Math.max((this.c3.get(ab * this.V + c) ?? 0) - NGram.D, 0) + NGram.D * (this.types2.get(ab) ?? 0) * this.pMiddle(b, c)) / n;
   }
 
-  /** −ln p of every token of a stream after its first one (in context), and their mean. */
-  losses(src: ArrayLike<number>): { each: Float64Array; mean: number } {
+  /** −ln p after the stream's first token, optionally resetting context as the GPT does at each window. */
+  losses(src: ArrayLike<number>, window = src.length): { each: Float64Array; mean: number } {
     const each = new Float64Array(Math.max(0, src.length - 1));
     let sum = 0;
     for (let i = 1; i < src.length; i++) {
-      const ctx = i >= 2 ? [src[i - 2], src[i - 1]] : [src[i - 1]];
+      const visible = ((i - 1) % window) + 1;
+      const ctx = visible >= 2 ? [src[i - 2], src[i - 1]] : [src[i - 1]];
       each[i - 1] = -Math.log(this.p(ctx, src[i]));
       sum += each[i - 1];
     }

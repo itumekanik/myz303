@@ -98,13 +98,14 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
         counts.map((v) => Math.log(v)),
       );
       plot.set([
-        { x, y, color: "--series-1", dots: true, width: 1.8 },
+        { x, y, color: "--series-1", dots: true, width: 1.8, name: T({ tr: "Gözlemler", en: "Observations" }) },
         {
           x: [0, 3],
           y: [fit.intercept / Math.LN10, (fit.intercept + fit.slope * 3 * Math.LN10) / Math.LN10],
           color: "--series-2",
           width: 1.6,
           dash: [6, 4],
+          name: T({ tr: "Uyumlanan doğru", en: "Fitted line" }),
         },
       ]);
       box.replaceChildren(

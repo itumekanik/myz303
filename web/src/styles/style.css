@@ -201,6 +201,10 @@ body:not([data-tab="theory"]) .lesson-route, .nav-notice:empty { display: none; 
 .lesson-takeaway { color: var(--text-2); }
 .lesson-takeaway strong { display: block; }
 .nav-notice { margin-bottom: 12px; color: var(--text-2); }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
 .point-editor { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-block: 8px; }
 .point-editor label { display: inline-flex; align-items: center; gap: 4px; }
 .point-editor input { max-width: 5rem; padding: 5px; color: var(--text); background: var(--page); border: 1px solid var(--border); border-radius: 6px; }
@@ -350,6 +354,15 @@ body:not([data-tab="theory"]) .lesson-route, .nav-notice:empty { display: none; 
 
 /* ---------- Charts ---------- */
 .chart { position: relative; width: 100%; }
+.plot-reader { margin-block: 4px 8px; max-width: 100%; color: var(--text-2); font-size: 13px; }
+.plot-reader summary { width: max-content; max-width: 100%; cursor: pointer; color: var(--accent-strong); padding: 5px 2px; }
+.plot-reader summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.plot-reader-controls, .plot-reader-controls label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.plot-reader-controls { padding-block: 6px; }
+.plot-reader-controls :is(select, input) { max-width: 100%; }
+.plot-reader-value { color: var(--text); padding-block-end: 4px; overflow-wrap: anywhere; }
+.ri-signal-controls { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-block: 8px; }
+.ri-heat-value { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .chart svg { display: block; overflow: visible; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-2); }
 .legend-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
@@ -675,6 +688,14 @@ canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; display: b
   flex: 1; min-width: 0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums;
 }
+.cnn-pixel-picker:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 3px; }
+.cnn-pixel-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cnn-map-inspector { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cnn-map-inspector label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.cnn-coordinate-fields input { width: 4.4rem; }
+#zoom { max-height: 90dvh; overflow: auto; }
+#zoom .zoom-foot { flex-wrap: wrap; gap: 6px 16px; }
+#zoom .zoom-readout { flex: 1 1 10rem; white-space: normal; }
 
 /* ---------- Theory: architecture schematic ---------- */
 .t-intro { grid-template-columns: minmax(0, 1fr); }
@@ -1742,6 +1763,9 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .yo-pipeline:empty { display: none; }
 .yo-pipeline strong { color: var(--text); font-variant-numeric: tabular-nums; }
 .yo-table-wrap { overflow-x: auto; }
+.yo-object-inspector { display: grid; gap: 4px; margin-block: 8px; }
+.yo-object-inspector label { display: grid; gap: 4px; min-width: 0; }
+.yo-object-inspector select { width: 100%; min-width: 0; }
 .yo-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .yo-table th, .yo-table td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: right; white-space: nowrap; }
 .yo-table th:first-child { text-align: left; font-weight: 600; color: var(--text); }

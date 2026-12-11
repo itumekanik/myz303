@@ -69,6 +69,9 @@ test.describe("chapter 8: the Transformer", () => {
     await expect(page.locator("#gt-block")).toContainText("3,08 bit", { timeout: 60_000 });
     // 3: counting against the GPT
     await expect(page.locator("#gt-measure")).toContainText("1,87 bit");
+    await expect(page.locator("#gt-measure")).toContainText("129.381 hedefi");
+    await page.locator("#gt-measure summary").filter({ hasText: "Önceki ölçüm düzeni" }).click();
+    await expect(page.locator("#gt-measure details[open]").filter({ hasText: "Önceki ölçüm düzeni" })).toContainText("129.280");
     await page.locator("#gt-measure").getByRole("button", { name: "Aynı hedefleri farklı bağlamla puanla" }).click();
     await expect(page.locator("#gt-measure .rq-readout")).toContainText("128 girdi", { timeout: 60_000 });
     // 4: a typed text's tokens (the corpus is read first: slower in Firefox and Safari)
@@ -172,6 +175,11 @@ test.describe("chapter 8: the Transformer", () => {
     await expect(page.locator('[data-focus="tl-tok-5"]')).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#tl-root .tf-tok.shaded").first()).toBeVisible();
     await expect(page.locator("#tl-weight-readout")).toContainText("Konum 5");
+    await page.getByRole("combobox", { name: "Bakan token (satır)" }).selectOption("0");
+    await page.getByRole("combobox", { name: "Bakılan token (sütun)" }).selectOption("1");
+    await expect(page.locator("#tl-cell-readout")).toContainText("gelecekte kaldığı için maskeli");
+    await page.getByRole("combobox", { name: "Bakan token (satır)" }).selectOption("1");
+    await expect(page.locator("#tl-cell-readout")).toContainText("dikkat ağırlığı");
     await expect(page.locator("#tl-root")).toContainText("Doğru tahmin sayısı (18 konum): blok 1: 0, blok 2: 3, blok 3: 4, blok 4: 6");
     await expect(page.locator("#tl-root .tf-lens tbody tr")).toHaveCount(19);
     // the heads' table: a head of the first block looks at the token before
@@ -213,6 +221,11 @@ test.describe("chapter 8: the Transformer", () => {
     await stroke(page, page.locator("canvas.tf-pad"), [0.5, 0.15], [0.5, 0.85], info.project.name === "iphone");
     await expect(page.locator("#tv-root")).toContainText("ViT'nin cevabı: 1");
     await expect(page.locator("#tv-result .tf-vit-maps canvas")).toHaveCount(5);
+    await page.getByRole("combobox", { name: "İncelenecek yama" }).selectOption("24");
+    await expect(page.locator("#tv-patch-weights")).toContainText("Satır 4, sütun 4");
+    await page.getByRole("button", { name: "Yamayı boşalt ve karşılaştır" }).click();
+    await expect(page.locator("#tv-patch-trial")).toContainText("Yama sıfırlanınca");
+    await expect(page.locator("#tv-result")).toContainText("ViT'nin cevabı: 1");
     await page.locator("#tv-clear").click();
     await expect(page.locator("#tv-root")).toContainText("Yeni bir rakam çizin ya da test kümesinden seçin.");
     await expect(page.locator("#tv-result canvas")).toHaveCount(0);
@@ -221,6 +234,12 @@ test.describe("chapter 8: the Transformer", () => {
     await expect(page.locator("#tv-result")).toContainText("doğrusu 4");
     await page.locator('[data-focus="tv-patch-0"]').click();
     await expect(page.locator('[data-focus="tv-patch-0"]')).toHaveAttribute("aria-pressed", "true");
+    await page.locator('[data-focus="tv-patch-0"]').focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator('[data-focus="tv-patch-1"]')).toBeFocused();
+    await expect(page.locator('[data-focus="tv-patch-1"]')).toHaveAccessibleName(/Satır 1, sütun 2/);
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-focus="tv-patch-1"]')).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#tv-root")).toContainText("%97,7");
     void errors;
   });

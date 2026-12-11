@@ -4,7 +4,7 @@
  * logarithmic axes) and ScatterMap (points on a plane, named on hover).
  */
 import { I18N, L } from "./i18n.js";
-import { cssVar, fmtNum, h, hideTip, showTip, watchSize } from "./core.js";
+import { createPlotReader, cssVar, fmtNum, h, hideTip, showTip, watchSize } from "./core.js";
 import type { Text } from "./chapters.ts";
 import { onThemeChange } from "./ui.ts";
 import { BRANCHES, branchName } from "../engines/text/text.ts";
@@ -89,10 +89,16 @@ export function slider(
     step: o.step,
     value: o.value,
     "aria-label": label,
+    "aria-valuetext": o.format(o.value),
   }) as HTMLInputElement;
-  const out = h("output", { text: o.format(o.value) });
+  const out = h("output", { text: o.format(o.value), "aria-live": "off" });
+  const show = (v: number) => {
+    const text = o.format(v);
+    out.textContent = text;
+    input.setAttribute("aria-valuetext", text);
+  };
   input.addEventListener("input", () => {
-    out.textContent = o.format(Number(input.value));
+    show(Number(input.value));
     o.onInput?.(Number(input.value));
   });
   if (o.onChange) input.addEventListener("change", () => o.onChange!(Number(input.value)));
@@ -102,7 +108,7 @@ export function slider(
   };
   node.set = (v: number) => {
     input.value = String(v);
-    out.textContent = o.format(v);
+    show(v);
   };
   node.input = input;
   return node;
@@ -308,13 +314,14 @@ export class XYPlot {
   readonly wrap: HTMLElement;
   private series: XYSeries[] = [];
   private readonly o: XYOptions;
+  private readonly reader = createPlotReader();
   private map: { X: (v: number) => number; Y: (v: number) => number } | null = null;
 
   constructor(o: XYOptions) {
     this.o = o;
     this.canvas = h("canvas", { class: "eb-plot", role: "img", "aria-label": o.label }) as HTMLCanvasElement;
     this.canvas.style.height = `${o.height ?? 220}px`;
-    this.wrap = h("div", { class: "eb-plot-wrap" }, this.canvas);
+    this.wrap = h("div", { class: "eb-plot-wrap" }, this.canvas, this.reader.element);
     watchSize(this.canvas, () => this.draw());
     onThemeChange(this, () => this.draw());
     this.canvas.addEventListener("pointermove", (e) => this.hover(e));
@@ -325,6 +332,26 @@ export class XYPlot {
     this.series = series;
     Object.assign(this.o, o);
     if (o.label) this.canvas.setAttribute("aria-label", o.label);
+    this.reader.update(
+      this.o.label,
+      series.map((s, index) => ({
+        label: s.name ?? T({ tr: `Seri ${index + 1}`, en: `Series ${index + 1}` }),
+        count: Math.min(s.x.length, s.y.length),
+        describe: (i: number) => {
+          const tip = this.o.tip?.(s, i);
+          const formatted = (n: number) => (n !== 0 && Math.abs(n) < 0.001 ? sci(n, 3) : nf(n, 3));
+          return {
+            title: tip?.title ?? s.name ?? this.o.label,
+            rows: tip?.rows?.length
+              ? tip.rows
+              : [
+                  { label: this.o.xName ?? "x", value: formatted(s.x[i]) },
+                  { label: this.o.yName ?? "y", value: (this.o.yFormat ?? formatted)(s.y[i]) },
+                ],
+          };
+        },
+      })),
+    );
     this.draw();
   }
 
@@ -498,12 +525,16 @@ export class ScatterMap {
   private view: MapView = { points: [] };
   private place: ((p: { x: number; y: number }) => [number, number]) | null = null;
   private readonly onPick?: (index: number) => void;
+  private readonly reader: ReturnType<typeof createPlotReader> | null;
+  private label: string;
 
   constructor(label: string, onPick?: (index: number) => void, height = 460) {
     this.onPick = onPick;
+    this.label = label;
+    this.reader = onPick ? null : createPlotReader();
     this.canvas = h("canvas", { class: "eb-map", role: "img", "aria-label": label }) as HTMLCanvasElement;
     this.canvas.style.height = `${height}px`;
-    this.wrap = h("div", { class: "eb-map-wrap" }, this.canvas);
+    this.wrap = h("div", { class: "eb-map-wrap" }, this.canvas, this.reader?.element);
     watchSize(this.canvas, () => this.draw());
     onThemeChange(this, () => this.draw());
     this.canvas.addEventListener("pointermove", (e) => {
@@ -521,11 +552,42 @@ export class ScatterMap {
 
   set(view: MapView): void {
     this.view = view;
+    this.updateReader();
     this.draw();
   }
 
   setLabel(label: string): void {
+    this.label = label;
     this.canvas.setAttribute("aria-label", label);
+    this.updateReader();
+  }
+
+  private updateReader(): void {
+    if (!this.reader) return;
+    const { points, ghosts } = this.view;
+    this.reader.update(this.label, [
+      {
+        label: this.label,
+        count: points.length,
+        describe: (i: number) => {
+          const point = points[i];
+          const paired = ghosts?.find((other) => other.index === point.index);
+          return {
+            title: point.word,
+            rows: [
+              { label: "x", value: nf(point.x, 4) },
+              { label: "y", value: nf(point.y, 4) },
+              ...(paired
+                ? [
+                    { label: T({ tr: "İkinci nokta x", en: "Second point x" }), value: nf(paired.x, 4) },
+                    { label: T({ tr: "İkinci nokta y", en: "Second point y" }), value: nf(paired.y, 4) },
+                  ]
+                : []),
+            ],
+          };
+        },
+      },
+    ]);
   }
 
   private nearest(e: MouseEvent): MapPoint | null {

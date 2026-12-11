@@ -1,6 +1,6 @@
 /**
- * Chapter 7, Training tab: first the three models Attention_Corpus.py trained on the whole corpus (their test
- * scores and validation curves, data/attention-models.js); then a layer of attention trained in this browser on
+ * Chapter 7, Training tab: the three archived models and their validation curves, the train-only comparison,
+ * and a layer of attention trained in this browser on
  * up to three branches, with the engine of engines/attention (the same random numbers and steps as PyTorch).
  * Switch one thing (positions, the weights, heads, frozen vectors), train again, and the curves of the previous
  * training stay for comparison. The training survives a language switch: its state lives here, the page draws it.
@@ -11,6 +11,7 @@ import { BRANCHES } from "../../engines/text/text.ts";
 import { evaluateSteps, SETTINGS, Trainer, type EpochRow, type Score, type Settings } from "../../engines/attention/model.ts";
 import { frequencyScore } from "../../engines/attention/read.ts";
 import { corpusData, type Data } from "../../engines/attention/sentences.ts";
+import { trainOnlyCard } from "./train-only.ts";
 import {
   bname,
   button,
@@ -174,11 +175,11 @@ function pythonCard(): HTMLElement {
     return plot.wrap;
   };
   return card(
-    h("h2", { text: T({ tr: "Hazır üç modelin karşılaştırması", en: "Comparing the three shipped models" }) }),
+    h("h2", { text: T({ tr: "Arşiv sonuçları", en: "Archived results" }) }),
     intro(
       T({
-        tr: `Katmanlar 150 belgenin 13.562 cümlesiyle eğitildi. 15 belgenin 1.363 cümlesiyle tur seçildi. Son ölçüm 45 belgedeki 4.035 cümlenin ${int(f.frequency.test.blanks)} boşluğunda yapıldı. Başlangıç word2vec gömmeleri ve sözlüğü ise bu belgeler dahil bütün derlemden geldi. Sonuçlar bu ortak başlangıçla yapılan koşuları gösteriyor. Eğitim dışı belgelere genellemenin temiz ölçümü için gömmeleri ve sözlüğü de yalnız eğitim belgelerinden kurmak gerekir.`,
-        en: `The layers trained on 13,562 sentences from 150 documents. Epoch selection used 1,363 sentences from 15 documents. The final measurement used ${int(f.frequency.test.blanks)} blanks in 4,035 sentences from 45 documents. The initial word2vec embeddings and vocabulary used the full corpus, including those documents. These scores describe runs from that shared starting point. An independent estimate of generalisation would also build the embeddings and vocabulary on the training documents alone.`,
+        tr: `Katmanlar 150 belgenin 13.562 cümlesiyle eğitildi. 15 belgenin 1.363 cümlesiyle tur seçildi. Son ölçüm 45 belgedeki 4.035 cümlenin ${int(f.frequency.test.blanks)} boşluğunda yapıldı. Başlangıç word2vec gömmeleri ve sözlüğü ise bu belgeler dahil bütün derlemden geldi. Aşağıdaki eğitim-belgesi koşusunda sözlük ve gömmeler de ayrı tutuldu.`,
+        en: `The layers trained on 13,562 sentences from 150 documents. Epoch selection used 1,363 sentences from 15 documents. The final measurement used ${int(f.frequency.test.blanks)} blanks in 4,035 sentences from 45 documents. The initial word2vec embeddings and vocabulary used the full corpus, including those documents. The train-only run below fits its vocabulary and embeddings separately.`,
       }),
     ),
     h("div", { class: "yo-table-wrap" }, table),
@@ -581,7 +582,7 @@ function trainCard(): HTMLElement {
 
 function render(): void {
   if (!L) return;
-  keepFocus(root(), () => root().replaceChildren(h("div", { class: "eb-tab" }, pythonCard(), trainCard())));
+  keepFocus(root(), () => root().replaceChildren(h("div", { class: "eb-tab" }, pythonCard(), trainOnlyCard(), trainCard())));
 }
 
 function begin(): void {

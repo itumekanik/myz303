@@ -254,9 +254,10 @@ export function measureDemo(): HTMLElement {
       { name: "GPT", value: l.file.gpt.test.bpc, mark: true },
     ];
     const max = Math.max(...rows.map((r) => r.value));
-    const context = l.gpt.w.cfg.context;
+    const context = l.file.gpt.test.context ?? l.gpt.w.cfg.context;
     const fullWindows = Math.floor((l.data.test.length - 1) / context) * context;
     const newEvaluation = l.file.gpt.test.targets !== undefined;
+    const historical = l.file.historical_evaluation;
     const plot = new XYPlot({
       label: T({ tr: "Girdi konumuna göre ortalama test kaybı", en: "Mean test loss by input position" }),
       height: 190,
@@ -283,19 +284,32 @@ export function measureDemo(): HTMLElement {
       caption(
         newEvaluation
           ? T({
-              tr: `Karakter başına bit. Modeller aynı test akışındaki ${int(l.file.gpt.test.targets!)} hedefi ${context} token'lık pencerelerle puanlar. Son kısa pencere ve ilkinden sonraki [DOC] hedefleri dahildir.`,
-              en: `Bits per character. The models score the same ${int(l.file.gpt.test.targets!)} test targets in windows of ${context}, including the short tail and [DOC] targets after the first marker.`,
+              tr: `Karakter başına bit. Modeller aynı test akışındaki ${int(l.file.gpt.test.targets!)} hedefi ${context} token'lık pencerelerle puanlar. Son kısa pencere ve ilkinden sonraki [DOC] hedefleri dahildir. Dikkatsiz GPT tam Python ağırlıklarıyla, sayfadaki GPT 8 bit matrislerle ölçüldü.`,
+              en: `Bits per character. The models score the same ${int(l.file.gpt.test.targets!)} test targets in windows of ${context}, including the short tail and [DOC] targets after the first marker. The GPT without attention uses the Python checkpoint weights. The chapter GPT uses its packed 8-bit matrices.`,
             })
           : T({
               tr: `Arşiv puanları. 8 bit GPT ${int(fullWindows)} hedefi tam ${context} token'lık pencerelerde ölçtü ve ortalamayı testin tümüne uyguladı. Sayım modelleri ${int(l.data.test.length - 1)} hedefi kesintisiz ölçtü. Dikkatsiz GPT satırı Python'daki tam ağırlıklardan gelir.`,
               en: `Archived scores. The 8-bit GPT measured ${int(fullWindows)} targets in full windows of ${context} and used the mean for the whole test stream. Counting models measured all ${int(l.data.test.length - 1)} targets continuously. The no-attention GPT row uses full Python weights.`,
             }),
       ),
+      historical
+        ? h(
+            "details",
+            {},
+            h("summary", { text: T({ tr: "Önceki ölçüm düzeni", en: "Previous evaluation protocol" }) }),
+            caption(
+              T({
+                tr: `Arşiv puanları, karakter başına bit: üçlü sayım ${nf(historical.ngram[2].bpc, 5)}, GPT ${nf(historical.gpt.bpc, 5)}. Sayım modeli akışı kesintisiz okudu. GPT yalnızca ${int(fullWindows)} hedefi kapsayan tam pencereleri puanladı ve ortalamayı bütün akışa uyguladı.`,
+                en: `Archived bits per character: trigram ${nf(historical.ngram[2].bpc, 5)}, GPT ${nf(historical.gpt.bpc, 5)}. The counting model read the continuous stream. GPT scored only the full windows (${int(fullWindows)} targets) and applied their mean to the full stream.`,
+              }),
+            ),
+          )
+        : null,
       plot.wrap,
       caption(
         T({
-          tr: `Python kaydında tek görünür girdiyle sonraki hedefin ortalama kaybı ${nf(by[0], 2)} nat, 17 girdiyle ${nf(by[16], 2)}. Her nokta başka hedefleri ortalar. Alttaki deneme aynı hedefleri sabit tutar.`,
-          en: `The Python record's mean next-token loss is ${nf(by[0], 2)} nats with one visible input and ${nf(by[16], 2)} with 17. Each point averages different targets. The experiment below holds its targets fixed.`,
+          tr: `Konum grafiği Python kaydındaki tam pencerelerden gelir. Tek görünür girdiyle sonraki hedefin ortalama kaybı ${nf(by[0], 2)} nat, 17 girdiyle ${nf(by[16], 2)}. Her nokta başka hedefleri ortalar. Alttaki deneme aynı hedefleri sabit tutar.`,
+          en: `The position chart uses the full windows from the Python record. Mean next-token loss is ${nf(by[0], 2)} nats with one visible input and ${nf(by[16], 2)} with 17. Each point averages different targets. The experiment below holds its targets fixed.`,
         }),
       ),
       contextExperiment(l),

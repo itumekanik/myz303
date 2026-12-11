@@ -9,7 +9,7 @@ import { trace, type Trace } from "../../engines/transformer/gpt.ts";
 import { lens, type LensRow } from "../../engines/transformer/read.ts";
 import { EXAMPLES, button, heatCanvas, keepFocus, nf, pc, pcs, pct, showToken, T, tokenChips, topK, withLab, type Lab } from "./page.ts";
 
-const state = { text: EXAMPLES[0], block: 0, head: 3, token: null as number | null };
+const state = { text: EXAMPLES[0], block: 0, head: 3, token: null as number | null, row: 0, column: 0 };
 /** what is typed into the text box but not shown yet: a redraw must not lose it */
 let draft: string | null = null;
 
@@ -29,6 +29,8 @@ function compute(): void {
   tr = trace(L!.gpt.w, all.slice(0, C));
   rows = lens(L!.gpt.w, tr);
   if (state.token !== null && state.token >= tr.L) state.token = null;
+  state.row = Math.min(state.row, tr.L - 1);
+  state.column = Math.min(state.column, tr.L - 1);
 }
 
 const pieces = (): string[] => Array.from(tr!.ids, (id) => L!.gpt.tok.vocab[id]);
@@ -95,6 +97,49 @@ function matrixTable(ws: readonly string[], A: Float64Array, head: number, n: nu
   );
 }
 
+/** Inspect any cell, including in the long sequences for which we omit the bulky matrix. */
+function cellReader(ws: readonly string[], A: Float64Array, head: number): HTMLElement {
+  const n = ws.length;
+  const readout = h("output", { id: "tl-cell-readout", class: "eb-count", for: "tl-row tl-column", role: "status" });
+  const update = () => {
+    const from = showToken(ws[state.row]);
+    const to = showToken(ws[state.column]);
+    const masked = state.column > state.row;
+    const value = pcs(A[(head * n + state.row) * n + state.column]);
+    readout.textContent = T({
+      tr: masked ? `${from} → ${to}: 0%. Sütundaki token gelecekte kaldığı için maskeli.` : `${from} → ${to}: ${value} dikkat ağırlığı.`,
+      en: masked
+        ? `${from} → ${to}: 0%. The token in the column is masked because it is in the future.`
+        : `${from} → ${to}: ${value} attention weight.`,
+    });
+  };
+  const control = (key: "row" | "column", label: string) => {
+    const select = h(
+      "select",
+      { id: `tl-${key}`, class: "eb-input eb-short", "data-focus": `tl-${key}` },
+      ...ws.map((w, i) => h("option", { value: String(i), selected: i === state[key], text: `${i + 1} · ${showToken(w)}` })),
+    ) as HTMLSelectElement;
+    select.addEventListener("change", () => {
+      state[key] = Number(select.value);
+      update();
+    });
+    return h("label", { class: "eb-row" }, h("span", { text: label }), select);
+  };
+  update();
+  return h(
+    "fieldset",
+    {},
+    h("legend", { text: T({ tr: "Dikkat tablosundan bir değer okuyun", en: "Read a value from the attention table" }) }),
+    h(
+      "div",
+      { class: "eb-tools" },
+      control("row", T({ tr: "Bakan token (satır)", en: "Looking token (row)" })),
+      control("column", T({ tr: "Bakılan token (sütun)", en: "Attended token (column)" })),
+    ),
+    readout,
+  );
+}
+
 function attentionCard(): HTMLElement {
   const t = tr!;
   const ws = pieces();
@@ -112,6 +157,7 @@ function attentionCard(): HTMLElement {
     state.text = input.value;
     draft = null;
     state.token = null;
+    state.row = state.column = 0;
     compute();
     keepFocus(root(), render);
   };
@@ -127,6 +173,7 @@ function attentionCard(): HTMLElement {
           state.text = text;
           draft = null;
           state.token = null;
+          state.row = state.column = 0;
           compute();
           keepFocus(root(), render);
         },
@@ -149,6 +196,7 @@ function attentionCard(): HTMLElement {
     selected: sel,
     onPick: (j) => {
       state.token = state.token === j ? null : j;
+      state.row = j;
       keepFocus(root(), render);
     },
     focus: "tl-tok",
@@ -217,13 +265,14 @@ function attentionCard(): HTMLElement {
       class: "eb-h3",
       text: T({ tr: `Blok ${state.block + 1}, başlık ${state.head + 1}`, en: `Block ${state.block + 1}, head ${state.head + 1}` }),
     }),
+    cellReader(ws, A, state.head),
     n <= 40
       ? matrixTable(ws, A, state.head, n, sel)
       : h("p", {
           class: "eb-muted",
           text: T({
-            tr: "Uzun metinde en yüksek beş değeri okumak için yukarıda bir token seçin.",
-            en: "For longer text, select a token above to read its five largest weights.",
+            tr: "Uzun metinde her dikkat ağırlığını yukarıdaki satır ve sütun seçiminden okuyabilirsiniz.",
+            en: "For longer text, use the row and column controls above to read any attention weight.",
           }),
         }),
   );

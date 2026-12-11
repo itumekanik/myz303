@@ -78,6 +78,7 @@ const state = {
   view: "objects" as ModelView,
   compare: false,
   boxes: true,
+  object: null as number | null,
   selection: 0,
   decoding: false,
   imageError: false,
@@ -126,6 +127,7 @@ async function showUpload(file: File): Promise<void> {
 
 function beginImage(): number {
   state.current = null;
+  state.object = null;
   state.imageError = false;
   state.decoding = true;
   render();
@@ -286,7 +288,7 @@ function controls(): HTMLElement {
       (v) => (state.compare = v),
       objects ? !state.current?.truths : !state.current?.trueClasses,
     ),
-    h("div", { class: "yo-pipeline", id: "yd-pipeline" }),
+    h("div", { class: "yo-pipeline", id: "yd-pipeline", role: "status", "aria-atomic": "true" }),
   );
 }
 
@@ -401,6 +403,66 @@ function refresh(): void {
 const swatch = (rgb: readonly number[], label: string, outline = false) =>
   h("span", { class: "yo-key" }, h("i", { style: outline ? `border: 2px solid ${css(rgb)}` : `background: ${css(rgb)}` }), label);
 
+function inspectObjects(tile: Current, shown: Shown[], layer: Layer): HTMLElement | null {
+  if (!shown.length) {
+    state.object = null;
+    return null;
+  }
+  if (!shown.some((item) => item.index === state.object)) state.object = null;
+  const select = h(
+    "select",
+    { id: "yd-object" },
+    h("option", { value: "", text: T({ tr: "Nesne seçin", en: "Select an object" }) }),
+    ...shown.map((item, i) => h("option", { value: item.index, text: `${i + 1}. ${T(SEG_CLASSES[item.cls])} · ${pct(item.score)}` })),
+  ) as HTMLSelectElement;
+  select.value = state.object == null ? "" : String(state.object);
+  const detail = h("p", { class: "sub", id: "yd-object-detail", role: "status" });
+  const highlight = () => {
+    const item = shown.find((candidate) => candidate.index === state.object);
+    if (!item) {
+      layer.paint = undefined;
+      detail.textContent = "";
+      return;
+    }
+    const [x, y, right, bottom] = item.imageBox;
+    layer.paint = (ctx, scale, dpr) => {
+      ctx.save();
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 5 * dpr;
+      ctx.strokeRect(x * scale, y * scale, (right - x) * scale, (bottom - y) * scale);
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 2 * dpr;
+      ctx.strokeRect(x * scale, y * scale, (right - x) * scale, (bottom - y) * scale);
+      ctx.restore();
+    };
+    const truth = tile.truths?.[item.truth];
+    const match = truth
+      ? T({
+          tr: `Referansla eşleşti (maske IoU ${pct(maskIou(item.mask, truth.mask))}).`,
+          en: `Matched a reference (mask IoU ${pct(maskIou(item.mask, truth.mask))}).`,
+        })
+      : tile.truths
+        ? T({ tr: "Eşleşen referans yok.", en: "No matching reference." })
+        : T({ tr: "Bu görüntü için referans etiket yok.", en: "This image has no reference annotations." });
+    detail.textContent = `${select.selectedOptions[0]?.textContent}. ${match} ${T({
+      tr: `Kutu: soldan ${nf(x)}, üstten ${nf(y)}, ${nf(right - x)} × ${nf(bottom - y)} piksel.`,
+      en: `Box: ${nf(x)} from the left, ${nf(y)} from the top, ${nf(right - x)} × ${nf(bottom - y)} pixels.`,
+    })}`;
+  };
+  select.addEventListener("change", () => {
+    state.object = select.value ? Number(select.value) : null;
+    highlight();
+    view!.draw();
+  });
+  highlight();
+  return h(
+    "div",
+    { class: "yo-object-inspector" },
+    h("label", {}, T({ tr: "Haritada incelenecek nesne", en: "Object to inspect on the map" }), select),
+    detail,
+  );
+}
+
 function showObjects(c: Current, legend: HTMLElement, results: HTMLElement, pipeline: HTMLElement | null): void {
   const { above, shown, missed } = postprocess(c);
   const lb = c.instances!.letterbox;
@@ -413,16 +475,24 @@ function showObjects(c: Current, legend: HTMLElement, results: HTMLElement, pipe
       0.45,
     ),
     letterbox: lb,
-    boxes: state.boxes ? shown.map((s) => ({ box: s.imageBox, rgb: colour(s), label: nf(s.score, 2) })) : [],
+    boxes: state.boxes
+      ? shown.map((s) => ({
+          box: s.imageBox,
+          rgb: colour(s),
+          label: `${compare ? (s.truth >= 0 ? "✓ " : "× ") : ""}${nf(s.score, 2)}`,
+          dashed: compare && s.truth < 0,
+        }))
+      : [],
     polygons: compare ? missed.map((k) => ({ xy: c.truths![k].xy, rgb: MATCH_RGB.missed, width: 2, dashed: true })) : [],
   };
+  const inspector = inspectObjects(c, shown, layer);
   view!.show(c.image, c.rgb.width, c.rgb.height, [layer]);
 
   legend.replaceChildren(
     ...(compare
       ? [
-          swatch(MATCH_RGB.hit, T({ tr: "doğru tespit", en: "correct" })),
-          swatch(MATCH_RGB.wrong, T({ tr: "yanlış tespit", en: "wrong" })),
+          swatch(MATCH_RGB.hit, T({ tr: "doğru tespit (✓)", en: "correct (✓)" })),
+          swatch(MATCH_RGB.wrong, T({ tr: "eşleşmeyen tespit (×)", en: "unmatched (×)" })),
           swatch(MATCH_RGB.missed, T({ tr: "kaçan (doğru sınır)", en: "missed (true outline)" }), true),
         ]
       : SEG_CLASSES.map((name, k) => swatch(SEG_RGB[k], T(name)))),
@@ -481,6 +551,7 @@ function showObjects(c: Current, legend: HTMLElement, results: HTMLElement, pipe
   const head = [T({ tr: "ölçü", en: "measure" }), ...SEG_CLASSES.map((name) => T(name))];
   results.replaceChildren(
     h("h2", { text: T({ tr: "Sonuç", en: "Result" }) }),
+    ...(inspector ? [inspector] : []),
     h(
       "div",
       { class: "yo-table-wrap" },

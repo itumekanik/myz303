@@ -277,12 +277,15 @@
         <figure class="t-fig"><div class="kernel-grid" id="t-conv-kernel"></div><figcaption id="t-conv-kernel-cap">Çekirdek</figcaption></figure>
         <span class="op">=</span>
         <figure class="t-fig">
-          <div class="pixwrap"><canvas class="px" id="t-conv-out"></canvas><div class="cell-box" id="t-conv-cell"></div></div>
+          <div class="pixwrap"><canvas class="px cnn-pixel-picker" id="t-conv-out" tabindex="0" role="group" aria-labelledby="t-conv-out-cap" aria-describedby="t-conv-keys"></canvas><div class="cell-box" id="t-conv-cell"></div></div>
           <figcaption id="t-conv-out-cap">Çıktı</figcaption>
         </figure>
       </div>
+      <div class="t-controls"><button type="button" class="btn small" id="t-conv-inspect" data-i18n data-en="Inspect convolution output cells">Evrişim çıktısı hücrelerini incele</button></div>
       <div class="calc" id="t-conv-calc"></div>
-      <div class="scale-legend"><span data-i18n="scale.neg">negatif</span><span class="scale-bar diverging"></span><span data-i18n="scale.pos">pozitif</span><span data-i18n="th.conv.hint">· Çıktının üzerine gelerek her pikselin nasıl hesaplandığını görün.</span></div>
+      <p class="sub" id="t-conv-keys" data-i18n data-en="Point to or tap a cell. With the output focused, use the arrow keys to select a cell and Enter to enlarge it.">Bir hücrenin üzerine gelin veya dokunun. Çıktıya odaklandığınızda ok tuşları hücreyi seçer, Enter görünümü büyütür.</p>
+      <span id="t-conv-readout" class="cnn-pixel-status" role="status"></span>
+      <div class="scale-legend"><span data-i18n="scale.neg">negatif</span><span class="scale-bar diverging"></span><span data-i18n="scale.pos">pozitif</span></div>
     </div>
   </article>
 
@@ -328,12 +331,15 @@
         </figure>
         <span class="op">→</span>
         <figure class="t-fig">
-          <div class="pixwrap"><canvas class="px" id="t-pool-out"></canvas><div class="cell-box" id="t-pool-cell"></div></div>
+          <div class="pixwrap"><canvas class="px cnn-pixel-picker" id="t-pool-out" tabindex="0" role="group" aria-labelledby="t-pool-out-cap" aria-describedby="t-pool-keys"></canvas><div class="cell-box" id="t-pool-cell"></div></div>
           <figcaption id="t-pool-out-cap">Çıktı</figcaption>
         </figure>
       </div>
+      <div class="t-controls"><button type="button" class="btn small" id="t-pool-inspect" data-i18n data-en="Inspect pooling output cells">Havuzlama çıktısı hücrelerini incele</button></div>
       <div class="calc" id="t-pool-calc"></div>
-      <div class="scale-legend"><span>0</span><span class="scale-bar sequential"></span><span data-i18n="scale.max">en yüksek</span><span data-i18n="th.pool.hint">· Çıktının üzerine gelerek hangi 2×2 bölgeden geldiğini görün.</span></div>
+      <p class="sub" id="t-pool-keys" data-i18n data-en="Point to or tap a cell to find its 2×2 region. With the output focused, use the arrow keys to select a cell and Enter to enlarge it.">Bir hücrenin 2×2 bölgesini görmek için üzerine gelin veya dokunun. Çıktıya odaklandığınızda ok tuşları hücreyi seçer, Enter görünümü büyütür.</p>
+      <span id="t-pool-readout" class="cnn-pixel-status" role="status"></span>
+      <div class="scale-legend"><span>0</span><span class="scale-bar sequential"></span><span data-i18n="scale.max">en yüksek</span></div>
     </div>
   </article>
 
@@ -465,6 +471,13 @@
         <div class="bn-step-vis">
           <div class="bn-axes" id="t-bn-axes"></div>
           <div class="bn-maps" id="t-bn-maps"></div>
+          <form class="t-controls cnn-coordinate-fields" id="t-bn-coordinates">
+            <label><span data-i18n data-en="Batch image">Yığındaki görüntü</span> <input id="t-bn-image" type="number" min="1" step="1" value="1" required></label>
+            <label><span data-i18n data-en="Row">Satır</span> <input id="t-bn-row" type="number" min="1" max="24" step="1" value="1" required></label>
+            <label><span data-i18n data-en="Column">Sütun</span> <input id="t-bn-column" type="number" min="1" max="24" step="1" value="1" required></label>
+            <button class="btn small" type="submit" data-i18n data-en="Trace the value">Değeri izle</button>
+          </form>
+          <p class="sub" id="t-bn-readout" role="status"></p>
           <p class="sub" data-bn="s2.cap"></p>
         </div>
       </li>

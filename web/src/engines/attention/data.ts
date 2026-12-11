@@ -9,6 +9,8 @@ import { sinusoids, type Score, type Settings, type Weights } from "./model.ts";
 
 export type ModelName = "attention" | "uniform" | "nopos";
 export const MODEL_ORDER: ModelName[] = ["attention", "uniform", "nopos"];
+export const TRAIN_ONLY_ORDER = ["attention", "uniform", "nopos", "uniform_nopos"] as const;
+export type TrainOnlyModel = (typeof TRAIN_ONLY_ORDER)[number];
 
 export interface HistoryRow {
   epoch: number;
@@ -16,10 +18,9 @@ export interface HistoryRow {
   valid: Score;
 }
 
-export interface ModelFile {
+export interface PackedModel {
   /** SETTINGS of Attention_Corpus.py, with its names (max_len, lr_words …) */
   settings: Record<string, unknown>;
-  history: HistoryRow[];
   /** the epoch kept (lowest validation loss) */
   epoch: number;
   test: Score;
@@ -30,6 +31,10 @@ export interface ModelFile {
   Wv: string;
   Wo: string;
   bias: string;
+}
+
+export interface ModelFile extends PackedModel {
+  history: HistoryRow[];
 }
 
 export interface AttentionFile {
@@ -46,6 +51,19 @@ export interface AttentionFile {
 }
 
 export const loadAttention = (): Promise<AttentionFile> => loadData<AttentionFile>("attention-models");
+
+export interface TrainOnlyFile {
+  source: string;
+  vocab: string[];
+  partitions: Record<"train" | "valid" | "test", { documents: number; sha256: string }>;
+  testWords: number;
+  testUnknown: number;
+  frequency: Score;
+  sample: { words: string[]; ids: number[]; at: number; predictions: Record<TrainOnlyModel, number[]> };
+  models: Record<TrainOnlyModel, PackedModel>;
+}
+
+export const loadTrainOnly = (): Promise<TrainOnlyFile> => loadData<TrainOnlyFile>("attention-train-only");
 
 /** Python's settings as the engine names them. */
 export function settingsOf(py: Record<string, unknown>): Settings {
@@ -71,7 +89,7 @@ export function settingsOf(py: Record<string, unknown>): Settings {
 const floats = (text: string): Float64Array => Float64Array.from(new Float32Array(fromBase64(text).buffer));
 
 /** A model of the data file as weights the engine computes with (float64). */
-export async function weightsOf(m: ModelFile): Promise<Weights> {
+export async function weightsOf(m: PackedModel): Promise<Weights> {
   const s = settingsOf(m.settings);
   const d = s.dim;
   const q = new Int8Array((await unpack(m.words.q)).buffer);

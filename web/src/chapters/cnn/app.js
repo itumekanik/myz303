@@ -14,6 +14,7 @@ import { onServer } from "../../shared/engine.ts";
 import { I18N, L, t } from "../../shared/i18n.js";
 import { $, attachGridTooltip, clamp, fmtDuration, fmtInt, fmtNum, fmtPct, fmtProb, fmtTick, h, hideTip, lineChart, linearTicks, locale, logCeil, logFloor, logTicks, lutColor, niceStep, paint, pctText, probabilityChart, selectTab, smooth } from "../../shared/core.js";
 import { TABS } from "../../shared/page.ts";
+import { movePixel, pixelAtPointer } from "./pixel-navigation.js";
 
 export async function api(path, body) {
   if (onServer) return serverApi(path, body);
@@ -576,8 +577,9 @@ export function buildLayerRows() {
     const note = h("p", { text: L(layer.desc) });
     const body = h("div", { class: "maps" }, h("p", { class: "placeholder", text: t("layers.placeholder") }));
     if (layer.cell) body.style.setProperty("--cell", `${layer.cell}px`);
-    host.append(h("div", { class: "layer-row" }, h("div", { class: "layer-meta" }, h("h3", { text: L(layer.title) }), shape, note), body));
-    layerRows[layer.key] = { body, shape };
+    const inspector = layer.key === "out" ? null : layerInspector(body, L(layer.title));
+    host.append(h("div", { class: "layer-row" }, h("div", { class: "layer-meta" }, h("h3", { text: L(layer.title) }), shape, note, inspector?.controls), body));
+    layerRows[layer.key] = { body, shape, inspector };
     if (layer.cell) {
       attachGridTooltip(body, (canvas) => ({
         title: `${layer.short} · ${t("map.n", { n: +canvas.dataset.i + 1 })}`,
@@ -603,8 +605,31 @@ export function ensureCanvases(container, count, cls) {
   return container.querySelectorAll("canvas");
 }
 
+function layerInspector(body, title) {
+  const select = h("select");
+  const label = h("label", {}, L({ tr: "Harita", en: "Map" }), select);
+  const expand = L({ tr: "Büyüt", en: "Enlarge" });
+  const button = h("button", { type: "button", class: "btn small", text: expand, "aria-label": `${title}: ${expand}` });
+  const controls = h("div", { class: "cnn-map-inspector", hidden: true }, label, button);
+  button.addEventListener("click", () => {
+    const canvas = body.querySelectorAll("canvas")[Number(select.value)];
+    if (isZoomable(canvas)) openZoom(canvas, button);
+  });
+  return {
+    controls,
+    update(count) {
+      if (select.options.length !== count) {
+        select.replaceChildren(...Array.from({ length: count }, (_, i) => h("option", { value: i, text: t("map.n", { n: i + 1 }) })));
+      }
+      label.hidden = count <= 1;
+      controls.hidden = count === 0;
+    },
+  };
+}
+
 export function renderLayers(result) {
   ensureCanvases(layerRows.input.body, 1, "input").forEach((c) => paint(c, result.input, 28, 28, "gray"));
+  layerRows.input.inspector.update(1);
 
   for (const layer of result.layers) {
     const [channels, height, width] = layer.shape;
@@ -612,10 +637,12 @@ export function renderLayers(result) {
     row.shape.textContent = `${channels} × ${height} × ${width}`;
     row.body._peaks = layer.peaks;
     ensureCanvases(row.body, channels).forEach((c, i) => paint(c, layer.maps[i], width, height, "seq"));
+    row.inspector.update(channels);
   }
 
   const fc = layerRows.fc1;
   ensureCanvases(fc.body, 1, "wide").forEach((c) => paint(c, result.fc1.values, 32, 16, "seq"));
+  fc.inspector.update(1);
   fc.shape.textContent = `512 · ${t("neurons.active", { n: result.fc1.active })}`;
 
   const out = layerRows.out.body;
@@ -668,10 +695,11 @@ export function resetPrediction(message = t("pred.prompt")) {
   delete image._paint;
   $("#prob-chart").replaceChildren();
   for (const layer of LAYERS) {
-    const { body, shape } = layerRows[layer.key];
+    const { body, shape, inspector } = layerRows[layer.key];
     body._peaks = null;
     body.replaceChildren(h("p", { class: "placeholder", text: t("layers.placeholder") }));
     shape.textContent = layer.shape || "";
+    inspector?.update(0);
   }
   $("#t-use-infer").disabled = true;
   if (zoom.dialog.open && zoom.source?.closest("#panel-infer")) zoom.dialog.close();
@@ -880,11 +908,13 @@ export async function poll() {
 // =====================================================================
 // Zoom: click a map, filter or image to see it enlarged
 // =====================================================================
-export const zoom = { dialog: $("#zoom"), canvas: $("#zoom-canvas"), source: null, peak: null };
+export const zoom = { dialog: $("#zoom"), canvas: $("#zoom-canvas"), source: null, opener: null, peak: null, index: 0, onInspect: null };
+const zoomRow = $("#zoom-row");
+const zoomColumn = $("#zoom-column");
 
 /** Canvases whose click already does something else are not zoomable. */
 export function isZoomable(canvas) {
-  return canvas._paint && canvas !== zoom.canvas
+  return canvas?._paint && canvas !== zoom.canvas
     && !canvas.closest(".filter-strip, #test-samples, .theory-bar, .draw-card, .bn-maps");   // BatchNorm maps: a click picks a pixel
 }
 
@@ -914,13 +944,15 @@ export const zoomLegend = (lut) => ({
   drop: ["0", "sequential", t("zoom.droplegend")],
 })[lut];
 
-export function openZoom(canvas) {
+export function openZoom(canvas, opener = document.activeElement, pixel = 0, onInspect = null) {
   const [values, w, hgt, lut, signedValues] = canvas._paint;
   zoom.source = canvas;
+  zoom.opener = opener;
+  zoom.onInspect = onInspect;
   const maps = canvas.closest(".maps");
   zoom.peak = maps?._peaks ? maps._peaks[Number(canvas.dataset.i)] : null;   // real activation scale, if known
   paint(zoom.canvas, values, w, hgt, lut, signedValues);
-  const side = Math.min(480, window.innerWidth * 0.8, window.innerHeight * 0.6);
+  const side = Math.min(480, window.innerWidth * 0.78, window.innerHeight * 0.5);
   const scale = side / Math.max(w, hgt);
   zoom.canvas.style.width = `${Math.round(w * scale)}px`;
   zoom.canvas.style.height = `${Math.round(hgt * scale)}px`;
@@ -934,37 +966,95 @@ export function openZoom(canvas) {
   $("#zoom-legend").replaceChildren(...(legend
     ? [h("span", { text: legend[0] }), h("span", { class: `scale-bar ${legend[1]}` }), h("span", { text: legend[2] })]
     : [h("span", { text: t("zoom.gray") })]));
-  $("#zoom-readout").textContent = t("zoom.hover");
+  zoomRow.max = String(hgt);
+  zoomColumn.max = String(w);
+  $("#zoom-announcement").textContent = "";
   hideTip();
   zoom.dialog.showModal();
+  selectZoomPixel(pixel);
+  zoom.canvas.focus({ preventScroll: true });
+  $("#zoom-announcement").textContent = $("#zoom-readout").textContent;
 }
 
-export function zoomReadout(event) {
+function selectZoomPixel(index, announce = false, syncFields = true) {
   const [values, w, hgt, lut, signedValues] = zoom.canvas._paint;
-  const box = zoom.canvas.getBoundingClientRect();
-  const c = clamp(Math.floor(((event.clientX - box.left) / box.width) * w), 0, w - 1);
-  const r = clamp(Math.floor(((event.clientY - box.top) / box.height) * hgt), 0, hgt - 1);
-  const v = values[r * w + c];
+  index = clamp(index, 0, w * hgt - 1);
+  zoom.index = index;
+  const r = Math.floor(index / w);
+  const c = index % w;
+  const v = values[index];
+  if (syncFields) {
+    zoomRow.value = String(r + 1);
+    zoomColumn.value = String(c + 1);
+  }
+  Object.assign($("#zoom-cell").style, {
+    left: `${(c / w) * 100}%`, top: `${(r / hgt) * 100}%`, width: `${100 / w}%`, height: `${100 / hgt}%`,
+  });
   let text;
-  if (lut === "gray") text = t("zoom.pixel", { v: fmtNum(v / 255, 2) });
+  if (zoom.source._pixelValues) {
+    text = `${L({ tr: "Çıktı", en: "Output" })} = ${fmtNum(zoom.source._pixelValues[index], 3)}`;
+  }
+  else if (lut === "gray") text = t("zoom.pixel", { v: fmtNum(v / 255, 2) });
   else if (signedValues) text = t("zoom.scaled", { v: fmtNum(v, 2) });
   else if (lut === "drop" && v >= 254) text = t("zoom.dropped");
   else if (zoom.peak != null) text = t("zoom.act", { v: fmtNum((v / 255) * zoom.peak, 3) });
   else text = t("zoom.relative", { v: fmtPct((v / (lut === "drop" ? 253 : 255)) * 100, 0) });
-  $("#zoom-readout").textContent = `${t("zoom.rc", { r: r + 1, c: c + 1 })} · ${text}`;
+  const readout = `${t("zoom.rc", { r: r + 1, c: c + 1 })} · ${text}`;
+  $("#zoom-readout").textContent = readout;
+  if (announce) $("#zoom-announcement").textContent = readout;
 }
 
 document.addEventListener("click", (event) => {
   const canvas = event.target.closest?.("canvas");
   if (canvas && isZoomable(canvas)) openZoom(canvas);
 });
-zoom.canvas.addEventListener("pointermove", zoomReadout);
+zoom.canvas.addEventListener("pointermove", (event) => {
+  if (event.pointerType === "touch") return;
+  const [, w, hgt] = zoom.canvas._paint;
+  selectZoomPixel(pixelAtPointer(event, zoom.canvas, w, hgt));
+});
+zoom.canvas.addEventListener("click", (event) => {
+  const [, w, hgt] = zoom.canvas._paint;
+  selectZoomPixel(pixelAtPointer(event, zoom.canvas, w, hgt), true);
+});
+zoom.canvas.addEventListener("keydown", (event) => {
+  const [, w, hgt] = zoom.canvas._paint;
+  const index = movePixel(event.key, zoom.index, w, hgt);
+  if (index == null) return;
+  event.preventDefault();
+  selectZoomPixel(index, true);
+});
+function zoomCoordinates(commit) {
+  const [, w, hgt] = zoom.canvas._paint;
+  const row = zoomRow.valueAsNumber;
+  const col = zoomColumn.valueAsNumber;
+  if (!Number.isFinite(row) || !Number.isFinite(col)) {
+    if (commit) selectZoomPixel(zoom.index);
+    return;
+  }
+  const index = (clamp(Math.round(row), 1, hgt) - 1) * w + clamp(Math.round(col), 1, w) - 1;
+  selectZoomPixel(index, true, commit);
+}
+for (const field of [zoomRow, zoomColumn]) {
+  field.addEventListener("input", () => zoomCoordinates(false));
+  field.addEventListener("blur", () => zoomCoordinates(true));
+}
+zoom.dialog.addEventListener("close", () => {
+  if (zoom.source?.isConnected) zoom.onInspect?.(zoom.index);
+  if (zoom.opener?.getClientRects().length) zoom.opener.focus({ preventScroll: true });
+  zoom.opener = null;
+  zoom.onInspect = null;
+});
 $("#zoom-close").addEventListener("click", () => zoom.dialog.close());
 zoom.dialog.addEventListener("click", (event) => { if (event.target === zoom.dialog) zoom.dialog.close(); });   // backdrop
 // Live views (filters while training, inference after a new epoch) keep the zoomed copy current
 setInterval(() => {
   if (zoom.dialog.open && zoom.source?._paint && zoom.source._paint[0] !== zoom.canvas._paint?.[0]) {
     paint(zoom.canvas, ...zoom.source._paint);
+    const [, w, hgt] = zoom.canvas._paint;
+    zoomRow.max = String(hgt);
+    zoomColumn.max = String(w);
+    selectZoomPixel(zoom.index);
   }
 }, 500);
 

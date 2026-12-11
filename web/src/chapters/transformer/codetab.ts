@@ -137,7 +137,7 @@ const OUT: Record<string, string[]> = {
     "test: 129,382 tokens, 407,887 characters",
     "  unigram (frequency)    loss 6.717  3.074 bits per character",
     "  bigram                 loss 4.482  2.051 bits per character",
-    "  trigram                loss 4.082  1.868 bits per character",
+    "  trigram                loss 4.085  1.869 bits per character",
     "  GPT                    loss 3.765  1.723 bits per character",
   ],
   lens: [
@@ -948,8 +948,8 @@ const CODE = [
       { term: "PowerShell", lines: [] as string[], out: "ngram" },
       {
         p: {
-          tr: R`Aynı test token'larında yalnızca sıklık 3,07 bit/karakter, ikili model 2,05, üçlü 1,87; GPT 1,72. Sayım modelleri en çok iki token geriye bakar, GPT 128 token. Farklı token'lı modelleri karşılaştırmak için kayıp karakter başına bite çevrilir: token başına kayıp, token sayısına bağlıdır.`,
-          en: R`On the same test tokens, frequency alone gives 3.07 bits per character, the bigram model 2.05, the trigram 1.87; the GPT 1.72. The counting models look two tokens back at most, the GPT 128. To compare models with different tokens, the loss is turned into bits per character: a loss per token depends on how many tokens there are.`,
+          tr: R`Sıklık modeli 3,074, ikili model 2,051, üçlü model 1,869 ve GPT 1,723 bit/karakter aldı. Hepsi aynı test hedeflerini puanlar ve geçmiş girdiyi aynı pencere sınırlarında yeniler. Sayım modelleri en çok iki, GPT en çok 128 girdi token'ı kullanır. Farklı tokenizer seçeneklerini karşılaştırırken toplam kaybı test metninin karakter sayısına bölün.`,
+          en: R`Frequency alone gives 3.074, the bigram 2.051, the trigram 1.869 and GPT 1.723 bits per character. They all score the same test targets and reset their input context at the same window boundaries. Counting uses at most two input tokens and GPT at most 128. When comparing tokenizers, divide the total loss by the number of test characters.`,
         },
       },
       { links: [{ tab: "theory", section: "gt-measure" }, { tab: "generate" }] },
