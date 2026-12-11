@@ -73,6 +73,8 @@ let rand: Rand | null = null;
 let running = false;
 let stopAsked = false;
 let lastPress = -Infinity;
+/** the writer the last press was for: a press for another beginning or setting is never a double click */
+let lastPressWriter: Writer | null = null;
 let copyIndex: CopyIndex | null = null;
 let indexing: Promise<CopyIndex> | null = null;
 let copyResult: { share: number; copied: Uint8Array; places: { at: number; place: number }[] } | null = null;
@@ -148,8 +150,9 @@ async function writeAll(): Promise<void> {
 
 function press(): void {
   const now = performance.now();
-  if (now - lastPress < 500) return; // a double click is one press
+  if (now - lastPress < 500 && writer === lastPressWriter) return; // a double click is one press
   lastPress = now;
+  lastPressWriter = writer;
   if (running) stopAsked = true;
   else if (steps.length < state.length) void writeAll();
 }

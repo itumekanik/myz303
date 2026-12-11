@@ -125,6 +125,26 @@ test.describe("chapter 8: the Transformer", () => {
     void errors;
   });
 
+  test("generate: a press for a new beginning is never taken for a double click", async ({ page, errors }) => {
+    test.setTimeout(120_000);
+    await open(page, "transformer.html#uretim");
+    await expect(page.locator("#tg-go")).toBeVisible({ timeout: 60_000 });
+    // in one task, as on a fast machine: a short writing ends, then within half a second another beginning is
+    // chosen and the button pressed again (a double click on the same writing is still one press)
+    await page.evaluate(async () => {
+      const length = document.querySelector<HTMLInputElement>("#tg-length")!;
+      length.value = "10";
+      length.dispatchEvent(new Event("change", { bubbles: true }));
+      document.querySelector<HTMLButtonElement>("#tg-go")!.click();
+      while (!/10 token yazıldı/.test(document.querySelector("#tg-root")!.textContent!)) await new Promise((r) => setTimeout(r, 5));
+      [...document.querySelectorAll<HTMLButtonElement>("#tg-root button")].find((x) => x.textContent === "Kanalda akım")!.click();
+      document.querySelector<HTMLButtonElement>("#tg-go")!.click();
+    });
+    await expect(page.locator("#tg-root .tf-text strong")).not.toHaveText("", { timeout: 30_000 });
+    await expect(page.locator("#tg-root .tf-text .eb-muted")).toHaveText("Kanalda akım");
+    void errors;
+  });
+
   test("layers: sixteen heads, where a token looks, the logit lens and the heads' roles", async ({ page, errors }) => {
     test.setTimeout(120_000);
     await open(page, "transformer.html#katmanlar");
