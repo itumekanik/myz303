@@ -32,6 +32,9 @@ const TAB_LABELS = {
   space: 'Gömme<span class="tab-long"> uzayı</span>', // phones show the short name
   attend: 'Dikkat<span class="tab-long"> haritası</span>',
   senses: "Anlamlar",
+  generate: "Üretim",
+  layers: "Katmanlar",
+  vit: "ViT",
   inside: "İç yapı",
   theory: "Teori",
   play: 'Deneme<span class="tab-long"> alanı</span>', // phones show the short name

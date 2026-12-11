@@ -13,6 +13,10 @@ export const T = (text: Text): string => L(text) as string;
 export const nf = (v: number, d = 2): string => fmtNum(Math.abs(v) < 0.5 * 10 ** -d ? 0 : v, d) as string;
 export const int = (v: number): string => fmtNum(v, 0) as string;
 export const pct = (v: number, d = 0): string => T({ tr: `%${nf(v * 100, d)}`, en: `${nf(v * 100, d)}%` });
+/** A share in per cent without decimals and without the sign (under 1%: "<1"). */
+export const pc = (a: number): string => (a < 0.005 ? "<1" : nf(a * 100, 0));
+/** The same with its per cent sign, where each language puts it: %12 and 12%; under 1%: <%1 and <1%. */
+export const pcs = (a: number): string => (a < 0.005 ? T({ tr: "<%1", en: "<1%" }) : pct(a, 0));
 const SUPERSCRIPT: Record<string, string> = {
   "-": "⁻",
   "0": "⁰",

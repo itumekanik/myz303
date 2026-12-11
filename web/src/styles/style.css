@@ -2265,3 +2265,79 @@ button.at-word { cursor: pointer; }
 .at-kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 8px 14px; }
 .at-small { font-size: 12px; }
 .at-small td { font-family: var(--mono); font-size: 11.5px; }
+
+/* Chapter 8: the Transformer. Tokens are chips in a monospace font (a leading space shows as ·); a probability or a
+   weight shades a chip or a cell with the first series colour, stopping at 75% so the text stays readable */
+.tf-tokens { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.tf-tok {
+  --w: 0%;
+  display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border: 1px solid var(--grid); border-radius: 5px;
+  font: 13.5px/1.35 var(--mono); color: var(--text); white-space: pre;
+  background: color-mix(in srgb, var(--series-1) calc(var(--w) * 0.75), var(--surface));
+}
+button.tf-tok { cursor: pointer; }
+.tf-tok:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tf-tok.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.tf-tok.prompt { color: var(--text-2); border-style: dashed; }
+.tf-tok.copied { text-decoration: underline 2px; text-underline-offset: 3px; text-decoration-color: var(--critical-text); }
+.tf-text { margin: 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tf-cands { display: grid; gap: 3px; margin: 0; padding-left: 1.9em; font-size: 13.5px; }
+.tf-cands li { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; }
+.tf-cands li.chosen .tf-cand-tok { font-weight: 700; color: var(--accent-strong); }
+.tf-cand-tok { min-width: 7em; font-family: var(--mono); white-space: pre; }
+.tf-tick { color: var(--accent-strong); font-size: 12.5px; }
+.tf-cands li.tf-gap { color: var(--muted); line-height: 1; }
+.tf-sources { margin: 0; padding-left: 1.4em; display: grid; gap: 3px; font-size: 13.5px; }
+.tf-heat { display: block; image-rendering: pixelated; border: 1px solid var(--grid); }
+.tf-head-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 10px; min-width: 0; }
+.tf-head {
+  display: grid; justify-items: start; gap: 4px; margin: 0; padding: 6px; border: 1px solid var(--grid); border-radius: 8px;
+  background: var(--surface); color: var(--text); font: inherit; text-align: left; min-width: 0;
+}
+button.tf-head { cursor: pointer; }
+.tf-head.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.tf-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tf-head figcaption { display: grid; gap: 2px; }
+.tf-head-name { font-size: 12.5px; font-weight: 600; }
+.tf-head-tag { font-size: 11.5px; color: var(--text-2); }
+.at-matrix td.tf-masked { background: repeating-linear-gradient(135deg, var(--surface-2) 0 3px, var(--surface) 3px 6px); }
+.tf-lens td { font-family: var(--mono); font-size: 12.5px; white-space: pre; }
+.tf-lens td.tf-right { color: var(--good-text); font-weight: 700; }
+.tf-lens-p { color: var(--text-2); font-size: 11px; }
+.tf-strong { font-weight: 700; color: var(--accent-strong); }
+.tf-even th, .tf-even td { color: var(--text-2); font-style: italic; border-top: 2px solid var(--border); }
+.tf-sym { font-weight: 600; }
+.tf-sym.tf-seg { border-color: var(--text-2); border-width: 2px; }
+.tf-sym.tf-rep { border-color: var(--accent); border-width: 2px; }
+.tf-ok { color: var(--good-text); font-size: 11px; }
+.tf-no { color: var(--critical-text); font-size: 11px; }
+.tf-samples { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; line-height: 1.5; overflow-wrap: anywhere; }
+.tf-sample-cell { white-space: normal !important; text-align: left !important; min-width: 16em; font-size: 12.5px; color: var(--text-2); }
+.tf-vit-input { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-start; }
+.tf-pad-box { display: grid; gap: 6px; justify-items: start; }
+.tf-pad { width: 196px; height: 196px; border-radius: 8px; border: 1px solid var(--grid); touch-action: none; cursor: crosshair; }
+.tf-picks { display: grid; grid-template-columns: repeat(6, auto); gap: 6px; align-content: start; }
+.tf-pick { padding: 2px; border: 1px solid var(--grid); border-radius: 6px; background: var(--surface); cursor: pointer; line-height: 0; }
+.tf-pick[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.tf-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tf-digit { display: block; border-radius: 4px; }
+.tf-vit-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 22px; align-items: start; }
+.tf-vit-row figure, .tf-vit-maps figure { margin: 0; display: grid; gap: 4px; justify-items: center; }
+.tf-vit-row figcaption, .tf-vit-maps figcaption { font-size: 12.5px; color: var(--text-2); }
+.tf-vit-maps { display: flex; flex-wrap: wrap; gap: 12px; }
+.eb-bar-row.tf-best .eb-bar-name { font-weight: 700; }
+.tf-patch-grid { display: grid; grid-template-columns: repeat(var(--side), 30px); gap: 2px; }
+.tf-patch {
+  --w: 0%;
+  width: 30px; height: 30px; padding: 0; border: 1px solid var(--grid); border-radius: 3px; cursor: pointer;
+  color: var(--text); font-size: 12px; background: color-mix(in srgb, var(--series-1) calc(var(--w) * 0.75), var(--surface));
+}
+.tf-patch.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.tf-patch:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tf-notes { margin: 0; padding-left: 1.4em; display: grid; gap: 4px; line-height: 1.5; }
+@media (max-width: 520px) {
+  .tf-vit-row { grid-template-columns: minmax(0, 1fr); }
+  .tf-picks { grid-template-columns: repeat(4, auto); }
+  .tf-patch-grid { grid-template-columns: repeat(var(--side), 26px); }
+  .tf-patch { width: 26px; height: 26px; }
+}

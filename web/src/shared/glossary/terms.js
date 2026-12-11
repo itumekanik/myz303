@@ -27,6 +27,7 @@ export const GLOSSARY_GROUPS = [
   { key: "sequence", title: { tr: "Diziler ve tekrarlayan ağlar", en: "Sequences and recurrent networks" } },
   { key: "text", title: { tr: "Metin, token'lar ve gömmeler", en: "Text, tokens and embeddings" } },
   { key: "attention", title: { tr: "Dikkat", en: "Attention" } },
+  { key: "transformer", title: { tr: "Transformer ve dil modelleri", en: "Transformers and language models" } },
 ];
 
 /*
@@ -1952,7 +1953,231 @@ export const GLOSSARY = {
       en: "Adding a layer's input to its output: \\(h = x + f(x)\\). The layer only learns the difference to add; the input is not lost and the gradient flows straight back. In ResNet (He et al. 2015) it made deep networks trainable; in the Transformer it is around every sub-layer.",
     },
     see: ["self-attention"],
-    link: [{ chapter: "attention", tab: "theory", section: "a-self" }],
+    link: [{ chapter: "attention", tab: "theory", section: "a-self" }, { chapter: "transformer", tab: "theory", section: "gt-block" }],
+  },
+  transformer: {
+    group: "transformer",
+    name: { tr: "Transformer", en: "Transformer" },
+    aka: ["transformer", "attention is all you need", "transformer bloğu", "transformer block", "blok"],
+    def: {
+      tr: "Vaswani ve ark.'nın 2017 makalesindeki mimari: [[self-attention|öz-dikkat]] ve bir [[feed-forward|ileri beslemeli ağdan]] oluşan bloklar, her alt katmanın çevresinde bir [[residual-connection|artık bağlantı]] ve bir [[layer-norm|katman normalizasyonu]], üst üste. Dizileri RNN gibi adım adım değil, bütün konumlarıyla birden işler. BERT, GPT, ViT ve bugünkü büyük dil modelleri bu bloklardan yapılır.",
+      en: "The architecture of Vaswani et al.'s 2017 paper: blocks of [[self-attention|self-attention]] and a [[feed-forward|feed-forward network]], with a [[residual-connection|residual connection]] and a [[layer-norm|layer normalisation]] around every sub-layer, stacked. It processes a sequence with all its places at once, not step by step like an RNN. BERT, GPT, ViT and today's large language models are built of these blocks.",
+    },
+    model: {
+      tr: "Dört blok, 128 boyut, 4 başlık, 128 token bağlam: 1,07 milyon parametre.",
+      en: "Four blocks, 128 dimensions, 4 heads, a context of 128 tokens: 1.07 million parameters.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["gpt", "attention"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-intro" }, { chapter: "transformer", tab: "theory", section: "gt-block" }],
+  },
+  gpt: {
+    group: "transformer",
+    name: { tr: "GPT", en: "GPT" },
+    aka: ["gpt", "generative pre-trained transformer", "gpt-2", "gpt-3", "decoder-only", "yalnızca kod çözücü"],
+    def: {
+      tr: "Generative Pre-trained Transformer: yalnızca kod çözücüden oluşan, [[causal-mask|nedensel maskeli]] bir Transformer; bir metnin her konumunda bir sonraki token'ı tahmin ederek eğitilir ve bu tahmini art arda yaparak yazar. GPT (2018), GPT-2 (2019, 1,5 milyar parametreye kadar), GPT-3 (2020, 175 milyar).",
+      en: "Generative Pre-trained Transformer: a decoder-only Transformer with a [[causal-mask|causal mask]]; it is trained to predict the next token at every place of a text and writes by making that prediction again and again. GPT (2018), GPT-2 (2019, up to 1.5 billion parameters), GPT-3 (2020, 175 billion).",
+    },
+    see: ["language-model", "encoder-decoder"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-next" }, { chapter: "transformer", tab: "generate" }],
+  },
+  "feed-forward": {
+    group: "transformer",
+    name: { tr: "İleri beslemeli ağ", en: "Feed-forward network" },
+    aka: ["ffn", "feed-forward", "feed forward", "mlp", "ileri beslemeli", "position-wise"],
+    def: {
+      tr: "Transformer bloğunun ikinci alt katmanı: her token'ın vektöründe ayrı ayrı çalışan küçük bir MLP, \\(W_2\\,\\mathrm{GELU}(W_1x + b_1) + b_2\\). Genişliği çoğunlukla vektörün dört katıdır. [[self-attention|Dikkat]] token'lar arasında bilgi taşır, bu ağ her token'ın topladığını işler; büyük modellerin parametrelerinin çoğu buradadır.",
+      en: "The second sub-layer of a Transformer block: a small MLP working on every token's vector alone, \\(W_2\\,\\mathrm{GELU}(W_1x + b_1) + b_2\\). Its width is mostly four times the vector's. [[self-attention|Attention]] carries information between tokens; this network works on what each token gathered. Most of a large model's parameters are here.",
+    },
+    see: ["transformer"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-block" }],
+  },
+  "layer-norm": {
+    group: "transformer",
+    name: { tr: "Katman normalizasyonu", en: "Layer normalisation" },
+    aka: ["layernorm", "layer norm", "layer normalization", "ln", "normalizasyon", "pre-ln", "post-ln"],
+    def: {
+      tr: "Her vektörün kendi sayılarıyla ölçeklenmesi: ortalaması çıkarılır, standart sapmasına bölünür, sonra öğrenilen bir kazançla çarpılır ve bir kayma eklenir. [[batchnorm|Toplu normalizasyondan]] farkı, istatistiğin yığından değil her token'ın kendisinden hesaplanması. 2017'nin düzeninde alt katmandan sonra, GPT-2'den beri önce yapılır; önce yapılınca derin modeller daha kolay eğitilir.",
+      en: "Scaling every vector by its own numbers: its mean is subtracted, it is divided by its standard deviation, then multiplied by a learned gain and shifted. Unlike [[batchnorm|batch normalisation]], the statistics come from each token itself, not from the batch. In the 2017 order it comes after the sub-layer, since GPT-2 before it; before it, deep models train more easily.",
+    },
+    see: ["transformer", "residual-connection"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-block" }],
+  },
+  "causal-mask": {
+    group: "transformer",
+    name: { tr: "Nedensel maske", en: "Causal mask" },
+    aka: ["mask", "maske", "causal", "look-ahead mask", "üçgen maske", "triangular mask"],
+    def: {
+      tr: "Dikkatte bir token'ın yalnızca kendinden öncekilere bakmasını sağlayan maske: geleceğe düşen skorlara softmax'tan önce \\(-\\infty\\) eklenir. Dikkat matrisi üçgen olur. Bir metnin her konumu aynı anda bir eğitim örneği verir; model sonrakini kopyalayamaz.",
+      en: "The mask that lets a token look only at the ones before it in attention: \\(-\\infty\\) is added to the scores of future places before the softmax. The attention matrix becomes a triangle. Every place of a text gives a training example at once; the model cannot copy what comes next.",
+    },
+    see: ["gpt", "self-attention"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-next" }, { chapter: "transformer", tab: "layers" }],
+  },
+  "language-model": {
+    group: "transformer",
+    name: { tr: "Dil modeli", en: "Language model" },
+    aka: ["lm", "language model", "dil modeli", "next token", "sonraki token", "bir sonraki token"],
+    def: {
+      tr: "Bir metne olasılık veren model: her token'a, öncekilerden sonra gelme olasılığını. Sayarak ([[n-gram|n-gram]]) ya da bir sinir ağıyla ([[gpt|GPT]]) kurulur. İyi bir dil modeli az şaşırır: [[perplexity|şaşkınlığı]] düşüktür. Olasılıklarından örnek alınarak metin yazılır.",
+      en: "A model that gives a text a probability: to every token, the probability that it comes after the ones before. It is built by counting ([[n-gram|n-gram]]) or with a neural network ([[gpt|GPT]]). A good language model is surprised little: its [[perplexity|perplexity]] is low. Text is written by sampling from its probabilities.",
+    },
+    see: ["perplexity", "gpt"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-measure" }],
+  },
+  perplexity: {
+    group: "transformer",
+    name: { tr: "Şaşkınlık (perplexity)", en: "Perplexity" },
+    aka: ["perplexity", "ppl", "şaşkınlık", "bits per character", "bpc", "karakter başına bit", "bit/karakter"],
+    def: {
+      tr: "Ortalama kaybın üsteli, \\(e^{L}\\): model her adımda sanki bu kadar eşit olasılıklı token arasında kararsızmış gibi. Token'lara bağlıdır; farklı token'lı modeller karakter başına bitle karşılaştırılır: toplam \\(-\\log_2 p\\) bölü karakter sayısı.",
+      en: "The exponential of the mean loss, \\(e^{L}\\): as if at every step the model were torn between that many equally likely tokens. It depends on the tokens; models with different tokens are compared by bits per character: the sum of \\(-\\log_2 p\\) divided by the number of characters.",
+    },
+    see: ["language-model", "cross-entropy"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-measure" }],
+  },
+  "n-gram": {
+    group: "transformer",
+    name: { tr: "n-gram modeli", en: "n-gram model" },
+    aka: ["n-gram", "ngram", "bigram", "trigram", "ikili model", "üçlü model", "kneser-ney", "sayım modeli"],
+    def: {
+      tr: "Sayarak kurulan [[language-model|dil modeli]]: bir token'ın olasılığı, eğitim metninde önceki n − 1 token'dan sonra ne sıklıkla geldiğidir. Hiç görülmemiş durumlar için yumuşatma gerekir (Kneser–Ney). Yalnızca son bir iki token'a bakar; bu yüzden uzun bağlamı kullanamaz.",
+      en: "A [[language-model|language model]] built by counting: a token's probability is how often it came after the n − 1 tokens before it in the training text. What was never seen needs smoothing (Kneser–Ney). It looks only at the last one or two tokens, so it cannot use a long context.",
+    },
+    see: ["language-model"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-measure" }, { chapter: "transformer", tab: "generate" }],
+  },
+  "greedy-decoding": {
+    group: "transformer",
+    name: { tr: "Açgözlü seçim", en: "Greedy decoding" },
+    aka: ["greedy", "argmax", "açgözlü", "sıcaklık 0", "temperature 0"],
+    def: {
+      tr: "Yazarken her adımda en olası token'ı seçmek. Belirlidir ama çoğu zaman bir döngüye girer: metin bir kez kendini tekrarlayınca bağlam da tekrar eder ve aynı token'lar yine en olası olur.",
+      en: "Choosing the most likely token at every step of writing. It is deterministic but often falls into a loop: once the text repeats itself the context repeats too, and the same tokens are again the most likely.",
+    },
+    see: ["temperature", "top-k-top-p"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-write" }],
+  },
+  temperature: {
+    group: "transformer",
+    name: { tr: "Sıcaklık", en: "Temperature" },
+    aka: ["temperature", "sıcaklık", "softmax sıcaklığı"],
+    def: {
+      tr: "Örnekleme öncesi skorların bölündüğü sayı: \\(p_i \\propto e^{z_i/T}\\). \\(T < 1\\) dağılımı sivriltir (güvenli, tekrarlı metin), \\(T > 1\\) düzleştirir (çeşitli ama bozuk metin); \\(T \\to 0\\) [[greedy-decoding|açgözlü seçimdir]]. Modeli değiştirmez, yalnızca ondan nasıl örnek alındığını.",
+      en: "The number the scores are divided by before sampling: \\(p_i \\propto e^{z_i/T}\\). \\(T < 1\\) sharpens the distribution (safe, repetitive text), \\(T > 1\\) flattens it (varied but broken text); \\(T \\to 0\\) is [[greedy-decoding|greedy decoding]]. It does not change the model, only how it is sampled.",
+    },
+    see: ["top-k-top-p", "softmax"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-write" }, { chapter: "transformer", tab: "generate" }],
+  },
+  "top-k-top-p": {
+    group: "transformer",
+    name: { tr: "Top-k ve top-p", en: "Top-k and top-p" },
+    aka: ["top-k", "top-p", "nucleus sampling", "çekirdek örnekleme", "örnekleme", "sampling"],
+    def: {
+      tr: "Örneklemede adayları kesmenin iki yolu. Top-k yalnızca en olası k token'ı, top-p (çekirdek örnekleme) olasılıkları toplamı p'ye ulaşan en olası token'ları bırakır; olasılıklar kalanlar arasında yeniden dağıtılır. Düşük olasılıklı, saçma token'ların seçilmesini önler.",
+      en: "Two ways to cut the candidates when sampling. Top-k keeps only the k most likely tokens, top-p (nucleus sampling) the most likely tokens whose probabilities add up to p; the probabilities are shared out again among those left. It keeps unlikely, nonsense tokens from being chosen.",
+    },
+    see: ["temperature"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-write" }],
+  },
+  hallucination: {
+    group: "transformer",
+    name: { tr: "Uydurma (halüsinasyon)", en: "Hallucination" },
+    aka: ["hallucination", "halüsinasyon", "uydurma", "confabulation", "yanlış bilgi"],
+    def: {
+      tr: "Bir dil modelinin akıcı ve emin görünen ama yanlış bir şey yazması. Model biçimi öğrenir, nadir geçen olguyu öğrenmeyebilir; olasılığı yüksek bir cümle doğru bir cümle değildir. Doğrulamak, kaynağa bakmak ve modele kaynak vermek (RAG) 13. haftanın konusudur.",
+      en: "A language model writing something fluent and confident-looking but wrong. The model learns the form and may not learn a rare fact; a likely sentence is not a true sentence. Checking, looking at sources and giving the model sources (RAG) are the subject of week 13.",
+    },
+    model: {
+      tr: "\"C30 betonda fck =\" başlangıcından 20 örnekte neredeyse her seferinde başka bir sayı; derlemde doğrusu (30) bir kez geçiyor.",
+      en: "From \"C30 betonda fck =\", almost a different number in each of 20 samples; the corpus gives the right one (30) once.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["language-model"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-facts" }],
+  },
+  "logit-lens": {
+    group: "transformer",
+    name: { tr: "Logit lens", en: "Logit lens" },
+    aka: ["logit lens", "ara katman", "ara tahmin"],
+    def: {
+      tr: "Bir Transformer'ın bloklar arasındaki artık akışını, son normalizasyon ve çıktı katmanıyla okumak: model o blokta dursaydı ne yazardı? Tahminin katman katman nasıl oluştuğunu gösterir.",
+      en: "Reading a Transformer's residual stream between the blocks with the last normalisation and the output layer: what would the model write if it stopped at that block? It shows how the prediction forms block by block.",
+    },
+    see: ["residual-connection"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-layers" }, { chapter: "transformer", tab: "layers" }],
+  },
+  "induction-head": {
+    group: "transformer",
+    name: { tr: "Tümevarım başlığı", en: "Induction head" },
+    aka: ["induction head", "kopyalayan başlık", "copying head", "in-context learning", "bağlam içi öğrenme"],
+    def: {
+      tr: "Metinde daha önce geçmiş bir dizinin devamını kopyalayan dikkat başlığı: şimdiki token'ın önceki geçişini bulur ve ondan sonra geleni yazar. İki katman gerektirir: birincinin bir başlığı her konuma önceki token'ı taşır, ikincinin bir başlığı bununla eşleşir. Büyük modellerin bağlam içi öğrenmesinin ilk adımı sayılır (Olsson ve ark. 2022).",
+      en: "An attention head that copies the continuation of a sequence seen earlier in the text: it finds the current token's earlier occurrence and writes what came after it. It needs two layers: a head of the first carries the token before into every place, a head of the second matches with it. It is counted as the first step of in-context learning in large models (Olsson et al. 2022).",
+    },
+    see: ["multi-head-attention"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-layers" }, { chapter: "transformer", tab: "train" }],
+  },
+  "encoder-decoder": {
+    group: "transformer",
+    name: { tr: "Kodlayıcı ve kod çözücü", en: "Encoder and decoder" },
+    aka: ["encoder", "decoder", "kodlayıcı", "kod çözücü", "bert", "t5", "seq2seq", "encoder-decoder"],
+    def: {
+      tr: "Transformer'ın üç ailesi maskeyle ayrılır. Kodlayıcıda (BERT) her token iki yanını görür; anlamak ve sınıflandırmak için. Kod çözücüde ([[gpt|GPT]]) her token yalnızca öncekileri görür; yazmak için. İkisi birden (2017'nin Transformer'ı, T5): kodlayıcı kaynağı okur, kod çözücü hedefi yazar ve [[cross-attention|çapraz dikkatle]] kaynağa bakar.",
+      en: "The Transformer's three families differ by their mask. In an encoder (BERT) every token sees both sides; for understanding and classifying. In a decoder ([[gpt|GPT]]) every token sees only the ones before; for writing. Both (2017's Transformer, T5): the encoder reads the source, the decoder writes the target and looks at the source through [[cross-attention|cross-attention]].",
+    },
+    see: ["causal-mask", "masked-language-model"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-family" }],
+  },
+  "cross-attention": {
+    group: "transformer",
+    name: { tr: "Çapraz dikkat", en: "Cross-attention" },
+    aka: ["cross attention", "çapraz dikkat", "encoder-decoder attention", "kodlayıcı-kod çözücü dikkati"],
+    def: {
+      tr: "Sorguların bir diziden, anahtar ve değerlerin başka bir diziden geldiği dikkat. Çeviri modelinde kod çözücünün her token'ı kodlayıcının bütün token'larına bakar; Bahdanau'nun 2014'teki dikkati de buydu.",
+      en: "Attention whose queries come from one sequence and whose keys and values from another. In a translation model every token of the decoder looks at all the encoder's tokens; Bahdanau's attention of 2014 was this.",
+    },
+    see: ["encoder-decoder", "query-key-value"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-family" }],
+  },
+  pretraining: {
+    group: "transformer",
+    name: { tr: "Ön eğitim", en: "Pretraining" },
+    aka: ["pre-training", "pretraining", "ön eğitim", "ön eğitimli", "pretrained", "foundation model", "temel model"],
+    def: {
+      tr: "Bir modeli önce çok miktarda etiketsiz metinle (sonraki token'ı ya da gizlenen kelimeyi tahmin ederek) eğitmek. Model dili ve alanı öğrenir; bu bilgi sonra az etiketle başka işlere [[fine-tuning|ince ayarlanır]]. Pahalı kısım bir kez yapılır.",
+      en: "Training a model first on a lot of unlabelled text (by predicting the next token or a hidden word). The model learns the language and the field; this knowledge is then [[fine-tuning|fine-tuned]] to other jobs with few labels. The expensive part is done once.",
+    },
+    see: ["fine-tuning", "transfer-learning"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-pretrain" }],
+  },
+  "fine-tuning": {
+    group: "transformer",
+    name: { tr: "İnce ayar", en: "Fine-tuning" },
+    aka: ["fine-tune", "fine tuning", "ince ayar", "linear probe", "doğrusal sonda", "hugging face"],
+    def: {
+      tr: "[[pretraining|Ön eğitimli]] bir modeli yeni bir işin az sayıdaki etiketli örneğiyle küçük adımlarla eğitmek. Yalnızca üstüne eklenen katmanı eğitmek (model sabit) daha ucuz bir yoldur; ikisi de rastgele ağırlıklarla başlamaktan çok daha iyi sonuç verir, özellikle etiket azken.",
+      en: "Training a [[pretraining|pretrained]] model with small steps on the few labelled examples of a new job. Training only a layer added on top (the model frozen) is a cheaper way; both do much better than starting from random weights, above all when labels are few.",
+    },
+    see: ["pretraining", "transfer-learning"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-pretrain" }],
+  },
+  vit: {
+    group: "transformer",
+    name: { tr: "Vision Transformer (ViT)", en: "Vision Transformer (ViT)" },
+    aka: ["vit", "vision transformer", "yama", "patch", "patches", "cls", "[cls]", "görüntü transformer"],
+    def: {
+      tr: "Görüntüyü yamalara bölüp her yamayı bir token yapan Transformer (Dosovitskiy ve ark. 2020). Başa eklenen [CLS] token'ının son vektöründen sınıf okunur; konumlar öğrenilen vektörlerle verilir. Evrişimin yerellik varsayımı yoktur, bu yüzden CNN'den çok daha fazla veri ister; çok büyük veriyle CNN'leri geçer.",
+      en: "A Transformer that cuts an image into patches and makes every patch a token (Dosovitskiy et al. 2020). The class is read from the last vector of a [CLS] token put in front; positions are given by learned vectors. It lacks the convolution's assumption of locality, so it needs much more data than a CNN; with very large data it beats CNNs.",
+    },
+    model: {
+      tr: "28 × 28'lik MNIST rakamı 4 × 4 piksellik 49 yama; 4 blok, 64 boyut, 205 bin parametre.",
+      en: "A 28 × 28 MNIST digit as 49 patches of 4 × 4 pixels; 4 blocks, 64 dimensions, 205 thousand parameters.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["transformer", "convolution"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-vit" }, { chapter: "transformer", tab: "vit" }],
   },
 };
 

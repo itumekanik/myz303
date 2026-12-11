@@ -2,9 +2,13 @@
   "$schema": "../chapter.schema.json",
   "id": "transformer",
   "order": 8,
-  "status": "planned",
+  "status": "ready",
   "year": "2017",
   "short": "Transformer",
   "title": { "tr": "Transformer", "en": "Transformer" },
-  "sub": { "tr": "Modern dil modellerinin temeli", "en": "The foundation of modern language models" }
+  "sub": { "tr": "Modern dil modellerinin temeli", "en": "The foundation of modern language models" },
+  "page": {
+    "title": { "tr": "Transformer", "en": "The Transformer" },
+    "tabs": ["theory", "generate", "layers", "train", "vit", "inside", "math", "code", "practice"]
+  }
 }

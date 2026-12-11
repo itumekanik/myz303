@@ -28,6 +28,20 @@ export function restoreFocus(host: Element, key: string | null): void {
   }
 }
 
+/**
+ * Draws `host` again and puts the keyboard focus back on the control that had it: the same `data-focus` key
+ * (chips of a sentence), the same id, or the same button text in a group of the same name.
+ */
+export function keepFocus(host: Element, redraw: () => void): void {
+  const el = document.activeElement as HTMLElement | null;
+  const inside = !!el && el !== document.body && host.contains(el);
+  const key = inside ? (el!.dataset.focus ?? null) : null;
+  const other = inside && !key ? focusKey(host) : null;
+  redraw();
+  if (key) (host.querySelector(`[data-focus="${CSS.escape(key)}"]`) as HTMLElement | null)?.focus();
+  else restoreFocus(host, other);
+}
+
 const themeDraws = new WeakMap<object, () => void>();
 const themeOwners = new Set<WeakRef<object>>();
 let themeListening = false;

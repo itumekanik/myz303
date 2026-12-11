@@ -13,8 +13,9 @@ import { loadAttention, MODEL_ORDER, weightsOf, type AttentionFile, type ModelNa
 import { forward, scores, softmaxInPlace, topK, type Pass, type Weights } from "../../engines/attention/model.ts";
 import { corpusData, encodeText, sentenceRowsSteps, type Data, type Sentence } from "../../engines/attention/sentences.ts";
 import { runSliced } from "../../engines/run.ts";
-import { nf, pct, T } from "../../shared/plots.ts";
-import { focusKey, restoreFocus } from "../../shared/ui.ts";
+import { pc, pcs, pct, T } from "../../shared/plots.ts";
+
+export { keepFocus } from "../../shared/ui.ts";
 
 export * from "../../shared/plots.ts";
 
@@ -147,25 +148,6 @@ export const run = forward;
 // =====================================================================
 // Drawings
 // =====================================================================
-/** How a weight is written: in per cent, without decimals (under 1%: "<1"). */
-export const pc = (a: number): string => (a < 0.005 ? "<1" : nf(a * 100, 0));
-/** The same with its per cent sign, where each language puts it: %12 and 12%. */
-export const pcs = (a: number): string => (a < 0.005 ? T({ tr: "<%1", en: "<1%" }) : pct(a, 0));
-
-/**
- * Draws `host` again and puts the keyboard focus back on the control that had it: the same `data-focus` key
- * (sentence chips), the same id, or the same button text in a group of the same name.
- */
-export function keepFocus(host: Element, redraw: () => void): void {
-  const el = document.activeElement as HTMLElement | null;
-  const inside = !!el && el !== document.body && host.contains(el);
-  const key = inside ? (el!.dataset.focus ?? null) : null;
-  const other = inside && !key ? focusKey(host) : null;
-  redraw();
-  if (key) (host.querySelector(`[data-focus="${CSS.escape(key)}"]`) as HTMLElement | null)?.focus();
-  else restoreFocus(host, other);
-}
-
 /**
  * A sentence as word chips. With `weights`, every chip is shaded by its weight (one hue, light to dark) and shows
  * it in per cent; `selected` marks the word that looks; `onPick` makes the words buttons.

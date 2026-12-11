@@ -1,0 +1,449 @@
+/**
+ * Chapter 8, ViT tab. A digit drawn by hand (made MNIST-like as chapter 3 does: engines/cnn/drawing.ts) or picked
+ * from MNIST's test set goes through the ViT of ViT_MNIST.py (engines/transformer/vit.ts, the same numbers as
+ * PyTorch): its 49 patches, the ten digits' probabilities, where [CLS] looks in every block and through all of them
+ * (the rollout), how alike the learned position vectors of the patches are; and the ViT against chapter 3's CNN,
+ * trained by Python on 1,000, 5,000 and 50,000 images.
+ */
+import { h } from "../../shared/core.js";
+import { preprocessDrawing } from "../../engines/cnn/drawing.ts";
+import { clsAttention, positionSimilarity, vitForward, type VitPass } from "../../engines/transformer/vit.ts";
+import { onThemeChange } from "../../shared/ui.ts";
+import { button, color, int, keepFocus, nf, pct, T, type VitLab, vitLab } from "./page.ts";
+
+/**
+ * Test digits to pick: the first of every digit in MNIST's test set (0 … 9), and two the page's ViT gets wrong:
+ * number 247, a 4 it reads as a 6 (88%), and number 340, a 5 it hesitates over and reads as a 3 (45%).
+ */
+const PICKS = [3, 2, 1, 18, 4, 8, 11, 0, 61, 7, 247, 340];
+
+const state = { picked: 0 as number | null, patch: 24 };
+
+let V: VitLab | null = null;
+let started = false;
+let input: Float64Array = new Float64Array(784);
+let pass: VitPass | null = null;
+let attention: { perBlock: Float64Array[]; rollout: Float64Array } | null = null;
+let similarity: Float64Array | null = null;
+let inked = false;
+const root = (): HTMLElement => document.getElementById("tv-root")!;
+const card = (...children: (Node | null)[]): HTMLElement => h("section", { class: "card eb-card" }, ...children);
+const intro = (text: string): HTMLElement => h("p", { class: "eb-intro", text });
+
+function predict(): void {
+  pass = vitForward(V!.vit, input, 1);
+  attention = clsAttention(V!.vit, pass);
+}
+
+function pick(index: number): void {
+  state.picked = index;
+  const px = V!.pixels.subarray(index * 784, index * 784 + 784);
+  for (let i = 0; i < 784; i++) input[i] = px[i] / 255;
+  predict();
+}
+
+/** A 28 × 28 image (values 0 … 1) on a canvas, optionally with a 7 × 7 heat over it and the patch grid. */
+function digitCanvas(
+  px: ArrayLike<number>,
+  size: number,
+  o: { label: string; heat?: ArrayLike<number>; grid?: boolean },
+): HTMLCanvasElement {
+  const canvas = h("canvas", { class: "tf-digit", role: "img", "aria-label": o.label }) as HTMLCanvasElement;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(size * dpr);
+  canvas.height = Math.round(size * dpr);
+  canvas.style.width = `${size}px`;
+  canvas.style.height = `${size}px`;
+  const draw = () => {
+    const ctx = canvas.getContext("2d")!;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cell = size / 28;
+    for (let y = 0; y < 28; y++)
+      for (let x = 0; x < 28; x++) {
+        const v = Math.round(255 * (1 - Math.max(0, Math.min(1, px[y * 28 + x]))));
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.fillRect(x * cell, y * cell, Math.ceil(cell), Math.ceil(cell));
+      }
+    const side = V!.vit.side;
+    const p = size / side;
+    if (o.heat) {
+      let max = 1e-12;
+      for (let i = 0; i < o.heat.length; i++) max = Math.max(max, o.heat[i]);
+      ctx.fillStyle = color("--series-1");
+      for (let k = 0; k < side * side; k++) {
+        ctx.globalAlpha = 0.75 * (o.heat[k] / max);
+        ctx.fillRect((k % side) * p, Math.floor(k / side) * p, p, p);
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (o.grid) {
+      ctx.strokeStyle = color("--grid");
+      ctx.lineWidth = 1;
+      for (let k = 1; k < side; k++) {
+        ctx.beginPath();
+        ctx.moveTo(k * p, 0);
+        ctx.lineTo(k * p, size);
+        ctx.moveTo(0, k * p);
+        ctx.lineTo(size, k * p);
+        ctx.stroke();
+      }
+    }
+  };
+  draw();
+  onThemeChange(canvas, draw);
+  return canvas;
+}
+
+// ---------------------------------------------------------------------
+// Drawing by hand
+// ---------------------------------------------------------------------
+function pad(): HTMLElement {
+  const canvas = h("canvas", {
+    class: "tf-pad",
+    width: "280",
+    height: "280",
+    "aria-label": T({
+      tr: "Çizim alanı: fareyle ya da parmağınızla bir rakam çizin",
+      en: "Drawing area: draw a digit with the mouse or a finger",
+    }),
+  }) as HTMLCanvasElement;
+  const ctx = canvas.getContext("2d")!;
+  const clear = () => {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, 280, 280);
+    inked = false;
+  };
+  clear();
+  let drawing = false;
+  let last: [number, number] = [0, 0];
+  const point = (e: PointerEvent): [number, number] => {
+    const box = canvas.getBoundingClientRect();
+    return [((e.clientX - box.left) * 280) / box.width, ((e.clientY - box.top) * 280) / box.height];
+  };
+  const stroke = (a: [number, number], b: [number, number]) => {
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 20;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(...a);
+    ctx.lineTo(...b);
+    ctx.stroke();
+    inked = true;
+  };
+  let pending = false;
+  const read = async () => {
+    if (pending || !inked) return;
+    pending = true;
+    const out = await preprocessDrawing(canvas.toDataURL("image/png"));
+    pending = false;
+    if (!out) return;
+    input = Float64Array.from(out);
+    state.picked = null;
+    predict();
+    renderResult();
+  };
+  canvas.addEventListener("pointerdown", (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    if (state.picked !== null) clear();
+    drawing = true;
+    last = point(e);
+    stroke(last, last);
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!drawing) return;
+    const p = point(e);
+    stroke(last, p);
+    last = p;
+  });
+  const end = () => {
+    if (!drawing) return;
+    drawing = false;
+    void read();
+  };
+  canvas.addEventListener("pointerup", end);
+  canvas.addEventListener("pointercancel", end);
+  const erase = button(T({ tr: "Temizle", en: "Clear" }), () => clear(), "btn btn-small");
+  erase.id = "tv-clear";
+  return h("div", { class: "tf-pad-box" }, canvas, erase);
+}
+
+function picks(): HTMLElement {
+  const box = h("div", {
+    class: "tf-picks",
+    role: "group",
+    "aria-label": T({ tr: "Test kümesinden rakamlar", en: "Digits from the test set" }),
+  });
+  for (const index of PICKS) {
+    const px = V!.pixels.subarray(index * 784, index * 784 + 784);
+    const b = h(
+      "button",
+      {
+        type: "button",
+        class: "tf-pick",
+        "aria-pressed": String(state.picked === index),
+        "data-focus": `tv-pick-${index}`,
+        title: T({ tr: `Test rakamı ${index} (etiketi ${V!.labels[index]})`, en: `Test digit ${index} (label ${V!.labels[index]})` }),
+      },
+      digitCanvas(
+        Float64Array.from(px, (v) => v / 255),
+        42,
+        { label: T({ tr: `${V!.labels[index]} rakamı`, en: `a ${V!.labels[index]}` }) },
+      ),
+    );
+    b.addEventListener("click", () => {
+      pick(index);
+      keepFocus(root(), render);
+    });
+    box.append(b);
+  }
+  return box;
+}
+
+// ---------------------------------------------------------------------
+// The result
+// ---------------------------------------------------------------------
+let resultHost: HTMLElement | null = null;
+
+function result(): HTMLElement {
+  const p = pass!;
+  let best = 0;
+  for (let c = 1; c < 10; c++) if (p.p[c] > p.p[best]) best = c;
+  const label = state.picked !== null ? V!.labels[state.picked] : null;
+  const bars = h(
+    "div",
+    { class: "eb-bars" },
+    ...Array.from(p.p, (q, c) =>
+      h(
+        "div",
+        { class: "eb-bar-row" + (c === best ? " tf-best" : "") },
+        h("span", { class: "eb-bar-name", text: String(c) }),
+        h(
+          "span",
+          { class: "eb-bar", "aria-hidden": "true" },
+          h("span", { class: "eb-bar-fill", style: `width: ${Math.max(1, q * 100)}%` }),
+        ),
+        h("span", { class: "eb-bar-value", text: pct(q, 1) }),
+      ),
+    ),
+  );
+  const att = attention!;
+  const maps = h(
+    "div",
+    { class: "tf-vit-maps" },
+    ...att.perBlock.map((m, b) =>
+      h(
+        "figure",
+        {},
+        digitCanvas(input, 112, { label: T({ tr: `Blok ${b + 1}: [CLS]'nin dikkati`, en: `Block ${b + 1}: [CLS]'s attention` }), heat: m }),
+        h("figcaption", { text: T({ tr: `Blok ${b + 1}`, en: `Block ${b + 1}` }) }),
+      ),
+    ),
+    h(
+      "figure",
+      {},
+      digitCanvas(input, 112, {
+        label: T({ tr: "Bütün bloklar boyunca (rollout)", en: "Through all blocks (rollout)" }),
+        heat: att.rollout,
+      }),
+      h("figcaption", { text: T({ tr: "Hepsi boyunca", en: "Through all" }) }),
+    ),
+  );
+  return h(
+    "div",
+    { class: "eb-rows" },
+    h("p", {
+      role: "status",
+      class: "eb-count",
+      text:
+        T({ tr: `ViT'nin cevabı: ${best} (${pct(p.p[best], 1)})`, en: `The ViT's answer: ${best} (${pct(p.p[best], 1)})` }) +
+        (label !== null ? T({ tr: `; doğrusu ${label}.`, en: `; the right one is ${label}.` }) : "."),
+    }),
+    h(
+      "div",
+      { class: "tf-vit-row" },
+      h(
+        "figure",
+        {},
+        digitCanvas(input, 168, { label: T({ tr: "Giriş ve 49 yaması", en: "The input and its 49 patches" }), grid: true }),
+        h("figcaption", { text: T({ tr: "49 yama (4 × 4 piksel)", en: "49 patches (4 × 4 pixels)" }) }),
+      ),
+      bars,
+    ),
+    h("h3", {
+      class: "eb-h3",
+      text: T({ tr: "[CLS] nereye bakıyor? (başlıkların ortalaması)", en: "Where does [CLS] look? (the heads' mean)" }),
+    }),
+    maps,
+  );
+}
+
+function renderResult(): void {
+  if (resultHost && pass) resultHost.replaceChildren(result());
+}
+
+function digitCard(): HTMLElement {
+  resultHost = h("div", {}, pass ? result() : null);
+  return card(
+    h("h2", { text: T({ tr: "Bir rakam ViT'den geçiyor", en: "A digit through the ViT" }) }),
+    intro(
+      T({
+        tr: "ViT, 28 × 28'lik rakamı 4 × 4 piksellik 49 yamaya böler; her yama bir token olur (16 piksel bir doğrusal katmanla 64 sayılık bir vektöre). Başa [CLS] adında bir token daha eklenir; bloklar GPT'ninkilerle aynıdır ama maske yoktur: her yama her yamaya bakar. Rakamın kararı son bloktan sonra [CLS]'nin vektöründen okunur. Bir rakam çizin ya da test kümesinden seçin.",
+        en: "The ViT cuts the 28 × 28 digit into 49 patches of 4 × 4 pixels; each patch becomes a token (16 pixels to a vector of 64 numbers through a linear layer). One more token, [CLS], goes in front; the blocks are the GPT's, but without the mask: every patch looks at every patch. The digit is read from [CLS]'s vector after the last block. Draw a digit or pick one from the test set.",
+      }),
+    ),
+    h("div", { class: "tf-vit-input" }, pad(), picks()),
+    resultHost,
+  );
+}
+
+// ---------------------------------------------------------------------
+// Position vectors
+// ---------------------------------------------------------------------
+function positionsCard(): HTMLElement {
+  const v = V!.vit;
+  const side = v.side;
+  similarity ??= positionSimilarity(v);
+  const S = similarity;
+  const k = state.patch;
+  const row = S.subarray(k * v.n, (k + 1) * v.n);
+  const grid = h("div", {
+    class: "tf-patch-grid",
+    role: "group",
+    "aria-label": T({ tr: "Yamanın yeri", en: "The patch's place" }),
+    style: `--side: ${side}`,
+  });
+  for (let i = 0; i < v.n; i++) {
+    const a = Math.max(0, row[i]);
+    const b = h("button", {
+      type: "button",
+      class: "tf-patch" + (i === k ? " selected" : ""),
+      "aria-pressed": String(i === k),
+      "data-focus": `tv-patch-${i}`,
+      style: `--w: ${Math.round(a * 100)}%`,
+      title: T({
+        tr: `Satır ${Math.floor(i / side) + 1}, sütun ${(i % side) + 1}: benzerlik ${nf(row[i], 2)}`,
+        en: `Row ${Math.floor(i / side) + 1}, column ${(i % side) + 1}: similarity ${nf(row[i], 2)}`,
+      }),
+      text: i === k ? "●" : "",
+    });
+    b.addEventListener("click", () => {
+      state.patch = i;
+      keepFocus(root(), render);
+    });
+    grid.append(b);
+  }
+  const f = V!.file.vit.similarity;
+  return card(
+    h("h2", { text: T({ tr: "Konum vektörleri ızgarayı biliyor mu?", en: "Do the position vectors know the grid?" }) }),
+    intro(
+      T({
+        tr: "Her yamanın yerine bir vektör eklenir ve bu vektörler eğitimle öğrenilir: kimse ViT'ye yamaların bir ızgarada durduğunu söylemez. Bir yama seçin: renk, onun konum vektörünün öbür yamalarınkine kosinüs benzerliği. Komşu yamalar uzaktakilerden daha benzer; kenar yamaları birbirine benziyor (MNIST'te kenarlar hep boş). Izgara var, ama büyük veriyle eğitilen ViT'lerdeki kadar belirgin değil.",
+        en: "A vector is added for each patch's place, and these vectors are learned: nobody tells the ViT that the patches lie on a grid. Pick a patch: the colour is the cosine similarity of its position vector with the others'. Neighbouring patches are more alike than far ones; the edge patches are alike (the edges of MNIST digits are always empty). The grid is there, but less clear than in ViTs trained on much more data.",
+      }),
+    ),
+    grid,
+    h("p", {
+      class: "eb-count",
+      text: T({
+        tr: `Ortalama benzerlik: komşu yamalar ${nf(f.neighbour, 2)}, altı adımdan uzak yamalar ${nf(f.far, 2)}.`,
+        en: `Mean similarity: neighbouring patches ${nf(f.neighbour, 2)}, patches more than six steps apart ${nf(f.far, 2)}.`,
+      }),
+    }),
+  );
+}
+
+// ---------------------------------------------------------------------
+// The ViT against chapter 3's CNN
+// ---------------------------------------------------------------------
+function compareCard(): HTMLElement {
+  const f = V!.file.vit;
+  const table = h(
+    "table",
+    { class: "yo-table" },
+    h(
+      "thead",
+      {},
+      h(
+        "tr",
+        {},
+        ...[
+          { tr: "Eğitim görüntüsü", en: "Training images" },
+          { tr: "ViT", en: "ViT" },
+          { tr: "CNN (3. bölüm)", en: "CNN (chapter 3)" },
+        ].map((t) => h("th", { scope: "col", text: T(t) })),
+      ),
+    ),
+    h(
+      "tbody",
+      {},
+      ...f.sizes.map((r) =>
+        h("tr", {}, h("th", { scope: "row", text: int(r.n) }), h("td", { text: pct(r.vit, 1) }), h("td", { text: pct(r.cnn, 1) })),
+      ),
+    ),
+  );
+  const sizes = f.sizes[0];
+  return card(
+    h("h2", { text: T({ tr: "ViT mi, CNN mi?", en: "ViT or CNN?" }) }),
+    intro(
+      T({
+        tr: `İkisi de aynı görüntülerle ve aynı adım sayısıyla (6.000 adım, 128'er görüntü) Python'da eğitildi; sayılar 10.000 test görüntüsünde doğru oranı. CNN'in evrişimi "yakındaki pikseller birlikte önemlidir" varsayımını hazır getirir; ViT bunu veriden öğrenmek zorunda. Bu yüzden az veride CNN çok önde; veri arttıkça fark kapanıyor. ViT makalesinde (2020) ViT ancak yüz milyonlarca görüntüyle CNN'leri geçmişti. Parametre: ViT ${int(sizes.vit_parameters)}, CNN ${int(sizes.cnn_parameters)}.`,
+        en: `Both were trained in Python on the same images with the same number of steps (6,000 steps of 128 images); the numbers are the share right on the 10,000 test images. The CNN's convolution brings the assumption "nearby pixels matter together" ready-made; the ViT has to learn it from the data. So with little data the CNN is far ahead; with more data the gap closes. In the ViT paper (2020) the ViT beat CNNs only with hundreds of millions of images. Parameters: ViT ${int(sizes.vit_parameters)}, CNN ${int(sizes.cnn_parameters)}.`,
+      }),
+    ),
+    h("div", { class: "yo-table-wrap" }, table),
+    h(
+      "ul",
+      { class: "tf-notes" },
+      h("li", {
+        text: T({
+          tr: `Konum vektörleri olmadan ViT (50.000 görüntü): ${pct(f.extra.nopos.test, 1)}. Yamalar sırasız bir küme olur.`,
+          en: `The ViT without position vectors (50,000 images): ${pct(f.extra.nopos.test, 1)}. The patches become an unordered set.`,
+        }),
+      }),
+      h("li", {
+        text: T({
+          tr: `7 × 7 piksellik 16 yamayla: ${pct(f.extra.patch7.test, 1)}; daha az token, daha hızlı, ama dikkat haritaları kaba.`,
+          en: `With 16 patches of 7 × 7 pixels: ${pct(f.extra.patch7.test, 1)}; fewer tokens, faster, but coarse attention maps.`,
+        }),
+      }),
+      h("li", {
+        text: T({
+          tr: `2 blok ve 48 boyutla (${int(f.extra.small.parameters)} parametre): ${pct(f.extra.small.test, 1)}.`,
+          en: `With 2 blocks and 48 dimensions (${int(f.extra.small.parameters)} parameters): ${pct(f.extra.small.test, 1)}.`,
+        }),
+      }),
+      h("li", {
+        text: T({
+          tr: `Bu sayfadaki ViT (ağırlıkları 8 bit): testte ${pct(f.test_8bit, 2)}; Python'daki tam hali ${pct(f.test, 2)}.`,
+          en: `The ViT on this page (weights in 8 bits): ${pct(f.test_8bit, 2)} on the test; the full one in Python ${pct(f.test, 2)}.`,
+        }),
+      }),
+    ),
+  );
+}
+
+function render(): void {
+  if (!V) return;
+  keepFocus(root(), () => root().replaceChildren(h("div", { class: "eb-tab" }, digitCard(), positionsCard(), compareCard())));
+}
+
+function start(): void {
+  if (started) return;
+  started = true;
+  vitLab().then(
+    (v) => {
+      V = v;
+      pick(PICKS[0]);
+      render();
+    },
+    (e: Error) => root().replaceChildren(h("p", { class: "banner", role: "alert", text: e.message })),
+  );
+}
+
+document.addEventListener("tab-shown", (e) => {
+  if ((e as CustomEvent).detail === "vit") start();
+});
+document.addEventListener("lang-change", () => {
+  if (V) render();
+});

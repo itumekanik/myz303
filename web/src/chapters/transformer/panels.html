@@ -1,0 +1,53 @@
+<!-- Theory: theory.ts builds the sections and their demos -->
+<section class="panel" id="panel-theory" role="tabpanel" aria-labelledby="tab-theory">
+  <p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p>
+</section>
+
+<!-- Generate: generate.ts lets the GPT write on, finds copied runs, scores a text -->
+<section class="panel" id="panel-generate" role="tabpanel" aria-labelledby="tab-generate" hidden>
+  <div id="tg-root"><p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p></div>
+</section>
+
+<!-- Layers: layers.ts shows the attention of every block and head, and the logit lens -->
+<section class="panel" id="panel-layers" role="tabpanel" aria-labelledby="tab-layers" hidden>
+  <div id="tl-root"><p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p></div>
+</section>
+
+<!-- Training: training.ts trains the copying toy in this browser and shows the GPT's own training -->
+<section class="panel" id="panel-train" role="tabpanel" aria-labelledby="tab-train" hidden>
+  <div id="tw-root"><p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p></div>
+</section>
+
+<!-- ViT: vit.ts reads digits with the Vision Transformer -->
+<section class="panel" id="panel-vit" role="tabpanel" aria-labelledby="tab-vit" hidden>
+  <div id="tv-root"><p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p></div>
+</section>
+
+<!-- Inside: inside.ts takes a short text through a block number by number -->
+<section class="panel" id="panel-inside" role="tabpanel" aria-labelledby="tab-inside" hidden>
+  <div id="ti-root"><p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p></div>
+</section>
+
+<!-- Math: shared/lesson.js renders mathtab.ts -->
+<section class="panel" id="panel-math" role="tabpanel" aria-labelledby="tab-math" hidden>
+  <div class="tut">
+    <nav class="tut-toc" aria-label="Matematik kısımları" data-i18n-attr="aria-label=a.mtoc">
+      <div class="tut-toc-head">
+        <span class="tb-label" data-i18n="math.kicker">Formüllerle</span>
+        <strong data-i18n data-en="The math of the Transformer">Transformer'ın matematiği</strong>
+      </div>
+      <ol id="gm-toc"></ol>
+    </nav>
+    <div class="tut-main" id="gm-main"><p class="placeholder" data-i18n="math.loading">Yükleniyor…</p></div>
+  </div>
+</section>
+
+<!-- Coding -->
+<section class="panel" id="panel-code" role="tabpanel" aria-labelledby="tab-code" hidden>
+  <p class="placeholder" data-i18n data-en="This tab is being prepared.">Bu sekme hazırlanıyor.</p>
+</section>
+
+<!-- Practice -->
+<section class="panel" id="panel-practice" role="tabpanel" aria-labelledby="tab-practice" hidden>
+  <p class="placeholder" data-i18n data-en="This tab is being prepared.">Bu sekme hazırlanıyor.</p>
+</section>
