@@ -218,8 +218,8 @@ const S: Record<string, Section> = {
       },
     ],
     model: {
-      tr: R`Demo, 51 binalı tek bir Paris karesindeki maskeleri güven sırasıyla eşleştirir ve kesinlik zarfını 101 duyarlılık düzeyinde ortalar. Eğitim raporu, Ultralytics doğrulayıcısının 131 karedeki IoU tabanlı eşleştirme ve AP çıktısını kullanır. Kutu ve maske metrikleri ayrı sütunlardadır.`,
-      en: R`The demo matches masks in confidence order on a single Paris tile with 51 buildings and averages the precision envelope at 101 recall levels. The training report uses the Ultralytics validator's IoU-based matching and AP output on 131 tiles. Box and mask scores have separate columns.`,
+      tr: R`Demo, 51 binalı tek bir Paris karesindeki maskeleri güven sırasıyla eşleştirir ve kesinlik zarfını 101 duyarlılık düzeyinde ortalar. Eğitim raporu aynı hesabı Ultralytics doğrulayıcısıyla 131 karenin hepsinde yapar; tek karenin AP'si bütün doğrulama setininkinden farklıdır. Kutu ve maske metrikleri ayrı sütunlardadır.`,
+      en: R`The demo matches masks in confidence order on a single Paris tile with 51 buildings and averages the precision envelope at 101 recall levels. The training report makes the same computation with the Ultralytics validator on all 131 tiles; one tile's AP differs from that of the whole validation set. Box and mask scores have separate columns.`,
     },
   },
   read: {
@@ -234,8 +234,8 @@ const S: Record<string, Section> = {
         en: R`This ratio is like the Turkish TAKS (building coverage ratio) but not the same: a tile is not a parcel, it contains roads and parks too; and the satellite sees the roof, not the footprint (eaves, and on an oblique shot the facade). Sources of error: mask resolution (one prototype pixel is 0.8–1.2 m), shadows, black roofs, attached buildings (in Khartoum houses that touch look like one block). At 0.3 m per pixel one prototype pixel is 1.22 m; on a 10 m × 10 m building, moving the outline that much on every side shrinks the area by 43% or grows it by 55%:`,
       },
       {
-        tr: R`Doğrulama kareleri eğitimdeki dört şehirden ayrıldı. Yeni bir şehirde çatıların, çözünürlüğün ve çekim açısının değişmesi performansı da değiştirebilir ([[generalization|genelleme]]). İstanbul'da performansı ölçmek için önce etiketli ve eğitimden ayrı bir yerel test kümesi hazırlayın. İnce ayar gerekiyorsa, bunun için kullanılacak bölgelerle test bölgelerini ayırın. SpaceNet CC BY-SA 4.0, OpenStreetMap ODbL ile paylaşılıyor.`,
-        en: R`The validation tiles were held out from the same four cities used in training. In a new city, changes in roofs, resolution or viewing angle may change performance ([[generalization|generalization]]). To measure performance in Istanbul, first prepare a labelled local test set held out from training. If you fine-tune the model, keep its fine-tuning and test regions separate. SpaceNet is shared under CC BY-SA 4.0, OpenStreetMap under ODbL.`,
+        tr: R`Doğrulama kareleri eğitimdeki dört şehirden ayrıldı. Yeni bir şehirde çatıların, çözünürlüğün ve çekim açısının değişmesi performansı da değiştirebilir ([[generalization|genelleme]]). İstanbul'da performansı ölçmek için önce etiketli ve eğitimden ayrı bir yerel test kümesi hazırlayın. İnce ayar gerekiyorsa, bunun için kullanılacak bölgelerle test bölgelerini ayırın. Görüntülerin lisansı da önemlidir: bu bölümde Google Haritalar ekran görüntüleri kullanılmadı, çünkü kullanım koşulları görüntülerin indirilip başka amaçla kullanılmasını kısıtlıyor ve eğitilen model herkese açık. SpaceNet CC BY-SA 4.0, OpenStreetMap ODbL ile paylaşılıyor.`,
+        en: R`The validation tiles were held out from the same four cities used in training. In a new city, changes in roofs, resolution or viewing angle may change performance ([[generalization|generalization]]). To measure performance in Istanbul, first prepare a labelled local test set held out from training. If you fine-tune the model, keep its fine-tuning and test regions separate. The licence of the imagery matters too: this chapter used no Google Maps screenshots, because their terms restrict downloading the imagery for other uses, and the trained model is public. SpaceNet is shared under CC BY-SA 4.0, OpenStreetMap under ODbL.`,
       },
     ],
     model: {

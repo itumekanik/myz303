@@ -1,5 +1,7 @@
 /**
- * Measuring detections against reference objects and segmentation against a reference pixel grid.
+ * Measuring detections against the true objects (matching at an IoU threshold, precision, recall and average
+ * precision computed the way Ultralytics does: the precision envelope read at 101 recall levels) and land cover
+ * against a reference pixel grid.
  */
 import type { Letterbox } from "./image.ts";
 
@@ -101,7 +103,7 @@ export function precisionRecall(
   return { precision, recall };
 }
 
-/** The teaching demo's 101-point mean of the precision envelope. */
+/** Ultralytics' compute_ap: the precision envelope, read at recall 0, 0.01, …, 1 and averaged. */
 export function averagePrecision(recall: readonly number[], precision: readonly number[]): number {
   const n = recall.length;
   const mpre = [1, ...precision, 0, 0];

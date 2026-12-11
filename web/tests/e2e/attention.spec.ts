@@ -228,7 +228,7 @@ test.describe("chapter 7: attention", () => {
     await expect(page.locator("#aw-clean .at-guesses li")).toHaveCount(5);
     await page.locator('#lang-switch [data-lang="en"]').click();
     await expect(model).toHaveValue("uniform_nopos");
-    await expect(page.locator("#aw-clean-answer")).toContainText("The model ranks the correct word");
+    await expect(page.locator("#aw-clean-answer")).toContainText("is at rank");
     void errors;
   });
 

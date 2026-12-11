@@ -18,6 +18,7 @@ import { $, PLACE_TITLES, clamp, cssVar, fmtNum, fmtPct, h, hexToRgb, hideTip, l
 import { termify } from "../../shared/glossary/terms.js";
 import { NET } from "../../engines/net.js";
 import { KIT } from "../../shared/kit.js";
+import { sci } from "../../shared/plots.ts";
 import { BACKPROP_START } from "./backprop-example.ts";
 import { OVERFIT, advanceOverfit, startOverfit, truth } from "./overfit.ts";
 import { playgroundData, playgroundEpoch, playgroundFinalSet, playgroundModel } from "./playground.ts";
@@ -257,7 +258,7 @@ function buildHiddenDemo() {
   function measure() {
     if (!probe.open) return;
     const { W, b } = NET.gradient(HS.net, XOR)[0];
-    const max = Math.max(...[...W.flat(), ...b].map(Math.abs)).toExponential(2);
+    const max = sci(Math.max(...[...W.flat(), ...b].map(Math.abs)), 2);
     const activations = XOR.flatMap(({ x }) => NET.forward(HS.net, x).as[1]);
     const nearFlat = activations.filter((a) => a * (1 - a) < 0.02).length;
     probeReadout.textContent = L({
@@ -1300,7 +1301,7 @@ function buildPlay() {
     else if (PG.invalidLoss) setMsg(status, L({ tr: "Kayıp hesaplanamadığı için eğitim durdu. Öğrenme oranını küçültüp aynı ağırlıklarla tekrar deneyin.", en: "Training stopped when loss could not be computed. Try a smaller learning rate with the same starting weights." }), "bad");
     else if (!train.length) setMsg(status, L({ tr: "Önce düzleme nokta ekleyin ya da hazır veri seçin.", en: "Add points to the plane or pick a dataset first." }), "bad");
     else if (lossNow >= 5) setMsg(status, L({ tr: "Kayıp yüksek. Aynı başlangıçla daha küçük bir öğrenme oranını deneyin.", en: "Loss is high. Try a smaller learning rate from the same start." }), "bad");
-    else if (acc === 1 && n.epoch && valAcc != null && valAcc < 0.9) setMsg(status, L({ tr: `Bütün eğitim noktaları doğru, ama doğrulama noktalarının yalnızca %${Math.round(valAcc * 100)}'i. Bu fark aşırı uyum belirtisi olabilir.`, en: `Every training point is right, but only ${Math.round(valAcc * 100)}% of the validation points are right. This gap may be a sign of overfitting.` }), "bad");
+    else if (acc === 1 && n.epoch && valAcc != null && valAcc < 0.9) setMsg(status, L({ tr: `Bütün eğitim noktaları doğru, ama doğrulama noktalarında doğruluk yalnızca %${Math.round(valAcc * 100)}. Bu fark aşırı uyum belirtisi olabilir.`, en: `Every training point is right, but only ${Math.round(valAcc * 100)}% of the validation points are right. This gap may be a sign of overfitting.` }), "bad");
     else if (acc === 1 && n.epoch) setMsg(status, L({ tr: `Bütün eğitim noktaları doğru ✓ (${n.epoch}. epoch)`, en: `Every training point is right ✓ (epoch ${n.epoch})` }), "good");
     else if (PG.layers === 0 && n.epoch > 200 && acc < 0.95) setMsg(status, L({ tr: "Gizli katman yok: ağ yalnızca bir doğru çizebilir. Bir gizli katman ekleyin.", en: "No hidden layer: the network can only draw a line. Add a hidden layer." }), "bad");
     else setMsg(status, PG.running ? L({ tr: "Eğitiliyor…", en: "Training…" }) : L({ tr: `${points}. Eğit'e basın.`, en: `${points}. Press Train.` }));

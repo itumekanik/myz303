@@ -73,6 +73,8 @@ interface Current {
   motion: Motion;
 }
 let current: Current | null = null;
+/** the LSTM's forget-gate reading is shown (kept across a language switch, cleared with a new record) */
+let forgetRead = false;
 let groundPlot: SeriesPlot;
 /** the heat maps' cursors and the plots that follow the moment */
 let cursors: HTMLElement[] = [];
@@ -351,20 +353,25 @@ function render(): void {
       class: "btn small",
       text: T({ tr: "Tepe öncesinde unutma kapısını oku", en: "Read the forget gate just before the peak" }),
     });
-    inspect.addEventListener("click", () => {
-      stop();
+    const write = () => {
       const record = current!;
       const peak = peakOf(record.y);
       const before = Math.max(0, peak - 1);
       const { H } = record.model;
       const forget = record.sig.gates.f;
-      state.neuron = 0;
-      setMoment(before);
       result.textContent = T({
         tr: `Nöron 1 için f, ${nf(before * DT, 2)} s anında ${nf(forget[before * H], 5)}, simülasyon tepesinde ${nf(forget[peak * H], 5)}. f büyüdükçe önceki hücre durumunun doğrudan taşınan payı artar.`,
         en: `For neuron 1, f is ${nf(forget[before * H], 5)} at ${nf(before * DT, 2)} s and ${nf(forget[peak * H], 5)} at the simulated peak. A larger f passes more of the previous cell state along the direct path.`,
       });
+    };
+    inspect.addEventListener("click", () => {
+      stop();
+      state.neuron = 0;
+      setMoment(Math.max(0, peakOf(current!.y) - 1));
+      forgetRead = true;
+      write();
     });
+    if (forgetRead) write();
     forgetGuide = h("div", {}, inspect, result);
   }
   const speed = seg(
@@ -495,6 +502,7 @@ function update(again = true): void {
   if (!loaded) return;
   if (again) {
     compute();
+    forgetRead = false;
     root().querySelector("#ri-forget-result")?.replaceChildren();
   }
   const c = current!;
@@ -765,14 +773,17 @@ function stateCard(): void {
     return;
   }
   const b = buildingNow();
+  // M is fitted on the five training records as they were, on the undamaged building (the network learned that
+  // one); a damaged building shows up below as a gap between what the network carries and the truth
+  const healthy = BUILDINGS[state.building];
   const key = `${state.building}/${state.trained}`;
   if (!maps.has(key))
     maps.set(
       key,
       stateMap(
         c.model,
-        b,
-        [0, 1, 2, 3, 4].map((i) => sample("train", i, b)),
+        healthy,
+        [0, 1, 2, 3, 4].map((i) => sample("train", i, healthy)),
       ),
     );
   const M = maps.get(key)!;

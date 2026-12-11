@@ -83,7 +83,7 @@ function example(file: TrainOnlyFile): HTMLElement {
         const rank = rankOf(w, pass, at, ids[at]).rank + 1;
         status.textContent = T({
           tr: `Doğru kelime “${words[at]}”, modelin ${int(rank)}. sırasında.`,
-          en: `The model ranks the correct word “${words[at]}” at ${int(rank)}.`,
+          en: `The correct word “${words[at]}” is at rank ${int(rank)} in the model's list.`,
         });
         results.replaceChildren(guessList(guesses(w, pass, at), file.vocab, ids[at]));
       })
@@ -133,6 +133,8 @@ export function trainOnlyCard(): HTMLElement {
         const withPositions = file.models.attention.test.top5;
         const fixedWithPositions = withPositions - file.models.uniform.test.top5;
         const fixedWithoutPositions = file.models.nopos.test.top5 - file.models.uniform_nopos.test.top5;
+        const kept = file.models.attention.epoch;
+        const limit = Number(file.models.attention.settings.epochs);
         body.replaceChildren(
           h("p", {
             class: "sub",
@@ -144,16 +146,16 @@ export function trainOnlyCard(): HTMLElement {
           h("p", {
             class: "sub",
             text: T({
-              tr: `Test cümlelerindeki ${int(file.testWords)} kelimenin ${int(file.testUnknown)} tanesi modelde [UNK] olarak temsil ediliyor. Ölçümde her cümledeki bilinen kelimelerin yaklaşık %15’i gizlendi. Yukarıdaki arşiv koşusunda başka bir sözlük ve boşluk kümesi kullanıldı.`,
-              en: `Of ${int(file.testWords)} test words, ${int(file.testUnknown)} are represented as [UNK]. Evaluation masks about 15% of the known words in each sentence. The archived runs above used a separate vocabulary and set of blanks.`,
+              tr: `Test cümlelerindeki ${int(file.testWords)} kelimenin ${int(file.testUnknown)} tanesi modelde [UNK] olarak temsil ediliyor. Ölçümde her cümledeki bilinen kelimelerin yaklaşık %15’i gizlendi. Tablo sayfaya gelen 8 bitlik modellerle ölçüldü; Python'un kendi çıktısı biraz farklı olabilir. Yukarıdaki arşiv koşusunda başka bir sözlük ve boşluk kümesi kullanıldı.`,
+              en: `Of ${int(file.testWords)} test words, ${int(file.testUnknown)} are represented as [UNK]. Evaluation masks about 15% of the known words in each sentence. The table was measured with the 8-bit models sent to the page; Python's own output can differ slightly. The archived runs above used a separate vocabulary and set of blanks.`,
             }),
           }),
           table(file),
           h("p", {
             class: "sub",
             text: T({
-              tr: `Bu testte eşit ağırlıktan öğrenilen ağırlıklara geçiş, konum kodları açıkken ilk beş isabeti ${nf(fixedWithPositions * 100, 1)} yüzde puan yükseltti. Konum kodları kapalıyken fark ${nf(fixedWithoutPositions * 100, 1)} puandı.`,
-              en: `On this test, switching from equal to learned weights raised top-5 by ${nf(fixedWithPositions * 100, 1)} percentage points with position codes on. With position codes off, the difference was ${nf(fixedWithoutPositions * 100, 1)} points.`,
+              tr: `Bu testte eşit ağırlıktan öğrenilen ağırlıklara geçiş, konum kodları açıkken ilk beş isabeti ${nf(fixedWithPositions * 100, 1)} yüzde puan yükseltti. Konum kodları kapalıyken fark ${nf(fixedWithoutPositions * 100, 1)} puandı.${kept >= limit ? ` Öğrenilen ağırlıklı konumlu modelde doğrulama kaybı son turda (${int(kept)}/${int(limit)}) en düşüktü; daha uzun bir eğitim bu farkı değiştirebilir.` : ""}`,
+              en: `On this test, switching from equal to learned weights raised top-5 by ${nf(fixedWithPositions * 100, 1)} percentage points with position codes on. With position codes off, the difference was ${nf(fixedWithoutPositions * 100, 1)} points.${kept >= limit ? ` The learned-weight model with positions had its lowest validation loss at the last epoch (${int(kept)} of ${int(limit)}); longer training could change this difference.` : ""}`,
             }),
           }),
           example(file),

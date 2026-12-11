@@ -276,12 +276,6 @@ const CODE = [
           en: R`Two traps: on tiles without buildings SpaceNet puts a placeholder <i>point</i> instead of a polygon; points are skipped. The corners also carry \(z = 0\); <code>force_2d</code> drops it.`,
         },
       },
-      {
-        p: {
-          tr: R`Güncel veri hazırlayıcı yol genişliğini yerel metre cinsinden uygular ve sonra piksele döner. Anlamsal maske, çokgenlerin iç boşluklarını korur. YOLO'nun tek dış halka kullanan nesne etiketi iç boşluk taşımaz. Sitedeki hazır modeller ve puanlar, kaydedilmiş önceki veri sürümüne aittir.`,
-          en: R`The current data preparation buffers roads in local metres before mapping them to pixels. The semantic mask preserves polygon holes. The YOLO instance label stores one exterior outline and cannot carry holes. The bundled models and scores belong to the earlier dataset snapshot.`,
-        },
-      },
     ],
   },
   {

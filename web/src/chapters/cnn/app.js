@@ -181,8 +181,14 @@ function renderFinalTest(st) {
   const button = $("#btn-final-test");
   const reference = st.restored?.origin === "PyTorch";
   const active = finalTestRequest || st.evaluating;
-  button.hidden = st.state !== "done" || reference || Boolean(st.test);
-  button.disabled = st.running || active;
+  const hide = st.state !== "done" || reference || Boolean(st.test);
+  if (hide && !button.hidden && document.activeElement === button) {   // the test is done: continue from its result
+    const result = $("#tile-test-sub");
+    result.tabIndex = -1;
+    result.focus({ preventScroll: true });
+  }
+  button.hidden = hide;
+  button.setAttribute("aria-disabled", String(Boolean(st.running || active)));   // focusable while it works
   const count = st.dataset_sizes?.test ?? 10000;
   const result = st.test
     ? `${fmtInt(Math.round(st.test.acc * count / 100))}/${fmtInt(count)} · ${t("tile.loss", { v: fmtNum(st.test.loss, 4) })}`
@@ -471,7 +477,7 @@ $("#btn-stop").addEventListener("click", async () => {
 });
 
 $("#btn-final-test").addEventListener("click", async () => {
-  if (!lastStatus || finalTestRequest || lastStatus.evaluating) return;
+  if (!lastStatus || finalTestRequest || lastStatus.evaluating || lastStatus.running) return;
   finalTestRequest = true;
   finalTestError = "";
   renderStatus(lastStatus);
@@ -891,7 +897,8 @@ export function syncInference() {
   if (model && model.version !== infer.modelVersion) {
     const changed = infer.modelVersion !== null;
     infer.modelVersion = model.version;
-    if (changed && infer.last) requestPredict(infer.last, { changed: true });
+    // a newer model of the same run (a new epoch): the shown result and an open zoom stay until the new one arrives
+    if (changed && infer.last) requestPredict(infer.last);
   }
 }
 
