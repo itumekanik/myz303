@@ -9,6 +9,17 @@ import { contextVectors, nearestSameGroup, occurrences } from "../../engines/att
 import type { Sentence } from "../../engines/attention/sentences.ts";
 import type { PracticeSection } from "../../shared/practice.ts";
 
+const SUPERSCRIPT = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+/** A tiny number as 1,2·10⁻¹⁶ in Turkish and 1.2·10⁻¹⁶ in English (no DOM here: the unit tests build these questions). */
+const sci = (v: number, lang: "tr" | "en"): string => {
+  if (v === 0) return "0";
+  const [m, e] = v.toExponential(1).split("e");
+  const exp = String(Number(e))
+    .replace(/\d/g, (c) => SUPERSCRIPT[Number(c)])
+    .replace("-", "⁻");
+  return `${lang === "tr" ? m.replace(".", ",") : m}·10${exp}`;
+};
+
 /** What the experiments need, loaded when the first one runs: the three models and the corpus's sentences. */
 export interface AttLab {
   vocab: readonly string[];
@@ -62,8 +73,8 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           id: "a-one",
           kind: "choice",
           q: {
-            tr: `6. bölümün word2vec'i "basınç"a kaç vektör verir? (Kelime 448 cümlede, 15 dalın çoğunda geçiyor.)`,
-            en: `How many vectors does chapter 6's word2vec give "basınç"? (The word is in 448 sentences, in most of the 15 branches.)`,
+            tr: `6. bölümün word2vec'i "basınç"a kaç vektör verir? (Kelime derlemde 448 kez geçiyor, 426 cümlede ve 15 dalın çoğunda.)`,
+            en: `How many vectors does chapter 6's word2vec give "basınç"? (The word occurs 448 times in the corpus, in 426 sentences and in most of the 15 branches.)`,
           },
           options: [
             { text: { tr: "Bir", en: "One" } },
@@ -75,7 +86,7 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
               },
             },
             {
-              text: { tr: "Geçtiği cümle sayısı kadar (448)", en: "As many as its sentences (448)" },
+              text: { tr: "Geçtiği cümle sayısı kadar (426)", en: "As many as its sentences (426)" },
               why: {
                 tr: "Cümleye göre değişen vektör dikkatin işi; word2vec'in tablosunda her kelimenin tek satırı var.",
                 en: "A vector that changes with the sentence is attention's job; word2vec's table has one row per word.",
@@ -135,8 +146,8 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
               {
                 text: { tr: "Cümlenin konusu", en: "The sentence's topic" },
                 why: {
-                  tr: "Konu kalır: Anlamlar sekmesinde düz ortalama dalları %89 ayırıyor.",
-                  en: "The topic stays: on the Meanings tab the plain average tells the branches apart 89% of the time.",
+                  tr: "Konu kalır: Anlamlar sekmesinde düz ortalama 'basınç'ın dallarını %87 ayırıyor.",
+                  en: "The topic stays: on the Meanings tab the plain average tells the branches of 'basınç' apart 87% of the time.",
                 },
               },
               {
@@ -366,15 +377,18 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
               },
               {
                 text: { tr: "muayene", en: "muayene (inspection)" },
-                why: { tr: "İş güvenliğinin terimi: listenin başında.", en: "A term of occupational safety: at the top of the list." },
+                why: {
+                  tr: "Çelik yapılarda kaynakların muayenesi: listenin başında.",
+                  en: "The inspection of welds in steel structures: at the top of the list.",
+                },
               },
             ],
             2,
           ),
           answer: 2,
           explain: {
-            tr: "Bağlaçlar ve yardımcı kelimeler (dolayısıyla, denir, ise, yani) her dalda geçer, dal hakkında bir şey söylemez; sorgu onlara en az ağırlığı vermeyi öğrendi. Teori 3'ün demosu listeyi sayfada eğiterek bulur.",
-            en: "Conjunctions and helper words (dolayısıyla, denir, ise, yani) occur in every branch and say nothing about it; the query learned to give them the least weight. The demo of Theory 3 finds the list by training on the page.",
+            tr: "Genel kelimeler, bağlaçlar ve fiiller (dolayısıyla, denir, alır, geçer, ise) dalların çoğunda geçer, dal hakkında bir şey söylemez; sorgu onlara en az ağırlığı vermeyi öğrendi. Teori 3'ün demosu listeyi sayfada eğiterek bulur.",
+            en: "General words, conjunctions and verbs (dolayısıyla, denir, alır, geçer, ise) occur in most branches and say nothing about the branch; the query learned to give them the least weight. The demo of Theory 3 finds the list by training on the page.",
           },
         },
       ],
@@ -748,8 +762,8 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           ),
           answer: 1,
           explain: {
-            tr: "Boşluğu doldurmaya yarayan kelimeye bakmak kaybı düşürür; geri yayılım bunu W_Q ve W_K'ya taşır. Başlıkların uzaklıkları (biri yakın, biri bütün cümle) bu yüzden kendiliğinden ortaya çıkar.",
-            en: "Looking at the word that helps fill the blank lowers the loss; backpropagation carries that to W_Q and W_K. That is why the heads' distances (one near, one the whole sentence) come about by themselves.",
+            tr: "Boşluğu doldurmaya yarayan kelimeye bakmak kaybı düşürür; geri yayılım bunu W_Q ve W_K matrislerine taşır. Başlıkların uzaklıkları (biri yakın, biri daha geniş) bu yüzden kendiliğinden ortaya çıkar.",
+            en: "Looking at the word that helps fill the blank lowers the loss; backpropagation carries that to W_Q and W_K. That is why the heads' distances (one near, one wider) come about by themselves.",
           },
         },
       ],
@@ -821,8 +835,8 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
             },
           ],
           explain: {
-            tr: R`\(\omega_i = 10000^{-2i/d}\), \(i = 0 \dots 24\): 25 frekans, her biri bir (sin, cos) çifti. En hızlısı her 6,3 kelimede bir döner, en yavaşı binlerce kelimede.`,
-            en: R`\(\omega_i = 10000^{-2i/d}\), \(i = 0 \dots 24\): 25 frequencies, each a (sin, cos) pair. The fastest turns once every 6.3 words, the slowest over thousands of words.`,
+            tr: R`\(\omega_i = 10000^{-2i/d}\), \(i = 0 \dots 24\): 25 frekans, her biri bir (sin, cos) çifti. En hızlısı her 6,3 kelimede bir döner, en yavaşı on binlerce kelimede.`,
+            en: R`\(\omega_i = 10000^{-2i/d}\), \(i = 0 \dots 24\): 25 frequencies, each a (sin, cos) pair. The fastest turns once every 6.3 words, the slowest over tens of thousands of words.`,
           },
         },
         {
@@ -858,8 +872,8 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           ),
           answer: 2,
           explain: {
-            tr: "Konumsuz dikkat %15,9 ile eşit ağırlığın %15,3'ünden pek iyi değil; konum kodlarıyla %19,8. Sıra, bu görevde dikkatin işe yaraması için gerekli.",
-            en: "Attention without positions, at 15.9%, is hardly better than the same weight's 15.3%; with position codes, 19.8%. In this task, the order is what makes attention work.",
+            tr: "Konumsuz dikkat %15,9 ile eşit ağırlığın %15,3'ünden pek iyi değil; konum kodlarıyla %19,8. Kayıpta ise konumsuz model konumluya yakın (6,13'e 6,07): olasılıkları iyi dağıtıyor ama doğru kelimeyi öne koyamıyor. Sıra, doğru kelimeyi bulmak için gerekli.",
+            en: "Attention without positions, at 15.9%, is hardly better than the same weight's 15.3%; with position codes, 19.8%. In loss, though, the model without positions is close to the one with positions (6.13 against 6.07): it spreads its probabilities well but cannot put the right word first. The order is what finds the right word.",
           },
         },
       ],
@@ -1011,8 +1025,8 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           }),
           tryIt: { tab: "attend" },
           explain: {
-            tr: `"güçlü kolon … kiriş": model karşıtı buluyor. 0. başlık [MASK]'tan kiriş ve kolon'a bakıyor; konum kodları "güçlü"nün kolondan önce geldiğini söylüyor. Olasılık yalnızca %9,6: model emin değil ama doğru kelimeyi öne koyuyor.`,
-            en: `"güçlü kolon … kiriş": the model finds the opposite. Head 0 looks from [MASK] at kiriş and kolon; the position codes say that "güçlü" comes before kolon. The probability is only 9.6%: the model is not sure, but it puts the right word first.`,
+            tr: `"güçlü kolon … kiriş": model karşıtı buluyor. [MASK] iki başlıkta da en çok kiriş ve kolona bakıyor; konum kodları "güçlü"nün kolondan önce geldiğini söylüyor. Olasılık yalnızca %9,6: model emin değil ama doğru kelimeyi öne koyuyor.`,
+            en: `"güçlü kolon … kiriş": the model finds the opposite. In both heads [MASK] looks most at kiriş and kolon; the position codes say that "güçlü" comes before kolon. The probability is only 9.6%: the model is not sure, but it puts the right word first.`,
           },
         },
         {
@@ -1067,7 +1081,7 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
             for (let u = 0; u < a.length; u++) m = Math.max(m, Math.abs(a[u] - b[u]));
             return { answer: m < 1e-9 ? 0 : m < 0.005 ? 1 : m < 0.2 ? 2 : 3, values: [m] };
           },
-          describe: ([m]) => ({ tr: `En büyük değişim: ${m.toExponential(1)}.`, en: `The largest change: ${m.toExponential(1)}.` }),
+          describe: ([m]) => ({ tr: `En büyük değişim: ${sci(m, "tr")}.`, en: `The largest change: ${sci(m, "en")}.` }),
           tryIt: { tab: "theory", section: "a-order" },
           explain: {
             tr: "Konumsuz model için cümle bir kelime kümesidir. Değişim yalnızca kayan noktalı toplamların sırasından: \\(10^{-16}\\) mertebesinde.",
@@ -1102,16 +1116,16 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           }),
           tryIt: { tab: "attend" },
           explain: {
-            tr: "0. başlık kelimenin kendisine ve iki komşusuna bakıyor; 1. başlık bütün cümleye yayılıyor. Kimse bu görevleri vermedi: boşluk doldurmak ikisini de ödüllendirdi.",
-            en: "Head 0 looks at the word itself and its two neighbours; head 1 spreads over the whole sentence. Nobody gave these jobs: filling blanks rewarded both.",
+            tr: "0. başlık kelimenin kendisine ve iki komşusuna bakıyor; 1. başlık daha geniş bakıyor. Kimse bu görevleri vermedi: boşluk doldurmak ikisini de ödüllendirdi.",
+            en: "Head 0 looks at the word itself and its two neighbours; head 1 looks wider. Nobody gave these jobs: filling blanks rewarded both.",
           },
         },
         {
           id: "x-basinc",
           kind: "model",
           q: {
-            tr: `"basınç"ın en kalabalık üç dalındaki cümlelerinde, kelime gizliyken h vektörüne en yakın öbür cümle ne sıklıkla aynı daldan? (Hep en kalabalık dalı söylemek %39 verir.)`,
-            en: `In the sentences of the three largest branches of "basınç", with the word hidden, how often is the other sentence nearest its h vector from the same branch? (Always saying the largest branch gives 39%.)`,
+            tr: `"basınç" en kalabalık üç dalında 236 kez geçiyor. Kelime gizliyken her geçişin h vektörüne başka bir cümleden en yakın geçiş ne sıklıkla aynı daldan? (Hep en kalabalık dalı söylemek %39 verir.)`,
+            en: `"basınç" occurs 236 times in its three largest branches. With the word hidden, how often is the occurrence of another sentence nearest each h vector from the same branch? (Always saying the largest branch gives 39%.)`,
           },
           options: [
             { tr: "%50'den az", en: "Less than 50%" },
@@ -1136,8 +1150,12 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
               found.length,
               w.d,
               found.map((o) => o.row.branch),
+              found.map((o) => o.row),
             ).share;
-            return { answer: share < 0.5 ? 0 : share < 0.7 ? 1 : share < 0.9 ? 2 : 3, values: [Math.round(share * 1000), found.length] };
+            return {
+              answer: share < 0.5 ? 0 : share < 0.7 ? 1 : share < 0.9 ? 2 : 3,
+              values: [Math.round(share * 1000), new Set(found.map((o) => o.row)).size],
+            };
           },
           describe: ([share, n]) => ({
             tr: `${n} cümlede %${Math.round(share / 10)}.`,
@@ -1145,8 +1163,8 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           }),
           tryIt: { tab: "senses" },
           explain: {
-            tr: "Bağlam anlamı ayırıyor: %82, tahminin çok üstünde. Ama dürüst not: öbür kelimelerin düz ortalaması %89. Konuyu ayırmaya ortalama yetiyor; dikkatin vektörü boşluğa ne gelebileceğini taşıyor.",
-            en: "The context tells the meanings apart: 82%, far above the guess. But an honest note: the plain average of the other words gives 89%. The average is enough to tell the topic; attention's vector carries what can stand in the blank.",
+            tr: "Bağlam anlamı ayırıyor: %80, tahminin çok üstünde. Ama dürüst not: öbür kelimelerin düz ortalaması %87. Konuyu ayırmaya ortalama yetiyor; dikkatin vektörü boşluğa ne gelebileceğini taşıyor.",
+            en: "The context tells the meanings apart: 80%, far above the guess. But an honest note: the plain average of the other words gives 87%. The average is enough to tell the topic; attention's vector carries what can stand in the blank.",
           },
         },
       ],

@@ -29,19 +29,26 @@ export function restoreFocus(host: Element, key: string | null): void {
 }
 
 const themeDraws = new WeakMap<object, () => void>();
+const themeOwners = new Set<WeakRef<object>>();
+let themeListening = false;
 
 /**
- * Calls `draw` on every theme change for as long as `owner` lives. The listener holds `owner` only weakly and the
- * drawing is kept with it, so a plot that has left the page (the Training tab draws a new eigenvalue plot every
- * epoch) can be collected with its canvas; its listener then removes itself.
+ * Calls `draw` on every theme change for as long as `owner` lives. One listener for the whole page holds the
+ * owners only weakly and the drawing is kept with each, so a plot that has left the page (the Training tabs draw
+ * new plots every epoch, a language switch builds a tab again) can be collected with its canvas; the owners that
+ * were collected are forgotten at the next registration or theme change.
  */
 export function onThemeChange(owner: object, draw: () => void): void {
   themeDraws.set(owner, draw);
-  const ref = new WeakRef(owner);
-  const listener = () => {
-    const o = ref.deref();
-    if (o) themeDraws.get(o)?.();
-    else document.removeEventListener("theme-change", listener);
-  };
-  document.addEventListener("theme-change", listener);
+  for (const r of themeOwners) if (!r.deref()) themeOwners.delete(r);
+  themeOwners.add(new WeakRef(owner));
+  if (themeListening) return;
+  themeListening = true;
+  document.addEventListener("theme-change", () => {
+    for (const r of themeOwners) {
+      const o = r.deref();
+      if (o) themeDraws.get(o)?.();
+      else themeOwners.delete(r);
+    }
+  });
 }

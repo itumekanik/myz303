@@ -40,7 +40,7 @@ import {
   nearestSameGroup,
   occurrences,
 } from "../../src/engines/attention/read.ts";
-import { chooseBlanks, corpusData, idsOf, sentencesOf } from "../../src/engines/attention/sentences.ts";
+import { chooseBlanks, corpusData, encodeText, idsOf, sentencesOf } from "../../src/engines/attention/sentences.ts";
 import { branchesOf } from "../../src/engines/text/text.ts";
 
 const web = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -176,6 +176,37 @@ describe("attention: training, step for step against PyTorch (float64)", () => {
     });
   }
 
+  for (const py of fx.digested) {
+    const s = settingsOf(py.settings);
+    it(`trains the same model: ${s.mix}, positions ${s.positions}, ${s.heads} heads of ${s.dim / s.heads}, residual ${s.residual}, pieces of ${s.minWords}–${s.maxLen} words`, () => {
+      const d = corpusData(docs, vocab, py.settings.branches, { maxLen: s.maxLen, minWords: s.minWords });
+      assert.equal(d.vocab.length, py.vocab);
+      const t = new Trainer(d.vocab.length, s, d.train, d.valid, d.counts, null);
+      for (let e = 0; e < s.epochs; e++) finish(t.epochSteps());
+      assert.ok(
+        relDiff(
+          t.history.map((r) => r.train),
+          py.history.map((r: { train: number }) => r.train),
+        ) < 1e-9,
+        "training losses",
+      );
+      assert.equal(t.best!.epoch, py.best);
+      for (const name of ["words", "special", "Wq", "Wk", "Wv", "Wo", "bias"] as const) {
+        const w = t.best!.w[name];
+        const want = py.weights[name];
+        let sum = 0;
+        let squares = 0;
+        for (const v of w) {
+          sum += v;
+          squares += v * v;
+        }
+        assert.ok(relDiff(w.subarray(0, want.first.length), want.first) < 1e-9, `${name}: first numbers`);
+        assert.ok(Math.abs(sum - want.sum) < 1e-9 * Math.max(1, Math.abs(want.sum)), `${name}: sum ${sum} vs ${want.sum}`);
+        assert.ok(Math.abs(squares - want.squares) < 1e-9 * want.squares, `${name}: sum of squares`);
+      }
+    });
+  }
+
   it("has the gradient of the loss (finite differences)", () => {
     for (const change of [{}, { mix: "uniform" as const, residual: false }, { heads: 1 }]) {
       const s: Settings = { ...SETTINGS, dim: 6, heads: 2, init: "random", maxLen: 8, ...change };
@@ -195,7 +226,9 @@ describe("attention: training, step for step against PyTorch (float64)", () => {
       for (const name of names) {
         const p = w[name];
         const grad = g[name]!;
-        for (const i of [0, 7, p.length - 1]) {
+        // the words of the sentence (3, 5, 2: input and output side), an output-only word (8), and [UNK], [MASK]
+        const at = name === "words" ? [3 * 6, 5 * 6 + 2, 2 * 6 + 5, 8 * 6 + 1] : name === "special" ? [1, 6 + 4] : [0, 7, p.length - 1];
+        for (const i of at) {
           const keep = p[i];
           p[i] = keep + 1e-6;
           const up = lossOf();
@@ -318,13 +351,15 @@ describe("attention: the shipped models", async () => {
       .slice(0, 3)
       .map((x) => x.b);
     const found = all.filter((o) => top.includes(o.row.branch));
-    assert.equal(found.length, fx.senses.sentences);
+    assert.equal(found.length, fx.senses.occurrences);
+    assert.equal(new Set(found.map((o) => o.row)).size, fx.senses.sentences);
     const groups = found.map((o) => o.row.branch);
+    const where = found.map((o) => o.row);
     const w = models.attention;
-    const vis = nearestSameGroup(contextVectors(w, found, false), found.length, w.d, groups).share;
-    const hid = nearestSameGroup(contextVectors(w, found, true), found.length, w.d, groups).share;
+    const vis = nearestSameGroup(contextVectors(w, found, false), found.length, w.d, groups, where).share;
+    const hid = nearestSameGroup(contextVectors(w, found, true), found.length, w.d, groups, where).share;
     const sgns = await modelOf(textModels, "sgns-0");
-    const avg = nearestSameGroup(averageOfOthers(Float64Array.from(sgns.vectors), w.d, found), found.length, w.d, groups).share;
+    const avg = nearestSameGroup(averageOfOthers(Float64Array.from(sgns.vectors), w.d, found), found.length, w.d, groups, where).share;
     assert.ok(Math.abs(vis - fx.senses["attention, word visible"]) < 1e-12, `visible ${vis}`);
     assert.ok(Math.abs(hid - fx.senses["attention, word hidden"]) < 1e-12, `hidden ${hid}`);
     assert.ok(Math.abs(avg - fx.senses["average of the other words"]) < 1e-12, `average ${avg}`);
@@ -345,7 +380,7 @@ describe("attention: the branch classifier of Theory 3", async () => {
       const m = finish(trainPoolSteps(train, labels, vectors, sgns.dim, names.length, mode, { epochs: 2, lr: 0.01, batch: 64, seed: 0 }));
       const want = fx.pool[mode];
       assert.ok(relDiff(m.q, want.q.length ? want.q : new Array(m.d).fill(0)) < 1e-9 || mode === "average", "q");
-      assert.ok(relDiff(m.W.subarray(0, 40), want.W) < 1e-9, "W");
+      assert.ok(relDiff(m.W, want.W) < 1e-9, "W");
       assert.ok(relDiff(m.b, want.b) < 1e-9, "b");
       assert.ok(Math.abs(poolAccuracy(m, test, testLabels, vectors) - want.accuracy) < 1e-12);
     });
@@ -353,5 +388,14 @@ describe("attention: the branch classifier of Theory 3", async () => {
   it("encodes a sentence typed by hand with the vocabulary ([UNK] for an unknown word)", () => {
     const ids = idsOf(["kolon", "qqq", "ve"], full.index, vocab.length);
     assert.deepEqual([...ids], [full.index.get("kolon"), vocab.length, full.index.get("ve")]);
+  });
+
+  it("reads typed sentences as Attention_Corpus.encode() does: [MASK] or _, cases, symbols, NFD, 32 words", () => {
+    for (const t of fx.typed) {
+      const e = encodeText(t.text, full.index, vocab.length);
+      assert.deepEqual(e.words, t.words, t.text);
+      assert.deepEqual([...e.ids], t.ids, t.text);
+      assert.equal(e.cut, t.cut, t.text);
+    }
   });
 });

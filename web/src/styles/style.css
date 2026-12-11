@@ -788,6 +788,8 @@ code.ic {
   background: #333; color: #ddd; border: 1px solid #444; font: inherit; font-size: 12px;
 }
 .code-copy:hover { background: #3c3c3c; color: #fff; }
+/* a narrow phone: the window dots make room for the file name and the copy button */
+@media (max-width: 420px) { .code-dots { display: none; } .code-head { gap: 8px; } }
 .code-body { overflow-x: auto; padding: 10px 0; font-family: var(--mono); font-size: 13.5px; line-height: 1.6; color: #d4d4d4; }
 .code.tall .code-body { max-height: 640px; overflow-y: auto; }
 .code-line { display: flex; min-width: max-content; padding-right: 16px; position: relative; }
@@ -2235,15 +2237,16 @@ button.at-word { cursor: pointer; }
 .at-word.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .at-word.hidden .at-word-text { font-family: var(--mono); font-size: 12.5px; }
 .at-word.unknown { border-style: dashed; color: var(--muted); }
-.at-word-w { font-size: 10.5px; line-height: 1.1; color: var(--text-2); font-variant-numeric: tabular-nums; }
-.at-models { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; align-items: start; }
+/* the weight wears the word's own ink: on the darkest shade a second ink falls under 4.5:1 in the dark theme */
+.at-word-w { font-size: 10.5px; line-height: 1.1; color: inherit; font-variant-numeric: tabular-nums; }
+.at-models { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px 20px; align-items: start; }
 .at-model { display: grid; gap: 6px; min-width: 0; }
 .at-guesses { display: grid; gap: 4px; margin: 0; padding-left: 1.8em; font-size: 13.5px; }
 .at-guesses li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .at-guesses li.right .at-guess-word { font-weight: 700; color: var(--good-text); }
 .at-guess-word { min-width: 6.5em; }
 .at-tick { color: var(--good-text); font-size: 12.5px; }
-.at-matrices { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 20px; align-items: start; }
+.at-matrices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px 20px; align-items: start; }
 .at-matrix-block { display: grid; gap: 6px; min-width: 0; }
 .at-matrix-wrap { overflow-x: auto; min-width: 0; }
 .at-matrix { border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
@@ -2259,6 +2262,6 @@ button.at-word { cursor: pointer; }
 .at-matrix tr.mark th, .at-matrix th.mark { color: var(--accent-strong); font-weight: 700; }
 .at-step { display: grid; gap: 6px; margin-top: 4px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 8px 8px 0; }
 .at-step p { margin: 0; line-height: 1.5; }
-.at-kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px 14px; }
+.at-kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 8px 14px; }
 .at-small { font-size: 12px; }
 .at-small td { font-family: var(--mono); font-size: 11.5px; }

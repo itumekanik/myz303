@@ -84,6 +84,11 @@ def settings(**changes):
         raise TypeError(f"unknown settings: {', '.join(sorted(unknown))} (known: {', '.join(SETTINGS)})")
     s = {**SETTINGS, **changes}
     s["branches"] = tuple(s["branches"] or ())
+    for key in ("dim", "heads", "epochs", "batch", "max_len", "min_words"):
+        if s[key] < 1:
+            raise SystemExit(f"{key} must be at least 1 (it is {s[key]})")
+    if not 0 < s["blanks"] <= 1 or s["lr"] <= 0 or s["lr_words"] < 0:
+        raise SystemExit("blanks must be in (0, 1], lr above 0, lr_words at least 0")
     if s["dim"] % s["heads"]:
         raise SystemExit(f"dim {s['dim']} must be divisible by heads {s['heads']}")
     return s
@@ -135,7 +140,8 @@ class Data:
     vocab: list          # the words a blank can be: chapter 6's vocabulary (or its words in the chosen branches)
     train: list          # sentences to learn from
     valid: list          # sentences that choose the epoch (one training document of each branch)
-    test: list           # sentences of the 45 documents chapter 6 keeps apart: the model never reads them
+    test: list           # sentences of the 45 documents chapter 6 keeps apart: the attention never trains on them
+                         # (chapter 6's word vectors, its starting point, were trained on all the documents)
     counts: np.ndarray   # how often each word occurs in the training sentences
 
 
@@ -176,14 +182,23 @@ def choose_blanks(ids, V, rand, share):
     return np.sort(known[E.shuffled(len(known), rand)[:k]])
 
 
-def word2vec_vectors(docs, vocab):
-    """Chapter 6's word vectors (skip-gram, seed 0), from runs/embeddings/; trained first if they are not there."""
-    path = E.run_path("sgns", E.DIM, E.WINDOW, 0)
+def word2vec_vectors(docs, vocab, tag=None):
+    """Chapter 6's word vectors (skip-gram, seed 0) of the same corpus, from runs/embeddings/; trained first if they
+    are not there. tag names a corpus of your own, as in Embeddings_Corpus.py."""
+    path = E.run_path("sgns", E.DIM, E.WINDOW, 0, tag)
+    if not path.exists() and len(vocab) <= E.DIM:
+        raise SystemExit(f"only {len(vocab)} words occur at least {E.MIN_COUNT} times: too few for chapter 6's "
+                         f"{E.DIM}-dimensional word2vec. Start from random vectors: --init random (and a smaller --dim)")
     if not path.exists():
-        print(f"{path} is not there: training chapter 6's word2vec first (python Embeddings_Corpus.py train --seed 0)")
+        print(f"{path} is not there: training chapter 6's word2vec on this corpus first "
+              f"(python Embeddings_Corpus.py train --seed 0{f' --corpus …' if tag else ''})")
         E.save_run(E.sgns_embeddings(docs, seed=0, device="cpu"), path)
     run = E.load_run(path, {"dim": E.DIM, "window": E.WINDOW, "min_count": E.MIN_COUNT, "seed": 0})
     index = {w: i for i, w in enumerate(run["vocab"])}
+    missing = [w for w in vocab if w not in index]
+    if missing:
+        raise SystemExit(f"{path} was trained on another corpus ({', '.join(missing[:3])} … are not in it): "
+                         "delete it and run again")
     return np.array([run["vectors"][index[w]] for w in vocab])
 
 
@@ -292,17 +307,19 @@ def evaluate(model, rows, device="cpu", batch=256, seed=EVAL_SEED):
             top5 += (rank < 5).sum().item()
             n += len(y)
     model.train()
+    if not n:       # no sentences, or none with a known word (a corpus of your own with a small branch)
+        return {"loss": math.nan, "top1": math.nan, "top5": math.nan, "blanks": 0}
     return {"loss": loss / n, "top1": top1 / n, "top5": top5 / n, "blanks": n}
 
 
-def train(docs, log=print, device="cpu", dtype=torch.float32, **kwargs):
+def train(docs, log=print, device="cpu", dtype=torch.float32, tag=None, **kwargs):
     """Trains a model with settings(**kwargs): Adam on the mean loss of the blanks (the word vectors with a smaller
     step), new blanks in every epoch, and the weights of the epoch with the lowest validation loss are kept.
     Returns the model, the data and the history (one row per epoch)."""
     s = settings(**kwargs)
     data = corpus_data(docs, s)
     V = len(data.vocab)
-    vectors = word2vec_vectors(docs, data.vocab) if s["init"] == "word2vec" else None
+    vectors = word2vec_vectors(docs, data.vocab, tag) if s["init"] == "word2vec" else None
     rand = E.Rand(s["seed"])
     model = FillBlank(V, s, vectors, data.counts, rand, dtype).to(device)
     mine = [model.words, model.bias]                # the words' own numbers: fine-tuned with a smaller step
@@ -360,7 +377,7 @@ def save_model(model, data, history, path):
     print(f"saved {path}")
 
 
-def load_model(docs, path, s, device="cpu", train_if_missing=True):
+def load_model(docs, path, s, device="cpu", train_if_missing=True, tag=None):
     """A saved model, or one trained now if it is not there."""
     if path.exists():
         saved = torch.load(path, weights_only=False, map_location=device)
@@ -375,7 +392,7 @@ def load_model(docs, path, s, device="cpu", train_if_missing=True):
     if not train_if_missing:
         raise SystemExit(f"{path} is not there yet: train it first")
     print(f"training {path.name} …")
-    model, data, history = train(docs, device=device, **s)
+    model, data, history = train(docs, device=device, tag=tag, **s)
     save_model(model, data, history, path)
     return model, data, history
 
@@ -384,12 +401,14 @@ def load_model(docs, path, s, device="cpu", train_if_missing=True):
 # 3. Reading the model
 # =====================================================================
 def encode(model, data, text):
-    """A sentence typed by hand: its words, and their numbers; [MASK] (or _) marks a blank."""
+    """A sentence typed by hand: its words and their numbers ([MASK] or _ marks a blank), at most max_len words
+    (the model was trained on pieces of that length), and how many words were cut after them."""
     text = re.sub(r"\[mask\]|_+", " qqmaskqq ", text, flags=re.IGNORECASE)
-    words = E.words(text)[: model.s["max_len"]]
+    every = E.words(text)
+    words = every[: model.s["max_len"]]
     index = {w: i for i, w in enumerate(data.vocab)}
     ids = [model.V + 1 if w == "qqmaskqq" else index.get(w, model.V) for w in words]
-    return [MASK if w == "qqmaskqq" else w for w in words], np.array(ids, dtype=np.int64)
+    return [MASK if w == "qqmaskqq" else w for w in words], np.array(ids, dtype=np.int64), len(every) - len(words)
 
 
 def run_one(model, ids):
@@ -400,10 +419,13 @@ def run_one(model, ids):
 
 
 def fill(model, data, text, k=5):
-    words, ids = encode(model, data, text)
+    words, ids, cut = encode(model, data, text)
+    if cut:
+        print(f"note: only the first {len(words)} words are used; {cut} were cut")
     holes = np.flatnonzero(ids == model.V + 1)
     if not len(holes):
-        raise SystemExit('no blank: write [MASK] (or _) where a word is missing, e.g. "kolonlar düşey [MASK] taşır"')
+        raise SystemExit('no blank: write [MASK] (or _) where a word is missing, e.g. "kolonlar düşey [MASK] taşır"'
+                         + (f" (a blank after word {len(words)} was cut)" if cut else ""))
     H, _ = run_one(model, ids)
     out = []
     for i in holes:
@@ -415,7 +437,11 @@ def fill(model, data, text, k=5):
 
 
 def attend(model, data, text):
-    words, ids = encode(model, data, text)
+    words, ids, cut = encode(model, data, text)
+    if not words:
+        raise SystemExit("no words in the sentence")
+    if cut:
+        print(f"note: only the first {len(words)} words are used; {cut} were cut")
     _, A = run_one(model, ids)
     return words, A.numpy()
 
@@ -435,6 +461,8 @@ def head_distances(model, rows, reach=6):
             sums[:, d + reach] += (A * (off == d)).sum((1, 2))
         sums[:, -1] += (A * (np.abs(off) > reach)).sum((1, 2))
         n += L
+    if not n:
+        raise SystemExit("no sentences to measure the heads on")
     return sums / n
 
 
@@ -445,26 +473,31 @@ def occurrences(docs, data, word):
     return [(r, i) for r in rows for i, w in enumerate(r.words) if w == word]
 
 
-def nearest_same_branch(vectors, branches):
-    """For every vector, is its nearest other vector (cosine) from the same branch? The share of yes."""
+def nearest_same_branch(vectors, branches, sentences=None):
+    """For every vector, is its nearest vector (cosine) of another sentence from the same branch? The share of yes.
+    sentences says which sentence every vector comes from (a word can occur twice in one sentence)."""
     U = vectors / np.maximum(np.linalg.norm(vectors, axis=1, keepdims=True), 1e-12)
     S = U @ U.T
-    np.fill_diagonal(S, -np.inf)
+    if sentences is None:
+        np.fill_diagonal(S, -np.inf)
+    else:
+        same = np.array(sentences)
+        S[same[:, None] == same[None, :]] = -np.inf
     near = S.argmax(1)
     return float(np.mean(np.array(branches)[near] == np.array(branches)))
 
 
-def senses(docs, model, data, word, top=3, vectors=None):
+def senses(docs, model, data, word, top=3, vectors=None, tag=None):
     """A word's vector in each of its sentences of its `top` most frequent branches (h at its place, the word
     visible and the word hidden), against the plain average of the other words' vectors (chapter 6 gives the word
     itself one vector for every sentence). How well do the branches separate?"""
     found = occurrences(docs, data, word)
     mine = {b for b, _ in Counter(r.branch for r, _ in found).most_common(top)}
     found = [(r, i) for r, i in found if r.branch in mine]
-    if len(found) < 3:
-        raise SystemExit(f"{word}: {len(found)} sentences; a word needs at least 3")
+    if len({id(r) for r, _ in found}) < 3:
+        raise SystemExit(f"{word}: in {len({id(r) for r, _ in found})} sentences; a word needs at least 3")
     visible, hidden, average = [], [], []
-    w2v = word2vec_vectors(docs, data.vocab) if vectors is None else vectors
+    w2v = word2vec_vectors(docs, data.vocab, tag) if vectors is None else vectors
     for r, i in found:
         H, _ = run_one(model, r.ids)
         visible.append(H[i].numpy())
@@ -475,12 +508,13 @@ def senses(docs, model, data, word, top=3, vectors=None):
         others = [j for j in np.delete(r.ids, i) if j < model.V]
         average.append(w2v[others].mean(0) if others else np.zeros(model.s["dim"]))
     branches = [r.branch for r, _ in found]
+    where = [id(r) for r, _ in found]            # which sentence: a neighbour from the same sentence does not count
     largest = Counter(branches).most_common(1)[0][1] / len(branches)
-    return {"sentences": len(found), "by branch": Counter(branches).most_common(),
-            "largest branch": largest,
-            "attention, word visible": nearest_same_branch(np.array(visible), branches),
-            "attention, word hidden": nearest_same_branch(np.array(hidden), branches),
-            "average of the other words": nearest_same_branch(np.array(average), branches)}
+    return {"occurrences": len(found), "sentences": len(set(where)), "by branch": Counter(branches).most_common(),
+            "known": word in set(data.vocab), "largest branch": largest,
+            "attention, word visible": nearest_same_branch(np.array(visible), branches, where),
+            "attention, word hidden": nearest_same_branch(np.array(hidden), branches, where),
+            "average of the other words": nearest_same_branch(np.array(average), branches, where)}
 
 
 # =====================================================================
@@ -556,10 +590,12 @@ def pool_accuracy(model, rows, vectors, names):
     return float((z.argmax(1) == y).double().mean()), a, rows
 
 
-def pool(docs):
+def pool(docs, tag=None):
     s = settings()
     data = corpus_data(docs, s)
-    vectors = word2vec_vectors(docs, data.vocab)
+    if not data.test:
+        raise SystemExit("no test sentences: a branch needs at least 3 documents for one to be kept apart")
+    vectors = word2vec_vectors(docs, data.vocab, tag)
     names = E.branches(docs)
     started = time.time()
     models = {mode: train_pool(data, vectors, names, mode) for mode in ("average", "attention")}
@@ -577,7 +613,7 @@ def pool(docs):
           ", ".join(data.vocab[i] for i in order[:25]))
     print("... and least:", ", ".join(data.vocab[i] for i in order[::-1][:15]))
     acc, a, rows = pool_accuracy(m, data.test, vectors, names)
-    for k in (0, 5, 17):
+    for k in [k for k in (0, 5, 17) if k < len(rows)]:
         r = rows[k]
         print(f"  [{r.branch}] " + " ".join(f"{w}({100 * float(x):.0f})" if r.ids[j] < len(vectors) else f"{w}(–)"
                                              for j, (w, x) in enumerate(zip(r.words, a[k]))))
@@ -596,7 +632,7 @@ def hf(text, name="dbmdz/bert-base-turkish-cased"):
     tok = AutoTokenizer.from_pretrained(name)
     bert = AutoModelForMaskedLM.from_pretrained(name, attn_implementation="eager")
     bert.eval()
-    text = re.sub(r"_+", tok.mask_token, text.replace("[MASK]", tok.mask_token))
+    text = re.sub(r"\[mask\]|_+", tok.mask_token, text, flags=re.IGNORECASE)
     inputs = tok(text, return_tensors="pt")
     with torch.no_grad():
         out = bert(**inputs, output_attentions=True)
@@ -638,22 +674,33 @@ def show_sentences(docs):
     ids = np.concatenate([r.ids for r in all_rows])
     print(f"vocabulary: chapter 6's {len(data.vocab)} words; {np.mean(ids == len(data.vocab)):.1%} of the words in "
           f"these sentences are not in it ({UNK})")
-    r = data.test[3]
-    print(f"a test sentence: {' '.join(r.words)}\n  as numbers: {' '.join(str(i) for i in r.ids)}")
-    print("words with several meanings, branch by branch:")
+    r = (data.test[3:4] or data.test or data.valid or data.train)[0]
+    print(f"a {'test' if r in data.test else 'training'} sentence: {' '.join(r.words)}\n"
+          f"  as numbers: {' '.join(str(i) for i in r.ids)}")
+    print("words with several meanings: how often they occur, branch by branch")
     for w in POLYSEMY:
         by = Counter(r.branch for r in all_rows for x in r.words if x == w)
-        print(f"  {w:8s} {sum(by.values()):4d}  " + ", ".join(f"{E.branch_name(b)} {n}" for b, n in by.most_common(4)))
+        if by:
+            print(f"  {w:8s} {sum(by.values()):4d}  "
+                  + ", ".join(f"{E.branch_name(b)} {n}" for b, n in by.most_common(4)))
 
 
-def compare(docs, device):
+def kept_epoch(history):
+    """The epoch whose weights were kept: the lowest validation loss, or the last one without validation."""
+    if history and "valid" in history[0]:
+        return min(history, key=lambda r: r["valid"]["loss"])["epoch"]
+    return history[-1]["epoch"] if history else 0
+
+
+def compare(docs, device, tag=None):
     rows = []
     for name, change in (("attention, positions", {}), ("same weight for every word", {"mix": "uniform"}),
                          ("attention, no positions", {"positions": "none"})):
         s = settings(**change)
-        model, data, history = load_model(docs, run_path(s), s, device)
-        best = min(history, key=lambda r: r["valid"]["loss"])
-        rows.append((name, evaluate(model, data.test, device), best["epoch"]))
+        model, data, history = load_model(docs, run_path(s, tag), s, device, tag=tag)
+        rows.append((name, evaluate(model, data.test, device), kept_epoch(history)))
+    if not data.test:
+        raise SystemExit("no test sentences: a branch needs at least 3 documents for one to be kept apart")
     # word frequency alone: the bias the models start from, the same guess for every blank
     counts = data.counts
     rand = E.Rand(EVAL_SEED)
@@ -706,17 +753,18 @@ if __name__ == "__main__":
     if args.command == "sentences":
         show_sentences(docs)
     elif args.command == "train":
-        model, data, history = train(docs, device=args.device, **chosen)
+        model, data, history = train(docs, device=args.device, tag=tag, **chosen)
         save_model(model, data, history, run_path(chosen, tag))
-        best = min(history, key=lambda r: r["valid"]["loss"]) if history and "valid" in history[0] else history[-1]
         test = evaluate(model, data.test, args.device)
-        print(f"kept epoch {best['epoch']}; test ({test['blanks']} blanks): top-1 {test['top1']:.1%}, "
-              f"top-5 {test['top5']:.1%}, loss {test['loss']:.2f}")
+        print(f"kept epoch {kept_epoch(history)}; "
+              + (f"test ({test['blanks']} blanks): top-1 {test['top1']:.1%}, top-5 {test['top5']:.1%}, "
+                 f"loss {test['loss']:.2f}" if test["blanks"] else
+                 "no test sentences (a branch needs at least 3 documents for one to be kept apart)"))
     elif args.command == "compare":
-        compare(docs, args.device)
+        compare(docs, args.device, tag)
     else:
         if args.command not in ("pool", "hf"):
-            model, data, _ = load_model(docs, run_path(chosen, tag), chosen)
+            model, data, _ = load_model(docs, run_path(chosen, tag), chosen, tag=tag)
         if args.command == "fill":
             words, out = fill(model, data, " ".join(args.what) or "kolonlar düşey [MASK] taşır")
             print(" ".join(words))
@@ -730,7 +778,7 @@ if __name__ == "__main__":
                 for i, w in enumerate(words):
                     print(f"  {w[:12]:12s}" + "".join(f"{100 * x:8.0f}" for x in A[head, i]))
         elif args.command == "heads":
-            dist = head_distances(model, data.test)
+            dist = head_distances(model, data.test or data.valid or data.train)
             reach = (dist.shape[1] - 2) // 2
             print("the mean weight a word gives to the word d places away (d < 0: before it)")
             print("  d:     " + "".join(f"{d:+6d}" for d in range(-reach, reach + 1)) + "   far")
@@ -738,14 +786,16 @@ if __name__ == "__main__":
                 print(f"  head {head}:" + "".join(f"{x:6.2f}" for x in row))
         elif args.command == "senses":
             for w in [E.tr_lower(x) for x in args.what] or POLYSEMY[:5]:
-                r = senses(docs, model, data, w)
-                print(f"{w}: {r['sentences']} sentences in its three largest branches, "
+                r = senses(docs, model, data, w, tag=tag)
+                print(f"{w}: {r['occurrences']} times in {r['sentences']} sentences of its three largest branches, "
                       + ", ".join(f"{E.branch_name(b)} {n}" for b, n in r["by branch"]))
-                print(f"  is a sentence's nearest other sentence from the same branch? the largest branch alone "
+                if not r["known"]:
+                    print(f"  note: {w} is not in the vocabulary; the model sees [UNK] in its place")
+                print(f"  is the nearest vector of another sentence from the same branch? the largest branch alone "
                       f"{r['largest branch']:.0%}; attention, the word visible {r['attention, word visible']:.0%}, "
                       f"hidden {r['attention, word hidden']:.0%}; plain average of the other words "
                       f"{r['average of the other words']:.0%}")
         elif args.command == "pool":
-            pool(docs)
+            pool(docs, tag)
         elif args.command == "hf":
             hf(" ".join(args.what) or "Kolonlar düşey [MASK] taşır.")

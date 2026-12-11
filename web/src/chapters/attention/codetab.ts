@@ -28,7 +28,7 @@ const OUT: Record<string, string[]> = {
     "vocabulary: chapter 6's 6775 words; 13.8% of the words in these sentences are not in it ([UNK])",
     "a test sentence: kolon ve kiriş çerçevesi yoktur",
     "  as numbers: 47 0 92 6775 408",
-    "words with several meanings, branch by branch:",
+    "words with several meanings: how often they occur, branch by branch",
     "  basınç    448  Betonarme 92, Hidrolik 89, Yapı statiği 55, Mekanik 49",
     "  akım      199  Ulaştırma ve trafik 90, Hidrolik 88, Su kaynakları 12, Zemin mekaniği 5",
     "  hız       172  Hidrolik 66, Ulaştırma ve trafik 57, Yol ve demiryolu 17, Deprem mühendisliği 10",
@@ -121,16 +121,16 @@ const OUT: Record<string, string[]> = {
   ],
   senses: [
     "$ python Attention_Corpus.py senses",
-    "basınç: 236 sentences in its three largest branches, Betonarme 92, Hidrolik 89, Yapı statiği 55",
-    "  is a sentence's nearest other sentence from the same branch? the largest branch alone 39%; attention, the word visible 80%, hidden 82%; plain average of the other words 89%",
-    "akım: 190 sentences in its three largest branches, Ulaştırma ve trafik 90, Hidrolik 88, Su kaynakları 12",
-    "  is a sentence's nearest other sentence from the same branch? the largest branch alone 47%; attention, the word visible 79%, hidden 86%; plain average of the other words 94%",
-    "hız: 140 sentences in its three largest branches, Hidrolik 66, Ulaştırma ve trafik 57, Yol ve demiryolu 17",
-    "  is a sentence's nearest other sentence from the same branch? the largest branch alone 47%; attention, the word visible 81%, hidden 82%; plain average of the other words 90%",
-    "temel: 109 sentences in its three largest branches, Zemin mekaniği 57, Ölçme bilgisi 27, Yol ve demiryolu 25",
-    "  is a sentence's nearest other sentence from the same branch? the largest branch alone 52%; attention, the word visible 76%, hidden 80%; plain average of the other words 90%",
-    "şiddet: 84 sentences in its three largest branches, İş sağlığı ve güvenliği 40, Deprem mühendisliği 28, Su kaynakları 16",
-    "  is a sentence's nearest other sentence from the same branch? the largest branch alone 48%; attention, the word visible 85%, hidden 88%; plain average of the other words 94%",
+    "basınç: 236 times in 220 sentences of its three largest branches, Betonarme 92, Hidrolik 89, Yapı statiği 55",
+    "  is the nearest vector of another sentence from the same branch? the largest branch alone 39%; attention, the word visible 77%, hidden 80%; plain average of the other words 87%",
+    "akım: 190 times in 179 sentences of its three largest branches, Ulaştırma ve trafik 90, Hidrolik 88, Su kaynakları 12",
+    "  is the nearest vector of another sentence from the same branch? the largest branch alone 47%; attention, the word visible 79%, hidden 86%; plain average of the other words 94%",
+    "hız: 140 times in 126 sentences of its three largest branches, Hidrolik 66, Ulaştırma ve trafik 57, Yol ve demiryolu 17",
+    "  is the nearest vector of another sentence from the same branch? the largest branch alone 47%; attention, the word visible 77%, hidden 79%; plain average of the other words 89%",
+    "temel: 109 times in 101 sentences of its three largest branches, Zemin mekaniği 57, Ölçme bilgisi 27, Yol ve demiryolu 25",
+    "  is the nearest vector of another sentence from the same branch? the largest branch alone 52%; attention, the word visible 75%, hidden 79%; plain average of the other words 88%",
+    "şiddet: 84 times in 76 sentences of its three largest branches, İş sağlığı ve güvenliği 40, Deprem mühendisliği 28, Su kaynakları 16",
+    "  is the nearest vector of another sentence from the same branch? the largest branch alone 48%; attention, the word visible 85%, hidden 88%; plain average of the other words 94%",
   ],
   pool: [
     "$ python Attention_Corpus.py pool",
@@ -147,7 +147,13 @@ const OUT: Record<string, string[]> = {
 // OUT-END
 
 // ---------------------------------------------------------------------- the two files the code needs
+/** when each file was last saved: a double click downloads it once */
+const lastSaved = new Map<string, number>();
+
 function save(name: string, data: BlobPart, type: string): void {
+  const now = performance.now();
+  if (now - (lastSaved.get(name) ?? -Infinity) < 1000) return;
+  lastSaved.set(name, now);
   const url = URL.createObjectURL(new Blob([data], { type }));
   const link = h("a", { href: url, download: name, hidden: true });
   document.body.append(link);
@@ -251,7 +257,10 @@ const CODE = [
             ],
             [
               "<code>train</code>",
-              { tr: "ana modeli eğitir (CPU'da birkaç dakika)", en: "trains the main model (a few minutes on a CPU)" },
+              {
+                tr: "ana modeli eğitir (CPU'da bir buçuk dakika dolayında)",
+                en: "trains the main model (about a minute and a half on a CPU)",
+              },
             ],
             ["<code>train --mix uniform</code>", { tr: "her öbür kelimeye aynı ağırlık", en: "every other word the same weight" }],
             ["<code>train --positions none</code>", { tr: "konumsuz dikkat", en: "attention without positions" }],
@@ -423,8 +432,8 @@ run_path(s)                                     # runs/attention/attention_mix-u
             {
               at: "    held = E.split_documents(docs)",
               text: {
-                tr: "Test: 6. bölümün ayırdığı 45 belge (her daldan üç). Model onların hiçbir cümlesini görmez.",
-                en: "Test: the 45 documents chapter 6 keeps apart (three per branch). The model sees none of their sentences.",
+                tr: "Test: 6. bölümün ayırdığı 45 belge (her daldan üç). Dikkat katmanı onların hiçbir cümlesiyle eğitilmez; ama başladığı vektörler (6. bölümün word2vec'i ve sözlüğü) bütün belgelerle kurulmuştu: test sayıları bu yüzden biraz iyimser olabilir.",
+                en: "Test: the 45 documents chapter 6 keeps apart (three per branch). The attention layer is trained on none of their sentences; but the vectors it starts from (chapter 6's word2vec and its vocabulary) were built from all the documents: so the test scores may be a little optimistic.",
               },
             },
             {
@@ -455,8 +464,8 @@ run_path(s)                                     # runs/attention/attention_mix-u
       { term: "PowerShell", lines: [] as string[], out: "sentences" },
       {
         p: {
-          tr: R`Sözlük 6. bölümünkiyle aynı 6.775 kelime; cümlelerdeki kelimelerin %13,8'i sözlükte yok ve hepsi tek bir [UNK] vektörü paylaşır. "basınç" 448 cümlede: Betonarme ve Hidrolik neredeyse eşit.`,
-          en: R`The vocabulary is chapter 6's 6,775 words; 13.8% of the words in the sentences are not in it, and they all share one [UNK] vector. "basınç" is in 448 sentences: Reinforced concrete and Hydraulics almost equally.`,
+          tr: R`Sözlük 6. bölümünkiyle aynı 6.775 kelime; cümlelerdeki kelimelerin %13,8'i sözlükte yok ve hepsi tek bir [UNK] vektörü paylaşır. "basınç" 448 kez geçiyor (426 cümlede): Betonarme ve Hidrolik neredeyse eşit.`,
+          en: R`The vocabulary is chapter 6's 6,775 words; 13.8% of the words in the sentences are not in it, and they all share one [UNK] vector. "basınç" occurs 448 times (in 426 sentences): Reinforced concrete and Hydraulics almost equally.`,
         },
       },
       { links: [{ tab: "senses" }] },
@@ -532,7 +541,7 @@ run_path(s)                                     # runs/attention/attention_mix-u
     blocks: [
       {
         file: {
-          from: 'def train(docs, log=print, device="cpu", dtype=torch.float32, **kwargs):',
+          from: 'def train(docs, log=print, device="cpu", dtype=torch.float32, tag=None, **kwargs):',
           to: "    return model, data, history",
           notes: [
             {
@@ -562,8 +571,8 @@ run_path(s)                                     # runs/attention/attention_mix-u
       { term: "PowerShell", lines: [] as string[], out: "train" },
       {
         p: {
-          tr: R`Eğitim kaybı her turda düşüyor; doğrulama kaybı 20. tur dolayında dibe vuruyor ve sonra kıpırdıyor: model eğitim cümlelerini ezberlemeye başladı. Saklanan tur, test sonucu satırın sonunda.`,
-          en: R`The training loss falls with every epoch; the validation loss bottoms out around epoch 20 and then wobbles: the model has started to learn the training sentences by heart. The epoch kept and the test result are at the end.`,
+          tr: R`Eğitim kaybı neredeyse her turda düşüyor. Doğrulama kaybı 10. tur dolayından sonra 6,04 ile 6,14 arasında kıpırdıyor, en düşük 21. turda: model eğitim cümlelerini ezberlemeye başladı. Saklanan tur, test sonucu satırın sonunda.`,
+          en: R`The training loss falls with nearly every epoch. From around epoch 10 the validation loss wobbles between 6.04 and 6.14, lowest at epoch 21: the model has started to learn the training sentences by heart. The epoch kept and the test result are at the end.`,
         },
       },
       { links: [{ tab: "train" }, { tab: "math", section: "am-grad" }] },
@@ -617,8 +626,8 @@ run_path(s)                                     # runs/attention/attention_mix-u
     blocks: [
       {
         file: {
-          from: "def senses(docs, model, data, word, top=3, vectors=None):",
-          to: '            "average of the other words": nearest_same_branch(np.array(average), branches)}',
+          from: "def senses(docs, model, data, word, top=3, vectors=None, tag=None):",
+          to: '            "average of the other words": nearest_same_branch(np.array(average), branches, where)}',
           notes: [
             {
               at: "        ids[i] = model.V + 1",
@@ -627,14 +636,21 @@ run_path(s)                                     # runs/attention/attention_mix-u
                 en: "The word hidden: h carries only what the context says.",
               },
             },
+            {
+              at: "    where = [id(r) for r, _ in found]            # which sentence: a neighbour from the same sentence does not count",
+              text: {
+                tr: "Bir cümlede iki kez geçen kelimenin iki vektörü aynı bağlamdan gelir, kolayca eşleşir: komşu başka bir cümleden aranır.",
+                en: "A word that occurs twice in a sentence has two vectors from the same context, which match easily: the neighbour is looked for in another sentence.",
+              },
+            },
           ],
         },
       },
       { term: "PowerShell", lines: [] as string[], out: "senses" },
       {
         p: {
-          tr: R`Üç vektör de dalları "en kalabalık dal" tahmininin çok üstünde ayırıyor; ama cümlenin öbür kelimelerinin düz ortalaması dikkatten de iyi. Konuyu ayırmaya ortalama yetiyor; dikkatin vektörü boşluğa ne gelebileceğini taşıyor.`,
-          en: R`All three vectors separate the branches far above the "largest branch" guess; but the plain average of the sentence's other words does even better than attention. The average is enough to tell the topic; attention's vector carries what can stand in the blank.`,
+          tr: R`Üç vektör de dalları "en kalabalık dal" tahmininin çok üstünde ayırıyor; ama cümlenin öbür kelimelerinin düz ortalaması bu beş kelimede dikkatten de iyi (sayfadaki tabloda yalnızca "kaplama"da dikkat önde). Konuyu ayırmaya ortalama yetiyor; dikkatin vektörü boşluğa ne gelebileceğini taşıyor.`,
+          en: R`All three vectors separate the branches far above the "largest branch" guess; but for these five words the plain average of the sentence's other words does even better than attention (in the page's table, attention is ahead only for "kaplama"). The average is enough to tell the topic; attention's vector carries what can stand in the blank.`,
         },
       },
       { links: [{ tab: "senses" }, { tab: "theory", section: "a-heads" }] },
@@ -669,8 +685,8 @@ run_path(s)                                     # runs/attention/attention_mix-u
       { term: "PowerShell", lines: [] as string[], out: "pool" },
       {
         p: {
-          tr: R`Dikkat düz ortalamayı 2,5 puan geçiyor; en çok ağırlığı alanlar dal terimleri, en az alanlar bağlaçlar. Teori 3'ün demosu aynı eğitimi sayfada yapar ve %60,6 ile %63,1 bulur: sayfaya gelen 6. bölüm vektörleri 8 bitle saklandı.`,
-          en: R`Attention beats the plain average by 2.5 points; the branches' terms get the most weight, conjunctions the least. The demo of Theory 3 does the same training on the page and finds 60.6% and 63.1%: chapter 6's vectors sent to the page are stored in 8 bits.`,
+          tr: R`Dikkat düz ortalamayı 2,5 puan geçiyor; en çok ağırlığı alanlar dal terimleri, en az alanlar her dalda geçebilen genel kelimeler: bağlaçlar ve fiiller. Teori 3'ün demosu aynı eğitimi sayfada yapar ve %60,6 ile %63,1 bulur: sayfaya gelen 6. bölüm vektörleri 8 bitle saklandı.`,
+          en: R`Attention beats the plain average by 2.5 points; the branches' terms get the most weight, general words that any branch may use the least: conjunctions and verbs. The demo of Theory 3 does the same training on the page and finds 60.6% and 63.1%: chapter 6's vectors sent to the page are stored in 8 bits.`,
         },
       },
       { links: [{ tab: "theory", section: "a-pool" }] },
@@ -682,8 +698,8 @@ run_path(s)                                     # runs/attention/attention_mix-u
     blocks: [
       {
         p: {
-          tr: R`Hugging Face'in <code>transformers</code> kütüphanesi eğitilmiş modelleri birkaç satırla indirir. <code>dbmdz/bert-base-turkish-cased</code> (BERTurk) 12 katmanlı, katmanında 12 başlıklı bir Transformer; 35 GB Türkçe metinle aynı görevle, boşluk doldurarak eğitildi. Bizim modelimizin aşağı yukarı 300 katı parametre.`,
-          en: R`Hugging Face's <code>transformers</code> library downloads trained models in a few lines. <code>dbmdz/bert-base-turkish-cased</code> (BERTurk) is a Transformer of 12 layers with 12 heads per layer, trained on 35 GB of Turkish text with the same task, filling blanks. About 300 times our model's parameters.`,
+          tr: R`Hugging Face'in <code>transformers</code> kütüphanesi eğitilmiş modelleri birkaç satırla indirir. <code>dbmdz/bert-base-turkish-cased</code> (BERTurk) 12 katmanlı, katmanında 12 başlıklı bir Transformer; 35 GB Türkçe metinle eğitildi; boşluk doldurmak da ön eğitim görevlerinden biriydi. Bizim modelimizin aşağı yukarı 300 katı parametre.`,
+          en: R`Hugging Face's <code>transformers</code> library downloads trained models in a few lines. <code>dbmdz/bert-base-turkish-cased</code> (BERTurk) is a Transformer of 12 layers with 12 heads per layer, trained on 35 GB of Turkish text; filling blanks was one of its pre-training tasks. About 300 times our model's parameters.`,
         },
       },
       {

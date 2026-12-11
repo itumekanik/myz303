@@ -87,6 +87,24 @@ test.describe("chapter 7: attention", () => {
     await root.getByRole("button", { name: "Göster" }).click();
     await expect(root.locator(".at-sentence button.selected")).toContainText("[MASK]");
     await expect(root.locator(".at-models .at-model")).toHaveCount(3);
+    // a word chosen with the keyboard keeps the focus when the sentence is drawn again
+    await root.locator('[data-focus="aa-word-1"]').focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(":focus")).toHaveAttribute("data-focus", "aa-word-1");
+    // one word: the same-weight model has no other word to look at; no words at all: a note, not "undefined"
+    await root.locator("input[type=text]").fill("kiriş");
+    await root.getByRole("button", { name: "Göster" }).click();
+    await expect(root).toContainText("Tek kelimelik cümlede bakılacak başka kelime yok");
+    await root.locator("input[type=text]").fill("  ");
+    await root.getByRole("button", { name: "Göster" }).click();
+    await expect(root).toContainText("Cümlede kelime yok");
+    await expect(root).not.toContainText("undefined");
+    await expect(root).not.toContainText("NaN");
+    // a blank typed after the 32nd word is cut with the rest: nothing is chosen, and the note says so
+    await root.locator("input[type=text]").fill(`${Array.from({ length: 33 }, () => "kiriş").join(" ")} [MASK]`);
+    await root.getByRole("button", { name: "Göster" }).click();
+    await expect(root).toContainText("Yazdığınız boşluk da dışarıda kalanlarda");
+    await expect(root.locator(".at-sentence button.selected")).toHaveCount(0);
     // the heads' distances, from the data file
     await expect(root).toContainText("0. başlık kendisine (%25)");
     expect(await overflows(page)).toBe(false);
@@ -97,8 +115,14 @@ test.describe("chapter 7: attention", () => {
     test.setTimeout(120_000);
     await open(page, "attention.html#anlamlar");
     const root = page.locator("#as-root");
-    await expect(root).toContainText('"basınç" 448 cümlede', { timeout: 60_000 });
-    await expect(root.locator("canvas.eb-map")).toBeVisible();
+    await expect(root).toContainText('"basınç" 448 kez geçiyor (426 cümlede)', { timeout: 60_000 });
+    await expect(root.locator("canvas.eb-map")).toBeVisible({ timeout: 30_000 });
+    // the points one by one, with the keyboard (a click does not focus a button in Safari: the keys do)
+    const next = root.getByRole("button", { name: "Sonraki nokta ▶" });
+    await next.focus();
+    await page.keyboard.press("Enter");
+    await expect(root).toContainText("Seçilen cümle (1 / 236)");
+    await expect(next).toBeFocused();
     // what the model expects in the word's place, per branch (its frequency share left out)
     const lists = root.locator(".at-models .at-model");
     await expect(lists).toHaveCount(3);
@@ -108,14 +132,18 @@ test.describe("chapter 7: attention", () => {
     // the table: Python's numbers (Attention_Corpus.py senses)
     const table = root.locator(".yo-table tbody tr");
     await expect(table).toHaveCount(7, { timeout: 90_000 });
-    await expect(table.first()).toContainText("%39");
-    await expect(table.first()).toContainText("%80");
-    await expect(table.first()).toContainText("%82");
-    await expect(table.first()).toContainText("%89");
-    // another word
-    await root.getByRole("button", { name: "şiddet", exact: true }).click();
-    await expect(root).toContainText('"şiddet" 84 cümlede');
-    await expect(root.locator(".at-models .at-model").first()).toContainText("İş sağlığı");
+    await expect(table.first().locator("td")).toHaveText(["236", "%39", "%76", "%80", "%87"]);
+    // another word; the focus stays on its button while the page is drawn again
+    const word = root.getByRole("button", { name: "şiddet", exact: true });
+    await word.focus();
+    await page.keyboard.press("Enter");
+    await expect(root).toContainText('"şiddet" 84 kez geçiyor (76 cümlede)');
+    await expect(root.locator(".at-models .at-model").first()).toContainText("İş sağlığı", { timeout: 30_000 });
+    await expect(word).toBeFocused();
+    // an empty box asks for nothing
+    await root.locator("#as-word").fill("");
+    await root.getByRole("button", { name: "Göster" }).click();
+    await expect(root).toContainText('"şiddet" 84 kez geçiyor');
     void errors;
   });
 
@@ -147,15 +175,27 @@ test.describe("chapter 7: attention", () => {
     expect(gap).toBeLessThan(500);
     await expect(root.locator(".ei-big")).toContainText("Yalnızca sıklıkla");
     await expect(root.locator(".at-guesses li")).toHaveCount(5);
-    // a second training stops at once; the first one's curves stay
+    // the status is written again in the other language
+    await page.locator('#lang-switch [data-lang="en"]').click();
+    await expect(root.locator(".eb-busy")).toContainText("Done");
+    await page.locator('#lang-switch [data-lang="tr"]').click();
+    await expect(root.locator(".eb-busy")).toContainText("Bitti");
+    // a double click is one press: the second training starts and goes on; a later press stops it
     await root.getByRole("button", { name: "Konum yok" }).click();
+    await root.getByRole("slider", { name: "Tur" }).fill("15");
     await page.evaluate(() => {
       const go = document.getElementById("aw-go") as HTMLButtonElement;
       go.click();
       (document.getElementById("aw-go") as HTMLButtonElement).click();
     });
+    await expect(page.locator("#aw-go")).toHaveText("■ Durdur");
+    await page.waitForTimeout(800);
+    await expect(page.locator("#aw-go")).toHaveText("■ Durdur");
+    await page.locator("#aw-go").focus();
+    await page.keyboard.press("Enter");
     await expect(page.locator("#aw-go")).toHaveText("▶ Eğit", { timeout: 30_000 });
     await expect(root.locator(".eb-busy")).toContainText("Durduruldu");
+    await expect(page.locator("#aw-go")).toBeFocused();
     void errors;
   });
 
@@ -167,10 +207,10 @@ test.describe("chapter 7: attention", () => {
       timeout: 60_000,
     });
     // the weights of the third step add up to 100%, and they are the Attention map's
-    await expect(root.locator("table").nth(2)).toContainText("31,2%");
+    await expect(root.locator("table").nth(2)).toContainText("%31,2");
     // another head, then another word that looks
     await root.getByRole("button", { name: "1. başlık" }).click();
-    await expect(root).toContainText("1. başlık her vektörün 26.–50. sayılarını kullanır");
+    await expect(root).toContainText("1. başlık her vektörün 25.–49. sayılarını kullanır");
     await root
       .locator(".at-sentence")
       .nth(1)

@@ -13,6 +13,28 @@ export const T = (text: Text): string => L(text) as string;
 export const nf = (v: number, d = 2): string => fmtNum(Math.abs(v) < 0.5 * 10 ** -d ? 0 : v, d) as string;
 export const int = (v: number): string => fmtNum(v, 0) as string;
 export const pct = (v: number, d = 0): string => T({ tr: `%${nf(v * 100, d)}`, en: `${nf(v * 100, d)}%` });
+const SUPERSCRIPT: Record<string, string> = {
+  "-": "⁻",
+  "0": "⁰",
+  "1": "¹",
+  "2": "²",
+  "3": "³",
+  "4": "⁴",
+  "5": "⁵",
+  "6": "⁶",
+  "7": "⁷",
+  "8": "⁸",
+  "9": "⁹",
+};
+/** A very small or large number as 1,2·10⁻¹⁶ (with the decimal comma in Turkish). */
+export const sci = (v: number, d = 1, to: "tr" | "en" = lang()): string => {
+  if (v === 0) return "0";
+  const [m, e] = v.toExponential(d).split("e");
+  return `${to === "tr" ? m.replace(".", ",") : m}·10${String(Number(e))
+    .split("")
+    .map((c) => SUPERSCRIPT[c] ?? c)
+    .join("")}`;
+};
 /** A number inside TeX: the Turkish decimal comma needs braces. */
 export const tx = (v: number, d = 2): string => nf(v, d).replace(/,/g, "{,}");
 export const lang = (): "tr" | "en" => (I18N.lang === "en" ? "en" : "tr");
@@ -230,7 +252,11 @@ export interface XYOptions {
   label: string;
   height?: number;
   xLog?: boolean;
+  /** the smallest step between two ticks of the x axis (1: whole numbers, e.g. epochs) */
+  xStep?: number;
   yLog?: boolean;
+  /** how the y ticks are written (default: plain numbers) */
+  yFormat?: (v: number) => string;
   xName?: string;
   yName?: string;
   /** fixed ranges (default: the data's) */
@@ -244,7 +270,7 @@ const LOG_LABEL = (v: number): string =>
   v >= 1e6 ? `${fmtNum(v / 1e6, 0)}M` : v >= 1e3 ? `${fmtNum(v / 1e3, 0)}k` : fmtNum(v, v < 1 ? 1 : 0);
 
 /** Round tick values: powers of ten on a log axis, a nice step on a linear one; and how to write them. */
-function ticks(lo: number, hi: number, log: boolean, room: number): { values: number[]; label: (v: number) => string } {
+function ticks(lo: number, hi: number, log: boolean, room: number, minStep = 0): { values: number[]; label: (v: number) => string } {
   if (log) {
     const values: number[] = [];
     for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++)
@@ -253,7 +279,7 @@ function ticks(lo: number, hi: number, log: boolean, room: number): { values: nu
   }
   const raw = (hi - lo) / Math.max(2, room);
   const p = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw) ?? raw;
+  const step = Math.max(minStep, [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw) ?? raw);
   const values: number[] = [];
   for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) values.push(Math.abs(v) < step * 1e-9 ? 0 : v);
   const decimals = Math.max(0, -Math.floor(Math.log10(step) + 1e-9) + (Math.round(step / p) === 2.5 ? 1 : 0));
@@ -329,7 +355,7 @@ export class XYPlot {
     ctx.font = "11px system-ui, sans-serif";
     ctx.lineWidth = 1;
     const yt = ticks(y0, y1, !!this.o.yLog, Math.floor(ih / 32));
-    const xt = ticks(x0, x1, !!this.o.xLog, Math.floor(iw / 70));
+    const xt = ticks(x0, x1, !!this.o.xLog, Math.floor(iw / 70), this.o.xStep);
     for (const v of yt.values) {
       ctx.strokeStyle = color("--grid");
       ctx.beginPath();
@@ -339,7 +365,7 @@ export class XYPlot {
       ctx.fillStyle = color("--muted");
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
-      ctx.fillText(yt.label(v), m.l - 6, Y(v));
+      ctx.fillText((this.o.yFormat ?? yt.label)(v), m.l - 6, Y(v));
     }
     ctx.textAlign = "center";
     ctx.textBaseline = "top";

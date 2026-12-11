@@ -201,8 +201,9 @@ itself with `engines/attention/`, which trains the same model as `Attention_Corp
 |---|---|---|
 | `attention-models.js` | three models (attention with positions, the same weight, attention without positions): word vectors in 8 bits, the attention matrices and biases in float32, the training histories and test scores, the heads' distances | 1.7 MB |
 
-and `tests/fixtures/attention-parity.json`: sentences, blanks, three small trainings in float64, the
-shipped models' outputs and scores, the heads, the meanings and the branch classifier, which
+and `tests/fixtures/attention-parity.json`: sentences, blanks, typed sentences as Python reads them, three
+small trainings in float64 and two more kept as digests (no residual; five heads without positions on short
+pieces), the shipped models' outputs and scores, the heads, the meanings and the branch classifier, which
 `tests/unit/attention.test.ts` compares with `engines/attention/`.
 
 ```bash

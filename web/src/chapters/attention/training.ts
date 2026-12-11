@@ -18,6 +18,7 @@ import {
   guessList,
   hide,
   int,
+  keepFocus,
   lineLegend,
   MODEL_NAMES,
   MODEL_ORDER,
@@ -43,7 +44,6 @@ const state = {
 };
 
 interface Run {
-  label: string;
   s: Settings;
   branches: string[];
   data: Data;
@@ -61,7 +61,10 @@ let current: Run | null = null;
 let previous: Run | null = null;
 let running = false;
 let stopAsked = false;
-let statusText = "";
+/** the status line, written in the language of the moment it is drawn (a language switch redraws it) */
+let statusOf: (() => string) | null = null;
+/** when the train/stop button was last pressed: a double click is one press, it must not start and stop at once */
+let lastPress = -Infinity;
 /** draws the training's state into whatever the page shows now (render() sets it) */
 let paint: (() => void) | null = null;
 const root = (): HTMLElement => document.getElementById("aw-root")!;
@@ -162,8 +165,8 @@ function pythonCard(): HTMLElement {
     h("h2", { text: T({ tr: "Bütün derlemle eğitilmiş üç model", en: "Three models trained on the whole corpus" }) }),
     intro(
       T({
-        tr: `Attention_Corpus.py üç modeli aynı verilerle eğitti: 150 belgenin 13.562 cümlesiyle; her daldan bir belgenin 1.363 cümlesi turu seçmek için (doğrulama), 6. bölümün ayırdığı 45 belgenin 4.035 cümlesi test için. Her turda her cümlenin bilinen kelimelerinin %15'i gizlenir. Doğrulama kaybının en düşük olduğu tur saklandı. Tablo test cümlelerindeki ${int(f.frequency.test.blanks)} boşluğun sonucu: ilk tahminin ve ilk beşin isabeti, ortalama kayıp (−log p).`,
-        en: `Attention_Corpus.py trained three models on the same data: the 13,562 sentences of 150 documents; the 1,363 sentences of one document per branch to choose the epoch (validation), the 4,035 sentences of the 45 documents chapter 6 keeps apart to test. Every epoch hides 15% of every sentence's known words. The epoch with the lowest validation loss was kept. The table is the result on the test sentences' ${int(f.frequency.test.blanks)} blanks: the share right at the first guess and among the first five, and the mean loss (−log p).`,
+        tr: `Attention_Corpus.py üç modeli aynı verilerle eğitti: 150 belgenin 13.562 cümlesiyle; her daldan bir belgenin 1.363 cümlesi turu seçmek için (doğrulama), 6. bölümün ayırdığı 45 belgenin 4.035 cümlesi test için. Her turda her cümlenin bilinen kelimelerinin %15'i gizlenir. Doğrulama kaybının en düşük olduğu tur saklandı. Tablo test cümlelerindeki ${int(f.frequency.test.blanks)} boşluğun sonucu: ilk tahminin ve ilk beşin isabeti, ortalama kayıp (−log p); sayfaya gelen modellerle ölçüldü (kelime vektörleri 8 bit; Python'un kendi çıktısı binde bir iki farklı). Bir uyarı: dikkat katmanı test cümleleriyle hiç eğitilmedi, ama başladığı vektörler (6. bölümün word2vec'i ve sözlüğü) bütün belgelerle, test belgeleri dahil, kuruldu. Test sayıları bu yüzden biraz iyimser olabilir; üç modelin karşılaştırması etkilenmez, üçü de aynı vektörlerden başlar.`,
+        en: `Attention_Corpus.py trained three models on the same data: the 13,562 sentences of 150 documents; the 1,363 sentences of one document per branch to choose the epoch (validation), the 4,035 sentences of the 45 documents chapter 6 keeps apart to test. Every epoch hides 15% of every sentence's known words. The epoch with the lowest validation loss was kept. The table is the result on the test sentences' ${int(f.frequency.test.blanks)} blanks: the share right at the first guess and among the first five, and the mean loss (−log p); measured with the models sent to the page (word vectors in 8 bits; Python's own output differs by a thousandth or two). A warning: the attention layer was never trained on the test sentences, but the vectors it starts from (chapter 6's word2vec and its vocabulary) were built from all the documents, the test documents included. So the test scores may be a little optimistic; the comparison of the three models is not affected, since all three start from the same vectors.`,
       }),
     ),
     h("div", { class: "yo-table-wrap" }, table),
@@ -171,8 +174,8 @@ function pythonCard(): HTMLElement {
       "p",
       { class: "sub" },
       T({
-        tr: `Okuması: bağlam yardım ediyor (sıklığın %${nf(f.frequency.test.top5 * 100, 1)}'ından eşit ağırlığın %${nf(f.models.uniform.test.top5 * 100, 1)}'una). Sırayı görmeyen dikkat eşit ağırlıktan pek iyi değil. Konum eklenince ilk beş %${nf(f.models.attention.test.top5 * 100, 1)}'a, ilk tahmin %${nf(f.models.attention.test.top1 * 100, 1)}'e çıkıyor. İsabet mütevazı: 6.775 kelimeden biri, yaklaşık 250 bin kelimelik bir derlemle.`,
-        en: `Reading it: context helps (from frequency's ${nf(f.frequency.test.top5 * 100, 1)}% to the same weight's ${nf(f.models.uniform.test.top5 * 100, 1)}%). Attention that does not see the order is hardly better than the same weight. With positions, top-5 rises to ${nf(f.models.attention.test.top5 * 100, 1)}% and the first guess to ${nf(f.models.attention.test.top1 * 100, 1)}%. The scores are modest: one word of 6,775, with a corpus of about 250 thousand words.`,
+        tr: `Okuması: bağlam yardım ediyor. İlk beş isabet yalnızca sıklıkla %${nf(f.frequency.test.top5 * 100, 1)}, eşit ağırlıkla %${nf(f.models.uniform.test.top5 * 100, 1)}. Sırayı görmeyen dikkat ilk beşte eşit ağırlıktan pek iyi değil (kayıpta ise konumlu modele yakın: olasılıkları daha iyi dağıtıyor ama doğru kelimeyi öne koyamıyor). Konum eklenince ilk beş %${nf(f.models.attention.test.top5 * 100, 1)}, ilk tahmin %${nf(f.models.attention.test.top1 * 100, 1)} oluyor. İsabet mütevazı: 6.775 kelimeden biri, yaklaşık 250 bin kelimelik bir derlemle.`,
+        en: `Reading it: context helps. Top-5 is ${nf(f.frequency.test.top5 * 100, 1)}% with frequency alone, ${nf(f.models.uniform.test.top5 * 100, 1)}% with the same weight. Attention that does not see the order is hardly better than the same weight at top-5 (in loss, though, it is close to the model with positions: it spreads its probabilities better but cannot put the right word first). With positions, top-5 becomes ${nf(f.models.attention.test.top5 * 100, 1)}% and the first guess ${nf(f.models.attention.test.top1 * 100, 1)}%. The scores are modest: one word of 6,775, with a corpus of about 250 thousand words.`,
       }),
     ),
     h("div", { class: "rq-pair" }, curve("top5"), curve("loss")),
@@ -215,6 +218,13 @@ function exampleOf(data: Data): Run["example"] {
   return { words: row.words, ids: row.ids, at };
 }
 
+function press(): void {
+  const now = performance.now();
+  if (now - lastPress < 500) return;
+  lastPress = now;
+  void train();
+}
+
 async function train(): Promise<void> {
   if (running) {
     stopAsked = true;
@@ -225,7 +235,7 @@ async function train(): Promise<void> {
   stopAsked = false;
   const branches = BRANCHES.map((b) => b.id).filter((b) => state.branches.includes(b));
   const s = settingsOf();
-  statusText = T({ tr: "Cümleler hazırlanıyor…", en: "Preparing the sentences…" });
+  statusOf = () => T({ tr: "Cümleler hazırlanıyor…", en: "Preparing the sentences…" });
   paint?.();
   await runSliced(
     (function* () {
@@ -241,7 +251,6 @@ async function train(): Promise<void> {
   });
   if (current && current.trainer.history.length) previous = current;
   current = {
-    label: describe(s),
     s,
     branches,
     data,
@@ -259,13 +268,14 @@ async function train(): Promise<void> {
     const row = await runSliced(
       (function* (): Generator<unknown, EpochRow> {
         const gen = run.trainer.epochSteps();
-        let last = "";
+        let last = -1;
         for (;;) {
           const r = gen.next();
           if (r.done) return r.value;
-          const text = T({ tr: `Tur ${e + 1} / ${s.epochs}: ${pct(r.value)}`, en: `Epoch ${e + 1} / ${s.epochs}: ${pct(r.value)}` });
-          if (text !== last) {
-            statusText = last = text;
+          const done = Math.round(Number(r.value) * 100);
+          if (done !== last) {
+            last = done;
+            statusOf = () => T({ tr: `Tur ${e + 1} / ${s.epochs}: %${done}`, en: `Epoch ${e + 1} / ${s.epochs}: ${done}%` });
             paint?.();
           }
           yield;
@@ -274,28 +284,34 @@ async function train(): Promise<void> {
       () => stopAsked,
     );
     if (!row) {
-      statusText = T({
-        tr: `Durduruldu; ${run.trainer.history.length} / ${s.epochs} tur bitti.`,
-        en: `Stopped; ${run.trainer.history.length} / ${s.epochs} epochs done.`,
-      });
+      const done = run.trainer.history.length;
+      statusOf = () =>
+        T({
+          tr: `Durduruldu; ${done} / ${s.epochs} tur bitti.`,
+          en: `Stopped; ${done} / ${s.epochs} epochs done.`,
+        });
       break;
     }
     run.seconds = (performance.now() - t0) / 1000;
-    statusText = T({
-      tr: `Tur ${e + 1} / ${s.epochs} bitti (${nf((performance.now() - te) / 1000, 1)} s): eğitim kaybı ${nf(row.train, 3)}, doğrulama kaybı ${nf(row.valid!.loss, 3)}, doğrulamada ilk beş ${pct(row.valid!.top5, 1)}.`,
-      en: `Epoch ${e + 1} / ${s.epochs} done (${nf((performance.now() - te) / 1000, 1)} s): training loss ${nf(row.train, 3)}, validation loss ${nf(row.valid!.loss, 3)}, top-5 on validation ${pct(row.valid!.top5, 1)}.`,
-    });
+    const took = (performance.now() - te) / 1000;
+    statusOf = () =>
+      T({
+        tr: `Tur ${e + 1} / ${s.epochs} bitti (${nf(took, 1)} s): eğitim kaybı ${nf(row.train, 3)}, doğrulama kaybı ${nf(row.valid!.loss, 3)}, doğrulamada ilk beş ${pct(row.valid!.top5, 1)}.`,
+        en: `Epoch ${e + 1} / ${s.epochs} done (${nf(took, 1)} s): training loss ${nf(row.train, 3)}, validation loss ${nf(row.valid!.loss, 3)}, top-5 on validation ${pct(row.valid!.top5, 1)}.`,
+      });
     paint?.();
   }
-  if (run.trainer.best && !stopAsked) {
-    statusText = T({ tr: "Test cümleleri deneniyor…", en: "Trying the test sentences…" });
+  const best = run.trainer.best;
+  if (best && !stopAsked) {
+    statusOf = () => T({ tr: "Test cümleleri deneniyor…", en: "Trying the test sentences…" });
     paint?.();
-    run.test = await runSliced(evaluateSteps(run.trainer.best.w, data.test));
+    run.test = await runSliced(evaluateSteps(best.w, data.test));
     run.frequency = frequencyScore(data.counts, data.test);
-    statusText = T({
-      tr: `Bitti, ${nf(run.seconds, 0)} s. ${run.trainer.best.epoch}. turun ağırlıkları saklandı (doğrulama kaybı en düşük).`,
-      en: `Done, ${nf(run.seconds, 0)} s. The weights of epoch ${run.trainer.best.epoch} were kept (the lowest validation loss).`,
-    });
+    statusOf = () =>
+      T({
+        tr: `Bitti, ${nf(run.seconds, 0)} s. ${best.epoch}. turun ağırlıkları saklandı (doğrulama kaybı en düşük).`,
+        en: `Done, ${nf(run.seconds, 0)} s. The weights of epoch ${best.epoch} were kept (the lowest validation loss).`,
+      });
   }
   running = false;
   stopAsked = false;
@@ -306,6 +322,7 @@ function lossPlot(): XYPlot {
   return new XYPlot({
     label: T({ tr: "Eğitim ve doğrulama kaybı, tur tur", en: "Training and validation loss, epoch by epoch" }),
     height: 220,
+    xStep: 1,
     xName: T({ tr: "tur", en: "epoch" }),
     yName: T({ tr: "kayıp (−log p)", en: "loss (−log p)" }),
     tip: (s, i) => ({
@@ -319,6 +336,8 @@ function accPlot(): XYPlot {
   return new XYPlot({
     label: T({ tr: "Doğrulama cümlelerinde ilk beş isabet, tur tur", en: "Top-5 on the validation sentences, epoch by epoch" }),
     height: 220,
+    xStep: 1,
+    yFormat: (v) => pct(v, 0),
     xName: T({ tr: "tur", en: "epoch" }),
     yName: T({ tr: "doğrulamada ilk beş", en: "top-5 on validation" }),
     tip: (s, i) => ({
@@ -328,10 +347,11 @@ function accPlot(): XYPlot {
   });
 }
 
+/** A run's curve, and a dot on every epoch (a curve of one epoch is a dot alone). */
 function seriesOf(r: Run, dashed: boolean, key: "train" | "valid" | "top5") {
   const hist = r.trainer.history;
   const name = (t: { tr: string; en: string }) => `${T(t)}${dashed ? T({ tr: " (önceki)", en: " (previous)" }) : ""}`;
-  return {
+  const line = {
     x: hist.map((x) => x.epoch),
     y: hist.map((x) => (key === "train" ? x.train : key === "valid" ? x.valid!.loss : x.valid!.top5)),
     color: key === "valid" ? "--series-2" : "--series-1",
@@ -345,6 +365,7 @@ function seriesOf(r: Run, dashed: boolean, key: "train" | "valid" | "top5") {
           : { tr: "ilk beş", en: "top-5" },
     ),
   };
+  return [line, { ...line, dots: true, width: dashed ? 2.2 : 3, dash: undefined }];
 }
 
 function exampleView(r: Run): HTMLElement {
@@ -411,7 +432,6 @@ function trainCard(): HTMLElement {
           if (state.branches.length > 3) state.branches.shift();
         }
         render();
-        (root().querySelector(`[data-branch="${b.id}"]`) as HTMLElement | null)?.focus();
       });
       return chip;
     }),
@@ -457,28 +477,33 @@ function trainCard(): HTMLElement {
   for (const el of [mix, positions, heads]) for (const b of el.querySelectorAll("button")) (b as HTMLButtonElement).disabled = lock;
   freeze.disabled = lock;
   epochs.input.disabled = lock;
+  freeze.id = "aw-freeze";
+  epochs.input.id = "aw-epochs";
   const go = button(
     running ? T({ tr: "■ Durdur", en: "■ Stop" }) : T({ tr: "▶ Eğit", en: "▶ Train" }),
-    () => void train(),
+    press,
     running ? "btn" : "btn primary",
   );
   go.id = "aw-go";
   const status = h("p", {
     class: "eb-busy",
     role: "status",
-    text: statusText || T({ tr: "Ayarları seçip Eğit'e basın.", en: "Choose the settings and press Train." }),
+    text: statusOf?.() ?? T({ tr: "Ayarları seçip Eğit'e basın.", en: "Choose the settings and press Train." }),
   });
   const lp = lossPlot();
   const ap = accPlot();
   const exampleBox = h("div", {});
   const resultBox = h("div", { "aria-live": "polite" });
   const draw = () => {
-    status.textContent = statusText || T({ tr: "Ayarları seçip Eğit'e basın.", en: "Choose the settings and press Train." });
+    status.textContent = statusOf?.() ?? T({ tr: "Ayarları seçip Eğit'e basın.", en: "Choose the settings and press Train." });
     const runs = [current, previous].filter((r): r is Run => !!r && r.trainer.history.length > 0);
-    const loss = runs.flatMap((r) => [seriesOf(r, r === previous, "train"), seriesOf(r, r === previous, "valid")]);
-    const acc = runs.map((r) => seriesOf(r, r === previous, "top5"));
-    lp.set(loss);
-    ap.set(acc);
+    const loss = runs.flatMap((r) => [...seriesOf(r, r === previous, "train"), ...seriesOf(r, r === previous, "valid")]);
+    const acc = runs.flatMap((r) => seriesOf(r, r === previous, "top5"));
+    // the whole planned training from the start (whole epochs; a little room for the first and last dots), top-5 from 0
+    const x: [number, number] = [0.75, Math.max(2, ...runs.map((r) => r.s.epochs)) + 0.25];
+    const top = Math.max(0, ...runs.flatMap((r) => r.trainer.history.map((e) => e.valid!.top5)));
+    lp.set(loss, { x });
+    ap.set(acc, { x, y: [0, Math.min(1, Math.ceil((top + 0.02) * 10) / 10)] });
     exampleBox.replaceChildren(current && current.trainer.history.length ? exampleView(current) : h("span"));
     const r = current;
     resultBox.replaceChildren(
@@ -500,7 +525,13 @@ function trainCard(): HTMLElement {
     { color: "--series-1", text: T({ tr: "eğitim (bu eğitim)", en: "training (this run)" }) },
     { color: "--series-2", text: T({ tr: "doğrulama (bu eğitim)", en: "validation (this run)" }) },
     ...(previous
-      ? [{ color: "--series-1", text: T({ tr: `önceki eğitim: ${previous.label}`, en: `previous run: ${previous.label}` }), dash: [5, 4] }]
+      ? [
+          {
+            color: "--series-1",
+            text: T({ tr: `önceki eğitim: ${describe(previous.s)}`, en: `previous run: ${describe(previous.s)}` }),
+            dash: [5, 4],
+          },
+        ]
       : []),
   ];
   draw();
@@ -538,9 +569,7 @@ function trainCard(): HTMLElement {
 
 function render(): void {
   if (!L) return;
-  const focused = document.activeElement?.id === "aw-go";
-  root().replaceChildren(h("div", { class: "eb-tab" }, pythonCard(), trainCard()));
-  if (focused) document.getElementById("aw-go")?.focus();
+  keepFocus(root(), () => root().replaceChildren(h("div", { class: "eb-tab" }, pythonCard(), trainCard())));
 }
 
 function begin(): void {

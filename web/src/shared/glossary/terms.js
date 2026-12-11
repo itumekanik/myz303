@@ -1894,12 +1894,12 @@ export const GLOSSARY = {
     name: { tr: "Çok başlı dikkat", en: "Multi-head attention" },
     aka: ["multi head", "başlık", "head", "heads", "çok kafalı"],
     def: {
-      tr: "Dikkatin birkaç kez, vektörün farklı parçalarıyla yapılması: her başlık kendi sorgu, anahtar ve değer sütunlarıyla bakar; sonuçlar yan yana konup bir matrisle (\\(W_O\\)) karıştırılır. Başlıklar farklı ilişkilere bakmayı öğrenebilir: biri yakın komşulara, biri bütün cümleye.",
-      en: "Doing attention several times, with different parts of the vector: every head looks with its own query, key and value columns; the results are put side by side and mixed by a matrix (\\(W_O\\)). The heads can learn to look at different relations: one at the near neighbours, one at the whole sentence.",
+      tr: "Dikkatin birkaç kez, vektörün farklı parçalarıyla yapılması: her başlık kendi sorgu, anahtar ve değer sütunlarıyla bakar; sonuçlar yan yana konup bir matrisle (\\(W_O\\)) karıştırılır. Başlıklar farklı ilişkilere bakmayı öğrenebilir: biri yakın komşulara, biri daha geniş.",
+      en: "Doing attention several times, with different parts of the vector: every head looks with its own query, key and value columns; the results are put side by side and mixed by a matrix (\\(W_O\\)). The heads can learn to look at different relations: one at the near neighbours, one wider.",
     },
     model: {
-      tr: "İki başlık, her biri 25 sayıyla: 0. başlık kendisine (%25) ve komşularına, 1. başlık bütün cümleye bakıyor.",
-      en: "Two heads of 25 numbers each: head 0 looks at itself (25%) and its neighbours, head 1 at the whole sentence.",
+      tr: "İki başlık, her biri 25 sayıyla: 0. başlık kendisine (%25) ve komşularına, 1. başlık daha geniş bakıyor.",
+      en: "Two heads of 25 numbers each: head 0 looks at itself (25%) and its neighbours, head 1 wider.",
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["self-attention"],
@@ -1926,8 +1926,8 @@ export const GLOSSARY = {
     name: { tr: "Maskeli dil modeli (boşluk doldurma)", en: "Masked language model (filling blanks)" },
     aka: ["mlm", "masked language model", "mask", "[mask]", "bert", "boşluk doldurma", "cloze"],
     def: {
-      tr: "Cümlenin kelimelerinin bir kısmı (BERT'te %15) gizlenir ve model onları geri kalanından tahmin eder. Etiket gerekmez: metnin kendisi cevaptır. BERT (Devlin ve ark. 2018) böyle eğitildi; öğrendiği vektörler sonra başka işler için ince ayarlanır.",
-      en: "Part of a sentence's words (15% in BERT) are hidden and the model guesses them from the rest. No labels are needed: the text itself is the answer. BERT (Devlin et al. 2018) was trained this way; the vectors it learns are then fine-tuned for other jobs.",
+      tr: "Cümlenin kelimelerinin bir kısmı (BERT'te %15) gizlenir ve model onları geri kalanından tahmin eder. Etiket gerekmez: metnin kendisi cevaptır. BERT (Devlin ve ark. 2018) böyle eğitildi: seçilen kelimelerin %80'i [MASK] olur, %10'u rastgele bir kelimeyle değişir, %10'u kalır; ayrıca iki cümlenin art arda gelip gelmediğini de tahmin etti. Öğrendiği vektörler sonra başka işler için ince ayarlanır. Bu bölümün modeli seçilen kelimelerin hepsini [MASK] yapar.",
+      en: "Part of a sentence's words (15% in BERT) are hidden and the model guesses them from the rest. No labels are needed: the text itself is the answer. BERT (Devlin et al. 2018) was trained this way: 80% of the chosen words become [MASK], 10% are replaced by a random word, 10% stay; it also guessed whether two sentences follow each other. The vectors it learns are then fine-tuned for other jobs. This chapter's model turns all the chosen words into [MASK].",
     },
     see: ["attention", "cross-entropy"],
     link: [{ chapter: "attention", tab: "theory", section: "a-train" }, { chapter: "attention", tab: "train" }],

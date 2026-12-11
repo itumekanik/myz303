@@ -493,7 +493,8 @@ test("mlp: a See also link opens the CNN Math tab at that section", async ({ pag
   await expect(page.locator("#mm-main .m-link-soon")).toHaveCount(0);
   await page.locator('#mm-main a[data-chapter="cnn"][data-go="math:m-softmax"]').first().click();
   await expect(page).toHaveURL(/cnn\.html#matematik\/m-softmax$/);
-  await expect(page.locator("#m-softmax")).toBeVisible();
+  // another page loads first: about 1 s alone, up to 5 s while the other tests load pages in parallel
+  await expect(page.locator("#m-softmax")).toBeVisible({ timeout: 15_000 });
   void errors;
 });
 

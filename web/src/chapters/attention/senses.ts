@@ -10,7 +10,7 @@ import { runSliced } from "../../engines/run.ts";
 import { pca2 } from "../../engines/text/space.ts";
 import { trLower } from "../../engines/text/text.ts";
 import { scores, topK } from "../../engines/attention/model.ts";
-import { averageOfOthers, contextVectors, nearestSameGroup, occurrences } from "../../engines/attention/read.ts";
+import { averageOfOthers, contextVectors, nearestSameGroupSteps, occurrences } from "../../engines/attention/read.ts";
 import type { Sentence } from "../../engines/attention/sentences.ts";
 import {
   bname,
@@ -18,6 +18,7 @@ import {
   busy,
   button,
   int,
+  keepFocus,
   legend,
   pct,
   ScatterMap,
@@ -47,19 +48,26 @@ const state = {
   picked: null as number | null,
 };
 
+type Occurrence = { row: Sentence; at: number };
+
 interface Found {
   word: string;
-  all: { row: Sentence; at: number }[];
   /** the occurrences in the chosen branches, and their vectors in the three ways (n × d each) */
-  shown: { row: Sentence; at: number }[];
+  shown: Occurrence[];
   vectors: Record<Mode, Float64Array>;
   share: Record<Mode, number>;
+  /** for every occurrence, the one of another sentence with the nearest vector (−1: none) */
+  nearest: Record<Mode, Int32Array>;
   largest: number;
 }
 
 let L: Lab | null = null;
 let started = false;
+/** the chosen word's vectors; null while they are computed */
 let found: Found | null = null;
+/** the request being computed: a newer one (another word, other branches) cancels the older */
+let job = 0;
+let occ: { word: string; all: Occurrence[] } | null = null;
 const root = (): HTMLElement => document.getElementById("as-root")!;
 const card = (...children: (Node | null)[]): HTMLElement => h("section", { class: "card eb-card" }, ...children);
 const intro = (text: string): HTMLElement => h("p", { class: "eb-intro", text });
@@ -72,24 +80,62 @@ function byBranch(all: { row: Sentence }[]): { branch: string; n: number }[] {
   return [...by.entries()].map(([branch, n]) => ({ branch, n })).sort((a, b) => b.n - a.n);
 }
 
-/** A word's sentences in the chosen branches and their vectors; the shares of same-branch neighbours. */
-function compute(word: string, slots: (string | null)[]): Found {
+/** Every occurrence of the chosen word (kept for the last word asked). */
+function occurrencesOf(word: string): Occurrence[] {
+  if (occ?.word !== word) occ = { word, all: occurrences(allRows(L!), word) };
+  return occ.all;
+}
+
+/**
+ * A word's sentences in the chosen branches and their vectors; the shares of same-branch neighbours. It yields
+ * every 8 occurrences: a frequent word has thousands, a second of work in one piece.
+ */
+function* computeSteps(word: string, slots: (string | null)[], all: Occurrence[]): Generator<unknown, Found> {
   const l = L!;
-  const all = occurrences(allRows(l), word);
   const chosen = new Set(slots.filter(Boolean) as string[]);
   const shown = all.filter((o) => chosen.has(o.row.branch));
   const w = l.models.attention;
-  const vectors: Record<Mode, Float64Array> = {
-    visible: contextVectors(w, shown, false),
-    hidden: contextVectors(w, shown, true),
-    average: averageOfOthers(l.sgns, w.d, shown),
-  };
+  const d = w.d;
+  const visible = new Float64Array(shown.length * d);
+  const hidden = new Float64Array(shown.length * d);
+  for (let k = 0; k < shown.length; k += 8) {
+    const part = shown.slice(k, k + 8);
+    visible.set(contextVectors(w, part, false), k * d);
+    hidden.set(contextVectors(w, part, true), k * d);
+    yield;
+  }
+  const vectors: Record<Mode, Float64Array> = { visible, hidden, average: averageOfOthers(l.sgns, d, shown) };
   const groups = shown.map((o) => o.row.branch);
+  const where = shown.map((o) => o.row); // a neighbour from the same sentence does not count
   const share = {} as Record<Mode, number>;
-  for (const m of Object.keys(vectors) as Mode[]) share[m] = nearestSameGroup(vectors[m], shown.length, w.d, groups).share;
+  const nearest = {} as Record<Mode, Int32Array>;
+  for (const m of Object.keys(vectors) as Mode[]) {
+    const r = yield* nearestSameGroupSteps(vectors[m], shown.length, d, groups, where);
+    share[m] = r.share;
+    nearest[m] = r.nearest;
+  }
   const counts = byBranch(shown);
-  return { word, all, shown, vectors, share, largest: shown.length ? counts[0].n / shown.length : 0 };
+  return { word, shown, vectors, share, nearest, largest: shown.length ? counts[0].n / shown.length : 0 };
 }
+
+/** Computes the chosen word's vectors in slices, then draws them; meanwhile the cards say they are being computed. */
+async function load(): Promise<void> {
+  const my = ++job;
+  found = null;
+  render();
+  const f = await runSliced(computeSteps(state.word, [...state.slots], occurrencesOf(state.word)), () => my !== job);
+  if (!f || my !== job) return;
+  found = f;
+  render();
+}
+
+const waiting = (): HTMLElement =>
+  busy(
+    T({
+      tr: `"${state.word}" kelimesinin cümlelerdeki vektörleri hesaplanıyor…`,
+      en: `Computing the vectors of "${state.word}" in its sentences…`,
+    }),
+  );
 
 /** A few words around the word, for a tooltip. */
 const snippet = (r: Sentence, at: number): string =>
@@ -99,28 +145,27 @@ const snippet = (r: Sentence, at: number): string =>
 // The word
 // ---------------------------------------------------------------------
 function chooseWord(word: string): void {
-  const l = L!;
   const w = trLower(word.trim());
+  if (!w) return; // an empty box asks for nothing
   state.word = w;
   state.picked = null;
-  found = null;
-  const all = occurrences(allRows(l), w);
-  state.slots = byBranch(all)
+  state.slots = byBranch(occurrencesOf(w))
     .slice(0, 3)
     .map((b) => b.branch);
-  render();
+  void load();
 }
 
 function wordCard(): HTMLElement {
   const input = h("input", {
     type: "text",
+    id: "as-word",
     class: "eb-input eb-short",
     value: state.word,
     "aria-label": T({ tr: "Kelime", en: "Word" }),
   }) as HTMLInputElement;
   input.addEventListener("change", () => chooseWord(input.value));
-  const f = found!;
-  const counts = byBranch(f.all);
+  const all = occurrencesOf(state.word);
+  const counts = byBranch(all);
   const known = L!.data.index.has(state.word);
   return card(
     h("h2", { text: T({ tr: "Bir kelime, birçok cümle", en: "One word, many sentences" }) }),
@@ -136,19 +181,23 @@ function wordCard(): HTMLElement {
       input,
       button(T({ tr: "Göster", en: "Show" }), () => chooseWord(input.value)),
     ),
-    h("div", { class: "eb-tools" }, ...POLYSEMY.map((w) => button(w, () => chooseWord(w), "btn small"))),
-    f.all.length
+    h(
+      "div",
+      { class: "eb-tools", role: "group", "aria-label": T({ tr: "Birkaç anlamı olan kelimeler", en: "Words with several meanings" }) },
+      ...POLYSEMY.map((w) => button(w, () => chooseWord(w), "btn small")),
+    ),
+    all.length
       ? h("p", {
           class: "sub",
           text: T({
-            tr: `"${state.word}" ${int(f.all.length)} cümlede: ${counts
+            tr: `"${state.word}" ${int(all.length)} kez geçiyor (${int(new Set(all.map((o) => o.row)).size)} cümlede): ${counts
               .slice(0, 6)
               .map((c) => `${bname(c.branch)} ${int(c.n)}`)
-              .join(", ")}${counts.length > 6 ? ", …" : ""}.`,
-            en: `"${state.word}" is in ${int(f.all.length)} sentences: ${counts
+              .join(", ")}${counts.length > 6 ? ", …" : "."}`,
+            en: `"${state.word}" occurs ${int(all.length)} times (in ${int(new Set(all.map((o) => o.row)).size)} sentences): ${counts
               .slice(0, 6)
               .map((c) => `${bname(c.branch)} ${int(c.n)}`)
-              .join(", ")}${counts.length > 6 ? ", …" : ""}.`,
+              .join(", ")}${counts.length > 6 ? ", …" : "."}`,
           }),
         })
       : h("p", {
@@ -173,6 +222,7 @@ let pickedBox: HTMLElement | null = null;
 function drawMap(): void {
   const f = found;
   if (!f || !map) return;
+  if (state.picked !== null && state.picked >= f.shown.length) state.picked = null;
   const n = f.shown.length;
   if (n < 3) {
     map.set({ points: [] });
@@ -187,25 +237,18 @@ function drawMap(): void {
     word: snippet(o.row, o.at),
     index: k,
   }));
-  map.set({ points: pts, selected: state.picked, neighbours: state.picked !== null ? [nearestOf(state.picked)] : [] });
+  const near = state.picked !== null ? nearestOf(state.picked) : -1;
+  map.set({ points: pts, selected: state.picked, neighbours: near >= 0 ? [near] : [] });
   map.setLabel(
     T({
-      tr: `"${f.word}" kelimesinin ${int(n)} cümledeki vektörlerinin haritası (${T(MODES[state.mode])}), dallara göre renkli`,
-      en: `A map of the vectors of "${f.word}" in ${int(n)} sentences (${T(MODES[state.mode])}), coloured by branch`,
+      tr: `"${f.word}" kelimesinin ${int(n)} geçişteki vektörlerinin haritası (${T(MODES[state.mode])}), dallara göre renkli`,
+      en: `A map of the vectors of "${f.word}" at its ${int(n)} occurrences (${T(MODES[state.mode])}), coloured by branch`,
     }),
   );
   drawPicked();
 }
 
-function nearestOf(k: number): number {
-  const f = found!;
-  return nearestSameGroup(
-    f.vectors[state.mode],
-    f.shown.length,
-    L!.models.attention.d,
-    f.shown.map((o) => o.row.branch),
-  ).nearest[k];
-}
+const nearestOf = (k: number): number => found!.nearest[state.mode][k];
 
 function drawPicked(): void {
   const f = found;
@@ -232,9 +275,26 @@ function drawPicked(): void {
     );
   };
   const near = nearestOf(state.picked);
+  const chosen = show(
+    state.picked,
+    T({
+      tr: `Seçilen cümle (${state.picked + 1} / ${f.shown.length})`,
+      en: `The chosen sentence (${state.picked + 1} / ${f.shown.length})`,
+    }),
+  );
+  if (near < 0) {
+    pickedBox.replaceChildren(
+      chosen,
+      h("p", {
+        class: "sub",
+        text: T({ tr: "Kelime başka bir cümlede geçmiyor.", en: "The word occurs in no other sentence." }),
+      }),
+    );
+    return;
+  }
   const same = f.shown[near].row.branch === f.shown[state.picked].row.branch;
   pickedBox.replaceChildren(
-    show(state.picked, T({ tr: "Seçilen cümle", en: "The chosen sentence" })),
+    chosen,
     show(near, T({ tr: "Vektörü en yakın cümle", en: "The sentence with the nearest vector" })),
     h("p", {
       class: "sub",
@@ -245,7 +305,7 @@ function drawPicked(): void {
   );
 }
 
-function mapCard(): HTMLElement {
+function mapCard(f: Found | null): HTMLElement {
   map = new ScatterMap(
     T({ tr: "Kelimenin cümlelerdeki vektörleri", en: "The word's vectors in its sentences" }),
     (k) => {
@@ -255,6 +315,19 @@ function mapCard(): HTMLElement {
     420,
   );
   pickedBox = h("div", { class: "eb-rows", "aria-live": "polite" });
+  // the points one by one, for the keyboard (the map itself takes clicks only)
+  const step = (by: number) => {
+    const n = found?.shown.length ?? 0;
+    if (!n) return;
+    state.picked = state.picked === null ? (by > 0 ? 0 : n - 1) : (state.picked + by + n) % n;
+    drawMap();
+  };
+  const walk = h(
+    "div",
+    { class: "eb-tools", role: "group", "aria-label": T({ tr: "Haritanın noktaları", en: "The map's points" }) },
+    button(T({ tr: "◀ Önceki nokta", en: "◀ Previous point" }), () => step(-1), "btn small"),
+    button(T({ tr: "Sonraki nokta ▶", en: "Next point ▶" }), () => step(1), "btn small"),
+  );
   const modes = seg(
     (Object.keys(MODES) as Mode[]).map((m) => [m, T(MODES[m])] as [Mode, string]),
     state.mode,
@@ -265,11 +338,9 @@ function mapCard(): HTMLElement {
     },
   );
   const picker = branchPicker(state.slots, () => {
-    found = compute(state.word, state.slots);
     state.picked = null;
-    render();
+    void load();
   });
-  const f = found!;
   return card(
     h("h2", { text: T({ tr: "Cümlelerdeki vektörlerin haritası", en: "A map of the vectors in the sentences" }) }),
     intro(
@@ -280,30 +351,39 @@ function mapCard(): HTMLElement {
     ),
     picker,
     modes,
-    f.shown.length >= 3
-      ? map.wrap
-      : h("p", {
-          class: "banner",
-          role: "status",
-          text: T({ tr: "Bu dallarda en az üç cümle gerekir.", en: "These branches need at least three sentences." }),
-        }),
+    !f
+      ? waiting()
+      : f.shown.length >= 3
+        ? map.wrap
+        : h("p", {
+            class: "banner",
+            role: "status",
+            text: T({ tr: "Bu dallarda en az üç cümle gerekir.", en: "These branches need at least three sentences." }),
+          }),
     legend(state.slots),
-    pickedBox,
+    f && f.shown.length >= 3 ? walk : null,
+    f ? pickedBox : null,
   );
 }
 
 // ---------------------------------------------------------------------
 // What the model expects in the word's place
 // ---------------------------------------------------------------------
-function expectCard(): HTMLElement {
-  const f = found!;
+function expectCard(f: Found | null): HTMLElement {
   const w = L!.models.attention;
   const d = w.d;
   const groups = state.slots.filter(Boolean) as string[];
-  const cols = groups.map((b) => {
-    const ks = f.shown.map((o, k) => (o.row.branch === b ? k : -1)).filter((k) => k >= 0);
+  const column = (g: Found, b: string): HTMLElement => {
+    const ks = g.shown.map((o, k) => (o.row.branch === b ? k : -1)).filter((k) => k >= 0);
+    if (!ks.length)
+      return h(
+        "div",
+        { class: "at-model" },
+        h("h3", { class: "eb-h3", text: `${bname(b)} (0)` }),
+        h("p", { class: "sub", text: T({ tr: "Kelime bu dalda geçmiyor.", en: "The word does not occur in this branch." }) }),
+      );
     const mean = new Float64Array(d);
-    for (const k of ks) for (let j = 0; j < d; j++) mean[j] += f.vectors.hidden[k * d + j] / ks.length;
+    for (const k of ks) for (let j = 0; j < d; j++) mean[j] += g.vectors.hidden[k * d + j] / ks.length;
     const z = scores(w, mean);
     for (let u = 0; u < z.length; u++) z[u] -= w.bias[u]; // h·e(u): the word's frequency share b(u) left out
     const top = topK(z, 8);
@@ -315,11 +395,12 @@ function expectCard(): HTMLElement {
         "ol",
         { class: "at-guesses" },
         ...top.map((t) =>
-          h("li", { class: L!.vocab[t.word] === f.word ? "right" : null }, h("span", { class: "at-guess-word", text: L!.vocab[t.word] })),
+          h("li", { class: L!.vocab[t.word] === g.word ? "right" : null }, h("span", { class: "at-guess-word", text: L!.vocab[t.word] })),
         ),
       ),
     );
-  });
+  };
+  const cols = f ? groups.map((b) => column(f, b)) : [];
   return card(
     h("h2", { text: T({ tr: "Kelimenin yerinde model ne bekliyor?", en: "What does the model expect in the word's place?" }) }),
     intro(
@@ -328,9 +409,11 @@ function expectCard(): HTMLElement {
         en: `Average the vectors of one branch's sentences with the word hidden, and fill the blank with that: the words the model expects from the context in that branch. The word's frequency share (b) was taken out of the score; otherwise every list would start with "ve" and "bir". The same blank calls up a different family of words in each branch.`,
       }),
     ),
-    groups.length
-      ? h("div", { class: "at-models" }, ...cols)
-      : h("p", { class: "sub", text: T({ tr: "Bir dal seçin.", en: "Choose a branch." }) }),
+    !f
+      ? waiting()
+      : groups.length
+        ? h("div", { class: "at-models" }, ...cols)
+        : h("p", { class: "sub", text: T({ tr: "Bir dal seçin.", en: "Choose a branch." }) }),
   );
 }
 
@@ -371,7 +454,7 @@ function drawTable(): void {
             {},
             ...[
               { tr: "Kelime", en: "Word" },
-              { tr: "Cümle", en: "Sentences" },
+              { tr: "Geçiş", en: "Occurrences" },
               { tr: "En kalabalık dal", en: "Largest branch" },
               MODES.visible,
               MODES.hidden,
@@ -395,8 +478,8 @@ function shareCard(): HTMLElement {
     h("h2", { text: T({ tr: "Dallar ne kadar ayrılıyor?", en: "How far apart are the branches?" }) }),
     intro(
       T({
-        tr: `Her cümle için: vektörü en yakın (kosinüs) öbür cümle aynı daldan mı? Tablo evet oranını gösteriyor, her kelimenin en kalabalık üç dalında. "En kalabalık dal" sütunu hep aynı dalı tahmin etmenin payıdır. Bağlam anlamı ayırıyor: üç vektör de bu tahminin çok üstünde. Ama dürüst olmak gerekirse, konuyu ayırmaya cümlenin düz ortalaması da yetiyor, hatta biraz daha iyi. Dikkatin farkı başka işte: boşluk doldurmada sıra ve yakındaki belirleyici kelime önemli (Dikkat haritası ve Eğitim sekmeleri). Dikkatin vektörü cümlenin konusunu değil, o yere ne gelebileceğini taşıyor.`,
-        en: `For every sentence: is the other sentence with the nearest vector (cosine) from the same branch? The table shows the share of yes, in each word's three largest branches. The "largest branch" column is the share of always guessing the same branch. Context tells the meanings apart: all three vectors are far above that guess. But to be honest, the plain average of the sentence is enough to tell the topic, even a little better. Attention makes its difference elsewhere: in filling blanks, where the order and the telling word nearby count (the Attention map and Training tabs). Attention's vector carries not the sentence's topic but what can stand in that place.`,
+        tr: `Kelimenin her geçişi için: başka bir cümledeki geçişler arasında vektörü en yakın (kosinüs) olanı aynı daldan mı? (Bir kelime bir cümlede iki kez geçebilir; aynı cümle sayılmaz.) Tablo evet oranını gösteriyor, her kelimenin en kalabalık üç dalında. "En kalabalık dal" sütunu hep aynı dalı tahmin etmenin payıdır. Bağlam anlamı ayırıyor: üç vektör de bu tahminin çok üstünde. Ama dürüst olmak gerekirse, konuyu ayırmaya cümlenin düz ortalaması da yetiyor: yedi kelimenin altısında dikkatten 6–9 puan iyi, yalnızca "kaplama"da dikkat önde. Dikkatin farkı başka işte: boşluk doldurmada sıra ve yakındaki belirleyici kelime önemli (Dikkat haritası ve Eğitim sekmeleri). Dikkatin vektörü cümlenin konusunu değil, o yere ne gelebileceğini taşıyor.`,
+        en: `For every occurrence of the word: among the occurrences in other sentences, is the one with the nearest vector (cosine) from the same branch? (A word can occur twice in one sentence; the same sentence does not count.) The table shows the share of yes, in each word's three largest branches. The "largest branch" column is the share of always guessing the same branch. Context tells the meanings apart: all three vectors are far above that guess. But to be honest, the plain average of the sentence is enough to tell the topic: for six of the seven words it beats attention by 6–9 points; only for "kaplama" is attention ahead. Attention makes its difference elsewhere: in filling blanks, where the order and the telling word nearby count (the Attention map and Training tabs). Attention's vector carries not the sentence's topic but what can stand in that place.`,
       }),
     ),
     tableBox,
@@ -407,13 +490,14 @@ async function fillTable(): Promise<void> {
   const l = L!;
   for (const w of POLYSEMY) {
     if (table.has(w)) continue;
-    const slots = byBranch(occurrences(allRows(l), w))
-      .slice(0, 3)
-      .map((b) => b.branch);
     const f = await runSliced(
       (function* () {
+        const all = occurrences(allRows(l), w);
         yield;
-        return compute(w, slots);
+        const slots = byBranch(all)
+          .slice(0, 3)
+          .map((b) => b.branch);
+        return yield* computeSteps(w, slots, all);
       })(),
     );
     if (f) table.set(w, f);
@@ -426,9 +510,11 @@ async function fillTable(): Promise<void> {
 // ---------------------------------------------------------------------
 function render(): void {
   if (!L) return;
-  if (!found || found.word !== state.word) found = compute(state.word, state.slots);
-  root().replaceChildren(h("div", { class: "eb-tab" }, wordCard(), mapCard(), expectCard(), shareCard()));
-  drawMap();
+  const f = found;
+  keepFocus(root(), () => {
+    root().replaceChildren(h("div", { class: "eb-tab" }, wordCard(), mapCard(f), expectCard(f), shareCard()));
+    drawMap();
+  });
 }
 
 function begin(): void {
@@ -436,10 +522,10 @@ function begin(): void {
   started = true;
   withLab(root(), (l) => {
     L = l;
-    state.slots = byBranch(occurrences(allRows(l), state.word))
+    state.slots = byBranch(occurrencesOf(state.word))
       .slice(0, 3)
       .map((b) => b.branch);
-    render();
+    void load();
     void fillTable();
   });
 }

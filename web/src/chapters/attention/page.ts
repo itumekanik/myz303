@@ -8,11 +8,13 @@ import { TABS } from "../../shared/page.ts";
 import { h } from "../../shared/core.js";
 import type { Text } from "../../shared/chapters.ts";
 import { loadCorpus, loadModels, modelOf } from "../../engines/text/corpus.ts";
-import { words as wordsOf, type Doc } from "../../engines/text/text.ts";
+import type { Doc } from "../../engines/text/text.ts";
 import { loadAttention, MODEL_ORDER, weightsOf, type AttentionFile, type ModelName } from "../../engines/attention/data.ts";
 import { forward, scores, softmaxInPlace, topK, type Pass, type Weights } from "../../engines/attention/model.ts";
-import { corpusData, sentenceRows, type Data, type Sentence } from "../../engines/attention/sentences.ts";
-import { nf, T } from "../../shared/plots.ts";
+import { corpusData, encodeText, sentenceRowsSteps, type Data, type Sentence } from "../../engines/attention/sentences.ts";
+import { runSliced } from "../../engines/run.ts";
+import { nf, pct, T } from "../../shared/plots.ts";
+import { focusKey, restoreFocus } from "../../shared/ui.ts";
 
 export * from "../../shared/plots.ts";
 
@@ -38,12 +40,12 @@ export const MODEL_NAMES: Record<ModelName, Text> = {
 /** The two companions differ from the main model in one thing each. */
 export const MODEL_NOTES: Record<ModelName, Text> = {
   attention: { tr: "öğrenilen ağırlıklar, sinüs konum kodları", en: "learned weights, sine position codes" },
-  uniform: { tr: "her öbür kelimeye aynı ağırlık (6. bölümün ortalaması)", en: "every other word the same weight (chapter 6's average)" },
+  uniform: { tr: "her öbür kelimeye aynı ağırlık (düz ortalama)", en: "every other word the same weight (the plain average)" },
   nopos: { tr: "öğrenilen ağırlıklar, konum yok: sırayı görmez", en: "learned weights, no positions: it does not see the order" },
 };
 
 /**
- * Sentences of the 45 test documents (the models never read them), and the word worth hiding: the main model's
+ * Sentences of the 45 test documents (the models were never trained on them), and the word worth hiding: the main model's
  * first guess is right and both companions rank it third or lower (found on all test sentences of 5–13 words).
  */
 export const EXAMPLES: { text: string; hide: number; branch: string }[] = [
@@ -89,7 +91,7 @@ export function lab(): Promise<Lab> {
     const models = {} as Record<ModelName, Weights>;
     for (const name of MODEL_ORDER) models[name] = await weightsOf(file.models[name]);
     if (file.vocab.count !== text.words.length) throw new Error("data/attention-models.js does not match data/text-models.js");
-    const rows = sentenceRows(corpus.docs, text.words);
+    const rows = (await runSliced(sentenceRowsSteps(corpus.docs, text.words)))!; // a tenth of a second: in slices
     return {
       docs: corpus.docs,
       vocab: text.words,
@@ -113,27 +115,9 @@ export function withLab(host: HTMLElement, use: (l: Lab) => void): void {
 // =====================================================================
 // Sentences typed by hand
 // =====================================================================
-const BLANK = "qqboslukqq";
-
-/**
- * A sentence as words and word numbers: [MASK] (or _) marks a blank; at most maxLen words (the model was trained on
- * pieces of at most 32), `cut` the words left out after them. encode() in Python.
- */
-export function encode(
-  text: string,
-  vocab: readonly string[],
-  index: Map<string, number>,
-  maxLen = 32,
-): { words: string[]; ids: Int32Array; cut: number } {
-  const all = wordsOf(text.replace(/\[mask\]|_+/gi, ` ${BLANK} `));
-  const ws = all.slice(0, maxLen);
-  const V = vocab.length;
-  return {
-    words: ws.map((w) => (w === BLANK ? "[MASK]" : w)),
-    ids: Int32Array.from(ws, (w) => (w === BLANK ? V + 1 : (index.get(w) ?? V))),
-    cut: all.length - ws.length,
-  };
-}
+/** A sentence as words and word numbers (encodeText of the engine, with this page's vocabulary). */
+export const encode = (text: string, vocab: readonly string[], index: Map<string, number>, maxLen = 32) =>
+  encodeText(text, index, vocab.length, maxLen);
 
 /** The k best words for row i of a pass, with their probabilities. */
 export function guesses(w: Weights, pass: Pass, i: number, k = 5): { word: number; p: number }[] {
@@ -165,6 +149,22 @@ export const run = forward;
 // =====================================================================
 /** How a weight is written: in per cent, without decimals (under 1%: "<1"). */
 export const pc = (a: number): string => (a < 0.005 ? "<1" : nf(a * 100, 0));
+/** The same with its per cent sign, where each language puts it: %12 and 12%. */
+export const pcs = (a: number): string => (a < 0.005 ? T({ tr: "<%1", en: "<1%" }) : pct(a, 0));
+
+/**
+ * Draws `host` again and puts the keyboard focus back on the control that had it: the same `data-focus` key
+ * (sentence chips), the same id, or the same button text in a group of the same name.
+ */
+export function keepFocus(host: Element, redraw: () => void): void {
+  const el = document.activeElement as HTMLElement | null;
+  const inside = !!el && el !== document.body && host.contains(el);
+  const key = inside ? (el!.dataset.focus ?? null) : null;
+  const other = inside && !key ? focusKey(host) : null;
+  redraw();
+  if (key) (host.querySelector(`[data-focus="${CSS.escape(key)}"]`) as HTMLElement | null)?.focus();
+  else restoreFocus(host, other);
+}
 
 /**
  * A sentence as word chips. With `weights`, every chip is shaded by its weight (one hue, light to dark) and shows
@@ -179,6 +179,8 @@ export function sentenceView(
     unknown?: (i: number) => boolean;
     onPick?: (i: number) => void;
     label: string;
+    /** with onPick: a name for the chips that survives a redraw (keepFocus finds the same word again) */
+    focus?: string;
   },
 ): HTMLElement {
   const box = h("div", { class: "at-sentence", role: o.onPick ? "group" : "list", "aria-label": o.label });
@@ -190,14 +192,18 @@ export function sentenceView(
     const attrs: Record<string, string | null> = {
       class: cls,
       style: a !== null ? `--w: ${Math.round(Math.min(1, a) * 100)}%` : null,
-      title: a !== null ? `${w}: ${pc(a)}%` : w,
+      title: a !== null ? `${w}: ${pcs(a)}` : w,
     };
     const inner = [
       h("span", { class: "at-word-text", text: i === o.hidden ? "[MASK]" : w }),
       a !== null ? h("span", { class: "at-word-w", text: pc(a) }) : null,
     ];
     if (o.onPick) {
-      const b = h("button", { type: "button", ...attrs, "aria-pressed": String(i === o.selected) }, ...inner);
+      const b = h(
+        "button",
+        { type: "button", ...attrs, "aria-pressed": String(i === o.selected), "data-focus": o.focus ? `${o.focus}-${i}` : null },
+        ...inner,
+      );
       b.addEventListener("click", () => o.onPick!(i));
       box.append(b);
     } else box.append(h("span", { role: "listitem", ...attrs }, ...inner));
@@ -226,7 +232,7 @@ export function weightMatrix(
       h(
         "tr",
         {},
-        h("th", { scope: "col", class: "at-corner", text: "" }),
+        h("td", { class: "at-corner" }), // a corner, not a header
         ...ws.map((w, j) => h("th", { scope: "col", class: j === mark ? "mark" : null }, h("span", { text: w }))),
       ),
     ),
@@ -240,7 +246,7 @@ export function weightMatrix(
           h("th", { scope: "row", text: w }),
           ...ws.map((_, j) => {
             const a = A[(head * L + i) * L + j];
-            return h("td", { style: `--w: ${Math.round(a * 100)}%`, title: `${w} → ${ws[j]}: ${pc(a)}%`, text: pc(a) });
+            return h("td", { style: `--w: ${Math.round(a * 100)}%`, title: `${w} → ${ws[j]}: ${pcs(a)}`, text: pc(a) });
           }),
         ),
       ),
@@ -265,7 +271,7 @@ export function guessList(list: { word: number; p: number }[], vocab: readonly s
           { class: "eb-bar eb-bar-small", "aria-hidden": "true" },
           h("span", { class: "eb-bar-fill", style: `width: ${Math.max(2, (100 * g.p) / top)}%` }),
         ),
-        h("span", { class: "eb-num", text: `${nf(g.p * 100, 1)}%` }),
+        h("span", { class: "eb-num", text: pct(g.p, 1) }),
         g.word === right ? h("span", { class: "at-tick", text: T({ tr: "✓ gizlenen kelime", en: "✓ the hidden word" }) }) : null,
       ),
     ),

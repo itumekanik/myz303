@@ -4,6 +4,7 @@
  * blanks. tests/unit/attention.test.ts checks them against Python on the whole corpus.
  */
 import { Rand, shuffled } from "../rand.ts";
+import { finish } from "../run.ts";
 import { splitDocuments, words, type Doc, type Lang } from "../text/text.ts";
 
 /** After . ! ? or … followed by white space, and at every line break (no look-behind: old Safari cannot read one). */
@@ -42,16 +43,26 @@ export const idsOf = (ws: readonly string[], index: Map<string, number>, V: numb
   Int32Array.from(ws, (w) => index.get(w) ?? V);
 
 /** Every sentence of the documents as word numbers: sentence_rows() in Python. */
-export function sentenceRows(docs: readonly Doc[], vocab: readonly string[], o: SentenceOptions = SENTENCE_DEFAULTS): Sentence[] {
+export const sentenceRows = (docs: readonly Doc[], vocab: readonly string[], o: SentenceOptions = SENTENCE_DEFAULTS): Sentence[] =>
+  finish(sentenceRowsSteps(docs, vocab, o));
+
+/** The same, yielding after every few documents (the whole corpus takes about a tenth of a second). */
+export function* sentenceRowsSteps(
+  docs: readonly Doc[],
+  vocab: readonly string[],
+  o: SentenceOptions = SENTENCE_DEFAULTS,
+): Generator<number, Sentence[]> {
   const index = new Map(vocab.map((w, i) => [w, i]));
   const rows: Sentence[] = [];
-  docs.forEach((d, i) => {
+  for (let i = 0; i < docs.length; i++) {
+    const d = docs[i];
     for (const s of sentencesOf(d.text, d.lang))
       for (let a = 0; a < s.length; a += o.maxLen) {
         const piece = s.slice(a, a + o.maxLen);
         if (piece.length >= o.minWords) rows.push({ words: piece, ids: idsOf(piece, index, vocab.length), doc: i, branch: d.branch });
       }
-  });
+    if (i % 8 === 7) yield i / docs.length;
+  }
   return rows;
 }
 
@@ -118,6 +129,28 @@ export function corpusData(
     valid: mine.filter((r) => valid.has(r.doc)),
     test: mine.filter((r) => held.has(r.doc)),
     counts,
+  };
+}
+
+const BLANK = "qqboslukqq";
+
+/**
+ * A sentence typed by hand as words and word numbers: [MASK] (or _) marks a blank, number V + 1; a word outside the
+ * vocabulary is V. At most maxLen words (the model was trained on pieces of that length); `cut` counts the words
+ * left out after them. encode() in Python.
+ */
+export function encodeText(
+  text: string,
+  index: Map<string, number>,
+  V: number,
+  maxLen = 32,
+): { words: string[]; ids: Int32Array; cut: number } {
+  const all = words(text.replace(/\[mask\]|_+/gi, ` ${BLANK} `));
+  const ws = all.slice(0, maxLen);
+  return {
+    words: ws.map((w) => (w === BLANK ? "[MASK]" : w)),
+    ids: Int32Array.from(ws, (w) => (w === BLANK ? V + 1 : (index.get(w) ?? V))),
+    cut: all.length - ws.length,
   };
 }
 

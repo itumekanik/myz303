@@ -6,7 +6,7 @@
  */
 import { h } from "../../shared/core.js";
 import { scores, softmaxInPlace, topK } from "../../engines/attention/model.ts";
-import { bname, encode, EXAMPLES, hide, int, nf, pc, run, seg, sentenceView, T, withLab, type Lab } from "./page.ts";
+import { bname, encode, EXAMPLES, hide, int, keepFocus, nf, pc, pct, run, seg, sentenceView, T, withLab, type Lab } from "./page.ts";
 
 const state = { example: 0, hidden: EXAMPLES[0].hide as number | null, looker: EXAMPLES[0].hide, head: 0 };
 const SHOW = 5; // numbers shown of every vector
@@ -58,7 +58,7 @@ function render(): void {
   // controls
   const examples = h(
     "select",
-    { class: "eb-input", "aria-label": T({ tr: "Örnek cümle", en: "Example sentence" }) },
+    { class: "eb-input", id: "ai-example", "aria-label": T({ tr: "Örnek cümle", en: "Example sentence" }) },
     ...EXAMPLES.map((ex, k) =>
       h("option", { value: String(k), text: `${bname(ex.branch)}: ${ex.text.length > 56 ? `${ex.text.slice(0, 54)}…` : ex.text}` }),
     ),
@@ -84,6 +84,7 @@ function render(): void {
     hidden: state.hidden,
     unknown: (k) => ids[k] === V,
     label: T({ tr: "Gizlenecek kelime (yeniden tıklayınca geri gelir)", en: "The word to hide (click again to bring it back)" }),
+    focus: "ai-hide",
     onPick: (k) => {
       if (ids[k] >= V) return;
       state.hidden = state.hidden === k ? null : k;
@@ -94,6 +95,7 @@ function render(): void {
   const lookChips = sentenceView(shown, {
     selected: i,
     label: T({ tr: "Bakan kelime", en: "The word that looks" }),
+    focus: "ai-look",
     onPick: (k) => {
       state.looker = k;
       render();
@@ -146,13 +148,13 @@ function render(): void {
   );
 
   // 2. query, keys, values of head m
-  const kvRows = shown.map((word, k) => [word, vec(p.K, k * d + ho, 4), vec(p.V, k * d + ho, 4)]);
+  const kvRows = shown.map((word, k) => [word, vec(p.K, k * d + ho), vec(p.V, k * d + ho)]);
   const s2 = card(
     h("h2", { text: T({ tr: `2. Sorgu, anahtarlar, değerler (${m}. başlık)`, en: `2. The query, the keys, the values (head ${m})` }) }),
     step(
       T({
-        tr: `q = x W_Q, k = x W_K, v = x W_V; ${m}. başlık her vektörün ${ho + 1}.–${ho + dh}. sayılarını kullanır. "${shown[i]}" kelimesinin sorgusu: ${vec(p.Q, i * d + ho)}.`,
-        en: `q = x W_Q, k = x W_K, v = x W_V; head ${m} uses numbers ${ho + 1}–${ho + dh} of every vector. The query of "${shown[i]}": ${vec(p.Q, i * d + ho)}.`,
+        tr: `q = x W_Q, k = x W_K, v = x W_V; ${m}. başlık her vektörün ${ho}.–${ho + dh - 1}. sayılarını kullanır (sayılar, başlıklar gibi, 0'dan numaralanır). "${shown[i]}" kelimesinin sorgusu: ${vec(p.Q, i * d + ho)}.`,
+        en: `q = x W_Q, k = x W_K, v = x W_V; head ${m} uses numbers ${ho}–${ho + dh - 1} of every vector (numbers, like heads, count from 0). The query of "${shown[i]}": ${vec(p.Q, i * d + ho)}.`,
       }),
     ),
     table([T({ tr: "kelime", en: "word" }), T({ tr: "anahtar k", en: "key k" }), T({ tr: "değer v", en: "value v" })], kvRows, "at-small"),
@@ -164,14 +166,8 @@ function render(): void {
   const mx = Math.max(...sc);
   const ex = sc.map((s) => Math.exp(s - mx));
   const z = ex.reduce((a, b) => a + b, 0);
-  const scRows = shown.map((word, j) => [
-    word,
-    nf(sc[j] * root25, 3),
-    nf(sc[j], 3),
-    nf(ex[j], 3),
-    `${nf(p.A[(m * n + i) * n + j] * 100, 1)}%`,
-  ]);
-  scRows.push([T({ tr: "toplam", en: "sum" }), "", "", nf(z, 3), "100%"]);
+  const scRows = shown.map((word, j) => [word, nf(sc[j] * root25, 3), nf(sc[j], 3), nf(ex[j], 3), pct(p.A[(m * n + i) * n + j], 1)]);
+  scRows.push([T({ tr: "toplam", en: "sum" }), "", "", nf(z, 3), pct(1)]);
   const s3 = card(
     h("h2", { text: T({ tr: "3. Skorlar ve softmax", en: "3. The scores and the softmax" }) }),
     step(
@@ -222,7 +218,7 @@ function render(): void {
     nf(raw[g.word] - w.bias[g.word], 3),
     nf(w.bias[g.word], 3),
     nf(raw[g.word], 3),
-    `${nf(g.p * 100, 2)}%`,
+    pct(g.p, 2),
   ]);
   const s5 = card(
     h("h2", { text: T({ tr: "5. Tahmin", en: "5. The guess" }) }),
@@ -247,7 +243,7 @@ function render(): void {
             }),
     }),
   );
-  root().replaceChildren(h("div", { class: "eb-tab" }, top, s1, s2, s3, s4, s5));
+  keepFocus(root(), () => root().replaceChildren(h("div", { class: "eb-tab" }, top, s1, s2, s3, s4, s5)));
 }
 
 function norm(v: ArrayLike<number>, from: number, n: number): number {

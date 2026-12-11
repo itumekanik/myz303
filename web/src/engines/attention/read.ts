@@ -3,6 +3,7 @@
  * sentences it occurs in, and whether those vectors keep the branches apart.
  */
 import { Rand } from "../rand.ts";
+import { finish } from "../run.ts";
 import { EVAL_SEED, forward, outputRows, SETTINGS, type Score, type Weights } from "./model.ts";
 import { chooseBlanks, type Sentence } from "./sentences.ts";
 
@@ -92,26 +93,22 @@ export function averageOfOthers(vectors: ArrayLike<number>, d: number, found: re
   return out;
 }
 
-/** For every vector, the nearest other one (cosine); the share whose nearest one is of the same group. */
-export function nearestSameGroup(
+/** The nearest vector (cosine) of another sentence for rows r0 … r1 − 1 (−1: there is none). A plain loop, kept out of the generator. */
+function nearestRows(
   X: ArrayLike<number>,
   n: number,
   d: number,
-  groups: ArrayLike<number | string>,
-): { share: number; nearest: Int32Array } {
-  const norms = new Float64Array(n);
-  for (let r = 0; r < n; r++) {
-    let s = 0;
-    for (let j = 0; j < d; j++) s += X[r * d + j] ** 2;
-    norms[r] = Math.max(Math.sqrt(s), 1e-12);
-  }
-  const nearest = new Int32Array(n);
-  let same = 0;
-  for (let r = 0; r < n; r++) {
+  norms: Float64Array,
+  sentences: ArrayLike<unknown> | undefined,
+  r0: number,
+  r1: number,
+  nearest: Int32Array,
+): void {
+  for (let r = r0; r < r1; r++) {
     let best = -Infinity;
     let at = -1;
     for (let t = 0; t < n; t++) {
-      if (t === r) continue;
+      if (t === r || (sentences && sentences[t] === sentences[r])) continue;
       let s = 0;
       for (let j = 0; j < d; j++) s += X[r * d + j] * X[t * d + j];
       s /= norms[r] * norms[t];
@@ -121,7 +118,43 @@ export function nearestSameGroup(
       }
     }
     nearest[r] = at;
-    if (at >= 0 && groups[at] === groups[r]) same++;
   }
+}
+
+/**
+ * For every vector, the nearest one (cosine) of another sentence; the share whose nearest one is of the same group.
+ * `sentences` says which sentence every vector comes from (a word can occur twice in one sentence); without it,
+ * every vector is its own sentence. nearest_same_branch() in Python. Yields after every `chunk` rows (n² work: a
+ * frequent word has thousands of occurrences).
+ */
+export function* nearestSameGroupSteps(
+  X: ArrayLike<number>,
+  n: number,
+  d: number,
+  groups: ArrayLike<number | string>,
+  sentences?: ArrayLike<unknown>,
+  chunk = 64,
+): Generator<number, { share: number; nearest: Int32Array }> {
+  const norms = new Float64Array(n);
+  for (let r = 0; r < n; r++) {
+    let s = 0;
+    for (let j = 0; j < d; j++) s += X[r * d + j] ** 2;
+    norms[r] = Math.max(Math.sqrt(s), 1e-12);
+  }
+  const nearest = new Int32Array(n);
+  for (let r0 = 0; r0 < n; r0 += chunk) {
+    nearestRows(X, n, d, norms, sentences, r0, Math.min(n, r0 + chunk), nearest);
+    if (r0 + chunk < n) yield (r0 + chunk) / n;
+  }
+  let same = 0;
+  for (let r = 0; r < n; r++) if (nearest[r] >= 0 && groups[nearest[r]] === groups[r]) same++;
   return { share: n > 1 ? same / n : 0, nearest };
 }
+
+export const nearestSameGroup = (
+  X: ArrayLike<number>,
+  n: number,
+  d: number,
+  groups: ArrayLike<number | string>,
+  sentences?: ArrayLike<unknown>,
+): { share: number; nearest: Int32Array } => finish(nearestSameGroupSteps(X, n, d, groups, sentences));

@@ -14,12 +14,14 @@ import {
   guessList,
   hide,
   int,
+  keepFocus,
   lineLegend,
   MODEL_NAMES,
   MODEL_NOTES,
   MODEL_ORDER,
   nf,
   pc,
+  pcs,
   rankOf,
   run,
   seg,
@@ -51,21 +53,26 @@ const HEAD_NOTES: Text[] = [
     tr: "Ortalamada 0. başlık kendisine ve iki yanındaki kelimelere bakar (aşağıdaki eğri). [MASK] ise kendine pek bakmaz: vektörü bilgi taşımaz.",
     en: "On average head 0 looks at itself and the words on either side (the curve below). [MASK], though, hardly looks at itself: its vector carries no information.",
   },
-  { tr: "Ortalamada 1. başlık ağırlığını bütün cümleye yayar.", en: "On average head 1 spreads its weight over the whole sentence." },
+  { tr: "Ortalamada 1. başlık ağırlığını daha geniş yayar.", en: "On average head 1 spreads its weight wider." },
 ];
 
 function sentence(): { words: string[]; ids: Int32Array; cut: number } {
   return encode(state.text, L!.vocab, L!.data.index, L!.models.attention.s.maxLen);
 }
 
+/** A blank typed as [MASK] or _ (encodeText reads both). */
+const BLANK_TYPED = /\[mask\]|_+/i;
+
 /** The sentence chips: a click chooses the word that looks (and, with "hide", the word to guess). */
 function pickerView(ws: string[], ids: Int32Array, redraw: () => void): HTMLElement {
   const V = L!.vocab.length;
+  const i = state.selected;
   return sentenceView(ws, {
-    selected: state.selected,
-    hidden: state.hidden ? state.selected : null,
-    unknown: (i) => ids[i] === V,
+    selected: i,
+    hidden: state.hidden && i !== null && ids[i] < V ? i : null, // a word the vocabulary does not have is not hidden
+    unknown: (k) => ids[k] === V,
     label: T({ tr: "Cümlenin kelimeleri: birini seçin", en: "The sentence's words: choose one" }),
+    focus: "aa-word",
     onPick: (i) => {
       state.selected = i;
       redraw();
@@ -79,6 +86,19 @@ function lookCard(): HTMLElement {
     const { words: ws, ids, cut } = sentence();
     const V = L!.vocab.length;
     const w = L!.models[state.model];
+    if (!ws.length) {
+      state.selected = null;
+      box.replaceChildren(
+        h("p", {
+          class: "banner",
+          role: "status",
+          text: T({ tr: "Cümlede kelime yok: bir cümle yazıp Göster'e basın.", en: "The sentence has no words: type one and press Show." }),
+        }),
+      );
+      drawGuesses();
+      drawMatrices();
+      return;
+    }
     if (state.selected !== null && state.selected >= ws.length) state.selected = ws.length - 1;
     const i = state.selected;
     const x = state.hidden && i !== null && ids[i] < V ? hide(ids, i, V) : ids;
@@ -89,16 +109,25 @@ function lookCard(): HTMLElement {
       h("h3", { class: "eb-h3", text: T({ tr: "Cümle (bir kelimeye tıklayın)", en: "The sentence (click a word)" }) }),
       pickerView(ws, ids, draw),
     ];
-    if (cut)
+    if (cut) {
+      const lost = !ws.includes("[MASK]") && BLANK_TYPED.test(state.text);
       parts.push(
         h("p", {
           class: "sub",
-          text: T({
-            tr: `Cümlenin ilk ${ws.length} kelimesi kullanıldı, son ${cut} kelime dışarıda kaldı: model en çok ${ws.length} kelimelik parçalarla eğitildi.`,
-            en: `The sentence's first ${ws.length} words were used and the last ${cut} left out: the model was trained on pieces of at most ${ws.length} words.`,
-          }),
+          text:
+            T({
+              tr: `Cümlenin ilk ${ws.length} kelimesi kullanıldı, son ${cut} kelime dışarıda kaldı: model en çok ${ws.length} kelimelik parçalarla eğitildi.`,
+              en: `The sentence's first ${ws.length} words were used and the last ${cut} left out: the model was trained on pieces of at most ${ws.length} words.`,
+            }) +
+            (lost
+              ? T({
+                  tr: " Yazdığınız boşluk da dışarıda kalanlarda: boşluğu öne alın ya da bir kelimeye tıklayıp gizleyin.",
+                  en: " The blank you typed is among the words left out: move it forward, or click a word and hide it.",
+                })
+              : ""),
         }),
       );
+    }
     if (ids.some((id) => id === V))
       parts.push(
         h("p", {
@@ -109,7 +138,17 @@ function lookCard(): HTMLElement {
           }),
         }),
       );
-    if (i !== null) {
+    if (i === null)
+      parts.push(
+        h("p", {
+          class: "sub",
+          text: T({
+            tr: "Bir kelimeye tıklayın: o kelimenin cümleye nasıl baktığı burada görünür.",
+            en: "Click a word: how it looks at the sentence shows here.",
+          }),
+        }),
+      );
+    else {
       const who = hiddenNow ? "[MASK]" : ws[i];
       for (let head = 0; head < w.heads; head++) {
         const row = pass.A.subarray((head * n + i) * n, (head * n + i + 1) * n);
@@ -134,10 +173,16 @@ function lookCard(): HTMLElement {
         parts.push(
           h("p", {
             class: "sub",
-            text: T({
-              tr: `Bu modelde ağırlıklar öğrenilmez: her öbür kelime 1/${n - 1} = %${nf(100 / (n - 1), 1)} alır, kendisi 0. İki başlık aynıdır. 6. bölümün düz ortalaması budur.`,
-              en: `In this model the weights are not learned: every other word gets 1/${n - 1} = ${nf(100 / (n - 1), 1)}%, the word itself 0. Both heads are the same. This is chapter 6's plain average.`,
-            }),
+            text:
+              n === 1
+                ? T({
+                    tr: "Bu modelde ağırlıklar öğrenilmez: her kelime öbür kelimelere eşit bakar, kendisine bakmaz. Tek kelimelik cümlede bakılacak başka kelime yok; bütün ağırlıklar 0, kelimenin vektörü olduğu gibi kalır.",
+                    en: "In this model the weights are not learned: every word looks at the other words equally and not at itself. A sentence of one word has no other word to look at; all weights are 0 and the word's vector stays as it is.",
+                  })
+                : T({
+                    tr: `Bu modelde ağırlıklar öğrenilmez: her öbür kelime 1/${n - 1} = %${nf(100 / (n - 1), 1)} alır, kendisi 0. İki başlık aynıdır. Düz ortalama budur.`,
+                    en: `In this model the weights are not learned: every other word gets 1/${n - 1} = ${nf(100 / (n - 1), 1)}%, the word itself 0. Both heads are the same. This is the plain average.`,
+                  }),
           }),
         );
       if (state.model === "nopos")
@@ -151,7 +196,7 @@ function lookCard(): HTMLElement {
           }),
         );
     }
-    box.replaceChildren(...parts);
+    keepFocus(box, () => box.replaceChildren(...parts));
     drawGuesses();
     drawMatrices();
   };
@@ -167,7 +212,7 @@ function lookCard(): HTMLElement {
     },
   );
   const note = h("p", { class: "sub", text: T(MODEL_NOTES[state.model]) });
-  const hideBox = h("input", { type: "checkbox" }) as HTMLInputElement;
+  const hideBox = h("input", { type: "checkbox", id: "aa-hide" }) as HTMLInputElement;
   hideBox.checked = state.hidden;
   hideBox.addEventListener("change", () => {
     state.hidden = hideBox.checked;
@@ -175,7 +220,7 @@ function lookCard(): HTMLElement {
   });
   const examples = h(
     "select",
-    { class: "eb-input", "aria-label": T({ tr: "Örnek cümle", en: "Example sentence" }) },
+    { class: "eb-input", id: "aa-example", "aria-label": T({ tr: "Örnek cümle", en: "Example sentence" }) },
     ...EXAMPLES.map((e, k) =>
       h("option", { value: String(k), text: `${bname(e.branch)}: ${e.text.length > 60 ? `${e.text.slice(0, 58)}…` : e.text}` }),
     ),
@@ -184,6 +229,7 @@ function lookCard(): HTMLElement {
   examples.value = state.example === null ? "own" : String(state.example);
   const input = h("input", {
     type: "text",
+    id: "aa-text",
     class: "eb-input eb-wide",
     value: state.text,
     "aria-label": T({ tr: "Cümle", en: "Sentence" }),
@@ -209,7 +255,8 @@ function lookCard(): HTMLElement {
     examples.value = "own";
     const { words: ws } = sentence();
     const blank = ws.indexOf("[MASK]");
-    state.selected = blank >= 0 ? blank : Math.min(state.selected ?? 0, Math.max(0, ws.length - 1));
+    // a blank typed after the last word the model reads: nothing is chosen (the cut note says why)
+    state.selected = blank >= 0 ? blank : !ws.length || BLANK_TYPED.test(state.text) ? null : Math.min(state.selected ?? 0, ws.length - 1);
     draw();
   };
   input.addEventListener("change", take);
@@ -249,16 +296,22 @@ function drawGuesses(): void {
     guessBox.replaceChildren(
       h("p", {
         class: "sub",
-        text:
-          i !== null && ids[i] === V
+        text: !ws.length
+          ? T({ tr: "Cümlede kelime yok.", en: "The sentence has no words." })
+          : i === null
             ? T({
-                tr: `"${ws[i]}" sözlükte yok: tahmin edilecek bir kelime değil.`,
-                en: `"${ws[i]}" is not in the vocabulary: there is nothing to guess.`,
+                tr: 'Bir kelimeye tıklayın; "Seçilen kelimeyi gizle" açıkken modeller onu tahmin eder.',
+                en: 'Click a word; with "Hide the chosen word" on, the models guess it.',
               })
-            : T({
-                tr: '"Seçilen kelimeyi gizle"yi açın: modeller gizlenen kelimeyi tahmin eder.',
-                en: 'Turn on "Hide the chosen word": the models guess the hidden word.',
-              }),
+            : ids[i] === V
+              ? T({
+                  tr: `"${ws[i]}" sözlükte yok: tahmin edilecek bir kelime değil.`,
+                  en: `"${ws[i]}" is not in the vocabulary: there is nothing to guess.`,
+                })
+              : T({
+                  tr: '"Seçilen kelimeyi gizle"yi açın: modeller gizlenen kelimeyi tahmin eder.',
+                  en: 'Turn on "Hide the chosen word": the models guess the hidden word.',
+                }),
       }),
     );
     return;
@@ -312,6 +365,10 @@ function drawMatrices(): void {
   const i = state.selected;
   const hiddenNow = state.hidden && i !== null && ids[i] < V;
   const x = hiddenNow ? hide(ids, i!, V) : ids;
+  if (!ws.length) {
+    matrixBox.replaceChildren();
+    return;
+  }
   const shown = ws.map((word, k) => (hiddenNow && k === i ? "[MASK]" : word));
   const pass = run(w, x);
   const blocks: Node[] = [];
@@ -364,7 +421,7 @@ function distanceCard(): HTMLElement {
     y: [0, Math.max(...heads.flat()) * 1.1],
     tip: (s, k) => ({
       title: `d = ${xs[k] > 0 ? "+" : ""}${xs[k]}`,
-      rows: [{ value: pc(Number(s.y[k])) + "%", label: s.name ?? "" }],
+      rows: [{ value: pcs(Number(s.y[k])), label: s.name ?? "" }],
     }),
   });
   const line = (row: number[], k: number, dots: boolean) => ({
@@ -381,8 +438,8 @@ function distanceCard(): HTMLElement {
     h("h2", { text: T({ tr: "Başlıklar nereye bakıyor?", en: "Where do the heads look?" }) }),
     intro(
       T({
-        tr: `Ana modelin test cümlelerindeki bütün kelimeleri üzerinden: bir kelimenin d kelime ötesindekine verdiği ortalama ağırlık. Kimse başlıklara görev vermedi; ikisi de yalnızca boşluk doldurarak öğrendi. 0. başlık kendisine (%${pc(heads[0][reach])}) ve iki komşusuna, 1. başlık bütün cümleye bakıyor: 6 kelimeden uzaktakilere verdiği pay %${pc(far[1])}, 0. başlığınki %${pc(far[0])}.`,
-        en: `Over all the words of the main model's test sentences: the mean weight a word gives to the word d places away. Nobody gave the heads a task; both learned only by filling blanks. Head 0 looks at itself (${pc(heads[0][reach])}%) and its two neighbours, head 1 at the whole sentence: its share for words more than 6 away is ${pc(far[1])}%, head 0's ${pc(far[0])}%.`,
+        tr: `Ana modelin test cümlelerindeki bütün kelimeleri üzerinden: bir kelimenin d kelime ötesindekine verdiği ortalama ağırlık. Kimse başlıklara görev vermedi; ikisi de yalnızca boşluk doldurarak öğrendi. 0. başlık kendisine (%${pc(heads[0][reach])}) ve iki komşusuna, 1. başlık daha geniş bakıyor: 6 kelimeden uzaktakilere verdiği pay %${pc(far[1])}, 0. başlığınki %${pc(far[0])}.`,
+        en: `Over all the words of the main model's test sentences: the mean weight a word gives to the word d places away. Nobody gave the heads a task; both learned only by filling blanks. Head 0 looks at itself (${pc(heads[0][reach])}%) and its two neighbours, head 1 wider: its share for words more than 6 away is ${pc(far[1])}%, head 0's ${pc(far[0])}%.`,
       }),
     ),
     plot.wrap,
@@ -395,8 +452,10 @@ function distanceCard(): HTMLElement {
 
 function render(): void {
   if (!L) return;
-  root().replaceChildren(h("div", { class: "eb-tab" }, lookCard(), guessCard(), matrixCard(), distanceCard()));
-  look?.();
+  keepFocus(root(), () => {
+    root().replaceChildren(h("div", { class: "eb-tab" }, lookCard(), guessCard(), matrixCard(), distanceCard()));
+    look?.(); // again, now that the guess and matrix boxes are on the page
+  });
 }
 
 function begin(): void {

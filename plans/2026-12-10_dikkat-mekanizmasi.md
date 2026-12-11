@@ -279,8 +279,12 @@ f9a7665 (Teori), b21d040 (Matematik, İç yapı) ve ardından Kodlama ile Alış
 | Dikkat, konumlu (21. tur) | %6,1 / %19,8 / 6,07 | %6,2 / %19,8 / 6,07 |
 
 - Başlıklar: 0. başlık kendisine %25, komşularına %14 ve %16; 1. başlık 6 kelimeden uzaklara %19 (öbürü %8).
-- Anlamlar (en kalabalık üç dal): "basınç" en kalabalık dal %39, dikkat (kelime yerinde / gizli) %80 / %82, düz
-  ortalama %89; öbür kelimelerde de düz ortalama önde. Bölüm bunu dürüstçe söyler.
+- Anlamlar (en kalabalık üç dal; bir geçişe başka bir cümleden en yakın geçiş, 7. aşamadaki incelemeden sonra):
+  "basınç" en kalabalık üç dalında 236 kez geçiyor (220 cümle); en kalabalık dal %39, dikkat (kelime yerinde / gizli)
+  %76 / %80, düz ortalama %87. Yedi kelimenin altısında düz ortalama 6–9 puan önde, "kaplama"da dikkat önde. Bölüm
+  bunu dürüstçe söyler.
+- Başlangıç vektörleri (6. bölümün word2vec'i ve sözlüğü) bütün belgelerle kurulmuştu, test belgeleri dahil: test
+  sayıları biraz iyimser olabilir; üç modelin karşılaştırması etkilenmez. Bölüm bunu da söyler.
 - Dal sınıflandırıcısı: Python (tam vektörler) %60,5 / %63,0; sayfa (8 bit) %60,6 / %63,1.
 - Sayfanın motoru PyTorch'la adım adım aynı: üç küçük eğitim 1e-9 sınırında; gönderilen modellerin çıktıları,
   tahminleri, test skorları, başlıkları, anlam payları ve sınıflandırıcı Python'la aynı (tests/unit/attention.test.ts).
@@ -288,3 +292,20 @@ f9a7665 (Teori), b21d040 (Matematik, İç yapı) ve ardından Kodlama ile Alış
   kullanılıyor).
 - Alıştırma: 25 soru ve 5 deney; her cevap birim testinde motorla ve modellerle yeniden hesaplanır.
 
+
+## 7. aşamanın sonuçları
+
+2026-12-11. Bölümü yazmamış üç ajan (motor ve Python; sayfanın davranışı; metinlerdeki sayılar) ve axe ile
+denetim: 33 bulgu, 31'i çözüldü, ikisi gerekçesiyle bırakıldı. Ayrıntılar
+[reviews/10_2026-12-11_dikkat-mekanizmasi-bolumu.md](../reviews/10_2026-12-11_dikkat-mekanizmasi-bolumu.md).
+
+- **Python dosyası:** kendi derlemiyle `compare` ana modellerin üstüne yazıyor, word2vec ana derlemden
+  yükleniyordu; ikisi de derlemin etiketini taşıyor. Küçük derlemler, sıfır değerler, kesilen cümleler ve
+  sözlükte olmayan kelimeler anlaşılır mesajlar veriyor.
+- **Anlamlar:** sayılar geçiş sayısı: "basınç" 448 kez geçiyor (426 cümlede), en kalabalık üç dalında 236 kez (220
+  cümlede). En yakın komşu başka bir cümleden aranıyor (Python'da ve sayfada): payların yeni değerleri yukarıda.
+- **Sayfa:** Anlamlar'ın ve sekmelerin ilk açılışının donması dilimlerle çözüldü; Eğit/Durdur'a çift tıklama tek
+  basış; odak yeniden çizimden sonra yerinde; boş, tek kelimelik ve 32 kelimeyi aşan cümleler; Eğitim
+  grafikleri tek turda da görünüyor ve durum satırı dil değişince yeni dilde.
+- **Metin:** 1. başlık "daha geniş" bakıyor (bütün cümleye değil); konumsuz model kayıpta aradaki farkın %79'unu
+  kapatıyor; test sızıntısı uyarısı; 6. bölümün aramasının ağırlıklı ortalama olduğu.

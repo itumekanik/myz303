@@ -221,26 +221,36 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
       }
       box.replaceChildren(
         h(
-          "table",
-          { class: "yo-table" },
+          "div",
+          { class: "yo-table-wrap" },
           h(
-            "thead",
-            {},
+            "table",
+            { class: "yo-table" },
             h(
-              "tr",
+              "thead",
               {},
-              ...[
-                { tr: "Parametre", en: "Parameter" },
-                { tr: "Motorun gradyanı", en: "The engine's gradient" },
-                { tr: "Sayısal türev", en: "Numerical derivative" },
-              ].map((t) => h("th", { scope: "col", text: T(t) })),
+              h(
+                "tr",
+                {},
+                ...[
+                  { tr: "Parametre", en: "Parameter" },
+                  { tr: "Motorun gradyanı", en: "The engine's gradient" },
+                  { tr: "Sayısal türev", en: "Numerical derivative" },
+                ].map((t) => h("th", { scope: "col", text: T(t) })),
+              ),
             ),
-          ),
-          h(
-            "tbody",
-            {},
-            ...rows.map(([n, a, b]) =>
-              h("tr", {}, h("th", { scope: "row", text: n }), h("td", { text: a.toExponential(6) }), h("td", { text: b.toExponential(6) })),
+            h(
+              "tbody",
+              {},
+              ...rows.map(([n, a, b]) =>
+                h(
+                  "tr",
+                  {},
+                  h("th", { scope: "row", text: n }),
+                  h("td", { text: a.toExponential(6) }),
+                  h("td", { text: b.toExponential(6) }),
+                ),
+              ),
             ),
           ),
         ),
@@ -334,8 +344,8 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
     box.append(
       why(
         T({
-          tr: `İki eğri üst üste: iç çarpım yalnızca uzaklığa bağlı, konumun kendisine değil (p = 0 ve p = 10'dan başlayınca aynı). Kendisiyle iç çarpım d/2 = 25; uzaklık arttıkça düşüyor. Dikkat skorları bu sayede "k kelime ötedeki" ilişkisini her yerde aynı biçimde öğrenebilir.`,
-          en: `The two curves lie on each other: the dot product depends only on the distance, not on the position itself (the same from p = 0 and from p = 10). With itself it is d/2 = 25; it falls as the distance grows. Thanks to this, attention scores can learn the relation "k words away" the same way everywhere.`,
+          tr: `İki eğri üst üste: iç çarpım yalnızca uzaklığa bağlı, konumun kendisine değil (p = 0 ve p = 10'dan başlayınca aynı). Kendisiyle iç çarpım d/2 = 25; uzaklık arttıkça dalgalanarak düşüyor. Dikkat skorları bu sayede "k kelime ötedeki" ilişkisini her yerde aynı biçimde öğrenebilir.`,
+          en: `The two curves lie on each other: the dot product depends only on the distance, not on the position itself (the same from p = 0 and from p = 10). With itself it is d/2 = 25; it falls, with ripples, as the distance grows. Thanks to this, attention scores can learn the relation "k words away" the same way everywhere.`,
         }),
       ),
     );
@@ -423,8 +433,8 @@ const MATH = [
     blocks: [
       {
         p: {
-          tr: R`Bir cümle \(n\) kelime; her kelimenin vektörü \(d\) sayı. Kelime vektörleri ile konum kodlarının toplamı satır satır bir matris: \(X \in \mathbb{R}^{n \times d}\), \(x_i = e_{w_i} + P_i\). Öğrenilen dört matris \(W_Q, W_K, W_V, W_O \in \mathbb{R}^{d \times d}\); \(h\) başlık her biri \(d_h = d/h\) sütunla bakar. Bu bölümde \(d = 50\), \(h = 2\), \(d_h = 25\), sözlük \(V = 6775\) kelime, \(n \le 32\).`,
-          en: R`A sentence has \(n\) words; every word's vector has \(d\) numbers. The word vectors plus the position codes, row by row, form a matrix: \(X \in \mathbb{R}^{n \times d}\), \(x_i = e_{w_i} + P_i\). Four learned matrices \(W_Q, W_K, W_V, W_O \in \mathbb{R}^{d \times d}\); \(h\) heads look with \(d_h = d/h\) columns each. In this chapter \(d = 50\), \(h = 2\), \(d_h = 25\), a vocabulary of \(V = 6775\) words, \(n \le 32\).`,
+          tr: R`Bir cümle \(n\) kelime; her kelimenin vektörü \(d\) sayı. Kelime vektörleri ile konum kodlarının toplamı satır satır bir matris: \(X \in \mathbb{R}^{n \times d}\), \(x_i = e_{w_i} + P_i\). Öğrenilen dört matris \(W_Q, W_K, W_V, W_O \in \mathbb{R}^{d \times d}\); \(n_h\) başlık her biri \(d_h = d/n_h\) sütunla bakar. Bu bölümde \(d = 50\), \(n_h = 2\), \(d_h = 25\), sözlük \(V = 6775\) kelime, \(n \le 32\).`,
+          en: R`A sentence has \(n\) words; every word's vector has \(d\) numbers. The word vectors plus the position codes, row by row, form a matrix: \(X \in \mathbb{R}^{n \times d}\), \(x_i = e_{w_i} + P_i\). Four learned matrices \(W_Q, W_K, W_V, W_O \in \mathbb{R}^{d \times d}\); \(n_h\) heads look with \(d_h = d/n_h\) columns each. In this chapter \(d = 50\), \(n_h = 2\), \(d_h = 25\), a vocabulary of \(V = 6775\) words, \(n \le 32\).`,
         },
       },
       {
@@ -699,7 +709,12 @@ const MATH = [
           en: R`The multiplications of a layer come in two parts. The projections (\(Q, K, V\) and \(W_O\)) cost \(4d^2\) per word: \(4nd^2\) in all, linear in the sentence length. The scores \(QK^{\mathsf T}\) and the weighted sum \(AV\) cost \(d\) per pair of words: \(2n^2 d\) in all, with the square of the length. The memory holds \(n^2\) weights per head.`,
         },
       },
-      { eq: R`\text{FLOP} \approx 4\,n\,d^2 + 2\,n^2\,d, \qquad 2\,n^2 d > 4\,n\,d^2 \iff n > 2d` },
+      {
+        eq: {
+          tr: R`\text{çarpma} \approx 4\,n\,d^2 + 2\,n^2\,d, \qquad 2\,n^2 d > 4\,n\,d^2 \iff n > 2d`,
+          en: R`\text{multiplications} \approx 4\,n\,d^2 + 2\,n^2\,d, \qquad 2\,n^2 d > 4\,n\,d^2 \iff n > 2d`,
+        },
+      },
       {
         p: {
           tr: R`Tekrarlayan ağ (Bölüm 5) kelime başına \(d^2\) ile çalışır ve toplamı \(n\) ile büyür; ama adımlar sırayla yapılmak zorundadır. Dikkatin bütün çiftleri aynı anda hesaplanır: GPU'da hızlıdır, uzun metinde ise kare büyüme sınır olur. Bizim cümlelerimiz kısa (\(n \le 32 < 2d = 100\)): izdüşümler baskın.`,

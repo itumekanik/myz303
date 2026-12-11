@@ -21,13 +21,16 @@ import {
   guessList,
   hide,
   int,
+  keepFocus,
   lab,
   lineLegend,
   MODEL_NAMES,
   nf,
   pc,
+  pcs,
   pct,
   rankOf,
+  sci,
   seg,
   sentenceView,
   slider,
@@ -147,7 +150,7 @@ export function limitDemo(): HTMLElement {
     withData(body, (l) => {
       const u = l.data.index.get(k.word)!;
       const { branches, rows } = sentencesOf(l, k.word);
-      const own = nearest(l, vectorOf(l, u), 6, [u]);
+      const own = nearest(l, vectorOf(l, u), 10, [u]);
       const parts: Node[] = [
         h("p", {
           class: "rq-readout",
@@ -268,7 +271,7 @@ export function dictDemo(): HTMLElement {
               { class: "eb-bar-row" },
               h("span", { class: "eb-bar-name", text: `${w} (${nf(v, v % 1 ? 2 : 1)})` }),
               h("span", { class: "eb-bar" }, h("span", { class: "eb-bar-fill", style: `width: ${Math.max(1, a[i] * 100)}%` })),
-              h("span", { class: "eb-bar-value", text: `${pc(a[i])}% · cos ${nf(cos[i], 2)}` }),
+              h("span", { class: "eb-bar-value", text: `${pcs(a[i])} · cos ${nf(cos[i], 2)}` }),
             ),
           ),
         ),
@@ -495,20 +498,27 @@ function draw(d: number, scaled: boolean, rand: Rand): { s: number[]; a: number[
   return { s, a: e.map((x) => x / z) };
 }
 
-/** The mean of the largest weight over many draws, for every size, scaled and not (computed once). */
+/**
+ * The mean of the largest weight over many draws, for every size, scaled and not: computed once, in slices, the
+ * first time the demo is drawn (5,400 draws of up to 512 numbers, too long for one go when the tab opens).
+ */
 let curves: { scaled: number[]; raw: number[] } | null = null;
-function maxCurves(): { scaled: number[]; raw: number[] } {
-  if (curves) return curves;
+let curvesJob: Promise<{ scaled: number[]; raw: number[] }> | null = null;
+function* maxCurveSteps(): Generator<unknown, { scaled: number[]; raw: number[] }> {
   const out = { scaled: [] as number[], raw: [] as number[] };
   for (const scaled of [true, false])
     for (const d of DIMS) {
       const rand = new Rand(7);
       let sum = 0;
-      for (let t = 0; t < 300; t++) sum += Math.max(...draw(d, scaled, rand).a);
+      for (let t = 0; t < 300; t++) {
+        sum += Math.max(...draw(d, scaled, rand).a);
+        if (t % 20 === 19) yield;
+      }
       (scaled ? out.scaled : out.raw).push(sum / 300);
     }
-  return (curves = out);
+  return out;
 }
+const maxCurves = (): Promise<{ scaled: number[]; raw: number[] }> => (curvesJob ??= runSliced(maxCurveSteps()).then((c) => (curves = c!)));
 
 export function scaleDemo(): HTMLElement {
   const k = kept.scale;
@@ -553,14 +563,21 @@ export function scaleDemo(): HTMLElement {
     y: [0, 1],
     tip: (s, i) => ({ title: `d = ${DIMS[i]}`, rows: [{ value: nf(Number(s.y[i]), 2), label: s.name ?? "" }] }),
   });
-  const c = maxCurves();
-  plot.set([
-    { x: DIMS, y: c.scaled, color: "--series-1", name: T({ tr: "√d'ye bölünmüş", en: "divided by √d" }) },
-    { x: DIMS, y: c.raw, color: "--series-2", name: T({ tr: "bölünmemiş", en: "not divided" }) },
-    { x: DIMS, y: c.scaled, color: "--series-1", dots: true, width: 3, name: T({ tr: "√d'ye bölünmüş", en: "divided by √d" }) },
-    { x: DIMS, y: c.raw, color: "--series-2", dots: true, width: 3, name: T({ tr: "bölünmemiş", en: "not divided" }) },
-  ]);
+  const curve = (c: { scaled: number[]; raw: number[] }) =>
+    plot.set([
+      { x: DIMS, y: c.scaled, color: "--series-1", name: T({ tr: "√d'ye bölünmüş", en: "divided by √d" }) },
+      { x: DIMS, y: c.raw, color: "--series-2", name: T({ tr: "bölünmemiş", en: "not divided" }) },
+      { x: DIMS, y: c.scaled, color: "--series-1", dots: true, width: 3, name: T({ tr: "√d'ye bölünmüş", en: "divided by √d" }) },
+      { x: DIMS, y: c.raw, color: "--series-2", dots: true, width: 3, name: T({ tr: "bölünmemiş", en: "not divided" }) },
+    ]);
+  if (curves) curve(curves);
+  else
+    void maxCurves().then((c) => {
+      curve(c);
+      paint();
+    });
   const paint = () => {
+    const c = curves;
     const d = DIMS[k.dim];
     const { s, a } = draw(d, k.scaled, new Rand(100 + k.draw));
     const mean = s.reduce((x, y) => x + y, 0) / s.length;
@@ -575,14 +592,21 @@ export function scaleDemo(): HTMLElement {
             text: T({ tr: `anahtar ${i + 1}: skor ${nf(s[i], 2)}`, en: `key ${i + 1}: score ${nf(s[i], 2)}` }),
           }),
           h("span", { class: "eb-bar" }, h("span", { class: "eb-bar-fill", style: `width: ${Math.max(1, w * 100)}%` })),
-          h("span", { class: "eb-bar-value", text: `${pc(w)}%` }),
+          h("span", { class: "eb-bar-value", text: pcs(w) }),
         ),
       ),
     );
-    out.textContent = T({
-      tr: `d = ${d}: skorların yayılması (standart sapma) ${nf(sd, 2)}, en büyük ağırlık %${pc(Math.max(...a))}. Ortalamada (300 çekiliş) en büyük ağırlık %${pc((k.scaled ? c.scaled : c.raw)[k.dim])}.`,
-      en: `d = ${d}: the spread of the scores (standard deviation) ${nf(sd, 2)}, the largest weight ${pc(Math.max(...a))}%. On average (300 draws) the largest weight is ${pc((k.scaled ? c.scaled : c.raw)[k.dim])}%.`,
-    });
+    out.textContent =
+      T({
+        tr: `d = ${d}: skorların yayılması (standart sapma) ${nf(sd, 2)}, en büyük ağırlık %${pc(Math.max(...a))}.`,
+        en: `d = ${d}: the spread of the scores (standard deviation) ${nf(sd, 2)}, the largest weight ${pc(Math.max(...a))}%.`,
+      }) +
+      (c
+        ? T({
+            tr: ` Ortalamada (300 çekiliş) en büyük ağırlık %${pc((k.scaled ? c.scaled : c.raw)[k.dim])}.`,
+            en: ` On average (300 draws) the largest weight is ${pc((k.scaled ? c.scaled : c.raw)[k.dim])}%.`,
+          })
+        : T({ tr: " Ortalama hesaplanıyor…", en: " Computing the average…" }));
   };
   paint();
   return demo(
@@ -713,29 +737,33 @@ export function fillDemo(): HTMLElement {
           T({ tr: `"${ws[k.at]}" ${int(r.rank + 1)}. sırada.`, en: `"${ws[k.at]}" ranked ${int(r.rank + 1)}.` }),
         );
       };
-      body.replaceChildren(
-        sentenceView(ws, {
-          selected: k.at,
-          hidden: k.at,
-          unknown: (i) => ids[i] === V,
-          label: T({ tr: "Gizlenecek kelimeyi seçin", en: "Choose the word to hide" }),
-          onPick: (i) => {
-            if (ids[i] < V) {
-              k.at = i;
-              paint();
-            }
-          },
-        }),
-        h(
-          "div",
-          { class: "at-models" },
-          col(
-            T({ tr: "Yalnızca sıklık", en: "Frequency alone" }),
-            freq,
-            T({ tr: "Her boşluğa aynı tahmin.", en: "The same guess for every blank." }),
+      const chips = sentenceView(ws, {
+        selected: k.at,
+        hidden: k.at,
+        unknown: (i) => ids[i] === V,
+        label: T({ tr: "Gizlenecek kelimeyi seçin", en: "Choose the word to hide" }),
+        focus: "t-hide",
+        onPick: (i) => {
+          if (ids[i] < V) {
+            k.at = i;
+            paint();
+          }
+        },
+      });
+      keepFocus(body, () =>
+        body.replaceChildren(
+          chips,
+          h(
+            "div",
+            { class: "at-models" },
+            col(
+              T({ tr: "Yalnızca sıklık", en: "Frequency alone" }),
+              freq,
+              T({ tr: "Her boşluğa aynı tahmin.", en: "The same guess for every blank." }),
+            ),
+            model("uniform"),
+            model("attention"),
           ),
-          model("uniform"),
-          model("attention"),
         ),
       );
     });
@@ -817,8 +845,8 @@ export function orderDemo(): HTMLElement {
           class: "rq-readout",
           text: k.shuffle
             ? T({
-                tr: `Asıl sıraya göre olasılıkların en büyük değişimi: konumsuz modelde ${diff("nopos").toExponential(1)} (yalnızca yuvarlama), konumlu modelde ${nf(diff("attention") * 100, 1)} puan.`,
-                en: `The largest change of the probabilities against the real order: ${diff("nopos").toExponential(1)} in the model without positions (rounding only), ${nf(diff("attention") * 100, 1)} points in the model with positions.`,
+                tr: `Asıl sıraya göre olasılıkların en büyük değişimi: konumsuz modelde ${sci(diff("nopos"))} (yalnızca yuvarlama), konumlu modelde ${nf(diff("attention") * 100, 1)} puan.`,
+                en: `The largest change of the probabilities against the real order: ${sci(diff("nopos"))} in the model without positions (rounding only), ${nf(diff("attention") * 100, 1)} points in the model with positions.`,
               })
             : T({
                 tr: "Asıl sıra. Karıştırın: konumsuz modelin tahminleri hiç değişmez.",
