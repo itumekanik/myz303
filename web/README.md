@@ -348,6 +348,12 @@ compare the exercise feedback with the browser's amount check. The three example
 counted, the property measured, or the approval status. You can also run the same GPT with both
 sources and inspect its exact inputs and outputs. Each replay uses the same question and reply budget.
 
+In [When sources disagree](dist/retrieval.html#deneme/rr-source-conflict), read two records before
+deciding whether either supports a single answer. The exercises contrast equally authoritative
+counts, a draft and an approved record, and measurements at different times. The optional model
+replay reads both sources twice and reverses their order while preserving their IDs. Compare the
+exact prompts, citations, and how each draft fares against the exercise key.
+
 ### From a completion to checking a claim
 
 After generating a continuation, open **Turn this beginning into a question**. The Chat tab keeps the

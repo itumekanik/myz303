@@ -73,6 +73,9 @@ test("retrieval: one edited source word changes support for the same GPT draft",
   await reveal.click();
   await expect(reviewA).toHaveAttribute("data-supported", "false");
   await expect(reviewB).toHaveAttribute("data-supported", "true");
+  await lab.getByRole("link", { name: "What if two sources give different values?" }).click();
+  await expect(page).toHaveURL(/retrieval\.html#deneme\/rr-source-conflict$/);
+  await expect(page.locator("#rr-source-conflict")).toBeInViewport();
   void errors;
 });
 

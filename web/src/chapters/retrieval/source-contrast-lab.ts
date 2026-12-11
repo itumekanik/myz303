@@ -169,6 +169,11 @@ export function sourceContrastLab(): HTMLElement {
     }),
     replayStatus,
     replayOutputs,
+    h("a", {
+      href: "#deneme/rr-source-conflict",
+      "data-go": "play:rr-source-conflict",
+      text: T({ tr: "İki kaynak farklı değerler verirse ne olur?", en: "What if two sources give different values?" }),
+    }),
   );
   const element = h(
     "section",

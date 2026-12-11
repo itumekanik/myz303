@@ -19,4 +19,6 @@ Erken bitiren öğrenciyle RAG'deki Montaj kaydını açın. Seçicinin gösterd
 
 Ek bir dakika varsa [RAG’deki kelime değiştirme alıştırmasını](../web/dist/retrieval.html#deneme/rr-source-contrast) açın. Öğrenciye genişlik veya onaylı ölçüm örneğini seçtirin. A ve B arasında geçip hangi kelimenin kararını değiştirdiğini, miktar kontrolünün neden aynı kalabileceğini açıklamasını isteyin.
 
+Alternatif olarak [çelişen kayıtlar alıştırmasını](../web/dist/retrieval.html#deneme/rr-source-conflict) açın. Öğrenciye iki kaydın hangi şartlarda çatıştığını ve birini seçmek için hangi bilgiye ihtiyaç duyduğunu sorun. Üretim karşılaştırmasında sıranın değişmesiyle kaynak kimliklerinin neye işaret ettiğini kontrol etsin.
+
 Tarayıcı otomasyonu pilotun mekanik akışını sınar. Okunabilirliği, öğrencinin kavramı nasıl anladığını ve hangi açıklamanın işine yaradığını öğrenci oturumunda gözlemleyin.

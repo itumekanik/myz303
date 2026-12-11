@@ -6,6 +6,7 @@ import type { Text } from "../../shared/chapters.ts";
 import { CASES, retrieve } from "./cases.ts";
 import { evidenceTask } from "./evidence-task.ts";
 import { generationCard } from "./generation.ts";
+import { sourceConflictLab } from "./source-conflict-lab.ts";
 import { sourceContrastLab } from "./source-contrast-lab.ts";
 
 Object.assign(TABS, {
@@ -109,6 +110,11 @@ function theory(panel: HTMLElement): void {
           href: "#deneme/rr-source-contrast",
           "data-go": "play:rr-source-contrast",
           text: T({ tr: "Kaynakta bir kelimeyi değiştirin", en: "Change one word in the source" }),
+        }),
+        h("a", {
+          href: "#deneme/rr-source-conflict",
+          "data-go": "play:rr-source-conflict",
+          text: T({ tr: "Çelişen kayıtları karşılaştırın", en: "Compare conflicting records" }),
         }),
       ),
     ),
@@ -383,6 +389,7 @@ function play(panel: HTMLElement): void {
       generation.element,
       results,
       sourceContrastLab(),
+      sourceConflictLab(),
       evidenceTask(),
     ),
   );

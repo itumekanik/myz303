@@ -124,3 +124,22 @@ bütçesi kullanılır. Gerçek GPT çıktıları ve tam girdiler açılabilir. 
 çıktısı aynıydı. GPT rozet için 9, genişlik için 8 cm, onaylı ölçüm için 12 mm yazdı ve her seferinde
 P1.1'i gösterdi. Altı kaynak varyantının tümü miktar kontrolünden geçti. Her çiftte kaynaklardan yalnızca biri
 soruyu cevaplıyordu. Sonuçlar bu alıştırmadaki üç kontrollü örneği anlatıyor.
+
+## İki kaynak farklı değerler verdiğinde
+
+Öğrenci iki kaydı birlikte okur ve önce hangi kaydın soruyu cevapladığını veya eldeki belgelerin
+tek bir cevaba yetmediğini seçer. Hazırlanmış üç örnek farklı kararlar gerektirir. Aynı sayıma ilişkin
+eşdeğer kayıtlar çelişiyorsa farkı belirtmek gerekir. Soru onaylı değeri istiyorsa daha yeni bir taslak
+yerine onaylı kayıt kullanılır. Soru son ölçümü istiyorsa farklı zamanlardaki iki ölçüm kendi bağlamında
+geçerli olabilir. Beklenen karar ve gerekçesi model çalıştırılmadan da incelenebilir.
+
+İsteğe bağlı üretim karşılaştırmasında aynı GPT iki kaydı birlikte okur. İkinci koşuda yalnızca
+belgelerin sırası değişir. Kimlikler kaynaklarına bağlı kalır. Arayüz, tam girdileri, gerçek çıktıları,
+çözülen dayanakları ve miktar kontrolünü gösterir. Ardından taslaklar bu üç alıştırma için hazırlanmış
+cevap anahtarıyla karşılaştırılır.
+
+| Alıştırma | P1 → P2 | P2 → P1 | Öğrencinin kontrolü |
+| --- | --- | --- | --- |
+| Çelişen onaylı sayımlar | 12 · P1.1 | 12 · P1.1 | İki kayıt aynı öğle sayımı için 8 ve 12 bildiriyor. GPT her iki sırada da 8 yazan cümleyi dayanak gösterdi. |
+| Onaylı kayıt ve taslak | 9 mm · P1.1 | 14 mm · P1.1 | Cevap sıralamayla değişti. Model iki koşulda da taslağa atıf yaptı. Onaylı 14 mm değeri P2.1'de. |
+| Son ölçüm | 24 litre · P2.1 | 24 litre · P1.1 | Değer aynı kaldı. İkinci koşuldaki atıf 16 litre yazan ilk ölçüme işaret etti. |
