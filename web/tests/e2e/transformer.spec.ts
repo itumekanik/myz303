@@ -231,7 +231,8 @@ test.describe("chapter 8: the Transformer", () => {
     // the replay: what the GPT wrote at step 200
     await page.getByRole("group", { name: "Eğitimin anı (adım)" }).getByRole("button", { name: "200", exact: true }).click();
     await expect(page.locator("#tw-root")).toContainText("Adım 200: doğrulama kaybı 5,56");
-    await expect(page.locator("#tw-root .yo-table tbody tr")).toHaveCount(16);
+    const variants = page.locator("#tw-root .card").filter({ has: page.getByRole("heading", { name: "Bir parçası eksik modeller" }) });
+    await expect(variants.locator("tbody tr")).toHaveCount(16);
     void errors;
   });
 
