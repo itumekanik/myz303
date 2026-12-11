@@ -59,7 +59,7 @@ test.describe("chapter 6: embeddings", () => {
     await open(page, "embeddings.html");
     await page.locator("#e-text input").fill("Kolon");
     await expect(page.locator("#e-text .rq-readout")).toContainText("5 kod noktası");
-    await page.locator("#e-words input").fill("kiriş");
+    await page.locator("#e-words").getByRole("textbox", { name: "Bir kök" }).fill("kiriş");
     await expect(page.locator("#e-words")).toContainText('"kiriş" ile başlayan', { timeout: 30_000 });
     const bpe = page.locator("#e-bpe");
     for (let i = 0; i < 3; i++) await bpe.getByRole("button", { name: "Bir birleştirme" }).click();
@@ -75,7 +75,7 @@ test.describe("chapter 6: embeddings", () => {
     await page.locator('#lang-switch [data-lang="en"]').click();
     await expect(page.locator("#e-text input")).toHaveValue("Kolon");
     await expect(page.locator("#e-text .rq-readout")).toContainText("5 code points, 5 bytes in UTF-8");
-    await expect(page.locator("#e-words input")).toHaveValue("kiriş");
+    await expect(page.locator("#e-words").getByRole("textbox", { name: "A root" })).toHaveValue("kiriş");
     await expect(page.locator("#e-words")).toContainText('start with "kiriş"');
     await expect(bpe.locator(".rq-readout")).toContainText("3 merges done");
     await expect(page.locator("#e-tfidf .rq-readout")).toContainText("79.4%");

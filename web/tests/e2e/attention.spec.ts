@@ -306,7 +306,7 @@ test.describe("chapter 7: attention", () => {
     await open(page, "attention.html#dikkat");
     const root = page.locator("#aa-root");
     await expect(root.locator(".at-model").first()).toContainText("zayıf", { timeout: 60_000 });
-    await root.locator("select").selectOption("3");
+    await root.getByRole("combobox", { name: "Örnek cümle", exact: true }).selectOption("3");
     await root.getByRole("button", { name: "Dikkat, konumsuz" }).click();
     await page.locator('#lang-switch [data-lang="en"]').click();
     await expect(root.getByRole("button", { name: "Attention without positions" })).toHaveAttribute("aria-pressed", "true");
