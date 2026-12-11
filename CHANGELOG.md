@@ -10,6 +10,52 @@ The site shows the newest version here at the bottom of the start page and of th
 page title, top left). To release one, add a section below with the version and the date, set the
 same version in `web/package.json`, and push to `main`. The build fails if the two differ.
 
+## [1.10.0] - 2026-12-11
+
+### Added
+
+- **Chapter 8, the Transformer:** the last chapter of the path. Chapter 6's corpus as running text: a
+  small GPT (four Transformer blocks, 1.07 million parameters) learns to predict the next token and
+  writes Turkish that looks like the corpus but invents its facts. Its tokens come from chapter 6's
+  BPE run on the raw text, much as GPT-2 does it (2,000 merges, 2,171 tokens). On the 45 test
+  documents it needs 1.72 bits per character; the best counting model needs 1.87. A Vision
+  Transformer reads MNIST digits with the same blocks (96.97%; chapter 3's CNN 99.50%). The page runs
+  both models with the same numbers as PyTorch and `Transformer_Corpus.py`, and trains a copying toy
+  itself. The chapter is the second half of week 12's interactive page.
+  - **Theory:** ten sections with live demos: from a layer to a block (and what the model loses
+    without each part); the next token and the causal mask; measuring a language model (loss,
+    perplexity, bits per character, counting models); tokens with the space as part of the text;
+    writing with temperature, top-k and top-p; fluent but right? (20 samples, 20 different values for
+    fck, none of them right); blocks and heads (the logit lens, induction heads); encoder, decoder and
+    both; pretraining and fine-tuning; images as sequences (ViT). 19 glossary terms in a new group.
+  - **Generate tab:** writing token by token with Python's sampling (the same tokens from the same
+    seed), each step's candidates, the written text's runs found in the training text, and a text
+    scored token by token by the GPT and by the trigram model.
+  - **Layers tab:** a text's 16 attention maps, where a token looks, the logit lens after every block,
+    and the heads' averages next to a head that spreads its weight evenly (this small model has no
+    attention sink).
+  - **Training tab:** the copying toy trained in the browser (two layers learn to copy after a long
+    pause, one layer does not), what its heads do, the GPT's recorded training with texts written
+    along the way, and the model next to fourteen variants of it.
+  - **ViT tab:** a test digit or a drawing: its patches, the answer, where [CLS] looks in every block,
+    the position vectors' similarity, and the ViT against the CNN on 1,000, 5,000 and 50,000 images.
+  - **Inside, Math, Coding and Practice:** a text through a block in seven steps; eight Math sections
+    whose widgets compute with the engine, with a note on what today's models do differently;
+    thirteen steps through `Transformer_Corpus.py` and `ViT_MNIST.py` with real outputs, the page's
+    own model downloadable for Python (`gpt_page.npz`: no hour of training on a CPU), and optional
+    fine-tuning of a Turkish BERT and a pretrained ViT with Hugging Face; 27 questions and seven
+    experiments.
+- **Chapter 7, end of the Theory tab:** the "Next chapter" card now leads to chapter 8.
+
+### Fixed
+
+- **Chapters 6 and 7, Python:** `--corpus .` (your own texts in the current folder) no longer saves
+  over the main models, and a zip file given as a corpus is refused with a message instead of being
+  read as text.
+- **Chapter 6:** strings are sorted by code point everywhere, as in Python (characters past U+FFFF
+  were sorted wrongly; our corpus has none).
+- **Every chapter:** a Theory formula wider than its box can be scrolled with the keyboard.
+
 ## [1.9.0] - 2026-12-11
 
 ### Added

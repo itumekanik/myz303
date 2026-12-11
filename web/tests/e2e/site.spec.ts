@@ -494,6 +494,17 @@ test("embeddings → attention: the next-chapter card opens chapter 7's theory",
   void errors;
 });
 
+test("attention → transformer: the next-chapter card opens chapter 8's theory", async ({ page, errors }) => {
+  await open(page, "attention.html#teori/a-recap");
+  await expect(page.locator("#a-recap a.pc-next")).toContainText("8 · Transformer");
+  await page.locator('#lang-switch [data-lang="en"]').click();
+  await expect(page.locator("#a-recap a.pc-next")).toContainText("Transformer");
+  await page.locator("#a-recap a.pc-next").click();
+  await expect(page).toHaveURL(/transformer\.html#teori$/);
+  await expect(page.locator("#gt-intro")).toBeVisible({ timeout: 15_000 });
+  void errors;
+});
+
 test("mlp: a See also link opens the CNN Math tab at that section", async ({ page, errors }) => {
   await open(page, "mlp.html#matematik");
   await expect(page.locator("#mm-main .m-link-soon")).toHaveCount(0);
