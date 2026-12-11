@@ -7,7 +7,7 @@
  */
 import { h } from "../../shared/core.js";
 import { preprocessDrawing } from "../../engines/cnn/drawing.ts";
-import { clsAttention, positionSimilarity, vitForward, type VitPass } from "../../engines/transformer/vit.ts";
+import { clsAttention, positionSimilarity, swapPatches, vitForward, type VitPass } from "../../engines/transformer/vit.ts";
 import { onThemeChange } from "../../shared/ui.ts";
 import { button, color, int, keepFocus, nf, pct, T, type VitLab, vitLab } from "./page.ts";
 
@@ -252,6 +252,7 @@ function patchProbe(p: VitPass, att: NonNullable<typeof attention>): HTMLElement
   const v = V!.vit;
   const summary = h("output", { id: "tv-patch-weights", class: "eb-count", for: "tv-probe", role: "status" });
   const trial = h("div", { id: "tv-patch-trial", class: "eb-rows", "aria-live": "polite" });
+  const exchanged = h("div", { id: "tv-patch-exchange", class: "eb-rows", "aria-live": "polite" });
   const select = h(
     "select",
     { id: "tv-probe", class: "eb-input", "data-focus": "tv-probe" },
@@ -304,6 +305,7 @@ function patchProbe(p: VitPass, att: NonNullable<typeof attention>): HTMLElement
   select.addEventListener("change", () => {
     state.probe = Number(select.value);
     state.probeHidden = false;
+    exchanged.replaceChildren();
     show();
   });
   const run = button(T({ tr: "Yamayı boşalt ve karşılaştır", en: "Blank the patch and compare" }), () => {
@@ -311,6 +313,31 @@ function patchProbe(p: VitPass, att: NonNullable<typeof attention>): HTMLElement
     show();
   });
   run.id = "tv-blank-patch";
+  const swap = button(T({ tr: "İki yamanın yerini değiştir", en: "Swap two patches" }), () => {
+    const first = state.probe;
+    const second = Math.floor(first / v.side) * v.side + ((first + 1) % v.side);
+    const swapped = swapPatches(v, input, first, second);
+    const withoutPositions = { ...v, positions: null };
+    const withPositions = vitForward(v, swapped, 1);
+    const before = vitForward(withoutPositions, input, 1);
+    const after = vitForward(withoutPositions, swapped, 1);
+    const largestDifference = (a: Float64Array, b: Float64Array) => a.reduce((max, score, i) => Math.max(max, Math.abs(score - b[i])), 0);
+    const positioned = largestDifference(p.scores, withPositions.scores);
+    const unpositioned = largestDifference(before.scores, after.scores);
+    exchanged.replaceChildren(
+      h("p", {
+        class: "eb-count",
+        text: T({
+          tr: `${patchLocation(first, v.side)} ↔ ${patchLocation(second, v.side)}. En büyük logit değişimi konum vektörleriyle ${nf(positioned, 6)}, konum vektörleri çıkarılınca ${unpositioned.toExponential(2)}.`,
+          en: `${patchLocation(first, v.side)} ↔ ${patchLocation(second, v.side)}. The largest logit change is ${nf(positioned, 6)} with position vectors and ${unpositioned.toExponential(2)} with position vectors removed.`,
+        }),
+      }),
+      digitCanvas(swapped, 112, {
+        label: T({ tr: "İki yamasının yeri değiştirilen rakam", en: "Digit with two patches swapped" }),
+        grid: true,
+      }),
+    );
+  });
   show();
   return h(
     "fieldset",
@@ -321,14 +348,16 @@ function patchProbe(p: VitPass, att: NonNullable<typeof attention>): HTMLElement
       { class: "eb-tools" },
       h("label", { class: "eb-row" }, h("span", { text: T({ tr: "İncelenecek yama", en: "Patch to inspect" }) }), select),
       run,
+      swap,
     ),
     summary,
     trial,
+    exchanged,
     h("p", {
       class: "eb-muted",
       text: T({
-        tr: "Bu deneyde yalnızca bir yamanın pikselleri sıfırlanır. Model ve konumlar aynı kalır. Sonuç, bu tek görüntüde bu müdahalenin etkisini ölçer.",
-        en: "The experiment sets the pixels of one patch to zero. The model and positions stay fixed. The result measures the effect of this intervention on this image.",
+        tr: "Boşaltma, seçilen yamanın piksellerini sıfırlar. Yer değiştirme, iki yamanın içindeki pikselleri aynı sırada tutar. İkinci karşılaştırmada aynı ViT’nin konum vektörleri çıkarılır.",
+        en: "Blanking zeros the selected patch. Swapping preserves pixel order within each patch. The second comparison removes position vectors from the same ViT.",
       }),
     }),
   );

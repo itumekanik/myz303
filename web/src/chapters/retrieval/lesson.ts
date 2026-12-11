@@ -4,6 +4,7 @@ import { button, lang, nf, T } from "../../shared/plots.ts";
 import { keepFocus } from "../../shared/ui.ts";
 import type { Text } from "../../shared/chapters.ts";
 import { CASES, retrieve } from "./cases.ts";
+import { courseFinish } from "./course-finish.ts";
 import { evidenceTask } from "./evidence-task.ts";
 import { generationCard } from "./generation.ts";
 import { sourceConflictLab } from "./source-conflict-lab.ts";
@@ -12,6 +13,7 @@ import { sourceContrastLab } from "./source-contrast-lab.ts";
 Object.assign(TABS, {
   theory: { tab: "#tab-theory", panel: "#panel-theory", hash: "#teori" },
   play: { tab: "#tab-play", panel: "#panel-play", hash: "#deneme" },
+  practice: { tab: "#tab-practice", panel: "#panel-practice", hash: "#alistirma" },
 });
 
 const state = {
@@ -391,6 +393,12 @@ function play(panel: HTMLElement): void {
       sourceContrastLab(),
       sourceConflictLab(),
       evidenceTask(),
+      h("a", {
+        class: "btn primary",
+        href: "#alistirma/rr-course-finish",
+        "data-go": "practice:rr-course-finish",
+        text: T({ tr: "Bitirme deneyine geç", en: "Open the final experiment" }),
+      }),
     ),
   );
 }
@@ -398,6 +406,8 @@ function play(panel: HTMLElement): void {
 function render(): void {
   theory(document.getElementById("panel-theory")!);
   play(document.getElementById("panel-play")!);
+  const finish = document.getElementById("panel-practice")!;
+  keepFocus(finish, () => finish.replaceChildren(courseFinish()));
 }
 
 document.addEventListener("DOMContentLoaded", render);

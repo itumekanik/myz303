@@ -6,6 +6,7 @@
 import { h } from "../../shared/core.js";
 import type { Text } from "../../shared/chapters.ts";
 import { Rand } from "../../engines/rand.ts";
+import { showAttentionRow } from "./inside.ts";
 import {
   bname,
   button,
@@ -179,6 +180,15 @@ function lookCard(): HTMLElement {
       const who = hiddenNow ? "[MASK]" : ws[i];
       for (let head = 0; head < w.heads; head++) {
         const row = pass.A.subarray((head * n + i) * n, (head * n + i + 1) * n);
+        const inside = h("a", {
+          href: "#ic-yapi/ai-row",
+          "data-go": "inside:ai-row",
+          class: "btn small",
+          text: T({ tr: `${head}. başlığı İç yapı’da hesapla`, en: `Calculate head ${head} in Inside` }),
+        });
+        inside.addEventListener("click", () =>
+          showAttentionRow({ text: state.text, model: state.model, looker: i, hidden: hiddenNow ? i : null, head }),
+        );
         parts.push(
           h("h3", {
             class: "eb-h3",
@@ -193,6 +203,7 @@ function lookCard(): HTMLElement {
             hidden: hiddenNow ? i : null,
             label: T({ tr: `${head}. başlığın ağırlıkları`, en: `The weights of head ${head}` }),
           }),
+          h("div", { class: "eb-tools" }, inside),
         );
         if (state.model === "attention") parts.push(h("p", { class: "sub", text: T(HEAD_NOTES[head] ?? HEAD_NOTES[1]) }));
       }
@@ -444,8 +455,8 @@ function matrixCard(): HTMLElement {
     h("h2", { text: T({ tr: "Bütün matris", en: "The whole matrix" }) }),
     intro(
       T({
-        tr: "Her satır bir kelimenin nereye baktığıdır: satırın sayıları %100 eder (softmax). Sütunlar toplanmaz; bir sütunun koyu olması o kelimeye çok bakıldığını gösterir. Seçili kelimenin satırı ve sütunu işaretli.",
-        en: "Every row is where one word looks: a row's numbers add up to 100% (softmax). Columns do not add up; a dark column means many words look at that word. The chosen word's row and column are marked.",
+        tr: "Her satır bir kelimenin ağırlıklarını gösterir. Öğrenilen ağırlıkların toplamı %100’dür. Eşit ağırlık koşulunda da başka kelime varsa toplam %100, tek kelimede %0’dır. Seçili kelimenin satırı ve sütunu işaretli.",
+        en: "Every row shows one word's weights. Learned weights add up to 100%. In the equal-weight condition the sum is 100% if other words exist, and 0% for a single word. The selected word's row and column are marked.",
       }),
     ),
     matrixBox,

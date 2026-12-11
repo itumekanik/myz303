@@ -10,6 +10,7 @@ import { forward, KINDS, predict, X_SCALE, type Kind, type Model } from "../../e
 import { nrmse, percentile, residual } from "../../engines/rnn/metrics.ts";
 import { DT, FREE_SEEDS, PGA, freeSample, sample, type Building } from "../../engines/rnn/quake.ts";
 import { runSliced } from "../../engines/rnn/train.ts";
+import { showInside } from "./inside.ts";
 import {
   BUILDINGS,
   MODEL_NAMES,
@@ -61,6 +62,7 @@ let current: Shown | null = null;
 let ground: SeriesPlot;
 let roof: SeriesPlot;
 let frame = 0;
+let visibleStep = 0;
 
 const root = () => document.getElementById("rq-root")!;
 
@@ -324,6 +326,17 @@ function render(): void {
     },
   );
   memoryPick.id = "rq-memory-pick";
+  const inside = h("a", {
+    href: "#ic-yapi/ri-cell",
+    "data-go": "inside:ri-cell",
+    class: "btn small",
+    text: T({ tr: "Bu anı İç yapı’da incele", en: "Inspect this moment in Inside" }),
+  });
+  inside.addEventListener("click", () => {
+    stop();
+    const { building, memory, split, index, seed, pga, damage } = state;
+    showInside({ kind: memory, building, trained: true, t: visibleStep, record: { split, index, seed, pga, damage } });
+  });
   const b = loaded.set.buildings[state.building];
   root().replaceChildren(
     h(
@@ -399,6 +412,7 @@ function render(): void {
           memoryPick,
         ),
         h("canvas", { class: "rq-heat", id: "rq-heat", role: "img" }),
+        h("div", { class: "rq-buttons" }, inside),
       ),
       h("div", { class: "card rq-results", id: "rq-results" }),
     ),
@@ -454,6 +468,7 @@ function update(): void {
   );
   // the building at the largest displacement, the selected model next to it
   const peakAt = c.y.reduce((best, v, i) => (Math.abs(v) > Math.abs(c.y[best]) ? i : best), 0);
+  visibleStep = peakAt;
   const peak = Math.abs(c.y[peakAt]) || 1;
   const scale = 45 / peak;
   view.set(c.y[peakAt], c.preds[state.memory][peakAt], state.memory, scale);
@@ -639,6 +654,7 @@ function start(): void {
     pos += last < 0 ? 0 : ((now - last) / 1000 / DT) * state.speed;
     last = now;
     const i = Math.min(c.y.length - 1, Math.floor(pos));
+    visibleStep = i;
     ground.setCursor(i);
     roof.setCursor(i);
     view.set(c.y[i], c.preds[state.memory][i], state.memory, scale);

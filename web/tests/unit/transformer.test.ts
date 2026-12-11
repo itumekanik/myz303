@@ -36,7 +36,7 @@ import { byCodePoint } from "../../src/engines/text/text.ts";
 import { generate, Writer } from "../../src/engines/transformer/sample.ts";
 import { normalise, pretokens, Tokenizer } from "../../src/engines/transformer/tokens.ts";
 import { evaluate, settingsOf, TOY, Trainer, ToyTrainer, toySequence } from "../../src/engines/transformer/train.ts";
-import { clsAttention, positionSimilarity, vitForward } from "../../src/engines/transformer/vit.ts";
+import { clsAttention, patchesOf, positionSimilarity, swapPatches, vitForward } from "../../src/engines/transformer/vit.ts";
 
 const web = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -276,6 +276,22 @@ describe("chapter 8: training", () => {
 });
 
 describe("chapter 8: the ViT", () => {
+  it("preserves the CLS scores under a patch permutation only when position vectors are removed", async () => {
+    const model = await vitOf(file.vit);
+    const image = new Float64Array(784);
+    image[0] = 1;
+    image[28 + 1] = 0.5;
+    const swapped = swapPatches(model, image, 0, 1);
+    const patches = patchesOf(model, image, 1);
+    const after = patchesOf(model, swapped, 1);
+    const area = model.s.patch ** 2;
+    assert.deepEqual(after.slice(area, 2 * area), patches.slice(0, area));
+    assert.deepEqual(after.slice(0, area), patches.slice(area, 2 * area));
+    const noPositions = { ...model, positions: null };
+    assert.ok(relDiff(vitForward(noPositions, image, 1).scores, vitForward(noPositions, swapped, 1).scores) < 1e-10);
+    assert.ok(relDiff(vitForward(model, image, 1).scores, vitForward(model, swapped, 1).scores) > 1e-6);
+  });
+
   it("reads Python's digits, attention and position similarity", async () => {
     const v = await vitOf(file.vit);
     const mnist = data<{ images: { gzip: string } }>("mnist-test");

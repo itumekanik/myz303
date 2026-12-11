@@ -9,6 +9,7 @@ import { PLACE_TITLES, fmtNum, h } from "../../shared/core.js";
 import { createLesson } from "../../shared/lesson.js";
 import { NET } from "../../engines/net.js";
 import { KIT } from "../../shared/kit.js";
+import { backpropExample } from "./backprop-example.ts";
 
 (() => {
 const R = String.raw;
@@ -41,34 +42,39 @@ const WIDGETS = {
     return box;
   },
 
-  /** Backpropagation against numerical derivatives on a random 2-3-1 network. */
+  /** Compare the Theory example with a central difference before changing the example. */
   gradcheck(state) {
-    const s = (state.gradcheck ??= { seed: 4 });
+    const s = (state.gradcheck ??= { seed: 0 });
     const box = h("div", { class: "m-widget" });
     const out = h("div", { class: "m-widget-out" });
     const again = h("button", { type: "button", class: "btn small", text: L({ tr: "Yeni rastgele ağ", en: "A new random network" }) });
+    const reset = h("button", { type: "button", class: "btn small", text: L({ tr: "Teorideki örneğe dön", en: "Use the Theory example" }) });
     again.addEventListener("click", () => { s.seed += 1; draw(); });
+    reset.addEventListener("click", () => { s.seed = 0; draw(); });
     const draw = () => {
       const rand = seeded(s.seed);
-      const net = NET.create([2, 3, 1], { act: "tanh", out: "sigmoid", rand });
-      net.layers.forEach((L_) => { L_.b = L_.b.map(() => rand() - 0.5); });
-      const batch = [{ x: [rand() * 2 - 1, rand() * 2 - 1], y: 1 }, { x: [rand() * 2 - 1, rand() * 2 - 1], y: 0 }];
+      const net = s.seed ? NET.create([2, 3, 1], { act: "tanh", out: "sigmoid", rand }) : backpropExample();
+      if (s.seed) net.layers.forEach((layer) => { layer.b = layer.b.map(() => rand() - 0.5); });
+      const batch = s.seed ? [{ x: [rand() * 2 - 1, rand() * 2 - 1], y: 1 }, { x: [rand() * 2 - 1, rand() * 2 - 1], y: 0 }] : [{ x: [1, 0], y: 1 }];
       const g = NET.gradient(net, batch);
       const n = NET.numericGradient(net, batch);
       const rows = [];
-      [["W^{(1)}_{11}", 0, "W", 0, 0], ["W^{(1)}_{32}", 0, "W", 2, 1], ["b^{(1)}_{2}", 0, "b", 1], ["W^{(2)}_{12}", 1, "W", 0, 1], ["b^{(2)}", 1, "b", 0]]
+      [["W^{(1)}_{11}", 0, "W", 0, 0], ["W^{(1)}_{22}", 0, "W", 1, 1], ["b^{(1)}_{2}", 0, "b", 1], ["W^{(2)}_{12}", 1, "W", 0, 1], ["b^{(2)}", 1, "b", 0]]
         .forEach(([name, l, kind, j, i]) => {
           const a = kind === "W" ? g[l].W[j][i] : g[l].b[j];
           const b = kind === "W" ? n[l].W[j][i] : n[l].b[j];
           rows.push(h("tr", {}, h("td", { text: `\\(${name}\\)` }), h("td", { class: "num", text: a.toFixed(8) }), h("td", { class: "num", text: b.toFixed(8) }),
             h("td", { class: "num", text: Math.abs(a - b).toExponential(1) })));
         });
-      out.replaceChildren(h("div", { class: "table-wrap" }, h("table", { class: "pc-table" },
+      out.replaceChildren(h("p", { class: "sub", text: s.seed
+        ? L({ tr: "2 → 3 → 1 · tanh → sigmoid · çapraz entropi · 2 örnek", en: "2 → 3 → 1 · tanh → sigmoid · cross-entropy · 2 examples" })
+        : L({ tr: "Teori 4’ün başlangıcı · 2 → 2 → 1 · sigmoid → sigmoid · çapraz entropi · x = (1, 0), y = 1", en: "Theory 4’s starting point · 2 → 2 → 1 · sigmoid → sigmoid · cross-entropy · x = (1, 0), y = 1" }) }),
+      h("div", { class: "table-wrap" }, h("table", { class: "pc-table" },
         h("thead", {}, h("tr", {}, ...[L({ tr: "Parametre", en: "Parameter" }), L({ tr: "Geri yayılım", en: "Backpropagation" }), L({ tr: "Sayısal", en: "Numerical" }), L({ tr: "Fark", en: "Difference" })].map((t) => h("th", { text: t })))),
         h("tbody", {}, ...rows))),
-      h("p", { class: "m-why", text: L({ tr: "Fark 10⁻¹⁰'dan küçük: geri yayılım doğru. Sayısal türev her parametre için iki ileri hesap ister; geri yayılım hepsini bir geri hesapta bulur.", en: "The difference is below 10⁻¹⁰: backpropagation is right. The numerical derivative takes two forward passes per parameter; backpropagation finds them all in one backward pass." }) }));
+      h("p", { class: "m-why", text: L({ tr: "Tablodaki farkları okuyun. Sayısal türev her parametre için iki ileri hesap ister. Geri yayılım hepsini bir geri hesapta bulur.", en: "Read the differences in the table. Numerical differentiation takes two forward passes per parameter. Backpropagation finds all the gradients in one backward pass." }) }));
     };
-    box.append(h("div", { class: "t-controls" }, again), out);
+    box.append(h("div", { class: "t-controls" }, again, reset), out);
     draw();
     return box;
   },
@@ -457,6 +463,10 @@ const CODE = [
       { p: {
         tr: R`Kayıp, ortalama çapraz entropi. <code>backward</code> ise Matematik 4. kısımdaki dört denklemin birebir kodudur; tek fark, her şeyin bir batch için matris olarak yazılması ve ortalama alındığı için \(1/n\) çarpanı.`,
         en: R`The loss is the mean cross-entropy. <code>backward</code> is the four equations of Math section 4, line for line; the only differences are that everything is written as matrices for a batch, and the factor \(1/n\) because we take the mean.`,
+      } },
+      { p: {
+        tr: R`Teorideki 2 → 2 → 1 örneği tek girdiyi sigmoidli iki katmandan geçirir. Python deneyi aynı denklemleri 2 → 8 → 1 ağında kullanır. Gizli katmanda tanh vardır, XOR koşusu dört örneği birlikte işler ve çıktı kaybı yine çapraz entropidir.`,
+        en: R`The 2 → 2 → 1 Theory example passes one input through two sigmoid layers. The Python experiment uses the same equations in a 2 → 8 → 1 network. It uses tanh in the hidden layer, processes all four XOR examples together, and still uses cross-entropy at the output.`,
       } },
       { file: { from: "    def loss(self, y_hat, y):", to: "return dW1, db1, dW2, db2", notes: [
         { at: "delta2 = (self.Y_hat - y[:, None]) / n", text: { tr: "Denklem (1): \\(\\boldsymbol\\delta^{(2)} = \\hat y - y\\), ortalama için \\(n\\)'ye bölünmüş.", en: "Equation (1): \\(\\boldsymbol\\delta^{(2)} = \\hat y - y\\), divided by \\(n\\) for the mean." } },

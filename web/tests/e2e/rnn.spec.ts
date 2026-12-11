@@ -143,6 +143,19 @@ test.describe("chapter 5: rnn", () => {
     await expect(page.getByRole("button", { name: "Durdur" })).toBeVisible();
     await page.getByRole("button", { name: "Durdur" }).click();
     expect(await overflows(page)).toBe(false);
+    // A change of tabs carries the strong record, the actual displayed moment and the damaged reference building.
+    await page.locator("#rq-memory-pick").getByRole("button", { name: "LSTM" }).click();
+    const moment = (await page.locator("#rq-building-note").textContent())?.match(/(\d+,\d+ s) anında/)?.[1];
+    expect(moment).toBeTruthy();
+    await page.getByRole("link", { name: "Bu anı İç yapı’da incele" }).click();
+    await expect(page).toHaveURL(/#ic-yapi\/ri-cell$/);
+    await expect(page.locator("#ri-record")).toContainText("Güçlü kayıt 17");
+    await expect(page.getByRole("group", { name: "Model", exact: true }).getByRole("button", { name: "LSTM" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByRole("slider", { name: "Rijitlik kaybı (hasar)" })).toHaveValue("0.05");
+    await expect(page.locator("#ri-time output")).toHaveText(moment!);
     void errors;
   });
 

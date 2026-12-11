@@ -52,6 +52,7 @@ const state = {
   index: 17,
   seed: newSeed(),
   pga: 0.3,
+  damage: 0,
   /** the moment shown (step 0 … 999); null: the moment of the largest displacement */
   t: null as number | null,
   neuron: 0,
@@ -78,7 +79,7 @@ let cursors: HTMLElement[] = [];
 let followers: SeriesPlot[] = [];
 
 const root = () => document.getElementById("ri-root")!;
-const buildingNow = (): Building => BUILDINGS[state.building];
+const buildingNow = (): Building => ({ ...BUILDINGS[state.building], damage: state.damage });
 const untrainedModels = new Map<string, Model>();
 
 function modelNow(): Model {
@@ -205,6 +206,17 @@ function controls(): HTMLElement {
     ),
     ...pick,
     h("p", { class: "sub", id: "ri-record" }),
+    slider(T({ tr: "Rijitlik kaybı (hasar)", en: "Lost stiffness (damage)" }), {
+      min: 0,
+      max: 0.3,
+      step: 0.01,
+      value: state.damage,
+      format: (v) => (v ? (fmtPct(v * 100, 0) as string) : T({ tr: "yok", en: "none" })),
+      onInput: (v) => {
+        state.damage = v;
+        update();
+      },
+    }),
     h("p", {
       class: "sub",
       text: T({
@@ -1172,8 +1184,23 @@ document.addEventListener("lang-change", () => {
  * Opens the tab on what the Theory diagram showed: its model, building and weights, test record 17, and the step
  * whose new hidden state was clicked (called just before the link moves to this tab).
  */
-export function showInside(o: { kind: Kind; building: BuildingKey; trained: boolean; t: number }): void {
+export function showInside(o: {
+  kind: Kind;
+  building: BuildingKey;
+  trained: boolean;
+  t: number;
+  record?: Pick<typeof state, "split" | "index" | "seed" | "pga" | "damage">;
+}): void {
   stop();
-  Object.assign(state, { kind: o.kind, building: o.building, trained: o.trained, split: "test", index: MAIN_RECORD, t: Math.max(0, o.t) });
+  Object.assign(state, {
+    split: "test",
+    index: MAIN_RECORD,
+    damage: 0,
+    ...o.record,
+    kind: o.kind,
+    building: o.building,
+    trained: o.trained,
+    t: Math.max(0, o.t),
+  });
   if (loaded) render();
 }

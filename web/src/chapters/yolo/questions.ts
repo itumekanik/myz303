@@ -719,42 +719,42 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           id: "p-threshold",
           kind: "choice",
           q: {
-            tr: "Güven eşiğini 0,25'ten 0,05'e indirirsek genellikle ne olur?",
-            en: "What usually happens if the confidence threshold drops from 0.25 to 0.05?",
+            tr: "Sıralama ve eşleştirme sabitken güven eşiğini 0,25'ten 0,05'e indirirsek ne söyleyebiliriz?",
+            en: "What can we say if the confidence threshold drops from 0.25 to 0.05 with a fixed ranking and matching rule?",
           },
           options: [
             {
-              text: { tr: "Kesinlik ve duyarlılık birlikte artar", en: "Precision and recall both rise" },
+              text: { tr: "Kesinlik ve duyarlılık mutlaka birlikte artar", en: "Precision and recall must both rise" },
               why: {
-                tr: "Eşik ikisini birbirine karşı değiştirir; ikisini birden artıran şey daha iyi bir modeldir, eşik değil.",
-                en: "The threshold trades one against the other; what raises both is a better model, not a threshold.",
+                tr: "Eklenen tahminlerin doğruluğuna bakın. Listeye yalnızca yanlış tahmin gelirse kesinlik düşer ve bulunan referans sayısı aynı kalır.",
+                en: "Inspect the newly admitted predictions. If they are all false positives, precision falls and the number of detected references stays the same.",
               },
             },
             {
               text: {
-                tr: "Duyarlılık artar ya da aynı kalır, kesinlik genellikle düşer",
-                en: "Recall rises or stays, precision usually falls",
+                tr: "Duyarlılık artabilir veya aynı kalabilir. Kesinlik iki yönde de değişebilir.",
+                en: "Recall can rise or stay the same. Precision can move in either direction.",
               },
             },
             {
               text: { tr: "mAP değişir", en: "The mAP changes" },
               why: {
-                tr: "mAP bütün eşiklerin üzerinden hesaplanır (PR eğrisinin altındaki alan); tek bir eşik seçmek onu değiştirmez.",
-                en: "mAP is computed over all thresholds (the area under the PR curve); picking one threshold does not change it.",
+                tr: "Aynı tam tahmin listesinde AP skora göre sıralamanın tamamını özetler. Seçilen çalışma eşiği bu listede bir nokta belirler.",
+                en: "For the same complete prediction list, AP summarizes the entire ranking. The operating threshold selects one point on that list.",
               },
             },
             {
               text: { tr: "Kesinlik artar, duyarlılık düşer", en: "Precision rises, recall falls" },
               why: {
-                tr: "Bu eşiği yükseltince olur. Düşük eşikte daha çok tespit kalır: daha çok bina bulunur, ama yanlışlar da çoğalır.",
-                en: "That happens when the threshold goes up. A low threshold keeps more detections: more buildings are found, but more mistakes too.",
+                tr: "Sıralama sabitse eşiği düşürmek, bulunan referansların sayısını azaltmaz. Kesinlik yeni tahminlerin bileşimine göre değişir.",
+                en: "With a fixed ranking, lowering the threshold cannot remove any of the references already found. Precision depends on the mix of new predictions.",
               },
             },
           ],
           answer: 1,
           explain: {
-            tr: "Şanghay karesinde eşiği geçen aday 103'ten 302'ye, NMS sonrası nesne 16'dan 49'a çıkar: yeni tespitlerin çoğu yanlıştır.",
-            en: "On the Shanghai tile the candidates above the threshold go from 103 to 302, the objects after NMS from 16 to 49: most of the new detections are wrong.",
+            tr: "Önce bir yanlış tahmin kabul edildiyse kesinlik 0/1'dir. İkinci tahmin doğruysa eşik düşünce 1/2'ye çıkar. İlk tahmin doğru, ikinci yanlış olsaydı 1/1'den 1/2'ye düşerdi.",
+            en: "If the first accepted prediction is wrong, precision is 0/1. If the second prediction is right, lowering the threshold raises it to 1/2. If the first were right and the second wrong, it would fall from 1/1 to 1/2.",
           },
         },
       ],

@@ -174,11 +174,11 @@ export function sentenceView(
     const attrs: Record<string, string | null> = {
       class: cls,
       style: a !== null ? `--w: ${Math.round(Math.min(1, a) * 100)}%` : null,
-      title: a !== null ? `${w}: ${pcs(a)}` : w,
+      title: a !== null ? `${w}: ${a === 0 ? pct(a) : pcs(a)}` : w,
     };
     const inner = [
       h("span", { class: "at-word-text", text: i === o.hidden ? "[MASK]" : w }),
-      a !== null ? h("span", { class: "at-word-w", text: pc(a) }) : null,
+      a !== null ? h("span", { class: "at-word-w", text: a === 0 ? "0" : pc(a) }) : null,
     ];
     if (o.onPick) {
       const b = h(

@@ -15,6 +15,9 @@ Dersin korunması gereken yanı, öğrencinin gerçek bir hesabı izleyebilmesi.
 | [05 · Transformer, GPT ve ViT](05-transformer-gpt-vit.md) | Üretim, ölçüm, iç yapı, eğitim, aktarım ve görüntü deneyi |
 | [06 · Yol haritası ve yeni bölümler](06-yol-haritasi.md) | Sekiz çıkış görevi, üç teslim dalgası, kaynaklı cevap ve diğer bölüm adayları |
 | [07 · Doğrulama kaydı](07-dogrulama.md) | Kaynak anlık görüntüsü, testler, karşı örnekler ve doğrulama sınırları |
+| [08 · Uygulama durumu](08-uygulama-durumu.md) | Astra dalında tamamlanan iyileştirmeler ve model deneyleri |
+| [09 · Öğrenci pilotu](09-ogrenci-pilotu.md) | Kolaylaştırıcı görevleri ve gözlem ölçütleri |
+| [10 · Kapanış](10-kapanis.md) | Güncel ders rotası, son düzeltmeler ve otomatik doğrulama |
 
 ## Önce ele alınacak örnekler
 

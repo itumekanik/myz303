@@ -6,9 +6,43 @@
  */
 import { h } from "../../shared/core.js";
 import { scores, softmaxInPlace, topK } from "../../engines/attention/model.ts";
-import { bname, encode, EXAMPLES, hide, int, keepFocus, nf, pc, pct, run, seg, sentenceView, T, withLab, type Lab } from "./page.ts";
+import {
+  bname,
+  encode,
+  EXAMPLES,
+  hide,
+  int,
+  keepFocus,
+  MODEL_NAMES,
+  nf,
+  pc,
+  pct,
+  run,
+  seg,
+  sentenceView,
+  T,
+  withLab,
+  type Lab,
+  type ModelName,
+} from "./page.ts";
 
 const state = { example: 0, hidden: EXAMPLES[0].hide as number | null, looker: EXAMPLES[0].hide, head: 0 };
+interface AttentionRow {
+  text: string;
+  model: ModelName;
+  looker: number;
+  hidden: number | null;
+  head: number;
+}
+let transferred: AttentionRow | null = null;
+
+export function showAttentionRow(row: AttentionRow): void {
+  transferred = row;
+  state.hidden = row.hidden;
+  state.looker = row.looker;
+  state.head = row.head;
+  if (L) render();
+}
 const SHOW = 5; // numbers shown of every vector
 
 let L: Lab | null = null;
@@ -41,11 +75,13 @@ function table(head: string[], rows: (string | number)[][], cls = ""): HTMLEleme
 
 function render(): void {
   const l = L!;
-  const w = l.models.attention;
+  const mode = transferred?.model ?? "attention";
+  const w = l.models[mode];
+  const uniform = w.s.mix === "uniform";
   const { d, heads, V } = w;
   const dh = d / heads;
-  const e = EXAMPLES[state.example];
-  const { words: ws, ids } = encode(e.text, l.vocab, l.data.index);
+  const input = transferred?.text ?? EXAMPLES[state.example].text;
+  const { words: ws, ids } = encode(input, l.vocab, l.data.index, w.s.maxLen);
   const n = ws.length;
   if (state.hidden !== null && ids[state.hidden] >= V) state.hidden = null;
   const x = state.hidden !== null ? hide(ids, state.hidden, V) : ids;
@@ -59,12 +95,15 @@ function render(): void {
   const examples = h(
     "select",
     { class: "eb-input", id: "ai-example", "aria-label": T({ tr: "Örnek cümle", en: "Example sentence" }) },
+    transferred ? h("option", { value: "map", text: T({ tr: "Haritadan gelen cümle", en: "Sentence from the map" }) }) : null,
     ...EXAMPLES.map((ex, k) =>
       h("option", { value: String(k), text: `${bname(ex.branch)}: ${ex.text.length > 56 ? `${ex.text.slice(0, 54)}…` : ex.text}` }),
     ),
   ) as HTMLSelectElement;
-  examples.value = String(state.example);
+  examples.value = transferred ? "map" : String(state.example);
   examples.addEventListener("change", () => {
+    if (examples.value === "map") return;
+    transferred = null;
     state.example = Number(examples.value);
     state.hidden = EXAMPLES[state.example].hide;
     state.looker = state.hidden;
@@ -102,14 +141,18 @@ function render(): void {
     },
   });
   const top = card(
-    h("h2", { text: T({ tr: "İç yapı: bir cümle katmandan, sayı sayı", en: "Inside: a sentence through the layer, number by number" }) }),
+    h("h2", {
+      id: "ai-row",
+      text: T({ tr: "İç yapı: bir cümle katmandan, sayı sayı", en: "Inside: a sentence through the layer, number by number" }),
+    }),
     intro(
       T({
-        tr: `Ana model (iki başlık, sinüs konum kodları, artık bağlantı) bir test cümlesini işliyor. Gizlenecek kelimeyi ve bakan kelimeyi seçin. Her vektörün ilk ${SHOW} sayısı gösteriliyor (vektörler ${d}, bir başlığın parçaları ${dh} sayı). Bütün sayılar sayfanın motorundan; Python'daki modelin verdiğinin aynısı.`,
-        en: `The main model (two heads, sine position codes, a residual connection) processes a test sentence. Choose the word to hide and the word that looks. The first ${SHOW} numbers of every vector are shown (the vectors have ${d}, a head's part ${dh}). All numbers come from the page's engine; the same as the Python model gives.`,
+        tr: `${T(MODEL_NAMES[mode])} bu cümleyi işler. Gizlenecek kelimeyi ve bakan kelimeyi seçin. Her vektörün ilk ${SHOW} sayısı gösteriliyor. Vektör boyutu ${d}, başlık boyutu ${dh}.`,
+        en: `${T(MODEL_NAMES[mode])} processes this sentence. Choose the word to hide and the word that looks. The first ${SHOW} numbers of each vector are shown. The vector size is ${d} and the head size is ${dh}.`,
       }),
     ),
     examples,
+    transferred ? h("p", { class: "sub", lang: "tr", "data-ai-transferred": "", text: input }) : null,
     h("h3", { class: "eb-h3", text: T({ tr: "Gizlenen kelime", en: "The hidden word" }) }),
     hideChips,
     h("h3", { class: "eb-h3", text: T({ tr: "Bakan kelime", en: "The word that looks" }) }),
@@ -136,8 +179,8 @@ function render(): void {
     h("h2", { text: T({ tr: "1. Girdi: kelime vektörü + konum kodu", en: "1. The input: word vector + position code" }) }),
     step(
       T({
-        tr: `Her kelime sözlükteki numarasıyla bir satır seçer (e: 6. bölümün word2vec'iyle başlayıp ince ayarlanan vektör). Sözlükte olmayan kelime [UNK], gizlenen kelime [MASK] satırını alır. Konumu p olan kelimeye sinüs kodu P_p eklenir: x = e + P.`,
-        en: `Every word picks a row by its number in the vocabulary (e: the vector that started from chapter 6's word2vec and was fine-tuned). A word not in the vocabulary takes the [UNK] row, the hidden word the [MASK] row. The word at position p gets the sine code P_p added: x = e + P.`,
+        tr: `Sözlük kimliği e vektörünü seçer. Bilinmeyen kelime [UNK], boşluk [MASK] satırını alır. x = e + P. ${mode === "nopos" ? "Konumsuz modelde P sıfırdır." : "P, konuma göre değişen sinüs kodudur."}`,
+        en: `The vocabulary ID selects vector e. An unknown word uses [UNK] and a blank uses [MASK]. x = e + P. ${mode === "nopos" ? "P is zero in the position-free model." : "P is the sine code for the position."}`,
       }),
     ),
     table(
@@ -148,16 +191,33 @@ function render(): void {
   );
 
   // 2. query, keys, values of head m
-  const kvRows = shown.map((word, k) => [word, vec(p.K, k * d + ho), vec(p.V, k * d + ho)]);
+  const kvRows = shown.map((word, k) => (uniform ? [word, vec(p.V, k * d + ho)] : [word, vec(p.K, k * d + ho), vec(p.V, k * d + ho)]));
   const s2 = card(
-    h("h2", { text: T({ tr: `2. Sorgu, anahtarlar, değerler (${m}. başlık)`, en: `2. The query, the keys, the values (head ${m})` }) }),
+    h("h2", {
+      text: T(
+        uniform
+          ? { tr: `2. Değerler (${m}. başlık)`, en: `2. The values (head ${m})` }
+          : { tr: `2. Sorgu, anahtarlar, değerler (${m}. başlık)`, en: `2. The query, the keys, the values (head ${m})` },
+      ),
+    }),
     step(
-      T({
-        tr: `q = x W_Q, k = x W_K, v = x W_V; ${m}. başlık her vektörün ${ho}.–${ho + dh - 1}. sayılarını kullanır (sayılar, başlıklar gibi, 0'dan numaralanır). "${shown[i]}" kelimesinin sorgusu: ${vec(p.Q, i * d + ho)}.`,
-        en: `q = x W_Q, k = x W_K, v = x W_V; head ${m} uses numbers ${ho}–${ho + dh - 1} of every vector (numbers, like heads, count from 0). The query of "${shown[i]}": ${vec(p.Q, i * d + ho)}.`,
-      }),
+      T(
+        uniform
+          ? {
+              tr: "Eşit ağırlık koşulu, değerleri v = x W_V ile hesaplayıp sabit katsayılarla karıştırır.",
+              en: "The equal-weight condition computes values with v = x W_V and mixes them with fixed coefficients.",
+            }
+          : {
+              tr: `q = x W_Q, k = x W_K, v = x W_V; ${m}. başlık her vektörün ${ho}.–${ho + dh - 1}. sayılarını kullanır (sayılar, başlıklar gibi, 0'dan numaralanır). "${shown[i]}" kelimesinin sorgusu: ${vec(p.Q, i * d + ho)}.`,
+              en: `q = x W_Q, k = x W_K, v = x W_V; head ${m} uses numbers ${ho}–${ho + dh - 1} of every vector (numbers, like heads, count from 0). The query of "${shown[i]}": ${vec(p.Q, i * d + ho)}.`,
+            },
+      ),
     ),
-    table([T({ tr: "kelime", en: "word" }), T({ tr: "anahtar k", en: "key k" }), T({ tr: "değer v", en: "value v" })], kvRows, "at-small"),
+    table(
+      [T({ tr: "kelime", en: "word" }), ...(uniform ? [] : [T({ tr: "anahtar k", en: "key k" })]), T({ tr: "değer v", en: "value v" })],
+      kvRows,
+      "at-small",
+    ),
   );
 
   // 3. scores and softmax
@@ -168,25 +228,44 @@ function render(): void {
   const z = ex.reduce((a, b) => a + b, 0);
   const scRows = shown.map((word, j) => [word, nf(sc[j] * root25, 3), nf(sc[j], 3), nf(ex[j], 3), pct(p.A[(m * n + i) * n + j], 1)]);
   scRows.push([T({ tr: "toplam", en: "sum" }), "", "", nf(z, 3), pct(1)]);
-  const s3 = card(
-    h("h2", { text: T({ tr: "3. Skorlar ve softmax", en: "3. The scores and the softmax" }) }),
-    step(
-      T({
-        tr: `"${shown[i]}" her kelimeye sorar: skor q·k, sonra √${dh} = ${nf(root25, 0)}'e bölünür. Softmax: en büyük skor çıkarılır (taşmasın diye), e üzeri alınır, toplama bölünür. Ağırlıklar %100 eder.`,
-        en: `"${shown[i]}" asks every word: the score q·k, then divided by √${dh} = ${nf(root25, 0)}. Softmax: the largest score is subtracted (so that nothing overflows), the exponential is taken and divided by the sum. The weights add up to 100%.`,
-      }),
-    ),
-    table(
-      [T({ tr: "kelime j", en: "word j" }), "q·k", `q·k / ${nf(root25, 0)}`, "exp(s − max)", T({ tr: "ağırlık a", en: "weight a" })],
-      scRows,
-      "at-small",
-    ),
-    sentenceView(shown, {
-      weights: p.A.subarray((m * n + i) * n, (m * n + i + 1) * n),
-      selected: i,
-      label: T({ tr: "Ağırlıklar cümlenin üstünde", en: "The weights on the sentence" }),
-    }),
-  );
+  const weights = p.A.subarray((m * n + i) * n, (m * n + i + 1) * n);
+  const s3 = uniform
+    ? card(
+        h("h2", { text: T({ tr: "3. Sabit karışım ağırlıkları", en: "3. Fixed mixing weights" }) }),
+        step(
+          T(
+            n === 1
+              ? {
+                  tr: "Cümlede başka kelime bulunmadığı için tek ağırlık 0.",
+                  en: "There is no other word in the sentence, so the only weight is 0.",
+                }
+              : {
+                  tr: `Bakan kelimenin ağırlığı 0. Diğer ${int(n - 1)} kelimenin her biri 1/${int(n - 1)} alır.`,
+                  en: `The query word gets weight 0. Each of the other ${int(n - 1)} words gets 1/${int(n - 1)}.`,
+                },
+          ),
+        ),
+        sentenceView(shown, { weights, selected: i, label: T({ tr: "Sabit ağırlıklar", en: "Fixed weights" }) }),
+      )
+    : card(
+        h("h2", { text: T({ tr: "3. Skorlar ve softmax", en: "3. The scores and the softmax" }) }),
+        step(
+          T({
+            tr: `"${shown[i]}" her kelimeye sorar: skor q·k, sonra √${dh} = ${nf(root25, 0)}'e bölünür. Softmax: en büyük skor çıkarılır (taşmasın diye), e üzeri alınır, toplama bölünür. Ağırlıklar %100 eder.`,
+            en: `"${shown[i]}" asks every word: the score q·k, then divided by √${dh} = ${nf(root25, 0)}. Softmax: the largest score is subtracted (so that nothing overflows), the exponential is taken and divided by the sum. The weights add up to 100%.`,
+          }),
+        ),
+        table(
+          [T({ tr: "kelime j", en: "word j" }), "q·k", `q·k / ${nf(root25, 0)}`, "exp(s − max)", T({ tr: "ağırlık a", en: "weight a" })],
+          scRows,
+          "at-small",
+        ),
+        sentenceView(shown, {
+          weights,
+          selected: i,
+          label: T({ tr: "Ağırlıklar cümlenin üstünde", en: "The weights on the sentence" }),
+        }),
+      );
 
   // 4. the weighted sum, W_O and the residual connection
   const s4 = card(
@@ -237,10 +316,15 @@ function render(): void {
               tr: `Gizlenen kelime "${ws[i]}": z = ${nf(raw[right], 3)}, ${int(rank + 1)}. sırada, olasılığı %${nf(zs[right] * 100, 2)}.`,
               en: `The hidden word "${ws[i]}": z = ${nf(raw[right], 3)}, ranked ${int(rank + 1)}, probability ${nf(zs[right] * 100, 2)}%.`,
             })
-          : T({
-              tr: `"${shown[i]}" gizli değil: model yerindeki kelimeyi görüyor; tahmin kendisine yakın çıkar (en olası: ${l.vocab[best[0].word]}, %${pc(best[0].p)}).`,
-              en: `"${shown[i]}" is not hidden: the model sees the word in place; the guess comes out near the word itself (most likely: ${l.vocab[best[0].word]}, ${pc(best[0].p)}%).`,
-            }),
+          : x[i] === V + 1
+            ? T({
+                tr: `Yazılı boşlukta en olası kelime ${l.vocab[best[0].word]} (%${pc(best[0].p)}).`,
+                en: `The most likely word for the typed blank is ${l.vocab[best[0].word]} (${pc(best[0].p)}%).`,
+              })
+            : T({
+                tr: `"${shown[i]}" gizli değil: model yerindeki kelimeyi görüyor; tahmin kendisine yakın çıkar (en olası: ${l.vocab[best[0].word]}, %${pc(best[0].p)}).`,
+                en: `"${shown[i]}" is not hidden: the model sees the word in place; the guess comes out near the word itself (most likely: ${l.vocab[best[0].word]}, ${pc(best[0].p)}%).`,
+              }),
     }),
   );
   keepFocus(root(), () => root().replaceChildren(h("div", { class: "eb-tab" }, top, s1, s2, s3, s4, s5)));

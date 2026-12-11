@@ -30,17 +30,19 @@ export function loadData<T>(name: string): Promise<T> {
       const script = document.createElement("script");
       script.src = `data/${name}.js`;
       script.async = true;
+      const fail = (message: string) => {
+        loading.delete(name);
+        script.remove();
+        reject(new Error(message));
+      };
       script.onload = () => {
         const value = ready();
         if (value) {
           delete window.__AI_DATA__![name]; // the caller keeps what it needs; the strings can go
           resolve(value);
-        } else reject(new Error(`data/${name}.js did not define "${name}"`));
+        } else fail(`data/${name}.js did not define "${name}"`);
       };
-      script.onerror = () => {
-        loading.delete(name); // allow a retry
-        reject(new Error(`data/${name}.js could not be loaded`));
-      };
+      script.onerror = () => fail(`data/${name}.js could not be loaded`);
       document.head.append(script);
     });
     loading.set(name, promise);

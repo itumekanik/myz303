@@ -180,6 +180,7 @@
         </figure>
       </div>
       <div class="chart" id="prob-chart" aria-label="Sınıf olasılıkları" data-i18n-attr="aria-label=a.probs"></div>
+      <p class="sub" id="pred-top-two" hidden></p>
     </div>
 
     <div class="card samples-card">
@@ -188,6 +189,13 @@
         <button type="button" class="btn small" id="btn-more" data-i18n="infer.more">Yeni örnekler</button>
       </div>
       <p class="sub" data-i18n="infer.test.sub">Modelin eğitimde hiç görmediği görüntüler. Birine tıklayın.</p>
+      <h3 id="infer-examples-title" data-i18n data-en="Three fixed test examples">Üç sabit test örneği</h3>
+      <div class="eb-tools" id="infer-examples" role="group" aria-labelledby="infer-examples-title">
+        <button class="btn small" type="button" data-index="0" disabled aria-pressed="false" data-i18n data-en="Clear correct prediction">Belirgin doğru</button>
+        <button class="btn small" type="button" data-index="18" disabled aria-pressed="false" data-i18n data-en="Close scores">Yakın skorlar</button>
+        <button class="btn small" type="button" data-index="259" disabled aria-pressed="false" data-i18n data-en="Confident error">Yüksek skorlu hata</button>
+      </div>
+      <p class="sub" data-i18n data-en="These examples were selected with the bundled PyTorch model, which got 9,929 of 10,000 test images right. Compare that overall count with the scores on one image. Your drawing is a different input, outside that count.">Örnekler, 10.000 test görüntüsünün 9.929'unu doğru sınıflandıran paketli PyTorch modeliyle seçildi. Bu toplamla tek bir resmin skorlarını karşılaştırın. Kendi çiziminiz bu sayımın dışında, farklı bir girdidir.</p>
       <div class="sample-grid test" id="test-samples"></div>
     </div>
   </div>
@@ -196,9 +204,14 @@
     <div class="card-head">
       <div>
         <h2 data-i18n="infer.layers">Katman katman ağ</h2>
-        <p class="sub" data-i18n="infer.layers.sub">Giriş görüntüsünün her katmanda dönüştüğü öznitelik haritaları. Renk ne kadar yoğunsa aktivasyon o kadar güçlü (sağdaki skala). Haritaların üzerine gelince ayrıntı görünür.</p>
+        <p class="sub" data-i18n data-en="Compare channels in a single layer with the shared scale. The colors show activation magnitude. To inspect a channel’s peak and a pixel value, select a map and open it.">Aynı katmandaki kanalları ortak ölçekle karşılaştırın. Renk aktivasyon büyüklüğünü gösterir. Kanalın tepe değerini ve bir piksel değerini incelemek için harita seçip büyütün.</p>
+        <label class="sub" for="cnn-activation-scale" data-i18n data-en="Feature-map color scale">Haritaların renk ölçeği</label>
+        <select class="eb-input" id="cnn-activation-scale">
+          <option value="channel" data-i18n data-en="Each channel’s own peak">Kanalın kendi tepe değeri</option>
+          <option value="layer" data-i18n data-en="Shared peak within a layer">Katman içi ortak tepe değeri</option>
+        </select>
       </div>
-      <div class="scale-legend">
+      <div class="scale-legend" aria-hidden="true">
         <span>0</span><span class="scale-bar sequential"></span><span data-i18n="scale.max">en yüksek</span>
       </div>
     </div>

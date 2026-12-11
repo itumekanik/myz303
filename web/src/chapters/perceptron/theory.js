@@ -1002,8 +1002,12 @@ function buildPlay() {
   const intro = h("div", { class: "card pg-intro" },
     h("h2", { text: L({ tr: "Deneme alanı: perceptronu kendiniz eğitin", en: "Playground: train a perceptron yourself" }) }),
     html("p", { class: "sub" }, {
-      tr: R`Hazır bir veri seçin ya da noktaları kendiniz yerleştirin: düzleme tıklamak seçili sınıftan bir nokta ekler, bir noktaya tıklamak onu siler. Sonra <b>Eğit</b>'e basıp [[perceptron-rule|perceptron kuralının]] sınırı nasıl taşıdığını izleyin. Hangi verilerde eğitimin bittiğine, hangilerinde hiç bitmediğine dikkat edin. <b>Deneyin:</b> Her veriden önce tahmin edin, sonra eğitin: İki küme, İç içe kümeler, Halka. Sonra İki küme'de öbür kümenin ortasına tek bir aykırı nokta ekleyin: eğitim yine biter mi? Son olarak η'yı değiştirin: İç içe kümelerde bir şeyi kurtarır mı?`,
-      en: R`Pick a ready-made dataset or place points yourself: clicking the plane adds a point of the selected class, clicking a point removes it. Then press <b>Train</b> and watch the [[perceptron-rule|perceptron rule]] move the boundary. Notice on which data training ends and on which it never does. <b>Try it:</b> predict before each dataset, then train: Two clusters, Overlapping clusters, Ring. Then, in Two clusters, add a single outlier in the middle of the other cluster: does training still end? Finally change η: does it rescue anything on Overlapping clusters?` }));
+      tr: R`<b>Bir epoch deneyin.</b> İki kümede ilk epoch'un kaç hata yapacağını tahmin edin ve sonucu okuyun. <b>Aynı koşuyu baştan al</b> ile tekrarlayın. Sonra <b>Yeni örnek sırası</b> ile yalnızca sırayı değiştirin. Veriler, ilk ağırlıklar ve öğrenme oranı aynıyken hata sayısı veya karar sınırı değişti mi?`,
+      en: R`<b>Try one epoch.</b> On Two clusters, predict how many mistakes the first epoch will make and read the result. Repeat with <b>Reset to replay the same run</b>. Then change only the order with <b>New example order</b>. Did the number of mistakes or the decision boundary change with the data, starting weights and learning rate held fixed?` }),
+    h("details", {}, h("summary", { text: L({ tr: "Başka deneyler", en: "More experiments" }) }),
+      html("p", { class: "sub" }, {
+        tr: R`Hazır bir veri seçin veya kendi noktalarınızı ekleyin. Düzleme tıklamak seçili sınıftan nokta ekler, bir noktaya tıklamak onu siler. İki Küme’de öbür kümenin ortasına tek bir aykırı nokta yerleştirin. Ardından Halka’yı eğitin ve hata sayısının sıfıra ulaşıp ulaşmadığına bakın.`,
+        en: R`Pick a preset or add your own points. Clicking the plane adds a point of the selected class. Clicking a point removes it. Place an outlier in the middle of the opposite cluster in Two clusters. Then train on Ring and check whether the number of mistakes reaches zero.` })));
 
   const presets = segmented(PRESETS.map((k) => [k, presetName(k)]), PG.preset, (k) => {
     PG.preset = k;
@@ -1024,7 +1028,7 @@ function buildPlay() {
     add: (x) => { PG.data.push({ x, y: PG.cls }); dataChanged(); },
     describe: (x) => {
       const z = zOf(PG.model.w, PG.model.b, x);
-      return `z = ${nf(z, 3)} · ŷ = ${stepFn(z)}`;
+      return `Epoch ${PG.epoch} · z = ${nf(z, 3)} · ŷ = ${stepFn(z)}`;
     },
   });
   const stageCard = h("div", { class: "card pg-stage" },
@@ -1059,7 +1063,12 @@ function buildPlay() {
   }
 
   // Controls
-  const eta = slider("η", { min: 0.02, max: 1, step: 0.02, value: PG.eta, onInput: (v) => { PG.eta = v; } });
+  const eta = slider("η", { min: 0.02, max: 1, step: 0.02, value: PG.eta, onInput: (v) => {
+    PG.eta = v;
+    pgStop();
+    pgResetRun();
+    update();
+  } });
   const speeds = [1, 4, 8, 30, 120, 1000];
   const speed = slider(L({ tr: "Hız", en: "Speed" }), { min: 0, max: speeds.length - 1, step: 1, value: speeds.indexOf(PG.speed),
     fmt: (i) => L({ tr: `${speeds[i]} örnek/sn`, en: `${speeds[i]} examples/s` }), onInput: (i) => { PG.speed = speeds[i]; } });
@@ -1086,12 +1095,13 @@ function buildPlay() {
   newOrder.addEventListener("click", () => { PG.orderSeed++; pgStop(); pgResetRun(); update(); });
   const tiles = h("div", { class: "pg-tiles" });
   const status = h("p", { class: "pc-msg", role: "status" });
+  const runInfo = h("p", { class: "sub", id: "pc-run-info" });
   const side = h("div", { class: "card pg-side" },
     h("h2", { text: L({ tr: "Eğitim", en: "Training" }) }),
     h("div", { class: "pg-controls" }, eta, speed,
       h("label", { class: "pg-check" }, shuffle, L({ tr: "Her epoch'ta örneklerin sırasını karıştır", en: "Shuffle the examples every epoch" }))),
     h("div", { class: "pg-buttons" }, play, one, epoch, replay, newOrder, randomize),
-    status, tiles);
+    runInfo, status, tiles);
   const layout = h("div", { class: "pg-layout" }, stageCard, side);
 
   const chartM = chartHost(190);
@@ -1125,14 +1135,19 @@ function buildPlay() {
     tiles.replaceChildren(
       tile("Epoch", fmtNum(PG.epoch, 0)),
       tile(L({ tr: "Bu epoch'ta hata", en: "Mistakes this epoch" }), PG.epoch ? fmtNum(PG.i === 0 ? (PG.history.at(-1) ?? 0) : PG.mistakes, 0) : "—"),
-      tile(L({ tr: "Doğruluk", en: "Accuracy" }), PG.data.length ? fmtPct((right / PG.data.length) * 100, 0) : "—"),
+      tile(L({ tr: "Doğruluk", en: "Accuracy" }), PG.data.length ? `${fmtPct((right / PG.data.length) * 100, 0)} (${right}/${PG.data.length})` : "—"),
       tile("w₁", nf(m.w[0])), tile("w₂", nf(m.w[1])), tile("b", nf(m.b)));
     const corrections = PG.weights.length - 1;
     newOrder.disabled = !PG.shuffle;
+    const order = PG.shuffle ? L({ tr: `sıra tohumu ${PG.orderSeed}`, en: `order seed ${PG.orderSeed}` }) : L({ tr: "eklenme sırası", en: "insertion order" });
+    const current = PG.current < 0 ? "" : ` · ${L({ tr: "son örnek", en: "last example" })} ${PG.current + 1}/${PG.data.length}`;
+    runInfo.textContent = `${presetName(PG.preset)}${PG.preset === "custom" ? "" : ` · ${L({ tr: "veri tohumu", en: "data seed" })} ${PG.seed}`} · ${order}${current}`;
     const msgs = {
       idle: [L({ tr: `${PG.data.length} nokta. Eğit'e basın.`, en: `${PG.data.length} points. Press Train.` }), ""],
       nodata: [L({ tr: "Önce düzleme tıklayarak nokta ekleyin ya da hazır bir veri seçin.", en: "First add points by clicking the plane, or pick a dataset." }), "bad"],
-      running: [L({ tr: `Eğitiliyor… ${corrections} düzeltme yapıldı.`, en: `Training… ${corrections} corrections so far.` }), ""],
+      running: [PG.running
+        ? L({ tr: `Eğitiliyor… ${corrections} düzeltme yapıldı.`, en: `Training… ${corrections} corrections so far.` })
+        : L({ tr: `Duraklatıldı · ${corrections} düzeltme.`, en: `Paused · ${corrections} corrections.` }), ""],
       converged: [L({ tr: `Yakınsadı ✓ Epoch ${PG.epoch} hatasız geçti; toplam ${corrections} düzeltme. Veri doğrusal ayrılabilir.`, en: `Converged ✓ Epoch ${PG.epoch} had no mistakes; ${corrections} corrections in all. The data is linearly separable.` }), "good"],
       limit: [L({ tr: `300 epoch'ta hata sıfıra inmedi (en az ${Math.min(...(PG.history.length ? PG.history : [0]))}). Koşu sınıra ulaştı. Bu sonuçla tek başına verinin doğrusal ayrılabilirliğine karar veremeyiz.`, en: `After 300 epochs the mistakes did not reach zero (lowest ${Math.min(...(PG.history.length ? PG.history : [0]))}). The run reached its limit. This result alone does not decide whether the data is linearly separable.` }), "bad"],
     };

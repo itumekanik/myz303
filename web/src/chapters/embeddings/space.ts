@@ -5,7 +5,7 @@
  * fare in all three models, search by meaning next to TF-IDF, and words with more than one meaning.
  */
 import { h } from "../../shared/core.js";
-import { analogy, cosines, neighbours, pca2, pick } from "../../engines/text/space.ts";
+import { analogy, cosines, meanWordVector, neighbours, pca2, pick } from "../../engines/text/space.ts";
 import { search as tfidfSearch, TfIdf, topK, type Csr } from "../../engines/text/tfidf.ts";
 import { paragraphs, trLower, words, type Paragraph } from "../../engines/text/text.ts";
 import type { Corpus } from "../../engines/text/corpus.ts";
@@ -532,21 +532,6 @@ interface Index {
 let index: Index | null = null;
 let searchBox: HTMLElement | null = null;
 
-function meanVector(m: Vectors, tfidf: TfIdf, ws: readonly string[]): Float64Array {
-  const d = m.dim;
-  const v = new Float64Array(d);
-  for (const w of ws) {
-    const i = m.index.get(w);
-    const k = tfidf.index.get(w);
-    if (i === undefined || k === undefined) continue;
-    const weight = tfidf.idf[k];
-    for (let j = 0; j < d; j++) v[j] += weight * m.unit[i * d + j];
-  }
-  const norm = Math.hypot(...v);
-  if (norm > 0) for (let j = 0; j < d; j++) v[j] /= norm;
-  return v;
-}
-
 function drawSearch(): void {
   if (!data || !searchBox) return;
   index ??= (() => {
@@ -556,11 +541,12 @@ function drawSearch(): void {
   })();
   const ix = index;
   const m = vec();
+  const weightOf = (word: string) => ix.tfidf.idf[ix.tfidf.index.get(word) ?? -1] ?? 0;
   const stored = (ix.vectors[state.model] ??= (() => {
     const values = new Float64Array(ix.units.length * m.dim);
     const usable = new Uint8Array(ix.units.length);
     ix.units.forEach((u, r) => {
-      const v = meanVector(m, ix.tfidf, u.words);
+      const v = meanWordVector(m, u.words, weightOf);
       values.set(v, r * m.dim);
       usable[r] = Number(v.some((n) => n !== 0));
     });
@@ -568,7 +554,7 @@ function drawSearch(): void {
   })());
   const qWords = words(state.query);
   const lexical = tfidfSearch(ix.X, ix.tfidf.vector(qWords), 5).filter((hit) => hit.score > 0);
-  const q = meanVector(m, ix.tfidf, qWords);
+  const q = meanWordVector(m, qWords, weightOf);
   const hasVector = q.some((n) => n !== 0);
   const scores = hasVector ? cosines(stored.values, m.dim, q) : [];
   const semantic = topK(scores, 5, (row) => !stored.usable[row]).map((row) => ({ row, score: scores[row] }));

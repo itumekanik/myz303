@@ -1061,7 +1061,7 @@ export function metricsDemo(): HTMLElement {
         polygons: found.missed.map((k) => ({ xy: truths[k].xy, rgb: MATCH_RGB.missed, width: 2, dashed: true })),
       },
     ]);
-    // the PR curve: the envelope's area is the AP
+    // Shade the precision envelope. AP in this demo samples it at 101 recall levels.
     const W = 260;
     const H = 200;
     const P = 30;
@@ -1087,8 +1087,8 @@ export function metricsDemo(): HTMLElement {
       <text x="${X(1)}" y="${Y(0) + 14}" text-anchor="middle" class="tick">1</text>
     </svg>`;
     readout.textContent = T({
-      tr: `Eşik ${nf(conf, 2)}: ${n} tespit, ${tp} doğru, ${truths.length - found.matches.filter((m) => m.truth >= 0).length} kaçan. Kesinlik ${pct(precision)}, duyarlılık ${pct(recall)}. Bu karede bina AP${Math.round(matchIou * 100)} = ${nf(ap, 2)} (taralı alan).`,
-      en: `Threshold ${nf(conf, 2)}: ${n} detections, ${tp} correct, ${truths.length - found.matches.filter((m) => m.truth >= 0).length} missed. Precision ${pct(precision)}, recall ${pct(recall)}. On this tile, building AP${Math.round(matchIou * 100)} = ${nf(ap, 2)} (the shaded area).`,
+      tr: `Eşik ${nf(conf, 2)}: ${n} tespit, ${tp} doğru, ${truths.length - found.matches.filter((m) => m.truth >= 0).length} kaçan. Kesinlik ${pct(precision)}, duyarlılık ${pct(recall)}. Tek karede bina maskesi AP${Math.round(matchIou * 100)} = ${nf(ap, 2)} (taralı zarfın 101 düzeyde ortalaması).`,
+      en: `Threshold ${nf(conf, 2)}: ${n} detections, ${tp} correct, ${truths.length - found.matches.filter((m) => m.truth >= 0).length} missed. Precision ${pct(precision)}, recall ${pct(recall)}. Single-tile building-mask AP${Math.round(matchIou * 100)} = ${nf(ap, 2)} (shaded envelope averaged at 101 levels).`,
     });
   };
   const body = h(

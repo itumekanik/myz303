@@ -65,6 +65,44 @@ test.describe("chapter 3: cnn", () => {
     void errors;
   });
 
+  test("inference: fixed test cases separate accuracy from the model's score", async ({ page, errors, baseURL }) => {
+    await page.setViewportSize({ width: 320, height: 760 });
+    const examples = page.getByRole("group", { name: "Üç sabit test örneği" });
+    const error = examples.getByRole("button", { name: "Yüksek skorlu hata" });
+    if (baseURL?.startsWith("http")) {
+      let modelArrives!: () => void;
+      const held = new Promise<void>((resolve) => (modelArrives = resolve));
+      await page.route("**/data/cnn-trained.js", async (route) => {
+        await held;
+        await route.continue();
+      });
+      try {
+        await page.goto("cnn.html#cikarim", { waitUntil: "domcontentloaded" });
+        await expect(error).toBeDisabled();
+      } finally {
+        modelArrives();
+      }
+    } else {
+      await open(page, "cnn.html#cikarim");
+    }
+    await expect(error).toBeEnabled({ timeout: 20_000 });
+    await error.press("Enter");
+    await expect(error).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#pred-digit")).toHaveText("0");
+    await expect(page.locator("#pred-source")).toContainText(/259.*6/);
+    await expect(page.locator("#pred-source .bad")).toBeVisible();
+    await expect(page.locator("#pred-top-two")).toContainText("0 (14,528, %96,2)");
+    await examples.getByRole("button", { name: "Yakın skorlar" }).click();
+    await expect(page.locator("#pred-digit")).toHaveText("3");
+    await expect(page.locator("#pred-source .ok")).toBeVisible();
+    await expect(page.locator("#pred-top-two")).toContainText("3 (6,627, %55,9) · 5 (6,252, %38,4)");
+    await page.locator('#lang-switch button[data-lang="en"]').click();
+    await expect(page.locator("#pred-top-two")).toContainText("3 (6.627, 55.9%) · 5 (6.252, 38.4%)");
+    await expect(page.getByRole("button", { name: "Close scores" })).toHaveAttribute("aria-pressed", "true");
+    expect(await overflows(page)).toBe(false);
+    void errors;
+  });
+
   test("theory, math and coding tabs render; SimpleCNN.py is bundled", async ({ page, errors }) => {
     await open(page, "cnn.html#teori");
     await expect(page.locator("#t-conv")).toBeVisible();
@@ -134,6 +172,29 @@ test.describe("chapter 3: cnn", () => {
     await expect(dialog.locator("#zoom-announcement")).toContainText("Satır 1, sütun 2");
     await page.keyboard.press("Escape");
     await expect(expand).toBeFocused();
+    void errors;
+  });
+
+  test("inference: a shared activation scale changes colors while keeping pixel values", async ({ page, errors }) => {
+    await open(page, "cnn.html#cikarim");
+    await page.getByRole("button", { name: "Yüksek skorlu hata" }).click();
+    await expect(page.locator("#pred-digit")).toHaveText("0");
+    const layer = page.locator("#layers .layer-row").filter({ has: page.getByRole("heading", { name: /Conv1/ }) });
+    const maps = layer.locator("canvas");
+    const colors = () => maps.evaluateAll((nodes) => nodes.map((node) => (node as HTMLCanvasElement).toDataURL()));
+    const initial = await colors();
+    const chooser = layer.getByRole("combobox", { name: "Harita" });
+    await expect(chooser.locator("option").first()).toHaveText(/1.*\d+,\d{3}/);
+    const expand = layer.getByRole("button", { name: /Büyüt/ });
+    await expand.click();
+    const readout = page.locator("#zoom-readout");
+    const sampled = await readout.textContent();
+    await page.keyboard.press("Escape");
+    await page.getByLabel("Haritaların renk ölçeği").selectOption("layer");
+    expect(await colors()).not.toEqual(initial);
+    await expand.click();
+    await expect(readout).toHaveText(sampled!);
+    await page.keyboard.press("Escape");
     void errors;
   });
 

@@ -130,6 +130,13 @@ test.describe("chapter 7: attention", () => {
     await page.keyboard.press("Enter");
     await expect(root).toContainText("Seçilen cümle (1 / 236)");
     await expect(next).toBeFocused();
+    await root.getByLabel("Yalnız farklı belgelerden komşu ara").check();
+    await expect(root.locator("#as-neighbour-scope-reading")).toContainText(/Aynı daldan en yakın komşu: \d+ \/ 236 geçiş/);
+    const neighbours = root.locator("#as-neighbours [data-attention-doc]");
+    await expect(neighbours).toHaveCount(2);
+    expect(await neighbours.first().getAttribute("data-attention-doc")).not.toBe(
+      await neighbours.last().getAttribute("data-attention-doc"),
+    );
     // what the model expects in the word's place, per branch (its frequency share left out)
     const lists = root.locator(".at-models .at-model");
     await expect(lists).toHaveCount(3);
@@ -243,6 +250,23 @@ test.describe("chapter 7: attention", () => {
       .locator("button", { hasText: /^kiriş$/ })
       .click();
     await expect(root).toContainText('"kiriş" gizli değil');
+    // Carry the row, active model, typed blanks and temporary blank into the calculation.
+    await page.locator("#tab-attend").click();
+    const map = page.locator("#aa-root");
+    await map.getByLabel("Cümle", { exact: true }).fill("kolon [MASK] kiriş _");
+    await map.getByRole("button", { name: "Göster" }).click();
+    await map.locator('[data-focus="aa-word-0"]').click();
+    await map.getByRole("button", { name: "Eşit ağırlık" }).click();
+    await map.getByRole("link", { name: "1. başlığı İç yapı’da hesapla" }).click();
+    await expect(page).toHaveURL(/#ic-yapi\/ai-row$/);
+    await expect(root.locator("[data-ai-transferred]")).toHaveText("kolon [MASK] kiriş _");
+    await expect(root.getByRole("button", { name: "1. başlık" })).toHaveAttribute("aria-pressed", "true");
+    await expect(root.locator('[data-focus="ai-look-0"]')).toHaveText("[MASK]");
+    await expect(root.locator('[data-focus="ai-look-1"]')).toHaveText("[MASK]");
+    await expect(root.locator('[data-focus="ai-look-3"]')).toHaveText("[MASK]");
+    await expect(root.getByRole("heading", { name: "3. Sabit karışım ağırlıkları" })).toBeVisible();
+    const weights = root.getByRole("list", { name: "Sabit ağırlıklar" }).locator(".at-word-w");
+    await expect(weights).toHaveText(["0", "33", "33", "33"]);
     void errors;
   });
 

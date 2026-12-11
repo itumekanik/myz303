@@ -569,6 +569,16 @@ export const layerRows = {};
 export const pad = $("#draw");
 export const padCtx = pad.getContext("2d");
 export const infer = { busy: false, queued: null, last: null, lastSent: 0, inked: false, modelVersion: null, samplesRequested: false, sampleLoad: 0, result: null, request: 0 };
+const activationScale = $("#cnn-activation-scale");
+const fixedExamples = [...$("#infer-examples").querySelectorAll("button")];
+
+function markFixedExample(index) {
+  for (const button of fixedExamples) {
+    const selected = Number(button.dataset.index) === index;
+    button.classList.toggle("primary", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  }
+}
 
 export function buildLayerRows() {
   const host = $("#layers");
@@ -617,9 +627,13 @@ function layerInspector(body, title) {
   });
   return {
     controls,
-    update(count) {
+    update(count, peaks) {
       if (select.options.length !== count) {
-        select.replaceChildren(...Array.from({ length: count }, (_, i) => h("option", { value: i, text: t("map.n", { n: i + 1 }) })));
+        select.replaceChildren(...Array.from({ length: count }, (_, i) => h("option", { value: i })));
+      }
+      for (const [i, option] of [...select.options].entries()) {
+        const map = t("map.n", { n: i + 1 });
+        option.textContent = peaks ? `${map} · ${t("map.peak")} ${fmtNum(peaks[i], 3)}` : map;
       }
       label.hidden = count <= 1;
       controls.hidden = count === 0;
@@ -636,8 +650,19 @@ export function renderLayers(result) {
     const row = layerRows[layer.key];
     row.shape.textContent = `${channels} × ${height} × ${width}`;
     row.body._peaks = layer.peaks;
-    ensureCanvases(row.body, channels).forEach((c, i) => paint(c, layer.maps[i], width, height, "seq"));
-    row.inspector.update(channels);
+    const sharedPeak = activationScale.value === "layer" ? Math.max(...layer.peaks) : null;
+    ensureCanvases(row.body, channels).forEach((canvas, i) => {
+      const map = layer.maps[i];
+      const peak = layer.peaks[i];
+      canvas._activation = { map, peak };
+      let colors = map;
+      if (sharedPeak !== null) {
+        const scale = sharedPeak > 0 ? peak / sharedPeak : 0;
+        colors = map.map((value) => Math.round(value * scale));
+      }
+      paint(canvas, colors, width, height, "seq");
+    });
+    row.inspector.update(channels, layer.peaks);
   }
 
   const fc = layerRows.fc1;
@@ -654,6 +679,10 @@ export function renderLayers(result) {
     return cell;
   })));
 }
+
+activationScale.addEventListener("change", () => {
+  if (infer.result) renderLayers(infer.result);
+});
 
 export function renderPrediction(result, input) {
   infer.result = result;
@@ -679,6 +708,13 @@ export function renderPrediction(result, input) {
   image.parentElement.hidden = false;
   paint(image, result.input, 28, 28, "gray");
   probabilityChart($("#prob-chart"), result.probabilities, result.prediction);
+  const scores = $("#pred-top-two");
+  const first = result.prediction;
+  const second = result.logits.map((_, digit) => digit).sort((a, b) => result.logits[b] - result.logits[a]).find((digit) => digit !== first);
+  const topTwo = [first, second].map((digit) => `${digit} (${fmtNum(result.logits[digit], 3)}, ${fmtProb(result.probabilities[digit])})`).join(" · ");
+  const gap = fmtNum(result.logits[first] - result.logits[second], 3);
+  scores.textContent = L({ tr: `İlk iki sınıf (logit, olasılık) · ${topTwo}. Logit farkı ${gap}.`, en: `Top two classes (logit, probability) · ${topTwo}. Logit gap ${gap}.` });
+  scores.hidden = false;
   renderLayers(result);
   $("#t-use-infer").disabled = false;
 }
@@ -694,6 +730,7 @@ export function resetPrediction(message = t("pred.prompt")) {
   image.parentElement.hidden = true;
   delete image._paint;
   $("#prob-chart").replaceChildren();
+  $("#pred-top-two").hidden = true;
   for (const layer of LAYERS) {
     const { body, shape, inspector } = layerRows[layer.key];
     body._peaks = null;
@@ -777,6 +814,7 @@ pad.addEventListener("pointerdown", (event) => {
   pad.setPointerCapture(event.pointerId);
   if (infer.last?.kind === "test") clearPad();  // switching from a test image to drawing
   for (const node of $("#test-samples").children) node.classList.remove("selected");
+  markFixedExample(null);
   drawing = true;
   lastPoint = padPoint(event);
   strokeTo(lastPoint, lastPoint);
@@ -802,6 +840,7 @@ $("#btn-clear").addEventListener("click", () => {
   clearPad();
   infer.last = { kind: "draw" };
   for (const node of $("#test-samples").children) node.classList.remove("selected");
+  markFixedExample(null);
   clearPredictionRequest();
 });
 
@@ -827,22 +866,29 @@ export async function loadTestSamples(autoPick) {
 
 export function pickSample(sample, button) {
   for (const node of $("#test-samples").children) node.classList.toggle("selected", node === button);
+  markFixedExample(sample.index);
   drawing = false;
   clearPad();
   requestPredict({ kind: "test", index: sample.index, label: sample.label });
 }
+
+for (const button of fixedExamples) button.addEventListener("click", () => {
+  if (modelUsable()) pickSample({ index: Number(button.dataset.index) });
+});
 
 $("#btn-more").addEventListener("click", () => loadTestSamples(false));
 
 /** Loads examples on first visit and re-runs the last input when a newer model arrives. */
 export function syncInference() {
   const model = lastStatus?.model;
-  if (!modelUsable() || $("#panel-infer").hidden) return;
+  const usable = modelUsable();
+  for (const button of fixedExamples) button.disabled = !usable;
+  if (!usable || $("#panel-infer").hidden) return;
   if (!infer.samplesRequested) {
     infer.samplesRequested = true;
     loadTestSamples(!infer.last);
   }
-  if (model.version !== infer.modelVersion) {
+  if (model && model.version !== infer.modelVersion) {
     const changed = infer.modelVersion !== null;
     infer.modelVersion = model.version;
     if (changed && infer.last) requestPredict(infer.last, { changed: true });
@@ -908,7 +954,7 @@ export async function poll() {
 // =====================================================================
 // Zoom: click a map, filter or image to see it enlarged
 // =====================================================================
-export const zoom = { dialog: $("#zoom"), canvas: $("#zoom-canvas"), source: null, opener: null, peak: null, index: 0, onInspect: null };
+export const zoom = { dialog: $("#zoom"), canvas: $("#zoom-canvas"), source: null, opener: null, index: 0, onInspect: null };
 const zoomRow = $("#zoom-row");
 const zoomColumn = $("#zoom-column");
 
@@ -949,8 +995,6 @@ export function openZoom(canvas, opener = document.activeElement, pixel = 0, onI
   zoom.source = canvas;
   zoom.opener = opener;
   zoom.onInspect = onInspect;
-  const maps = canvas.closest(".maps");
-  zoom.peak = maps?._peaks ? maps._peaks[Number(canvas.dataset.i)] : null;   // real activation scale, if known
   paint(zoom.canvas, values, w, hgt, lut, signedValues);
   const side = Math.min(480, window.innerWidth * 0.78, window.innerHeight * 0.5);
   const scale = side / Math.max(w, hgt);
@@ -997,7 +1041,10 @@ function selectZoomPixel(index, announce = false, syncFields = true) {
   else if (lut === "gray") text = t("zoom.pixel", { v: fmtNum(v / 255, 2) });
   else if (signedValues) text = t("zoom.scaled", { v: fmtNum(v, 2) });
   else if (lut === "drop" && v >= 254) text = t("zoom.dropped");
-  else if (zoom.peak != null) text = t("zoom.act", { v: fmtNum((v / 255) * zoom.peak, 3) });
+  else if (zoom.source._activation) {
+    const { map, peak } = zoom.source._activation;
+    text = t("zoom.act", { v: fmtNum((map[index] / 255) * peak, 3) });
+  }
   else text = t("zoom.relative", { v: fmtPct((v / (lut === "drop" ? 253 : 255)) * 100, 0) });
   const readout = `${t("zoom.rc", { r: r + 1, c: c + 1 })} · ${text}`;
   $("#zoom-readout").textContent = readout;

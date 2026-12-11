@@ -31,6 +31,7 @@ test.describe("start page", () => {
     await expect(page.locator("a.lp-chapter").first()).toHaveAttribute("href", "perceptron.html");
     await expect(page.locator("a.lp-chapter").last()).toHaveAttribute("href", "retrieval.html");
     await expect(page.locator(".lp-chapter.soon")).toHaveCount(0); // every chapter is ready
+    await expect(page.locator(".lp-offline a[download]")).toHaveCount(0); // the build precedes release packaging
     await page.locator("a.lp-chapter").first().click();
     await expect(page).toHaveTitle("Perceptron · Bölüm 1");
     void errors;

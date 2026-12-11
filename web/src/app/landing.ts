@@ -45,7 +45,7 @@ function chapterCard(c: (typeof CHAPTERS)[number]): HTMLElement {
 }
 
 /** How the site can be used without anything installed (GitHub Pages, or the downloaded copy). */
-function offlineCard(offline: boolean): HTMLElement {
+function offlineCard(offline: boolean, hasArchive: boolean): HTMLElement {
   return el(
     "section",
     { class: "card lp-offline" },
@@ -59,10 +59,12 @@ function offlineCard(offline: boolean): HTMLElement {
           tr: "Şu an bu sitenin bilgisayarınızdaki kopyasını kullanıyorsunuz.",
           en: "You are using the copy of this site on your computer.",
         })
-      : html("p", {
-          tr: `İnternetsiz kullanmak için <a href="${ZIP}" download>sitenin ZIP dosyasını indirin</a>, bir klasöre açın ve <code>index.html</code>'e çift tıklayın.`,
-          en: `To use it offline, <a href="${ZIP}" download>download the site as a ZIP file</a>, unpack it into a folder and double-click <code>index.html</code>.`,
-        }),
+      : hasArchive
+        ? html("p", {
+            tr: `İnternetsiz kullanmak için <a href="${ZIP}" download>sitenin ZIP dosyasını indirin</a>, bir klasöre açın ve <code>index.html</code>'e çift tıklayın.`,
+            en: `To use it offline, <a href="${ZIP}" download>download the site as a ZIP file</a>, unpack it into a folder and double-click <code>index.html</code>.`,
+          })
+        : null,
     html("p", {
       tr: `Kaynak kod, Python sürümleri ve sunuculu panel: <a href="${REPO}" rel="noopener">GitHub</a>.`,
       en: `Source code, the Python versions and the dashboard with a server: <a href="${REPO}" rel="noopener">GitHub</a>.`,
@@ -131,7 +133,7 @@ function render(): void {
       html("h2", { tr: "Öğrenme yolu", en: "Learning path" }),
       el("ol", { class: "lp-list" }, ...CHAPTERS.map(chapterCard)),
     ),
-    onServer ? serverCard() : offlineCard(offline),
+    onServer ? serverCard() : offlineCard(offline, main.hasAttribute("data-offline-archive")),
     el("footer", { class: "lp-foot" }, versionLine("lp-version", { full: true })),
   );
   document.documentElement.lang = I18N.lang;

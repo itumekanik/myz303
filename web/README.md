@@ -354,6 +354,12 @@ counts, a draft and an approved record, and measurements at different times. The
 replay reads both sources twice and reverses their order while preserving their IDs. Compare the
 exact prompts, citations, and how each draft fares against the exercise key.
 
+The [final experiment](dist/retrieval.html#alistirma/rr-course-finish) ranks the same passages with
+TF-IDF and mean word2vec vectors. Each search has the same `k` and uses the same Turkish query.
+Then the same sentence-ID GPT runs without sources and with each method’s hits. The learner records
+which method retrieves the relevant passage and whether the generated draft uses it. The summary
+includes the question, query, `k`, supplied passages, model drafts and the learner’s observation.
+
 ### From a completion to checking a claim
 
 After generating a continuation, open **Turn this beginning into a question**. The Chat tab keeps the

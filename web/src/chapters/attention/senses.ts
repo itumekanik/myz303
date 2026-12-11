@@ -46,6 +46,7 @@ const state = {
   mode: "visible" as Mode,
   slots: [] as (string | null)[],
   picked: null as number | null,
+  byDocument: false,
 };
 
 type Occurrence = { row: Sentence; at: number };
@@ -219,11 +220,55 @@ function wordCard(): HTMLElement {
 let map: ScatterMap | null = null;
 let pickedBox: HTMLElement | null = null;
 let pointNumber: HTMLInputElement | null = null;
+let scopeReading: HTMLElement | null = null;
 let projection: { data: Found; mode: Mode; points: MapPoint[] } | null = null;
+const documentNeighbours = new WeakMap<Found, Partial<Record<Mode, Int32Array>>>();
+let neighbourJob = 0;
+
+const documentResult = (f: Found) => documentNeighbours.get(f)?.[state.mode];
+
+async function findDocumentNeighbours(): Promise<void> {
+  const job = ++neighbourJob;
+  const f = found;
+  if (!f || !state.byDocument || documentResult(f)) return;
+  const mode = state.mode;
+  const groups = f.shown.map((o) => o.row.branch);
+  const documents = f.shown.map((o) => o.row.doc);
+  const result = await runSliced(
+    nearestSameGroupSteps(f.vectors[mode], f.shown.length, L!.models.attention.d, groups, documents),
+    () => neighbourJob !== job || found !== f,
+  );
+  if (!result || neighbourJob !== job || found !== f) return;
+  documentNeighbours.set(f, { ...documentNeighbours.get(f), [mode]: result.nearest });
+  drawMap();
+}
+
+function drawScopeReading(f: Found): void {
+  const nearest = state.byDocument ? documentResult(f) : f.nearest[state.mode];
+  if (!scopeReading) return;
+  if (!nearest) {
+    scopeReading.textContent = T({ tr: "Farklı belgelerde komşu aranıyor…", en: "Finding neighbours in other documents…" });
+    return;
+  }
+  let eligible = 0;
+  let sameBranch = 0;
+  nearest.forEach((k, i) => {
+    if (k < 0) return;
+    eligible++;
+    if (f.shown[i].row.branch === f.shown[k].row.branch) sameBranch++;
+  });
+  scopeReading.textContent = eligible
+    ? T({
+        tr: `Aynı daldan en yakın komşu: ${int(sameBranch)} / ${int(eligible)} geçiş.`,
+        en: `Nearest neighbour from the same branch: ${int(sameBranch)} / ${int(eligible)} occurrences.`,
+      })
+    : T({ tr: "Seçili kapsamda karşılaştırılabilir komşu yok.", en: "There are no eligible neighbours in this scope." });
+}
 
 function drawMap(): void {
   const f = found;
   if (!f || !map) return;
+  drawScopeReading(f);
   if (state.picked !== null && state.picked >= f.shown.length) state.picked = null;
   const n = f.shown.length;
   if (n < 3) {
@@ -256,7 +301,7 @@ function drawMap(): void {
   drawPicked();
 }
 
-const nearestOf = (k: number): number => found!.nearest[state.mode][k];
+const nearestOf = (k: number): number => (state.byDocument ? (documentResult(found!)?.[k] ?? -1) : found!.nearest[state.mode][k]);
 
 function drawPicked(): void {
   const f = found;
@@ -277,8 +322,9 @@ function drawPicked(): void {
     const o = f.shown[k];
     return h(
       "div",
-      { class: "eb-row" },
+      { class: "eb-row", "data-attention-doc": o.row.doc },
       h("div", { class: "eb-row-head" }, h("strong", { text: head }), h("span", { class: "eb-count", text: bname(o.row.branch) })),
+      h("p", { class: "sub", lang: "tr", text: L!.docs[o.row.doc].title }),
       sentenceView(o.row.words, { selected: o.at, label: head }),
     );
   };
@@ -295,7 +341,10 @@ function drawPicked(): void {
       chosen,
       h("p", {
         class: "sub",
-        text: T({ tr: "Kelime başka bir cümlede geçmiyor.", en: "The word occurs in no other sentence." }),
+        text:
+          state.byDocument && !documentResult(f)
+            ? ""
+            : T({ tr: "Seçili kapsamda aday komşu yok.", en: "There is no eligible neighbour in this scope." }),
       }),
     );
     return;
@@ -319,7 +368,15 @@ function mapCard(f: Found | null): HTMLElement {
     drawMap();
   };
   map = new ScatterMap(T({ tr: "Kelimenin cümlelerdeki vektörleri", en: "The word's vectors in its sentences" }), pick, 420);
-  pickedBox = h("div", { class: "eb-rows", "aria-live": "polite" });
+  pickedBox = h("div", { id: "as-neighbours", class: "eb-rows", "aria-live": "polite" });
+  scopeReading = h("p", { id: "as-neighbour-scope-reading", class: "sub", role: "status" });
+  const scope = h("input", { type: "checkbox", id: "as-other-docs" }) as HTMLInputElement;
+  scope.checked = state.byDocument;
+  scope.addEventListener("change", () => {
+    state.byDocument = scope.checked;
+    drawMap();
+    void findDocumentNeighbours();
+  });
   // the points one by one, for the keyboard (the map itself takes clicks only)
   const step = (by: number) => {
     const n = found?.shown.length ?? 0;
@@ -365,6 +422,7 @@ function mapCard(f: Found | null): HTMLElement {
     (v) => {
       state.mode = v;
       drawMap();
+      void findDocumentNeighbours();
     },
   );
   const picker = branchPicker(state.slots, () => {
@@ -393,6 +451,15 @@ function mapCard(f: Found | null): HTMLElement {
     legend(state.slots),
     f && f.shown.length >= 3 ? walk : null,
     jump,
+    f
+      ? h(
+          "label",
+          { class: "eb-check" },
+          scope,
+          T({ tr: "Yalnız farklı belgelerden komşu ara", en: "Only find neighbours in other documents" }),
+        )
+      : null,
+    f ? scopeReading : null,
     f ? pickedBox : null,
   );
 }
@@ -509,8 +576,8 @@ function shareCard(): HTMLElement {
     h("h2", { text: T({ tr: "Alan komşuluğu", en: "Topic neighbours" }) }),
     intro(
       T({
-        tr: `Başka bir cümledeki en yakın kelime vektörü aynı daldan mı? Tablo, kelimenin en sık geçtiği üç dalda bu soruya verilen evet oranını gösterir. Aynı belgedeki farklı cümleler de aday olabilir. "En kalabalık dal" her zaman en sık dalı seçmenin sonucudur. Cümlenin öbür kelimelerinin düz ortalaması yedi örneğin altısında dikkat vektöründen 6–9 puan yüksek. Ölçü dal etiketine dayanır. Farklı anlamlar için cümleleri okuyup kullanımın neye işaret ettiğine bakın.`,
-        en: `Is the nearest word vector from another sentence in the same branch? The table shows the share of yes in the word's three largest branches. Different sentences in the same document can be candidates. "Largest branch" shows the result of always guessing the most common branch. Averaging the other words scores 6–9 points above attention for six of the seven words. This measure uses branch labels. To compare word senses, read the sentences and see what each use refers to.`,
+        tr: `Başka bir cümledeki en yakın kelime vektörü aynı daldan mı? Tablo, kelimenin en sık geçtiği üç dalda bu soruya verilen evet oranını gösterir. Tabloda aynı belgedeki farklı cümleler de aday olabilir. Yukarıdaki belge filtresi haritadaki seçili kelimeye uygulanır. "En kalabalık dal" her zaman en sık dalı seçmenin sonucudur. Cümlenin öbür kelimelerinin düz ortalaması yedi örneğin altısında dikkat vektöründen 6–9 puan yüksek. Ölçü dal etiketine dayanır. Farklı anlamlar için cümleleri okuyup kullanımın neye işaret ettiğine bakın.`,
+        en: `Is the nearest word vector from another sentence in the same branch? The table shows the share of yes in the word's three largest branches. The table allows different sentences in the same document. The document filter above applies to the selected word on the map. "Largest branch" shows the result of always guessing the most common branch. Averaging the other words scores 6–9 points above attention for six of the seven words. This measure uses branch labels. To compare word senses, read the sentences and see what each use refers to.`,
       }),
     ),
     tableBox,
@@ -545,6 +612,7 @@ function render(): void {
   keepFocus(root(), () => {
     root().replaceChildren(h("div", { class: "eb-tab" }, wordCard(), mapCard(f), expectCard(f), shareCard()));
     drawMap();
+    void findDocumentNeighbours();
   });
 }
 

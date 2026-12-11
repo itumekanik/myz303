@@ -29,6 +29,24 @@ export function unitRows(E: ArrayLike<number>, n: number, d: number): Float64Arr
   return U;
 }
 
+/** A unit-length mean of the available unit word vectors. A zero result has no usable direction. */
+export function meanWordVector(
+  m: Pick<Space, "dim" | "index"> & { unit: Float64Array },
+  words: readonly string[],
+  weightOf: (word: string) => number = () => 1,
+): Float64Array {
+  const vector = new Float64Array(m.dim);
+  for (const word of words) {
+    const index = m.index.get(word);
+    if (index === undefined) continue;
+    const weight = weightOf(word);
+    for (let j = 0; j < m.dim; j++) vector[j] += weight * m.unit[index * m.dim + j];
+  }
+  const length = Math.hypot(...vector);
+  if (length > 0) for (let j = 0; j < m.dim; j++) vector[j] /= length;
+  return vector;
+}
+
 /** U (unit rows) times q: the cosine of every word with q (if q has length 1). */
 export function cosines(U: Float64Array, d: number, q: ArrayLike<number>): Float64Array {
   const n = U.length / d;

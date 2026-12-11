@@ -96,6 +96,36 @@ test.describe("chapter 4: yolo", () => {
     void errors;
   });
 
+  test("detection: a failed land-cover load leaves object detection available", async ({ page, baseURL, errors }) => {
+    test.skip(!baseURL?.startsWith("http"), "the asset response can be replaced only over HTTP");
+    test.setTimeout(120_000);
+    const asset = "**/data/yolo-sem.js";
+    let requests = 0;
+    await page.route(asset, (route) => {
+      requests++;
+      return route.fulfill({ contentType: "application/javascript", body: "void 0;" });
+    });
+    await open(page, "yolo.html#tespit");
+    const pipeline = page.locator("#yd-pipeline");
+    await expect(pipeline).toContainText("16 nesne", { timeout: 90_000 });
+    expect(requests).toBe(0);
+
+    const land = page.getByRole("button", { name: "Arazi örtüsü" });
+    await land.click();
+    const retry = page.getByRole("button", { name: "Yeniden dene" });
+    await expect(retry).toBeVisible();
+    await page.getByRole("button", { name: "Nesneler" }).click();
+    await expect(pipeline).toContainText("16 nesne");
+    await expect(retry).toBeHidden();
+
+    await page.unroute(asset);
+    await land.click();
+    await retry.click();
+    await expect(page.locator("#yd-results tbody tr")).toHaveCount(6, { timeout: 90_000 });
+    await expect(retry).toBeHidden();
+    void errors;
+  });
+
   test("training: the record of our runs, and the same tile epoch by epoch", async ({ page, errors }) => {
     await open(page, "yolo.html#egitim");
     await expect(page.locator("#tab-train")).toHaveAttribute("aria-selected", "true");

@@ -18,7 +18,9 @@ import { $, PLACE_TITLES, clamp, cssVar, fmtNum, fmtPct, h, hexToRgb, hideTip, l
 import { termify } from "../../shared/glossary/terms.js";
 import { NET } from "../../engines/net.js";
 import { KIT } from "../../shared/kit.js";
+import { BACKPROP_START } from "./backprop-example.ts";
 import { OVERFIT, advanceOverfit, startOverfit, truth } from "./overfit.ts";
+import { playgroundData, playgroundEpoch, playgroundFinalSet, playgroundModel } from "./playground.ts";
 
 Object.assign(TABS, {
   theory: { tab: "#tab-theory", panel: "#panel-theory", hash: "#teori" },
@@ -29,7 +31,7 @@ Object.assign(TABS, {
 });
 
 (() => {
-const { R, seeded, gauss, nf, tx, txp, html, formula, COLORS, readColors, redrawers, observers,
+const { R, seeded, nf, tx, txp, html, formula, COLORS, readColors, redrawers, observers,
   createPlane, createGraph, slider, segmented, chartHost, pointEditor, sectionCard, nextChapterCard } = KIT;
 const sigma = NET.sigmoid;
 const XOR = [[0, 0, 0], [0, 1, 1], [1, 0, 1], [1, 1, 0]].map(([a, b, y]) => ({ x: [a, b], y }));
@@ -51,8 +53,8 @@ const TEXT = {
     p: [
       { tr: R`Perceptron XOR'u öğrenemedi. Çözüm perceptronları katman katman bağlamaktı; ama aradaki [[hidden-layer|gizli katmanın]] ağırlıklarını öğretecek bir kural yoktu. 1986'da David Rumelhart, Geoffrey Hinton ve Ronald Williams, <i>Nature</i>'da yayımladıkları makalede çok katmanlı ağların [[backprop|geri yayılımla]] eğitilebildiğini ve gizli katmanların kendi başlarına işe yarar özellikler öğrendiğini gösterdi.`,
         en: R`The perceptron could not learn XOR. The way out was to connect perceptrons in layers, but there was no rule to teach the weights of the [[hidden-layer|hidden layer]] in between. In 1986 David Rumelhart, Geoffrey Hinton and Ronald Williams showed, in a paper in <i>Nature</i>, that multilayer networks can be trained with [[backprop|backpropagation]] and that their hidden layers learn useful features by themselves.` },
-      { tr: R`Bu bölümde perceptrondan üç farkı göreceğiz: basamak yerine yumuşak bir [[activation|aktivasyon]]; yalnızca yanlışlara bakan perceptron ölçütü yerine her örneği ölçen bir [[loss|kayıp fonksiyonu]]; ve hatayı katman katman geriye taşıyarak her ağırlığın [[gradient-descent|gradyan inişi]] için gereken türevini bulan geri yayılım. Sonunda bir [[mlp|MLP]]'nin neler öğrenebildiğine ve görüntülerde neden yetersiz kaldığına bakacağız; bu da bizi CNN'e götürecek. MLP, <i>multilayer perceptron</i>'un kısaltmasıdır (Türkçe kaynaklarda çok katmanlı algılayıcı, ÇKA): derslerde çoğu zaman kısaca YSA (yapay sinir ağı, ANN) denen klasik ileri beslemeli ağdır; YSA ise bütün ailenin adıdır, CNN ve RNN de birer YSA'dır.`,
-        en: R`In this chapter we meet three differences from the perceptron: a smooth [[activation|activation]] instead of the step; a [[loss|loss function]] that measures every example instead of the perceptron criterion, which looks only at the mistakes; and backpropagation, which carries the error back layer by layer and finds the derivative [[gradient-descent|gradient descent]] needs for every weight. At the end we look at what an [[mlp|MLP]] can learn and why it falls short on images, which leads to the CNN. MLP stands for <i>multilayer perceptron</i> (in Turkish sources çok katmanlı algılayıcı, ÇKA): it is the classic feed-forward network that courses often just call an ANN (artificial neural network, Turkish YSA); ANN is the name of the whole family, and CNNs and RNNs are ANNs too.` },
+      { tr: R`Bu bölümde perceptrondan üç farkı göreceğiz: basamak yerine gradyan taşıyabilen bir [[activation|aktivasyon]]; her örneği ölçen bir [[loss|kayıp fonksiyonu]]; ve hatayı katman katman geriye taşıyarak her ağırlığın [[gradient-descent|gradyan inişi]] için gereken türevini bulan geri yayılım. Sonunda bir [[mlp|MLP]]'nin neler öğrenebildiğine ve görüntülerde neden zorlandığına bakacağız. MLP, <i>multilayer perceptron</i>'un kısaltmasıdır (çok katmanlı algılayıcı, ÇKA). MLP, CNN ve RNN birer yapay sinir ağıdır (YSA).`,
+        en: R`In this chapter we meet three changes from the perceptron: an [[activation|activation]] function that can carry gradients; a [[loss|loss function]] that measures every example; and backpropagation, which carries the error back layer by layer and finds the derivative [[gradient-descent|gradient descent]] needs for each weight. We finish by looking at what an [[mlp|MLP]] can learn and why it struggles with images. MLP stands for <i>multilayer perceptron</i>. MLPs, CNNs and RNNs are all artificial neural networks (ANNs).` },
       { tr: R`<b>Bu bölümün sonunda</b> şunları yapabileceksiniz: bir gizli katmanın XOR'u nasıl çözdüğünü gizli uzayda açıklamak; çapraz entropi kaybını ve çıktıdaki gradyanını yazmak; küçük bir ağda geri yayılımı adım adım hesaplamak; nöron sayısının ağın öğrenebileceklerini nasıl değiştirdiğini anlatmak; aşırı uyumu eğitim ve doğrulama hatasından tanımak; ve MLP'nin görüntülerde neden zorlandığını açıklamak.`,
         en: R`<b>By the end of this chapter</b> you will be able to: explain in the hidden space how a hidden layer solves XOR; write down the cross-entropy loss and its gradient at the output; compute backpropagation step by step on a small network; describe how the number of neurons changes what a network can learn; recognize overfitting from the training and validation errors; and explain why an MLP struggles with images.` },
     ],
@@ -492,9 +494,8 @@ function buildLossDemo() {
 // =====================================================================
 // Theory 4 · backpropagation, step by step, on a 2-2-1 network
 // =====================================================================
-const BP_START = { W: [[0.6, -0.4], [-0.3, 0.8]], b: [0.1, -0.2], v: [0.9, -0.7], c: 0.2 };
 const BP = { k: 0, ex: 2, eta: 0.5, p: null };
-const resetBp = () => { BP.p = JSON.parse(JSON.stringify(BP_START)); BP.k = 0; };
+const resetBp = () => { BP.p = structuredClone(BACKPROP_START); BP.k = 0; };
 resetBp();
 
 /** Every number of one forward and backward pass. */
@@ -902,6 +903,28 @@ const pixel = (r, c, dx = 0, dy = 0) => {
   return rr >= 0 && rr < GN && cc >= 0 && cc < GN && DIGIT[rr][cc] === "#" ? 1 : 0;
 };
 
+function buildPixelSwap() {
+  const swapPixels = h("input", { type: "checkbox" });
+  const swapColumns = h("input", { type: "checkbox" });
+  const result = h("output", { role: "status", id: "ml-pixel-swap-value" });
+  function update() {
+    const x = swapPixels.checked ? [0, 1] : [1, 0];
+    const w = swapColumns.checked ? [-0.4, 0.8] : [0.8, -0.4];
+    const z = w[0] * x[0] + w[1] * x[1] + 0.1;
+    result.textContent = `x = (${x.join("; ")}) · w = (${w.map((value) => nf(value, 1)).join("; ")}) · z = ${nf(z, 1)} · ŷ = ${nf(sigma(z), 3)}`;
+  }
+  swapPixels.addEventListener("change", update);
+  swapColumns.addEventListener("change", update);
+  update();
+  return h("details", { id: "ml-pixel-swap" },
+    h("summary", { text: L({ tr: "İki piksel ve iki ağırlık sütunu", en: "Two pixels and two weight columns" }) }),
+    h("p", { class: "sub", text: L({ tr: "Bu küçük nöronda b = 0,1. Önce yalnızca iki pikselin yerini, ardından ağırlık sütunlarının yerini değiştirin. İlk çıktı hangi adımda geri geliyor?", en: "For this small neuron b = 0.1. Swap the pixels first, then move the two weight columns as well. When does the original output come back?" }) }),
+    h("div", { class: "t-controls" },
+      h("label", { class: "pg-check" }, swapPixels, L({ tr: "Piksellerin yerini değiştir", en: "Swap the pixels" })),
+      h("label", { class: "pg-check" }, swapColumns, L({ tr: "Ağırlık sütunlarının yerini değiştir", en: "Swap the weight columns" }))),
+    result);
+}
+
 function buildImageDemo() {
   const host = h("div", { class: "pc-demo" });
   const grid = h("div", { class: "ml-digit", style: `--n:${GN}`, role: "img", "aria-label": L({ tr: "Kaydırılan rakam", en: "The shifted digit" }) });
@@ -917,7 +940,7 @@ function buildImageDemo() {
   host.append(h("div", { class: "ml-image-row" }, grid,
     h("div", { class: "ml-arrows" }, move(0, -1, "↑"), h("div", {}, move(-1, 0, "←"), move(1, 0, "→")), move(0, 1, "↓"), reset)),
   h("div", { class: "mini-title", text: L({ tr: `MLP'nin gördüğü: ${GN * GN} sayılık vektör (satır satır)`, en: `What the MLP sees: a vector of ${GN * GN} numbers (row by row)` }) }),
-  strips, status);
+  strips, status, buildPixelSwap());
 
   function strip(values, marks) {
     const row = h("div", { class: "ml-strip" });
@@ -977,7 +1000,9 @@ function buildTheory() {
   const inModel = (t) => html("div", { class: "in-model" }, t);
   panel.replaceChildren(
     introCard,
-    card("ml-act", 1, A, [html("p", {}, A.p1), formula(R`\sigma(z) = \frac{1}{1 + e^{-z}} \qquad \sigma'(z) = \sigma(z)\,\big(1 - \sigma(z)\big)`), html("p", {}, A.p2), html("p", {}, A.p3), inModel(A.model)], buildActDemo()),
+    card("ml-act", 1, A, [html("p", {}, A.p1), formula(R`\sigma(z) = \frac{1}{1 + e^{-z}} \qquad \sigma'(z) = \sigma(z)\,\big(1 - \sigma(z)\big)`), html("p", {}, A.p2), html("p", {}, A.p3),
+      html("p", { class: "sub" }, { tr: R`ReLU'nun \(z = 0\) köşesinde tek bir türevi yoktur. Bu dersteki hesap, geri yayılımda o noktada 0 kullanır.`, en: R`ReLU has a corner at \(z = 0\). This lesson uses a value of 0 for backpropagation at that point.` }),
+      inModel(A.model)], buildActDemo()),
     card("ml-hidden", 2, Hd, [html("p", {}, Hd.p1), formula(R`h_j = \sigma(w_{j1}x_1 + w_{j2}x_2 + b_j) \qquad \hat y = \sigma(v_1 h_1 + v_2 h_2 + c)`), html("p", {}, Hd.p2), html("p", {}, Hd.p3), inModel(Hd.model)], buildHiddenDemo()),
     card("ml-loss", 3, Ls, [html("p", {}, Ls.p1), formula(R`L = -\big[\,y \ln \hat y + (1 - y)\ln(1 - \hat y)\,\big]`), html("p", {}, Ls.p2), html("p", {}, Ls.p3), inModel(Ls.model)], buildLossDemo()),
     card("ml-backprop", 4, B, [html("p", {}, B.p1), formula(R`\frac{\partial L}{\partial w_{11}} = \frac{\partial L}{\partial \hat y}\cdot\frac{\partial \hat y}{\partial z_o}\cdot\frac{\partial z_o}{\partial h_1}\cdot\frac{\partial h_1}{\partial z_1}\cdot\frac{\partial z_1}{\partial w_{11}}`),
@@ -993,7 +1018,7 @@ function buildTheory() {
 // =====================================================================
 const PG = {
   preset: "circle", dataSeed: 1, weightSeed: 1, data: [], cls: 1, layers: 1, width: 4, act: "tanh", lrIndex: 4, speedIndex: 2,
-  net: null, history: [], running: false, raf: 0, focus: null, final: null,
+  net: null, history: [], running: false, raf: 0, focus: null, final: null, sharedStart: false, invalidLoss: false,
 };
 const LRS = [0.003, 0.01, 0.03, 0.1, 0.3, 1, 3];
 const SPEEDS = [1, 5, 20, 60, 200];
@@ -1003,88 +1028,29 @@ const presetName = (k) => L({
   spiral: { tr: "Spiral", en: "Spiral" }, blobs: { tr: "İki küme", en: "Two blobs" }, noisy: { tr: "Gürültülü", en: "Noisy" }, empty: { tr: "Boş", en: "Empty" }, custom: { tr: "Özel", en: "Custom" },
 }[k]);
 
-function makePreset(kind, seed, n = 160) {
-  const r = seeded(seed * 7919 + kind.length);
-  const pts = [];
-  if (kind === "xor") {
-    while (pts.length < n) {
-      const a = r() * 2.4 - 1.2;
-      const b = r() * 2.4 - 1.2;
-      if (Math.abs(a) > 0.1 && Math.abs(b) > 0.1) pts.push({ x: [a, b], y: a * b > 0 ? 0 : 1 });
-    }
-  } else if (kind === "circle") {
-    for (let i = 0; i < n; i++) {
-      const inner = i % 2 === 0;
-      const rad = inner ? Math.sqrt(r()) * 0.55 : 0.85 + r() * 0.4;
-      const t = r() * 2 * Math.PI;
-      pts.push({ x: [rad * Math.cos(t), rad * Math.sin(t)], y: inner ? 1 : 0 });
-    }
-  } else if (kind === "moons") {
-    for (let i = 0; i < n; i++) {
-      const k = i % 2;
-      const t = r() * Math.PI;
-      const x = k ? 1 - Math.cos(t) : Math.cos(t);
-      const y = k ? 0.5 - Math.sin(t) : Math.sin(t);
-      pts.push({ x: [(x - 0.5) * 1.15 + 0.1 * gauss(r), (y - 0.25) * 1.15 + 0.1 * gauss(r)], y: k });
-    }
-  } else if (kind === "spiral") {
-    for (let i = 0; i < n; i++) {
-      const k = i % 2;
-      const t = 0.25 + (Math.floor(i / 2) / (n / 2)) * 3 * Math.PI;
-      const rad = (t / (3 * Math.PI + 0.25)) * 1.35;
-      pts.push({ x: [rad * Math.cos(t + k * Math.PI) + 0.04 * gauss(r), rad * Math.sin(t + k * Math.PI) + 0.04 * gauss(r)], y: k });
-    }
-  } else if (kind === "blobs") {
-    for (let i = 0; i < n; i++) {
-      const k = i % 2;
-      pts.push({ x: [(k ? 0.55 : -0.55) + 0.32 * gauss(r), (k ? 0.45 : -0.45) + 0.32 * gauss(r)], y: k });
-    }
-  } else if (kind === "noisy") {   // two blobs that overlap: fewer points, so a big network can memorize them
-    for (let i = 0; i < 100; i++) {
-      const k = i % 2;
-      pts.push({ x: [(k ? 0.45 : -0.45) + 0.5 * gauss(r), (k ? 0.35 : -0.35) + 0.5 * gauss(r)], y: k });
-    }
-  }
-  return pts;
-}
-
-function playgroundData(preset, seed) {
-  const points = makePreset(preset, seed);
-  const zeros = points.filter((p) => p.y === 0).length;
-  const quotas = [Math.floor(zeros / 4), Math.floor(points.length / 4) - Math.floor(zeros / 4)];
-  const seen = [0, 0];
-  const used = [0, 0];
-  const totals = [zeros, points.length - zeros];
-  return points.map((p) => {
-    const label = p.y;
-    const index = seen[label]++;
-    const remaining = totals[label] - index;
-    const needed = quotas[label] - used[label];
-    const validation = needed > 0 && (index % 4 === (label === 0 ? 3 : 1) || needed === remaining);
-    if (validation) used[label]++;
-    return { ...p, validation };
-  });
-}
 const trainPoints = () => PG.data.filter((p) => !p.validation);
 const validationPoints = () => PG.data.filter((p) => p.validation);
 
-const pgSizes = () => [2, ...Array(PG.layers).fill(PG.width), 1];
 function pgReset() {
-  PG.net = NET.create(pgSizes(), { act: PG.act, out: "sigmoid", rand: seeded(PG.weightSeed * 31 + PG.layers * 7 + PG.width) });
+  PG.net = playgroundModel(PG.layers, PG.width, PG.act, PG.weightSeed, PG.sharedStart);
   PG.history = [];
   PG.focus = null;
   PG.final = null;
+  PG.invalidLoss = false;
 }
 PG.data = playgroundData(PG.preset, PG.dataSeed);
 pgReset();
 
 function pgEpoch() {
-  const train = trainPoints();
-  if (!train.length) return;
-  NET.trainEpoch(PG.net, train, { lr: LRS[PG.lrIndex], batch: 10, rand: seeded(PG.net.epoch + 1) });
-  const finite = (v) => (Number.isFinite(v) ? v : 10);
-  const val = validationPoints();
-  PG.history.push({ train: finite(NET.lossOf(PG.net, train)), val: val.length ? finite(NET.lossOf(PG.net, val)) : null });
+  if (PG.invalidLoss) return;
+  const loss = playgroundEpoch(PG.net, PG.data, LRS[PG.lrIndex]);
+  if (!loss) return;
+  if (!Number.isFinite(loss.train) || (loss.val !== null && !Number.isFinite(loss.val))) {
+    PG.invalidLoss = true;
+    pgStop();
+    return;
+  }
+  PG.history.push(loss);
 }
 
 function buildPlay() {
@@ -1098,8 +1064,8 @@ function buildPlay() {
     h("details", {},
       h("summary", { text: L({ tr: "Başka deneyler", en: "More experiments" }) }),
       html("ul", { class: "sub" }, {
-        tr: R`<li>Spiralde aynı veri ve epoch bütçesiyle tek ve iki gizli katmanı karşılaştırın.</li><li>Gürültülü veride 2 ve 8 nöronun eğitim ve doğrulama kayıplarını izleyin. En düşük doğrulama kaybı hangi epoch'ta?</li><li>Sigmoid, tanh ve ReLU'yu kendi başlatma kurallarıyla eğitin. Gördüğünüz fark tüm eğitim ayarlarının sonucudur.</li>`,
-        en: R`<li>On Spiral, compare one and two hidden layers on the same data and epoch budget.</li><li>On Noisy, compare training and validation loss with 2 and 8 neurons. Which epoch has the lowest validation loss?</li><li>Train sigmoid, tanh and ReLU with their initialization rules. The difference reflects the full training setup.</li>`,
+        tr: R`<li>Spiralde aynı veri ve epoch bütçesiyle tek ve iki gizli katmanı karşılaştırın.</li><li>Gürültülü veride 2 ve 8 nöronun eğitim ve doğrulama kayıplarını izleyin. En düşük doğrulama kaybı hangi epoch'ta?</li><li>Önce her aktivasyonu kendi başlatma kuralıyla eğitin. Sonra <b>Ortak başlangıç ağırlıkları</b> seçeneğini açın. Veri, katman boyutları, öğrenme oranı ve epoch sayısı aynıyken yalnız aktivasyonu değiştirin.</li>`,
+        en: R`<li>On Spiral, compare one and two hidden layers on the same data and epoch budget.</li><li>On Noisy, compare training and validation loss with 2 and 8 neurons. Which epoch has the lowest validation loss?</li><li>First train each activation with its own initialization rule. Then enable <b>Shared starting weights</b>. Change only the activation while keeping the data, layer sizes, learning rate and number of epochs fixed.</li>`,
       })));
 
   const presets = segmented(PRESETS.map((k) => [k, presetName(k)]), PG.preset, (k) => {
@@ -1116,7 +1082,7 @@ function buildPlay() {
   const stage = h("div", { class: "pc-stage pg-plane" });
   const focusNote = h("p", { class: "sub ml-focus-note" });
   const coordinates = pointEditor({ min: -1.5, max: 1.5, add: addPoint, describe: (point) =>
-    pointValues(point).map(({ label, value }) => `${label} = ${value}`).join(" · ") });
+    [`Epoch ${PG.net.epoch}`, ...pointValues(point).map(({ label, value }) => `${label} = ${value}`)].join(" · ") });
   const stageCard = h("div", { class: "card pg-stage" },
     h("div", { class: "t-controls" }, presets, regen),
     h("div", { class: "t-controls" }, h("span", { class: "mini-title pc-inline", text: L({ tr: "Tıklayınca ekle:", en: "Click adds:" }) }), cls),
@@ -1147,10 +1113,13 @@ function buildPlay() {
     showTip(event.clientX, event.clientY, `x₁ = ${nf(x)}, x₂ = ${nf(y)}`, pointValues([x, y]));
   });
   function pointValues(point) {
+    if (PG.invalidLoss) return [{ value: "—", label: L({ tr: "Bu koşu durdu", en: "This run has stopped" }) }];
     const values = NET.forward(PG.net, point);
     const p = values.out[0];
     const rows = [{ value: nf(p, 3), label: L({ tr: "ŷ: sınıf 1 olasılığı", en: "ŷ: probability of class 1" }), color: p > 0.5 ? COLORS.one : COLORS.zero }];
-    if (PG.focus) rows.unshift({ value: nf(values.as[PG.focus.l + 1][PG.focus.j], 3), label: L({ tr: "Seçili nöronun aktivasyonu", en: "Selected neuron activation" }), color: "var(--accent)" });
+    if (PG.focus) rows.unshift({ value: nf(values.as[PG.focus.l + 1][PG.focus.j], 3), label: L({
+      tr: `Aktivasyon (${neuronName(PG.focus)})`, en: `Activation (${neuronName(PG.focus)})`,
+    }), color: "var(--accent)" });
     return rows;
   }
   plane.canvas.addEventListener("pointerleave", hideTip);
@@ -1160,23 +1129,29 @@ function buildPlay() {
     L({ tr: "Gizli katman sayısı", en: "Number of hidden layers" }));
   const width = slider(L({ tr: "Nöron / katman", en: "Neurons / layer" }), { min: 1, max: 8, step: 1, value: PG.width, fmt: (v) => fmtNum(v, 0), onInput: (v) => { PG.width = v; restart(); } });
   const act = segmented([["sigmoid", "Sigmoid"], ["tanh", "tanh"], ["relu", "ReLU"]], PG.act, (v) => { PG.act = v; restart(); }, L({ tr: "Aktivasyon", en: "Activation" }));
+  const sharedStart = h("input", { type: "checkbox" });
+  sharedStart.checked = PG.sharedStart;
+  sharedStart.addEventListener("change", () => { PG.sharedStart = sharedStart.checked; restart(); });
+  const architectureNote = h("p", { class: "sub" });
   const lr = slider("η", { min: 0, max: LRS.length - 1, step: 1, value: PG.lrIndex, fmt: (i) => fmtNum(LRS[i], LRS[i] < 0.01 ? 3 : LRS[i] < 0.1 ? 2 : 1), onInput: (i) => { PG.lrIndex = i; } });
   const speed = slider(L({ tr: "Hız", en: "Speed" }), { min: 0, max: SPEEDS.length - 1, step: 1, value: PG.speedIndex,
     fmt: (i) => L({ tr: `${SPEEDS[i]} epoch/sn`, en: `${SPEEDS[i]} epochs/s` }), onInput: (i) => { PG.speedIndex = i; } });
   const play = button("", "btn primary pg-play");
   const one = button(L({ tr: "Tek epoch", en: "One epoch" }));
-  const again = button(L({ tr: "Ağırlıkları sıfırla", en: "Reset the weights" }));
+  const again = button(L({ tr: "Aynı başlangıca dön", en: "Return to the same start" }));
+  const fresh = button(L({ tr: "Yeni başlangıç ağırlıkları", en: "New starting weights" }));
   const finalTest = button(L({ tr: "Modeli sabitle ve son testi aç", en: "Lock the model and open the final test" }));
   const trainingControls = [
-    play, one, again, coordinates.addButton, ...cls.querySelectorAll("button"), ...layers.querySelectorAll("button"),
+    again, fresh, sharedStart, coordinates.addButton, ...cls.querySelectorAll("button"), ...layers.querySelectorAll("button"),
     ...act.querySelectorAll("button"), width.querySelector("input"), lr.querySelector("input"),
   ];
   play.addEventListener("click", () => (PG.running ? pgStop() : pgStart()));
   one.addEventListener("click", () => { pgStop(); pgEpoch(); update(true); });
-  again.addEventListener("click", () => { PG.weightSeed++; restart(); });
+  again.addEventListener("click", () => { pgStop(); restart(); });
+  fresh.addEventListener("click", () => { PG.weightSeed++; pgStop(); restart(); });
   finalTest.addEventListener("click", () => {
-    if (PG.running || PG.final || !PG.net.epoch || PG.preset === "custom") return;
-    const heldOut = makePreset(PG.preset, PG.dataSeed + 100003);
+    if (PG.running || PG.final || PG.invalidLoss || !PG.net.epoch || PG.preset === "custom") return;
+    const heldOut = playgroundFinalSet(PG.preset, PG.dataSeed);
     if (!heldOut.length) return;
     PG.final = { count: heldOut.length, right: Math.round(NET.accuracy(PG.net, heldOut) * heldOut.length) };
     update(true);
@@ -1188,6 +1163,7 @@ function buildPlay() {
   const diagramHost = h("div", { class: "ml-diagram" });
   const neuron = h("select");
   let neuronOptions = "";
+  const neuronName = ({ l, j }) => L({ tr: `Katman ${l + 1}, nöron ${j + 1}`, en: `Layer ${l + 1}, neuron ${j + 1}` });
   neuron.addEventListener("change", () => {
     const [l, j] = neuron.value.split(":").map(Number);
     PG.focus = neuron.value ? { l, j } : null;
@@ -1198,12 +1174,14 @@ function buildPlay() {
     h("div", { class: "pg-controls" },
       h("div", { class: "ml-field" }, h("span", { class: "pc-slider-name", text: L({ tr: "Gizli katman", en: "Hidden layers" }) }), layers),
       width,
-      h("div", { class: "ml-field" }, h("span", { class: "pc-slider-name", text: L({ tr: "Aktivasyon", en: "Activation" }) }), act)),
+      h("div", { class: "ml-field" }, h("span", { class: "pc-slider-name", text: L({ tr: "Aktivasyon", en: "Activation" }) }), act),
+      h("label", { class: "pg-check" }, sharedStart, L({ tr: "Ortak başlangıç ağırlıkları", en: "Shared starting weights" })),
+      architectureNote),
     diagramHost,
     h("label", { class: "ml-probe" }, L({ tr: "Düzlemde gösterilen nöron", en: "Neuron shown on the plane" }), neuron),
     h("h2", { text: L({ tr: "Eğitim", en: "Training" }) }),
     h("div", { class: "pg-controls" }, lr, speed),
-    h("div", { class: "pg-buttons" }, play, one, again, finalTest),
+    h("div", { class: "pg-buttons" }, play, one, again, fresh, finalTest),
     status, tiles);
   const layout = h("div", { class: "pg-layout" }, stageCard, side);
   const chartLoss = chartHost(190);
@@ -1214,7 +1192,9 @@ function buildPlay() {
 
   // The network diagram: a canvas with every neuron's output over the plane
   const diagram = createNetDiagram(diagramHost, (focus) => {
-    PG.focus = focus && PG.focus && focus.l === PG.focus.l && focus.j === PG.focus.j ? null : focus;
+    const selected = PG.focus;
+    const hidden = focus && focus.l < PG.net.layers.length - 1;
+    PG.focus = hidden && !(selected && focus.l === selected.l && focus.j === selected.j) ? focus : null;
     update(true);
   });
 
@@ -1255,11 +1235,16 @@ function buildPlay() {
         neuron.replaceChildren(
           h("option", { value: "", text: L({ tr: "Ağın çıktısı", en: "Network output" }) }),
           ...n.layers.slice(0, -1).flatMap((layer, l) => layer.b.map((_, j) => h("option", {
-            value: `${l}:${j}`, text: L({ tr: `Katman ${l + 1}, nöron ${j + 1}`, en: `Layer ${l + 1}, neuron ${j + 1}` }),
+            value: `${l}:${j}`, text: neuronName({ l, j }),
           }))),
         );
       }
       neuron.value = f && f.l < n.layers.length - 1 ? `${f.l}:${f.j}` : "";
+      diagramHost.hidden = PG.invalidLoss;
+      neuron.disabled = PG.invalidLoss;
+      architectureNote.textContent = PG.layers === 0
+        ? L({ tr: "Tek sigmoidli lojistik sınıflandırıcı. Karar sınırı Perceptron’daki gibi bir doğru.", en: "Logistic classifier with a single sigmoid. Its decision boundary is a line, as in the Perceptron." })
+        : L({ tr: `Veri tohumu ${PG.dataSeed} · ağırlık tohumu ${PG.weightSeed}`, en: `Data seed ${PG.dataSeed} · weight seed ${PG.weightSeed}` });
       const predict = NET.predictor(n);
       let prob = (x1, x2) => predict(x1, x2);
       if (f) {
@@ -1269,27 +1254,33 @@ function buildPlay() {
         prob = (x1, x2) => { predict(x1, x2, hidden); return scale(hidden[offset]); };
       }
       plane.draw({
-        prob,
-        contour: !f,
+        prob: PG.invalidLoss ? undefined : prob,
+        contour: !PG.invalidLoss && !f,
         points: PG.data.map((p) => ({ ...p })),
         radius: Math.max(3, Math.min(5, plane.size / 110)),
       });
-      diagram.draw(n, PG.focus);
-      focusNote.textContent = f
-        ? L({ tr: `Katman ${f.l + 1}, nöron ${f.j + 1}. Renk aktivasyonu gösterir (${n.layers[f.l].act}). Sayı için koordinat girin veya düzlem üzerinde gezinin.`, en: `Layer ${f.l + 1}, neuron ${f.j + 1}. Color shows the activation (${n.layers[f.l].act}). Enter coordinates or hover to read the value.` })
-        : L({ tr: "Renk sınıf 1 olasılığını, çizgi 0,5 sınırını gösterir.", en: "Color shows the probability of class 1. The line marks 0.5." });
+      if (!PG.invalidLoss) diagram.draw(n, PG.focus);
+      const scales = {
+        tanh: { tr: "Renk −1 ile 1 arasındaki aktivasyonu gösterir.", en: "Color represents activation from −1 to 1." },
+        relu: { tr: "Renk 0’da nötrdür ve 1’de en koyu seviyeye ulaşır. Aktivasyon 1’i aşabilir.", en: "Color is neutral at 0 and reaches full intensity at 1. The activation can exceed 1." },
+        sigmoid: { tr: "Renk 0 ile 1 arasındaki aktivasyonu gösterir.", en: "Color represents activation from 0 to 1." },
+      };
+      focusNote.textContent = PG.invalidLoss
+        ? L({ tr: "Bu koşunun haritasını yeniden görmek için ağırlıkları başlatın.", en: "Restart the weights to draw the map again." })
+        : f ? `${neuronName(f)}. ${L(scales[n.layers[f.l].act])}`
+          : L({ tr: "Renk sınıf 1 olasılığını, çizgi 0,5 sınırını gösterir.", en: "Color shows the probability of class 1. The line marks 0.5." });
     }
     play.textContent = PG.running ? L({ tr: "❚❚ Durdur", en: "❚❚ Pause" }) : L({ tr: "▶ Eğit", en: "▶ Train" });
     const train = trainPoints();
     const val = validationPoints();
-    const acc = train.length ? NET.accuracy(n, train) : 0;
-    const valAcc = val.length ? NET.accuracy(n, val) : null;
-    const last = PG.history.at(-1);
+    const acc = !PG.invalidLoss && train.length ? NET.accuracy(n, train) : null;
+    const valAcc = !PG.invalidLoss && val.length ? NET.accuracy(n, val) : null;
+    const last = PG.invalidLoss ? null : PG.history.at(-1);
     const lossNow = last?.train;
     const tile = (label, value) => h("div", { class: "pg-tile" }, h("span", { class: "tile-label", text: label }), h("span", { class: "pg-tile-value", text: value }));
     tiles.replaceChildren(
       tile("Epoch", fmtNum(n.epoch, 0)),
-      tile(L({ tr: "Eğitim doğruluğu", en: "Training accuracy" }), train.length ? fmtPct(acc * 100, 0) : "—"),
+      tile(L({ tr: "Eğitim doğruluğu", en: "Training accuracy" }), acc == null ? "—" : `${fmtPct(acc * 100, 0)} (${Math.round(acc * train.length)}/${train.length})`),
       tile(L({ tr: "Doğrulama doğruluğu", en: "Validation accuracy" }), valAcc == null ? "—" : `${fmtPct(valAcc * 100, 0)} (${Math.round(valAcc * val.length)}/${val.length})`),
       tile(L({ tr: "Parametre", en: "Parameters" }), fmtNum(NET.paramCount(n.sizes), 0)),
       tile(L({ tr: "Eğitim kaybı", en: "Training loss" }), lossNow == null ? "—" : nf(lossNow, 3)),
@@ -1297,14 +1288,18 @@ function buildPlay() {
     const points = L({ tr: `${train.length} eğitim${val.length ? `, ${val.length} doğrulama` : ""} noktası`, en: `${train.length} training${val.length ? `, ${val.length} validation` : ""} points` });
     const locked = PG.final !== null;
     for (const control of trainingControls) control.disabled = locked;
+    play.disabled = one.disabled = locked || PG.invalidLoss;
+    regen.disabled = PG.preset === "custom" || PG.preset === "empty";
+    sharedStart.disabled = locked || PG.layers === 0;
     finalTest.hidden = PG.preset === "custom" || PG.preset === "empty";
-    finalTest.disabled = locked || PG.running || n.epoch === 0;
+    finalTest.disabled = locked || PG.invalidLoss || PG.running || n.epoch === 0;
     if (PG.final) {
       const { right, count } = PG.final;
       setMsg(status, L({ tr: `Son test: ${right}/${count} doğru (${fmtPct(right / count * 100, 1)}). Model sabitlendi. Yeni deney için veriyi yeniden üretin.`, en: `Final test: ${right}/${count} correct (${fmtPct(right / count * 100, 1)}). The model is locked. Regenerate the data to start a new experiment.` }), "good");
     }
+    else if (PG.invalidLoss) setMsg(status, L({ tr: "Kayıp hesaplanamadığı için eğitim durdu. Öğrenme oranını küçültüp aynı ağırlıklarla tekrar deneyin.", en: "Training stopped when loss could not be computed. Try a smaller learning rate with the same starting weights." }), "bad");
     else if (!train.length) setMsg(status, L({ tr: "Önce düzleme nokta ekleyin ya da hazır veri seçin.", en: "Add points to the plane or pick a dataset first." }), "bad");
-    else if (lossNow != null && !Number.isFinite(lossNow) || lossNow >= 5) setMsg(status, L({ tr: "Kayıp patladı: η çok büyük. Küçültüp ağırlıkları sıfırlayın.", en: "The loss blew up: η is too large. Lower it and reset the weights." }), "bad");
+    else if (lossNow >= 5) setMsg(status, L({ tr: "Kayıp yüksek. Aynı başlangıçla daha küçük bir öğrenme oranını deneyin.", en: "Loss is high. Try a smaller learning rate from the same start." }), "bad");
     else if (acc === 1 && n.epoch && valAcc != null && valAcc < 0.9) setMsg(status, L({ tr: `Bütün eğitim noktaları doğru, ama doğrulama noktalarının yalnızca %${Math.round(valAcc * 100)}'i. Bu fark aşırı uyum belirtisi olabilir.`, en: `Every training point is right, but only ${Math.round(valAcc * 100)}% of the validation points are right. This gap may be a sign of overfitting.` }), "bad");
     else if (acc === 1 && n.epoch) setMsg(status, L({ tr: `Bütün eğitim noktaları doğru ✓ (${n.epoch}. epoch)`, en: `Every training point is right ✓ (epoch ${n.epoch})` }), "good");
     else if (PG.layers === 0 && n.epoch > 200 && acc < 0.95) setMsg(status, L({ tr: "Gizli katman yok: ağ yalnızca bir doğru çizebilir. Bir gizli katman ekleyin.", en: "No hidden layer: the network can only draw a line. Add a hidden layer." }), "bad");
@@ -1487,7 +1482,7 @@ function createNetDiagram(host, onPick) {
 }
 
 function pgStart() {
-  if (!trainPoints().length) { PG.update?.(); return; }
+  if (PG.invalidLoss || !trainPoints().length) { PG.update?.(); return; }
   PG.running = true;
   let last = performance.now();
   let acc = 0;
@@ -1500,7 +1495,8 @@ function pgStart() {
     let steps = Math.min(40, Math.floor(acc));
     acc -= Math.floor(acc);
     const started = performance.now();
-    while (steps-- > 0 && performance.now() - started < 10) pgEpoch();
+    while (PG.running && steps-- > 0 && performance.now() - started < 10) pgEpoch();
+    if (!PG.running) return;
     if (now - lastDraw >= drawGap) {
       const before = performance.now();
       PG.update?.(false);

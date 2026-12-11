@@ -108,6 +108,23 @@ export function patchesOf(v: VitWeights, pixels: ArrayLike<number>, scale = 1 / 
   return out;
 }
 
+/** Exchange two spatial patches while preserving each patch's internal pixel order. */
+export function swapPatches(v: VitWeights, pixels: ArrayLike<number>, first: number, second: number): Float64Array {
+  const size = v.s.patch;
+  const origin = (index: number) => Math.floor(index / v.side) * size * 28 + (index % v.side) * size;
+  const a = origin(first);
+  const b = origin(second);
+  const out = Float64Array.from(pixels);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const offset = y * 28 + x;
+      out[a + offset] = pixels[b + offset];
+      out[b + offset] = pixels[a + offset];
+    }
+  }
+  return out;
+}
+
 export interface VitPass {
   /** the scores of the ten digits and their probabilities */
   scores: Float64Array;

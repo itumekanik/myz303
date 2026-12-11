@@ -137,6 +137,7 @@ jobs:
         run: |
           (cd dist && zip -qr ../ai-learning-path.zip . -x '*.map')
           mv ai-learning-path.zip dist/
+          sed -i 's/id="landing"/id="landing" data-offline-archive/' dist/index.html
 
       - name: Upload the site for GitHub Pages
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

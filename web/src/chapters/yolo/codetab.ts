@@ -366,8 +366,14 @@ const CODE = [
     blocks: [
       {
         p: {
-          tr: R`Her şehrin kareleri karıştırılır, beşte biri doğrulamaya ayrılır. Ultralytics veri setini bir <code>data.yaml</code> dosyasından bulur: klasör, eğitim ve doğrulama görüntüleri ve sınıf adları. Etiketler, görüntü klasöründeki <code>images</code> yerine <code>labels</code> (anlamsal segmentasyonda <code>masks</code>) yazılarak bulunur.`,
-          en: R`Every city's tiles are shuffled and a fifth goes to validation. Ultralytics finds a dataset from a <code>data.yaml</code> file: the folder, the training and validation images and the class names. Labels are found by writing <code>labels</code> (for semantic segmentation <code>masks</code>) instead of <code>images</code> in the image folder.`,
+          tr: R`Her şehrin kareleri karıştırılır, beşte biri doğrulamaya ayrılır. Bu ölçüm eğitimdeki şehirlerin ayrı karelerini kapsar. Yeni bir şehri ölçmek için ayrı bir şehir bölüşümü gerekir. Ultralytics veri setini bir <code>data.yaml</code> dosyasından bulur: klasör, eğitim ve doğrulama görüntüleri ve sınıf adları. Etiketler <code>labels</code> (anlamsal segmentasyonda <code>masks</code>) klasöründedir.`,
+          en: R`Every city's tiles are shuffled and a fifth goes to validation. This measures held-out tiles from cities represented in training. A new-city evaluation needs a separate city split. Ultralytics finds the dataset from <code>data.yaml</code>, which records the folder, training and validation images, and class names. Labels are in <code>labels</code> (<code>masks</code> for semantic segmentation).`,
+        },
+      },
+      {
+        p: {
+          tr: R`Veri hazırlama betiği oluşturulan <code>data/yolo/seg</code> ve <code>data/yolo/sem</code> dizinlerini her çalıştırmada yeniden kurar. Koşuyu tekrar etmek için kare listesini, OpenStreetMap önbelleğini ve eğitim ayarlarını birlikte saklayın.`,
+          en: R`Each run of the preparation script rebuilds the generated <code>data/yolo/seg</code> and <code>data/yolo/sem</code> folders. Keep the tile list, OpenStreetMap cache and training settings together to reproduce a run.`,
         },
       },
       {
