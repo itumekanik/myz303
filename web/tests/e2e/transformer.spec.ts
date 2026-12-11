@@ -1,3 +1,4 @@
+import { statSync } from "node:fs";
 import { expect, open, overflows, test } from "./fixtures";
 
 /**
@@ -167,6 +168,64 @@ test.describe("chapter 8: the Transformer", () => {
     void errors;
   });
 
+  test("code: thirteen steps with real outputs, the files and the page's model to download", async ({ page, errors }) => {
+    test.setTimeout(120_000);
+    const missing: string[] = [];
+    page.on("console", (m) => m.text().includes("note not found") && missing.push(m.text()));
+    await open(page, "transformer.html#kodlama");
+    await expect(page.locator("#gc-toc li")).toHaveCount(13);
+    await expect(page.locator("#gc-main .code-line").first()).toBeVisible();
+    await expect(page.locator(".run-box").first()).toContainText("Transformer_Corpus.py");
+    const [six] = await Promise.all([
+      page.waitForEvent("download"),
+      page.locator('#gc-plan .gc-file[data-file="Embeddings_Corpus.py"]').click(),
+    ]);
+    expect(six.suggestedFilename()).toBe("Embeddings_Corpus.py");
+    // every step: its excerpts are found in the files
+    for (const step of [
+      "gc-settings",
+      "gc-tokens",
+      "gc-model",
+      "gc-train",
+      "gc-generate",
+      "gc-ngram",
+      "gc-read",
+      "gc-toy",
+      "gc-finetune",
+      "gc-vit",
+      "gc-hf",
+      "gc-exercises",
+    ]) {
+      await open(page, `transformer.html#kodlama/${step}`);
+      await expect(page.locator(`#${step}`)).toBeVisible();
+      await expect(page.locator(`#${step}`)).not.toContainText("Kod parçası bulunamadı");
+    }
+    // a real output: Python writes the page's text from the same seed
+    await open(page, "transformer.html#kodlama/gc-generate");
+    await expect(page.locator("#gc-generate")).toContainText("Betonarme kirişlerde⟨ sehim, sehim sınırı sınırı");
+    // the page's model, made in the browser for Python's page command
+    await open(page, "transformer.html#kodlama/gc-train");
+    const [npz] = await Promise.all([page.waitForEvent("download"), page.locator(".gc-npz-button").click()]);
+    expect(npz.suggestedFilename()).toBe("gpt_page.npz");
+    expect(statSync(await npz.path()).size).toBe(4_297_606);
+    await expect(page.locator("#gc-train .gc-status")).toContainText("4,3 MB");
+    expect(missing).toEqual([]);
+    void errors;
+  });
+
+  test("practice: thirty-four questions, and an experiment runs the page's ViT", async ({ page, errors }) => {
+    test.setTimeout(120_000);
+    await open(page, "transformer.html#alistirma");
+    await expect(page.locator(".px-q")).toHaveCount(34);
+    await expect(page.locator("#px-main .katex-error")).toHaveCount(0);
+    const q = page.locator('[data-q="x-vit"]');
+    await q.locator(".px-opt").nth(2).click();
+    await q.getByRole("button", { name: "Tahmini sına" }).click();
+    await expect(q.locator(".px-run")).toContainText("ViT 6 diyor", { timeout: 60_000 });
+    await expect(q).toHaveAttribute("data-state", "correct");
+    void errors;
+  });
+
   test("a language switch keeps what was written and chosen", async ({ page, errors }) => {
     test.setTimeout(120_000);
     await open(page, "transformer.html#uretim");
@@ -191,6 +250,8 @@ test.describe("chapter 8: the Transformer", () => {
       ["#vit", "#tv-root .tf-pick"],
       ["#ic-yapi", "#ti-root .at-step"],
       ["#matematik", "#gm-main .katex"],
+      ["#kodlama", "#gc-main .code-line"],
+      ["#alistirma", "#px-main .px-q"],
     ]) {
       await open(page, `transformer.html${hash}`);
       await expect(page.locator(ready).first()).toBeVisible({ timeout: 60_000 });

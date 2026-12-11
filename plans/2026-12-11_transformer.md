@@ -440,3 +440,28 @@ dolayında kalıyor.
 
 Konumsuz %84,97; 7×7 piksellik yamalarla %98,23; küçük ViT (72.810 parametre) %95,93. Konum vektörlerinin
 benzerliği: komşu yamalarda 0,23, uzaktakilerde 0,04.
+
+## 5. ve 6. aşamaların notları
+
+- **Kodlama** (`web/src/chapters/transformer/codetab.ts`): 13 adım, iki dosya. Terminal çıktıları gerçek çalıştırmalar,
+  repo'nun `runs/` klasörüne dokunmadan ayrı klasörlerde. Eğitimler RTX 2060'ta yapıldı. Okuyan komutların hepsi
+  sayfanın modeliyle çalıştırıldı, çıktıları sayfadakilerle aynı: `generate --seed 1` sayfanın ilk metnini yazıyor.
+- **Sayfanın modeli indirilebilir:** tarayıcı, çalıştırdığı ağırlıklardan `gpt_page.npz` yapar (4,3 MB; her
+  ağırlık bir `.npy`). `Transformer_Corpus.py page gpt_page.npz` onu `runs/transformer/gpt.pt` olarak kaydeder.
+  Test kaybı 3,765: sayfanınkiyle aynı. GPU'su olmayan öğrenci bir saatlik CPU eğitimini atlayabilir.
+- **GPU'da eğitim tekrarlanmıyor:** aynı ayarlarla üç çalıştırma 3,765, 3,774 ve 3,771 test kaybı verdi; CNN de
+  binde birkaç farklı. ViT bu çalıştırmalarda aynı çıktı. Kodlama sekmesi bunu söylüyor.
+- **Hugging Face:** iki `hf` komutu küçük rastgele test modelleriyle denendi
+  (`hf-internal-testing/tiny-random-BertForSequenceClassification`, `…ViTForImageClassification`); ikisi de uçtan
+  uca çalışıyor. `--hf-model` başka bir model seçtiriyor; sınıflandırma katmanı her modelde yeniden kuruluyor.
+  `transformers` 5.27, `kernels` paketini zorunlu bağımlılık olarak istiyor; `pip install transformers` onu getirir.
+  Gerçek BERTurk ve ViT indirilmedi.
+- **Bu aşamada düzeltilenler** (Python dosyaları):
+  - `generate --seed` modelin tohumunu da değiştiriyor ve yeni bir model eğitmeye başlıyordu; artık yalnızca
+    örneklemenin tohumu.
+  - Eğitim günlüğünün ilk satırı "train nan" yazıyordu; artık "–".
+  - `lens` satır sonu token'larını ham basıp tabloyu bozuyordu; artık ↵.
+  - `heads` blokları 0'dan sayıyordu; artık sayfadaki gibi 1'den, eşit dağıtım satırıyla.
+  - `ViT_MNIST.py sizes` küçük modelleri eğitirken her adımı basıyordu; artık yalnızca tabloyu.
+- **Alıştırma** (`questions.ts`): 34 soru. Teori'nin on kısmından 27 soru ve sayfanın modelleriyle 7 deney. Her
+  cevabı ve deneyi `tests/unit/practice.test.ts` motorla yeniden hesaplıyor.

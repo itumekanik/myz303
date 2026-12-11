@@ -55,13 +55,24 @@ export interface Lab {
   trigram: NGram;
 }
 
+let gptPromise: Promise<{ file: TransformerFile; gpt: Gpt }> | null = null;
+
+/** This chapter's file and its GPT, made once (the Coding and Practice tabs need no corpus). */
+export function gptLab(): Promise<{ file: TransformerFile; gpt: Gpt }> {
+  gptPromise ??= (async () => {
+    const file = await loadTransformer();
+    return { file, gpt: await gptOf(file.gpt) };
+  })();
+  gptPromise.catch(() => (gptPromise = null));
+  return gptPromise;
+}
+
 let labPromise: Promise<Lab> | null = null;
 
 /** The GPT, the corpus as tokens and the trigram model: chapter 6's corpus and this chapter's file (about 2.8 MB). */
 export function lab(): Promise<Lab> {
   labPromise ??= (async () => {
-    const [corpus, file] = await Promise.all([loadCorpus(), loadTransformer()]);
-    const gpt = await gptOf(file.gpt);
+    const [corpus, { file, gpt }] = await Promise.all([loadCorpus(), gptLab()]);
     const data = (await runSliced(streamsWithSteps(corpus.docs, gpt.tok)))!;
     const trigram = (await runSliced(NGram.build(data.train, gpt.tok.vocab.length, 3)))!;
     return { docs: corpus.docs, file, gpt, data, trigram };

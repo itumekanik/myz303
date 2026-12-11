@@ -13,6 +13,7 @@ pretraining against training from scratch. The chapter's web page runs the same 
 Run:  python Transformer_Corpus.py tokens                        the tokenizer: merges, a sentence in pieces
       python Transformer_Corpus.py train                         the GPT (minutes on a GPU, about an hour on a CPU)
       python Transformer_Corpus.py train --steps 300             ... a quick try (it gets a file of its own)
+      python Transformer_Corpus.py page gpt_page.npz             ... or the page's model, without training
       python Transformer_Corpus.py generate "Betonarme kirişlerde"    continue a text (--temperature, --top-k, --top-p,
                                                                  --seed, --tokens)
       python Transformer_Corpus.py score "Kolonlar düşey yükleri temele aktarır."    how surprised the model is,
@@ -23,11 +24,12 @@ Run:  python Transformer_Corpus.py tokens                        the tokenizer: 
       python Transformer_Corpus.py copy --layers 1               the copying toy: one layer against two (the default)
       python Transformer_Corpus.py finetune                      a sentence's branch: pretrained against from scratch
       python Transformer_Corpus.py hf                            ★★ a Turkish BERT fine-tuned on the branches
+                                                                 (--hf-model: another model of the hub)
 Options: --layers, --dim, --heads, --context, --ffn (0: none), --positions sin|learned|none, --norm pre|post|none,
-         --no-scale, --no-residual, --no-attention, --merges, --steps, --lr, --warmup, --batch, --dropout, --seed,
-         --branches betonarme hidrolik ... (train on a few branches), --device cpu|cuda, --corpus FOLDER (texts of
-         your own). A model's file name holds the settings that differ from the defaults, so a quick test never
-         overwrites the main model.
+         --no-scale, --no-residual, --no-attention, --merges, --steps, --lr, --warmup, --batch, --dropout, --seed
+         (for generate: the seed of the sampling), --branches betonarme hidrolik ... (train on a few branches),
+         --device cpu|cuda, --corpus FOLDER (texts of your own). A model's file name holds the settings that differ
+         from the defaults, so a quick test never overwrites the main model.
 
 Needs: pip install torch numpy, and next to this file Embeddings_Corpus.py (chapter 6) and the corpus (corpus/ or
        corpus.zip from the chapter's Coding tab). hf needs  pip install transformers  and downloads a Turkish BERT
@@ -332,9 +334,10 @@ def sinusoids(length, dim):
 class Block(nn.Module):
     """One Transformer block. Attention: every token makes a query, a key and a value; token i takes the weighted
     sum of the values of tokens 0 … i (the causal mask hides the ones after it; without the mask, of all tokens, as
-    in BERT and ViT); the heads' results are put side by side and mixed. Then a feed-forward network works on every token alone: ffn neurons with GELU, back to dim
-    numbers. Each sub-layer adds what it computed to the stream (the residual connection), and a layer
-    normalisation keeps the numbers in scale: before the sub-layer (GPT-2), or after the addition (2017)."""
+    in BERT and ViT); the heads' results are put side by side and mixed. Then a feed-forward network works on every
+    token alone: ffn neurons with GELU, back to dim numbers. Each sub-layer adds what it computed to the stream (the
+    residual connection), and a layer normalisation keeps the numbers in scale: before the sub-layer (GPT-2), or
+    after the addition (2017)."""
 
     def __init__(self, s, dtype):
         super().__init__()
@@ -515,7 +518,8 @@ def train(docs, log=print, device="cpu", dtype=torch.float32, tag=None, at=None,
     opt = optimizer(model, s)
     if log:
         n_par = sum(p.numel() for p in model.parameters())
-        log(f"{len(data.train):,} training tokens, vocabulary {V:,}, {n_par:,} parameters, {s['steps']} steps on {device}")
+        log(f"{len(data.train):,} training tokens, vocabulary {V:,}, {n_par:,} parameters, "
+            f"{s['steps']} steps on {device}")
     history, best, seen, running = [], None, 0, []
     started = time.time()
     for step in range(s["steps"] + 1):
@@ -530,7 +534,8 @@ def train(docs, log=print, device="cpu", dtype=torch.float32, tag=None, at=None,
             if best is None or score < best[0]:
                 best = (score, step, copy.deepcopy(model.state_dict()))
             if log:
-                log(f"  step {step:5d}  train {row['train']:.3f}  valid {valid:.3f}  ({time.time() - started:.0f} s)")
+                num = lambda v: "    –" if math.isnan(v) else f"{v:.3f}"     # step 0 has no training loss yet
+                log(f"  step {step:5d}  train {num(row['train'])}  valid {num(valid)}  ({time.time() - started:.0f} s)")
         if step == s["steps"]:
             break
         for g in opt.param_groups:
@@ -587,6 +592,31 @@ def load_model(docs, path, s, device="cpu", train_if_missing=True, tag=None):
     model, data, history = train(docs, device=device, tag=tag, **s)
     save_model(model, data, history, path)
     return model.to(device), data, history
+
+
+def from_page(docs, path, device="cpu"):
+    """The chapter page's GPT, without training: gpt_page.npz (the Coding tab's download: the weights the page runs,
+    their 8-bit numbers turned back into float32) becomes the main model's file, runs/transformer/gpt.pt, in place of
+    one trained here; every command uses it then. It was trained with the default settings on our corpus: the tokens
+    are learned again here and must come out the same."""
+    s = settings()
+    data = corpus_data(docs, s)
+    model = GPT(len(data.tok.vocab), s, E.Rand(s["seed"]))
+    state = model.state_dict()
+    with np.load(path) as page:
+        for name in page.files:
+            if name not in state or tuple(state[name].shape) != page[name].shape:
+                raise SystemExit(f"{path}: {name} does not fit this model (another corpus, or other settings?)")
+            state[name] = torch.from_numpy(page[name])
+        missing = [k for k in state if k not in page.files and k != "positions"]   # sine positions are computed
+    if missing:
+        raise SystemExit(f"{path} has no {', '.join(missing)}")
+    model.load_state_dict(state)
+    model.best_step = None
+    save_model(model, data, [], run_path(s))
+    loss, _ = evaluate(model.to(device), data.test, device)
+    print(f"the page's model: test loss {loss:.3f}, {bits_per_char(loss, data.test, data.chars['test']):.3f} bits "
+          "per character")
 
 
 # =====================================================================
@@ -783,8 +813,8 @@ def toy_settings(**changes):
     # PyTorch's default). With the token vectors as output layer, or with GPT-2's small 0.02, the toy does not learn
     # to copy within a few thousand steps.
     s = settings(layers=t["layers"], dim=t["dim"], heads=t["heads"], context=2 * t["half"] - 1, ffn=0,
-                 positions="learned", scale=False, tied=False, init_tokens=1.0, init_positions=0.1, dropout=0.0, steps=t["steps"], batch=t["batch"], lr=t["lr"],
-                 warmup=0, weight_decay=0.0, seed=t["seed"])
+                 positions="learned", scale=False, tied=False, init_tokens=1.0, init_positions=0.1, dropout=0.0,
+                 steps=t["steps"], batch=t["batch"], lr=t["lr"], warmup=0, weight_decay=0.0, seed=t["seed"])
     return t, s
 
 
@@ -957,7 +987,8 @@ def hf(docs, name="dbmdz/bert-base-turkish-cased", per_branch=100, epochs=2, dev
         mine = [r for r in train_rows if r[1] == c]
         picked += [mine[j] for j in rng.choice(len(mine), min(per_branch, len(mine)), replace=False)]
     tok = AutoTokenizer.from_pretrained(name)
-    model = AutoModelForSequenceClassification.from_pretrained(name, num_labels=len(names)).to(device)
+    model = AutoModelForSequenceClassification.from_pretrained(name, num_labels=len(names),
+                                                               ignore_mismatched_sizes=True).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=3e-5)
 
     def batches(rows, size, shuffle):
@@ -986,6 +1017,11 @@ def hf(docs, name="dbmdz/bert-base-turkish-cased", per_branch=100, epochs=2, dev
 # =====================================================================
 # 10. The commands
 # =====================================================================
+def show(piece):
+    """A token as the commands print it: a line break as ↵ (the space it may start with is ▁ already)."""
+    return piece.replace("\n", "↵")
+
+
 def show_tokens(docs, s):
     data = corpus_data(docs, s)
     tok = data.tok
@@ -996,15 +1032,20 @@ def show_tokens(docs, s):
           f"({len(data.train) / words:.2f} per word)")
     for text in ("Kolonlar düşey yükleri temele aktarır.", "C30 betonda fck = 30 MPa'dır.",
                  "kolonlarımızdakiler"):
-        print(f"  {text!r}: " + " | ".join(p.replace(SPACE, "▁") for p in tok.pieces(text)))
+        print(f"  {text!r}: " + " | ".join(show(p) for p in tok.pieces(text)))
 
 
 def show_heads(model, data, device):
     print("the mean weight a token gives to the token before it, to itself, to [DOC] at the start of the document; how "
           "far it looks on average (tokens)")
     for r in head_roles(model, data.test if len(data.test) > model.s["context"] else data.train, device):
-        print(f"  block {r['block']} head {r['head']}: before it {r['previous']:.2f}  itself {r['itself']:.2f}  "
-              f"[DOC] {r['first']:.2f}  distance {r['distance']:.1f}")
+        name = f"block {r['block'] + 1} head {r['head'] + 1}"
+        print(f"  {name:15s} before it {r['previous']:.2f}  itself {r['itself']:.2f}  [DOC] {r['first']:.2f}  "
+              f"distance {r['distance']:.1f}")
+    L = model.s["context"]                         # token i spreading its weight evenly: 1/(i+1) to each token so far
+    even = sum(1 / (i + 1) for i in range(1, L)) / (L - 1)
+    print(f"  {'spread evenly':15s} before it {even:.2f}  itself {(even * (L - 1) + 1) / L:.2f}  [DOC] {even:.2f}  "
+          f"distance {(L - 1) / 4:.1f}")
     first, second = copy_test(model, len(data.tok.vocab), device)
     print(f"random tokens written twice: loss on the first copy {first:.2f}, on the second {second:.2f} "
           + ("(the model copies)" if second < first - 1 else "(the model does not copy)"))
@@ -1015,7 +1056,8 @@ def compare_ngrams(model, data, device):
     for order, name in ((1, "unigram (frequency)"), (2, "bigram"), (3, "trigram")):
         m = NGram(data.train, len(data.tok.vocab), order)
         loss = m.loss(data.test)
-        print(f"  {name:22s} loss {loss:.3f}  {bits_per_char(loss, data.test, data.chars['test']):.3f} bits per character")
+        bpc = bits_per_char(loss, data.test, data.chars["test"])
+        print(f"  {name:22s} loss {loss:.3f}  {bpc:.3f} bits per character")
     loss, _ = evaluate(model, data.test, device)
     print(f"  {'GPT':22s} loss {loss:.3f}  {bits_per_char(loss, data.test, data.chars['test']):.3f} bits per character")
 
@@ -1025,7 +1067,7 @@ if __name__ == "__main__":
     sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["tokens", "train", "generate", "score", "ngram", "lens", "heads", "copy",
-                                            "finetune", "hf"])
+                                            "finetune", "hf", "page"])
     parser.add_argument("what", nargs="*", help="a text")
     parser.add_argument("--corpus", default=str(E.CORPUS), help="a folder of your own texts (default: our corpus)")
     for name in ("merges", "layers", "dim", "heads", "context", "ffn", "steps", "batch", "warmup", "seed"):
@@ -1042,6 +1084,8 @@ if __name__ == "__main__":
     parser.add_argument("--top-k", type=int, default=40)
     parser.add_argument("--top-p", type=float, default=1.0)
     parser.add_argument("--tokens", type=int, default=60, help="tokens to write")
+    parser.add_argument("--hf-model", default="dbmdz/bert-base-turkish-cased",
+                        help="hf: a model of the Hugging Face hub")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
     if args.command == "copy":     # the toy needs no corpus
@@ -1055,14 +1099,15 @@ if __name__ == "__main__":
         if good is not None:
             print(f"right on 90 % of the repeat from step {good}")
         else:
-            print(f"not right on 90 % of the repeat within {t['steps']} steps"
-                  + (": one layer cannot find the earlier copy and take the symbol after it" if t["layers"] == 1 else ""))
+            why = ": one layer cannot find the earlier copy and take the symbol after it" if t["layers"] == 1 else ""
+            print(f"not right on 90 % of the repeat within {t['steps']} steps{why}")
         sys.exit()
     docs = E.read_corpus(args.corpus)
     tag = None if Path(args.corpus).resolve() == E.CORPUS else Path(args.corpus).stem
-    changes = {k: getattr(args, k) for k in ("merges", "layers", "dim", "heads", "context", "ffn", "steps", "batch",
-                                             "warmup", "seed", "lr", "dropout", "positions", "norm")
-               if getattr(args, k) is not None}
+    # for generate, --seed is the seed of the sampling, not a setting of the model: the main model writes
+    model_keys = ("merges", "layers", "dim", "heads", "context", "ffn", "steps", "batch", "warmup", "lr", "dropout",
+                  "positions", "norm") + (() if args.command == "generate" else ("seed",))
+    changes = {k: getattr(args, k) for k in model_keys if getattr(args, k) is not None}
     if args.no_scale:
         changes["scale"] = False
     if args.no_residual:
@@ -1081,7 +1126,9 @@ if __name__ == "__main__":
         if not math.isnan(loss):
             print(f"test: loss {loss:.3f}, {bits_per_char(loss, data.test, data.chars['test']):.3f} bits per character")
     elif args.command == "hf":
-        hf(docs, device=args.device)
+        hf(docs, args.hf_model, device=args.device)
+    elif args.command == "page":
+        from_page(docs, " ".join(args.what) or "gpt_page.npz", args.device)
     else:
         model, data, _ = load_model(docs, run_path(chosen, tag), chosen, args.device, tag=tag)
         text = " ".join(args.what)
@@ -1097,14 +1144,16 @@ if __name__ == "__main__":
             print(f"{'token':>14s}  GPT p   bits   trigram p   bits")
             for i, t in enumerate(ids):
                 q = tri.p(full[max(0, i - 1):i + 1], t)
-                print(f"{data.tok.vocab[t]:>14s}  {p[i]:6.1%} {-math.log2(p[i]):5.1f}   {q:8.1%}  {-math.log2(q):5.1f}")
+                piece = show(data.tok.vocab[t])
+                print(f"{piece:>14s}  {p[i]:6.1%} {-math.log2(p[i]):5.1f}   {q:8.1%}  {-math.log2(q):5.1f}")
         elif args.command == "ngram":
             compare_ngrams(model, data, args.device)
         elif args.command == "lens":
-            rows = lens(model, data.tok, text or "Betonarme bir kirişte çekme kuvvetini donatı taşır.", args.device)
+            rows = lens(model, data.tok, text or "Betonarme bir kirişte çekme kuvvetini donatı taşır.",
+                        args.device)
             print("token → the right next token | what the model would write after the token vectors, block 1, …")
             for t, nxt, guesses in rows:
-                print(f"  {t:>12s} → {nxt:12s} | " + "  ".join(f"{g}" for g, _ in guesses))
+                print(f"  {show(t):>12s} → {show(nxt):12s} | " + "  ".join(show(g) for g, _ in guesses))
         elif args.command == "heads":
             show_heads(model, data, args.device)
         elif args.command == "finetune":

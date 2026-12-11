@@ -42,12 +42,31 @@
   </div>
 </section>
 
-<!-- Coding -->
+<!-- Coding: shared/lesson.js renders codetab.ts (Transformer_Corpus.py, ViT_MNIST.py) -->
 <section class="panel" id="panel-code" role="tabpanel" aria-labelledby="tab-code" hidden>
-  <p class="placeholder" data-i18n data-en="This tab is being prepared.">Bu sekme hazırlanıyor.</p>
+  <div class="tut">
+    <nav class="tut-toc" aria-label="Rehber adımları" data-i18n-attr="aria-label=a.toc">
+      <div class="tut-toc-head">
+        <span class="tb-label" data-i18n="code.step">Adım adım</span>
+        <strong data-i18n data-en="A small GPT that writes, and a ViT">Metin yazan küçük bir GPT ve bir ViT</strong>
+      </div>
+      <ol id="gc-toc"></ol>
+    </nav>
+    <div class="tut-main" id="gc-main"><p class="placeholder" data-i18n="code.loading">Rehber yükleniyor…</p></div>
+  </div>
 </section>
 
-<!-- Practice -->
+<!-- Practice: shared/practice-view.js renders questions.ts -->
 <section class="panel" id="panel-practice" role="tabpanel" aria-labelledby="tab-practice" hidden>
-  <p class="placeholder" data-i18n data-en="This tab is being prepared.">Bu sekme hazırlanıyor.</p>
+  <div class="card px-summary" id="px-summary"></div>
+  <div class="tut">
+    <nav class="tut-toc" aria-label="Alıştırma kısımları" data-i18n-attr="aria-label=a.ptoc">
+      <div class="tut-toc-head">
+        <span class="tb-label" data-i18n="practice.kicker">Soru soru</span>
+        <strong data-i18n data-en="Transformer practice">Transformer alıştırmaları</strong>
+      </div>
+      <ol id="px-toc"></ol>
+    </nav>
+    <div class="tut-main" id="px-main"><p class="placeholder" data-i18n="math.loading">Yükleniyor…</p></div>
+  </div>
 </section>

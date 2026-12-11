@@ -16,6 +16,8 @@ import { buildPractice as buildAttPractice, type AttLab } from "../../src/chapte
 import { MODEL_ORDER, weightsOf, type AttentionFile } from "../../src/engines/attention/data.ts";
 import { corpusData } from "../../src/engines/attention/sentences.ts";
 import type { Weights } from "../../src/engines/attention/model.ts";
+import { buildPractice as buildTfPractice, type TfLab } from "../../src/chapters/transformer/questions.ts";
+import { gptOf, vitOf, type TransformerFile } from "../../src/engines/transformer/data.ts";
 import { corpusOf, modelOf, type CorpusFile, type ModelsFile } from "../../src/engines/text/corpus.ts";
 import { unitRows, wordBranches } from "../../src/engines/text/space.ts";
 import { trainBPE } from "../../src/engines/text/bpe.ts";
@@ -23,7 +25,7 @@ import { countWords } from "../../src/engines/text/text.ts";
 import { modelFrom, type Kind, type Model } from "../../src/engines/rnn/cells.ts";
 import { createModel, initRuntime, type PackedYolo } from "../../src/engines/yolo/model.ts";
 import { gunzipSync } from "node:zlib";
-import { fromBase64 } from "../../src/engines/data.ts";
+import { fromBase64, unpack } from "../../src/engines/data.ts";
 import { PRACTICE } from "../../src/chapters/perceptron/questions.ts";
 import { ruleStep, stepFn, trainFromZero, zOf } from "../../src/chapters/perceptron/model.ts";
 import { chapterSummary, createProgress, matches, mistakeOf, parseNumber, plainMath, readNumber } from "../../src/shared/practice.ts";
@@ -128,6 +130,24 @@ const attLab = (): Promise<AttLab> => {
   return loadedAtt;
 };
 
+/** The Transformer experiments: the GPT and the ViT of data/transformer-models.js and MNIST's test digits, as the page has them. */
+let loadedTf: Promise<TfLab> | null = null;
+const tfLab = (): Promise<TfLab> => {
+  loadedTf ??= (async () => {
+    const file = structuredClone(dataFile<TransformerFile>("transformer-models"));
+    const digits = dataFile<{ images: Packed; labels: Packed }>("mnist-test");
+    const [images, labels] = await Promise.all([unpack(digits.images), unpack(digits.labels)]);
+    const count = new DataView(labels.buffer, labels.byteOffset).getUint32(4);
+    return {
+      gpt: await gptOf(file.gpt),
+      vit: await vitOf(file.vit),
+      pixels: images.subarray(16, 16 + count * 784),
+      labels: labels.subarray(8, 8 + count),
+    };
+  })();
+  return loadedTf;
+};
+
 const BANKS = [
   { name: "perceptron", sections: PRACTICE, count: 20, theory: ["p-neuron", "p-boundary", "p-rule", "p-converge", "p-xor", undefined] },
   {
@@ -165,6 +185,24 @@ const BANKS = [
     sections: buildAttPractice(attLab),
     count: 30,
     theory: ["a-limit", "a-dict", "a-pool", "a-scale", "a-self", "a-train", "a-order", "a-heads", undefined],
+  },
+  {
+    name: "transformer",
+    sections: buildTfPractice(tfLab),
+    count: 34,
+    theory: [
+      "gt-block",
+      "gt-next",
+      "gt-measure",
+      "gt-tokens",
+      "gt-write",
+      "gt-facts",
+      "gt-layers",
+      "gt-family",
+      "gt-pretrain",
+      "gt-vit",
+      undefined,
+    ],
   },
 ];
 const questions = BANKS.flatMap((b) => b.sections.flatMap((s) => s.questions));

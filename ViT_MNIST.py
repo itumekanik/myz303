@@ -12,6 +12,7 @@ Run:  python ViT_MNIST.py train                  the ViT on 50,000 images (a few
       python ViT_MNIST.py look                   pictures in runs/vit/: what [CLS] looks at, how alike the position
                                                  vectors are
       python ViT_MNIST.py hf                     ★★ a pretrained ViT (Hugging Face) fine-tuned on a few digits
+                                                 (--hf-model: another model of the hub)
 Options: --n, --patch, --dim, --layers, --heads, --positions learned|none, --steps, --batch, --lr, --seed,
          --device cpu|cuda
 
@@ -63,7 +64,8 @@ def settings(**changes):
     if unknown:
         raise SystemExit(f"unknown setting: {', '.join(sorted(unknown))}")
     s = {**SETTINGS, **changes}
-    if 28 % s["patch"] or s["dim"] % s["heads"] or not 1 <= s["n"] <= 50000 or s["positions"] not in ("learned", "none"):
+    if (28 % s["patch"] or s["dim"] % s["heads"] or not 1 <= s["n"] <= 50000
+            or s["positions"] not in ("learned", "none")):
         raise SystemExit("--patch must divide 28, --dim must be a multiple of --heads, --n between 1 and 50,000, "
                          "--positions learned or none")
     return s
@@ -115,8 +117,8 @@ class ViT(nn.Module):
         nn.init.zeros_(self.head.bias)
 
     def forward(self, x, keep=None):
-        """x: images (B × 1 × 28 × 28), pixels 0 … 1. Returns the scores of the digits (B × 10); keep, a dict, gets
-        "maps": each block's attention (B × heads × 50 × 50, token 0 is [CLS])."""
+        """x: images (B × 1 × 28 × 28), pixels 0 … 1. Returns the scores of the digits (B × 10); keep, a dict,
+        gets "maps": each block's attention (B × heads × 50 × 50, token 0 is [CLS])."""
         z = self.embed(patches(x, self.s["patch"]))
         z = torch.cat([self.cls.expand(len(z), 1, -1), z], 1)
         if self.positions is not None:
@@ -140,7 +142,8 @@ def mnist(device):
     test = datasets.MNIST("data", train=False, download=True)
     X = train.data.float().div(255).unsqueeze(1)
     Xt = test.data.float().div(255).unsqueeze(1)
-    return ((X[:50000].to(device), train.targets[:50000].to(device)), (X[50000:].to(device), train.targets[50000:].to(device)),
+    Y = train.targets
+    return ((X[:50000].to(device), Y[:50000].to(device)), (X[50000:].to(device), Y[50000:].to(device)),
             (Xt.to(device), test.targets.to(device)))
 
 
@@ -165,7 +168,8 @@ def train(kind="vit", data=None, device="cpu", log=print, **changes):
     X, Y = X[pick], Y[pick]
     torch.manual_seed(s["seed"])
     model = (ViT(s, E.Rand(s["seed"])) if kind == "vit" else cnn()).to(device)
-    groups = [{"params": [p for p in model.parameters() if p.dim() >= 2], "weight_decay": s["weight_decay"] if kind == "vit" else 0.0},
+    decay = s["weight_decay"] if kind == "vit" else 0.0          # chapter 3's CNN trained without it
+    groups = [{"params": [p for p in model.parameters() if p.dim() >= 2], "weight_decay": decay},
               {"params": [p for p in model.parameters() if p.dim() < 2], "weight_decay": 0.0}]
     opt = torch.optim.AdamW(groups, lr=s["lr"])
     g = torch.Generator(device="cpu").manual_seed(s["seed"])
@@ -197,7 +201,8 @@ def run_path(kind, s):
     return RUNS / ("_".join([kind] + parts) + ".pt")
 
 
-def load_or_train(kind, data, device, **changes):
+def load_or_train(kind, data, device, log=print, **changes):
+    """A saved model (runs/vit/), or one trained now if it is not there; log=None trains without the step lines."""
     s = settings(**changes)
     path = run_path(kind, s)
     if path.exists():
@@ -207,7 +212,7 @@ def load_or_train(kind, data, device, **changes):
             model.load_state_dict(saved["state"])
             return model.to(device), saved["result"]
     print(f"training {path.name} …")
-    model, result = train(kind, data, device, **changes)
+    model, result = train(kind, data, device, log, **changes)
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save({"settings": s, "result": result, "state": {k: v.cpu() for k, v in model.state_dict().items()}}, path)
     return model, result
@@ -278,7 +283,8 @@ def hf(data, name="google/vit-base-patch16-224-in21k", n=1000, epochs=1, device=
     (X, Y), _, (Xt, Yt) = data
     pick = subset(n).to(X.device)
     proc = AutoImageProcessor.from_pretrained(name)
-    model = AutoModelForImageClassification.from_pretrained(name, num_labels=10, ignore_mismatched_sizes=True).to(device)
+    model = AutoModelForImageClassification.from_pretrained(name, num_labels=10,
+                                                            ignore_mismatched_sizes=True).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=5e-5)
 
     def pixels(images):
@@ -299,7 +305,8 @@ def hf(data, name="google/vit-base-patch16-224-in21k", n=1000, epochs=1, device=
         right = 0
         with torch.no_grad():
             for a in range(0, 1000, 50):
-                right += (model(pixel_values=pixels(Xt[a:a + 50])).logits.argmax(-1).cpu() == Yt[a:a + 50].cpu()).sum().item()
+                guess = model(pixel_values=pixels(Xt[a:a + 50])).logits.argmax(-1).cpu()
+                right += (guess == Yt[a:a + 50].cpu()).sum().item()
         print(f"  epoch {epoch + 1}: {right / 1000:.1%} right on 1,000 test digits")
 
 
@@ -312,6 +319,8 @@ if __name__ == "__main__":
         parser.add_argument(f"--{name}", type=int, default=None)
     parser.add_argument("--lr", type=float, default=None)
     parser.add_argument("--positions", choices=["learned", "none"], default=None)
+    parser.add_argument("--hf-model", default="google/vit-base-patch16-224-in21k",
+                        help="hf: a model of the Hugging Face hub")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args()
     changes = {k: getattr(args, k) for k in ("n", "patch", "dim", "layers", "heads", "steps", "batch", "seed", "lr",
@@ -324,10 +333,11 @@ if __name__ == "__main__":
     elif args.command == "sizes":
         print(f"{'images':>8s}  {'ViT':>7s}  {'CNN':>7s}   (test accuracy)")
         for n in (1000, 5000, 50000):
-            row = [load_or_train(kind, data, args.device, **{**changes, "n": n})[1]["test"] for kind in ("vit", "cnn")]
+            row = [load_or_train(kind, data, args.device, None, **{**changes, "n": n})[1]["test"]
+                   for kind in ("vit", "cnn")]
             print(f"{n:8,d}  {row[0]:7.2%}  {row[1]:7.2%}")
     elif args.command == "look":
         model, _ = load_or_train("vit", data, args.device, **changes)
         look(model, data)
     else:
-        hf(data, device=args.device)
+        hf(data, args.hf_model, device=args.device)
