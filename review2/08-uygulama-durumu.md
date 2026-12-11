@@ -89,13 +89,24 @@ cevapla dayanağın birlikte doğruluğu 4/18'den 6/18'e yükseldi. Uygun çekim
 6/8'e çıktı. Seçici, üretimden önce 18 cevaplanabilir örneğin 16'sında beklenen cümleyi buldu.
 
 İstasyon örneğinde aynı GPT'nin cevabı, doğru cümle tek başına verilince 34'ten 14'e
-düzeldi. Teleskop örneğinde seçici ağırlığı bildiren cümleyi seçti ve model buradan uzunluk
-uydurdu. Bu iki sonuç, önce seçim kararını, ardından cevabın seçilen cümleyle ilişkisini
-inceleme gerekçesini gösteriyor.
+düzeldi. Kamyonet örneğinde seçilen cümle 12 paleti bildiriyordu. GPT 12 cevabını verdi ve
+kendisine bu koşulda verilmemiş P1.1 kimliğini yazdı. Sohbet sekmesinde bu iki örnekte
+seçicinin kararı ve GPT'nin dayanağı ayrı ayrı incelenebiliyor.
 
-Seçicinin eğitiminden ayrılan 26 örnekte, tüm cümlelerle üretimden tek cümleyle üretime
-geçildiğinde kısa cevap 5/18'den 10/18'e, modelin bildirdiği doğru dayanak 7/18'den 8/18'e,
-ikisinin birlikte sağlanması 4/18'den 6/18'e çıktı. Uygun çekimserlik 5/8'den 6/8'e yükseldi.
-Seçici cevap üretiminden önce beklenen cümleyi 16/18 örnekte buldu. Kamyonet örneğinde
-seçilen cümle 12 paleti bildiriyordu. GPT 12 cevabını verdi ve kendisine bu koşulda verilmemiş
-P1.1 kimliğini yazdı. Bu örnek Sohbet sekmesinde iki aşamanın ayrı kararlarını gösterir.
+## Cevabı yayımlamadan önce sayı ve birim kontrolü
+
+RAG laboratuvarında öğrenci GPT'nin taslağını okur, ardından kaynak kontrolünü açar. Tarayıcı önce
+GPT'nin gösterdiği kimliği kendisine verilen tek cümlede arar. Kısa sayısal taslaklarda sayının ve
+tanınan ölçü biriminin aynı kaynak ifadesinde geçmesini ister. Kontrolden geçen taslak cevap olarak
+gösterilir. Metin yanıtları ve kuralın okuyamadığı biçimler elle incelemeye ayrılır. Deney sırasında
+GPT ağırlıkları, kaynak seçimi ve üretim bütçesi sabit kalır.
+
+Sohbet, önceki 26 sorunun tek cümleli koşulunu aynı cevap anahtarıyla yeniden değerlendirir. Tarayıcı
+kontrolü cevap anahtarına erişmeden çalışır. Doğru kısa cevap 10/18'den 6/18'e, kaynak yetersizken
+çıkan cevap 2/8'den 1/8'e düştü. Cevap ve dayanağın birlikte doğru olduğu 6/18 sonuç korundu.
+7 cevap yayımlandı. 8 taslak kuralda durdu, 1 taslak elle incelemeye kaldı. 4 soruda GPT çekimser
+kaldı ve 6 soruda seçici GPT'yi çalıştırmadı.
+
+Teleskop sorusunda kaynak “8 kg” derken GPT “8 cm” yazdı. Miktar kontrolü taslağı durdurdu.
+Rozet sorusunda GPT'nin gösterdiği cümle “Arşivde 9 klasör kaldı.” dediği için 9 cevabı yayımlandı.
+İkinci örnekte öğrenci, sayının hangi nesneye ait olduğunu karşılaştırarak kuralın sınırını bulabilir.

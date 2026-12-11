@@ -36,8 +36,8 @@ function theory(panel: HTMLElement): void {
       h("p", {
         class: "sub",
         text: T({
-          tr: "Sonra aynı pasajla cümle kimliği modelini çalıştırın. Model dayanak için P1.2 gibi bir kimlik seçer ve tarayıcı cümleyi belgeden getirir. Son adımda bir seçici cümleleri puanlar. Seçtiği tek cümleyi inceleyin, ardından aynı GPT'nin yalnız o cümleyle verdiği cevabı karşılaştırın.",
-          en: "Then run the sentence-ID model with the same passage. It selects an ID such as P1.2 and the browser fetches the sentence from the document. In the last step a ranker scores the sentences. Inspect its selected sentence, then compare what the same GPT answers with only that sentence.",
+          tr: "Sonra aynı pasajla cümle kimliği modelini çalıştırın. Model P1.2 gibi bir kimlik seçer ve tarayıcı cümleyi belgeden getirir. Bir sonraki adımda seçicinin önerdiği tek cümleyle aynı GPT'yi çalıştırın. Taslaktaki sayının ve birimin dayanakta birlikte geçip geçmediğini kontrol edin.",
+          en: "Then run the sentence-ID model with the same passage. It selects an ID such as P1.2 and the browser fetches the sentence from the document. Next, run the same GPT with only the sentence proposed by the ranker. Check whether its draft number and unit appear together in the cited sentence.",
         }),
       }),
       h(

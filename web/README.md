@@ -335,6 +335,13 @@ In RAG, score the sentences first and inspect the choice before running the answ
 also includes held-out pairs with source positions swapped. The report separates the ranker's
 selection from answer and citation correctness after generation.
 
+After generating the one-sentence draft, open **Check the answer against its source**. The browser
+checks the cited ID and one literal number with its unit, when present. It puts free-text drafts
+aside for manual review. In [Chat's answer check](dist/transformer.html#sohbet/tc-answer-check),
+compare what happens when a unit changes and when the same number refers to a different object.
+The table regrades the same 26 archived questions and shows both how many correct drafts were held
+back and how many answers to unanswerable questions got through.
+
 ### From a completion to checking a claim
 
 After generating a continuation, open **Turn this beginning into a question**. The Chat tab keeps the

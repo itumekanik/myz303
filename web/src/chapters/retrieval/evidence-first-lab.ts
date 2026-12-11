@@ -1,6 +1,8 @@
 import { h } from "../../shared/core.js";
 import { nf, T } from "../../shared/plots.ts";
+import { sourceAnswerCheckView } from "../../shared/source-answer-check.ts";
 import { runSliced } from "../../engines/run.ts";
+import { checkSourceAnswer } from "../../engines/transformer/answer-check.ts";
 import {
   evidenceFirstSteps,
   loadEvidenceFirstFile,
@@ -8,7 +10,7 @@ import {
   type EvidenceFirstFile,
   type EvidenceSelection,
 } from "../../engines/transformer/evidence-first.ts";
-import type { PointerPrompt } from "../../engines/transformer/evidence-pointer.ts";
+import type { PointerPrompt, PointerResolution } from "../../engines/transformer/evidence-pointer.ts";
 import type { Gpt } from "../../engines/transformer/data.ts";
 
 const reasons = {
@@ -20,6 +22,37 @@ const reasons = {
   threshold: { tr: "Hiçbir cümle seçim eşiğine ulaşmadı.", en: "No sentence reached the selection threshold." },
   margin: { tr: "İlk iki cümlenin puanı birbirine çok yakın.", en: "The two highest sentence scores are too close." },
 };
+
+function inspectAnswer(question: string, resolution: PointerResolution): HTMLElement {
+  return h(
+    "div",
+    { class: "eb-rows", id: "rr-answer-check" },
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Taslakta yazan sayı ve birim dayanakta birlikte geçiyor mu? Kontrolü açmadan önce kendi kararınızı verin.",
+        en: "Do the draft number and unit appear together in the cited sentence? Make your own decision before opening the check.",
+      }),
+    }),
+    h(
+      "details",
+      { class: "source-answer-details" },
+      h("summary", { text: T({ tr: "Cevabı kaynakla kontrol et", en: "Check the answer against its source" }) }),
+      sourceAnswerCheckView(checkSourceAnswer(question, resolution)),
+      h("p", {
+        class: "sub",
+        text: T({
+          tr: "Bu adım, kimliği ve miktarı kontrol eder. Aynı sayı başka bir nesneye aitse kural yine de geçebilir.",
+          en: "This step checks the ID and amount. It can still pass when the same number describes a different object.",
+        }),
+      }),
+      h("a", {
+        href: "transformer.html#sohbet/tc-answer-check",
+        text: T({ tr: "Sohbet’te hatalı örnekleri karşılaştır", en: "Compare failure cases in Chat" }),
+      }),
+    ),
+  );
+}
 
 export function evidenceFirstLab(question: string, input: PointerPrompt, model: Gpt, fullReply: string): HTMLElement {
   const rank = h("button", {
@@ -39,6 +72,7 @@ export function evidenceFirstLab(question: string, input: PointerPrompt, model: 
     "aria-label": T({ tr: "Cümlelerin seçici puanları", en: "Sentence ranking scores" }),
   });
   const result = h("div", { class: "rag-responses", id: "rr-evidence-first-results" });
+  const verification = h("div", { class: "rag-answer-check" });
   const status = h("p", { class: "sub", role: "status" });
   const rule = h("p", { class: "sub", hidden: true });
   const element = h(
@@ -57,6 +91,7 @@ export function evidenceFirstLab(question: string, input: PointerPrompt, model: 
     rule,
     scores,
     result,
+    verification,
   );
   let file: EvidenceFirstFile | null = null;
   let selection: EvidenceSelection | null = null;
@@ -99,6 +134,7 @@ export function evidenceFirstLab(question: string, input: PointerPrompt, model: 
     if (!file || !selection?.selected) return;
     answer.disabled = true;
     result.replaceChildren();
+    verification.replaceChildren();
     status.textContent = T({ tr: "GPT seçilen cümleyi okuyor…", en: "GPT is reading the selected sentence…" });
     try {
       const run = await runSliced(evidenceFirstSteps(model, file.ranker, question, input.sentences), detached);
@@ -125,7 +161,7 @@ export function evidenceFirstLab(question: string, input: PointerPrompt, model: 
         h(
           "section",
           { class: "rag-response" },
-          h("h4", { text: T({ tr: "Tek cümleyle aynı GPT", en: "The same GPT with one sentence" }) }),
+          h("h4", { text: T({ tr: "Tek cümleyle GPT taslağı", en: "GPT draft with one sentence" }) }),
           h("p", { class: "tf-text", lang: "tr", "data-evidence-first-answer": "", text: run.text || empty }),
           h("p", {
             class: "sub",
@@ -145,6 +181,7 @@ export function evidenceFirstLab(question: string, input: PointerPrompt, model: 
           ),
         ),
       );
+      verification.replaceChildren(inspectAnswer(question, run.resolution));
       status.textContent = T({ tr: "Cevaplar karşılaştırmaya hazır.", en: "The replies are ready to compare." });
     } catch {
       if (!detached())

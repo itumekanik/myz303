@@ -2484,6 +2484,23 @@ button.tf-head { cursor: pointer; }
 .rag-pointer .rag-response h4 { margin: 0 0 6px; font-size: 14px; }
 .rag-evidence-first { border-top: 1px solid var(--border); padding-top: 14px; }
 .rag-evidence-first [data-evidence-first-selected="true"] { color: var(--accent-strong); }
+.rag-answer-check:empty { display: none; }
+.source-answer-details > summary { width: fit-content; cursor: pointer; color: var(--accent-strong); }
+.source-answer-details > .source-answer-check { margin-block: 10px 8px; }
+.source-answer-check { display: grid; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.source-answer-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 8px; }
+.source-answer-inputs > div, .source-answer-decision {
+  display: grid; align-content: start; gap: 4px; min-width: 0;
+  padding: 10px; border: 1px solid var(--grid); border-radius: 9px; background: var(--surface-2);
+}
+.source-answer-inputs p, .source-answer-inputs blockquote, .source-answer-decision p { margin: 0; }
+.source-answer-inputs [data-source-answer-draft-amount], .source-answer-inputs [data-source-answer-source-amounts] { font-family: var(--mono); }
+.source-answer-decision { border-inline-start: 3px solid var(--axis); }
+[data-source-answer-verdict="pass"] .source-answer-decision { border-inline-start-color: var(--good); }
+[data-source-answer-verdict="block"] .source-answer-decision { border-inline-start-color: var(--critical); }
+@media (prefers-reduced-motion: no-preference) {
+  .source-answer-check .source-answer-decision { animation: rag-arrival 380ms ease-out both; }
+}
 .rag-answer, .rag-prompt { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; }
 .rag-quote-check { margin: 8px 0; padding-inline-start: 8px; border-inline-start: 2px solid var(--border); font-size: 13px; }
 .rag-quote-check[data-quote-match="present"] { border-color: var(--accent-strong); }

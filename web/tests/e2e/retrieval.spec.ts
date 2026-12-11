@@ -196,6 +196,22 @@ test("retrieval: the sentence ID renders only the actual sentence in the matched
   await expect(first.locator(".rag-prompt")).toContainText("P1.2: Montajda 6 kayış takıldı.");
   await expect(first.locator(".rag-prompt")).not.toContainText("Kalite notu hazırlandı.");
 
+  const check = first.locator("#rr-answer-check");
+  const reveal = check.getByText("Cevabı kaynakla kontrol et", { exact: true });
+  await expect(check.locator("[data-source-answer-verdict]")).not.toBeVisible();
+  await reveal.focus();
+  await page.keyboard.press("Enter");
+  await expect(reveal).toBeFocused();
+  await expect(check.locator('[data-source-answer-verdict="pass"]')).toBeVisible();
+  await expect(check.locator("[data-source-answer-draft-amount]")).toHaveText("6");
+  await expect(check.locator("[data-source-answer-source-amounts]")).toHaveText("6");
+  await expect(check.locator("blockquote")).toHaveText("Montajda 6 kayış takıldı.");
+  await expect(check.locator("[data-source-answer-release]")).toHaveText("6.");
+  await expect(check.getByRole("link", { name: "Sohbet’te hatalı örnekleri karşılaştır" })).toHaveAttribute(
+    "href",
+    "transformer.html#sohbet/tc-answer-check",
+  );
+
   expect(await overflows(page)).toBe(false);
   await selector.selectOption("retrieved");
   await expect(cited).toHaveCount(0);
@@ -206,5 +222,6 @@ test("retrieval: the sentence ID renders only the actual sentence in the matched
   await expect(first.getByRole("status")).toContainText("Hiçbir cümle seçim eşiğine ulaşmadı.");
   await expect(first.getByRole("button", { name: "Seçilen cümleyle cevapla" })).toBeDisabled();
   await expect(first.locator("[data-evidence-first-answer]")).toHaveCount(0);
+  await expect(check).toHaveCount(0);
   void errors;
 });

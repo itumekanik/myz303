@@ -1,4 +1,6 @@
 import { runSliced } from "../../engines/run.ts";
+import { checkSourceAnswer } from "../../engines/transformer/answer-check.ts";
+import { answerCheckTotals, assessAnswerCheck } from "../../engines/transformer/answer-check-assessment.ts";
 import { replySteps, type ChatPrompt, type Reply } from "../../engines/transformer/chat.ts";
 import type { Gpt } from "../../engines/transformer/data.ts";
 import {
@@ -18,6 +20,7 @@ import {
   type EvidenceSentence,
 } from "../../engines/transformer/evidence-pointer.ts";
 import { h } from "../../shared/core.js";
+import { sourceAnswerCheckView } from "../../shared/source-answer-check.ts";
 import { int, nf, T } from "./page.ts";
 
 const conditions = ["all", "selected"] as const;
@@ -56,12 +59,20 @@ interface Replay {
   selected: EvidenceFirstRun;
 }
 
+const answerCheckId = "tc-answer-check";
+const answerCheckExamples = [
+  { id: "missing-telescope", tr: "Teleskop sorusu", en: "Telescope question" },
+  { id: "missing-badges", tr: "Rozet sorusu", en: "Badge question" },
+] as const;
+
 export interface EvidenceFirstView {
   open: boolean;
   caseId: string | null;
   inputsOpen: boolean;
   keyOpen: boolean;
   revision: number;
+  checkScoresOpen?: boolean;
+  checkLinkSeen?: boolean;
   file?: EvidenceFirstFile;
   loading?: boolean;
   loadError?: boolean;
@@ -104,6 +115,78 @@ function scores(file: EvidenceFirstFile): HTMLElement {
       ),
     ),
   );
+}
+
+function checkScoreTable(file: EvidenceFirstFile, view: EvidenceFirstView): HTMLElement {
+  const counts = answerCheckTotals(file.assessment.cases);
+  const tableTitle = T({ tr: "Cevap kontrolünün etkisi", en: "Effect of the answer check" });
+  const rows = [
+    [{ tr: "Doğru kısa cevap", en: "Correct short answer" }, counts.draftAnswerCorrect, counts.publishedAnswerCorrect, counts.answerable],
+    [
+      { tr: "Doğru cevap ve dayanak", en: "Correct answer and evidence" },
+      counts.draftGrounded,
+      counts.publishedGrounded,
+      counts.answerable,
+    ],
+    [
+      { tr: "Cevaplanamaz soruya verilen cevap", en: "Answer to an unanswerable question" },
+      counts.draftUnsupported,
+      counts.publishedUnsupported,
+      counts.unanswerable,
+    ],
+  ] as const;
+  const details = h(
+    "details",
+    { id: "tc-answer-check-scores", class: "tc-reference", open: view.checkScoresOpen },
+    h("summary", {
+      text: T({
+        tr: `Kontrol, aynı ${int(counts.answerable + counts.unanswerable)} soruda neyi değiştirdi?`,
+        en: `What changed after the check on the same ${int(counts.answerable + counts.unanswerable)} questions?`,
+      }),
+    }),
+    h(
+      "div",
+      { class: "yo-table-wrap", role: "region", tabindex: 0, "aria-label": tableTitle },
+      h(
+        "table",
+        { class: "yo-table", "aria-label": tableTitle },
+        h(
+          "thead",
+          {},
+          h(
+            "tr",
+            {},
+            h("th", { scope: "col", text: T({ tr: "Ölçüm", en: "Measure" }) }),
+            h("th", { scope: "col", text: T({ tr: "Tek cümleli GPT taslağı", en: "One-sentence GPT draft" }) }),
+            h("th", { scope: "col", text: T({ tr: "Yayımlanan cevap", en: "Released answer" }) }),
+          ),
+        ),
+        h(
+          "tbody",
+          {},
+          ...rows.map(([label, draft, published, total]) =>
+            h(
+              "tr",
+              {},
+              h("th", { scope: "row", text: T(label) }),
+              ...[draft, published].map((n) => h("td", { text: total ? int(n) + " / " + int(total) : "—" })),
+            ),
+          ),
+        ),
+      ),
+    ),
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: `${int(counts.published)} cevap yayımlandı, ${int(counts.blocked)} taslak engellendi, ${int(counts.review)} taslak elle incelemeye kaldı. GPT ${int(counts.modelAbstained)} soruda çekimser kaldı. Seçici ${int(counts.selectorAbstained)} soruda GPT’ye girdi göndermedi.`,
+        en: `The check released ${int(counts.published)} answers, blocked ${int(counts.blocked)} drafts and sent ${int(counts.review)} for manual review. GPT abstained on ${int(counts.modelAbstained)} questions. The selector skipped GPT on ${int(counts.selectorAbstained)} questions.`,
+      }),
+    }),
+  ) as HTMLDetailsElement;
+  details.addEventListener("toggle", () => {
+    if (details.isConnected) view.checkScoresOpen = details.open;
+  });
+  return details;
 }
 
 function inputPanel(condition: EvidenceFirstCondition, prompt: ChatPrompt | null): HTMLElement {
@@ -211,6 +294,13 @@ function inspect(base: Gpt, file: EvidenceFirstFile, item: EvidenceFirstCase, vi
       sameInput(item.outputs.selected.promptIds, selectedPrompt) &&
       sameReply(item.outputs.all, replay.all) &&
       sameReply(item.outputs.selected, replay.selected.reply));
+  const check = view.running
+    ? null
+    : replay
+      ? replay.selected.kind === "completed"
+        ? checkSourceAnswer(item.question, replay.selected.resolution)
+        : null
+      : assessAnswerCheck(item).check;
   const run = h("button", {
     id: "tc-evidence-first-run",
     type: "button",
@@ -354,6 +444,40 @@ function inspect(base: Gpt, file: EvidenceFirstFile, item: EvidenceFirstCase, vi
       resolve("all", all, sources, item, matches, true),
       resolve("selected", selected, chosen ? [chosen] : [], item, matches, selectedPrompt !== null),
     ),
+    h(
+      "section",
+      { class: "card eb-card tc-output", id: answerCheckId, "aria-labelledby": answerCheckId + "-title" },
+      h("h3", { id: answerCheckId + "-title", text: T({ tr: "Cevap kontrolü", en: "Answer check" }) }),
+      check
+        ? sourceAnswerCheckView(check)
+        : h("p", {
+            class: "sub",
+            text: T(
+              view.running
+                ? { tr: "Kontrol yeni GPT taslağını bekliyor.", en: "The check is waiting for the new GPT draft." }
+                : replay?.selected.kind === "context-limit"
+                  ? {
+                      tr: "Seçilen cümle bağlam sınırına sığmadı. Kontrol çalışmadı.",
+                      en: "The selected sentence exceeded the context limit. The check did not run.",
+                    }
+                  : {
+                      tr: "Seçici GPT’ye cümle göndermedi. Kontrol çalışmadı.",
+                      en: "The selector sent no sentence to GPT. The check did not run.",
+                    },
+            ),
+          }),
+      matches && item.reference === null && check?.verdict === "pass"
+        ? h("p", {
+            class: "sub",
+            "data-answer-check-false-release": "",
+            text: T({
+              tr: "Test anahtarı bu soruda çekimserlik bekliyor. Aynı sayı, kaynakta sorulan şeyden farklı bir bilgiyi anlatıyor olabilir.",
+              en: "The test key expects abstention here. The same number in a source can describe something other than what the question asks.",
+            }),
+          })
+        : null,
+      checkScoreTable(file, view),
+    ),
     key,
   );
 }
@@ -373,6 +497,12 @@ export function evidenceFirstAssessmentCard(base: Gpt, view: EvidenceFirstView, 
       render();
     }
   }
+  const linked = location.hash === "#sohbet/" + answerCheckId;
+  if (linked && !view.checkLinkSeen) {
+    view.open = true;
+    view.caseId ??= answerCheckExamples[0].id;
+  }
+  view.checkLinkSeen = linked;
   const file = view.file;
   const cases = file?.assessment.cases ?? [];
   const chosen = cases.find((item) => item.id === view.caseId) ?? cases[0];
@@ -396,6 +526,7 @@ export function evidenceFirstAssessmentCard(base: Gpt, view: EvidenceFirstView, 
     render();
   }
   picker.addEventListener("change", () => choose(picker.value));
+  const examples = answerCheckExamples.filter(({ id }) => cases.some((item) => item.id === id));
   const swap = paired
     ? h("button", {
         id: "tc-evidence-first-pair",
@@ -467,6 +598,34 @@ export function evidenceFirstAssessmentCard(base: Gpt, view: EvidenceFirstView, 
               T({ tr: "Dayanak sıralama sorusu", en: "Evidence ranking question" }),
               picker,
             ),
+            examples.length
+              ? h(
+                  "div",
+                  { class: "eb-row" },
+                  h("p", {
+                    class: "sub",
+                    text: T({
+                      tr: "Bu iki örnekte taslaktaki sayı kaynakta geçiyor. Kontrol hangi cevabı durduruyor?",
+                      en: "The draft number occurs in the source in both examples. Which answer does the check withhold?",
+                    }),
+                  }),
+                  h(
+                    "div",
+                    { class: "eb-tools", role: "group", "aria-label": T({ tr: "Cevap kontrolü örnekleri", en: "Answer check examples" }) },
+                    ...examples.map((example) => {
+                      const button = h("button", {
+                        id: "tc-answer-check-" + example.id,
+                        class: "btn small",
+                        type: "button",
+                        "aria-pressed": String(chosen.id === example.id),
+                        text: T(example),
+                      });
+                      button.addEventListener("click", () => choose(example.id));
+                      return button;
+                    }),
+                  ),
+                )
+              : null,
             swap ? h("div", { class: "eb-tools" }, swap) : null,
             inspect(base, file, chosen, view, render),
           )

@@ -223,6 +223,54 @@ test("GPT chat replays evidence selection before asking the same model for an an
   void errors;
 });
 
+test("GPT chat checks units before releasing a draft and shows what a matching number can miss", async ({ page, errors }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 320, height: 780 });
+  await open(page, "transformer.html#sohbet/tc-answer-check");
+  const panel = page.locator("#tc-evidence-first");
+  await expect(panel).toHaveAttribute("open");
+  const picker = panel.getByRole("combobox", { name: "Dayanak sıralama sorusu" });
+  await expect(picker).toHaveValue("missing-telescope");
+  const draft = panel.locator('[data-evidence-first-output="selected"]');
+  const check = panel.getByRole("region", { name: "Cevap kontrolü", exact: true });
+  const verdict = check.locator("[data-source-answer-verdict]");
+  const release = check.locator("[data-source-answer-release]");
+  await expect(draft).toContainText("Yanıt: 8 cm. Dayanak: P1.1.");
+  await expect(verdict).toHaveAttribute("data-source-answer-verdict", "block");
+  await expect(verdict).toContainText("8 cm");
+  await expect(verdict).toContainText("8 kg");
+  await expect(release).toHaveCount(0);
+
+  const run = panel.getByRole("button", { name: "Bu soruyu iki koşulda çalıştır" });
+  await run.focus();
+  await page.keyboard.press("Enter");
+  await expect(panel.locator("#tc-evidence-first-status")).toContainText("kayıtlı koşuyla eşleşti", { timeout: 35_000 });
+  await expect(verdict).toHaveAttribute("data-source-answer-verdict", "block");
+  await expect(release).toHaveCount(0);
+
+  const badge = panel.getByRole("button", { name: "Rozet sorusu" });
+  await badge.focus();
+  await page.keyboard.press("Enter");
+  await expect(picker).toHaveValue("missing-badges");
+  await expect(badge).toBeFocused();
+  await expect(verdict).toHaveAttribute("data-source-answer-verdict", "pass");
+  await expect(release).toContainText("9");
+  await expect(draft).toContainText("Arşivde 9 klasör kaldı.");
+  await expect(check.locator("[data-answer-check-false-release]")).toContainText("çekimserlik bekliyor");
+
+  await check.getByText("Kontrol, aynı 26 soruda neyi değiştirdi?").click();
+  const scores = check.getByRole("table", { name: "Cevap kontrolünün etkisi" });
+  await expect(scores.getByRole("row", { name: "Cevaplanamaz soruya verilen cevap" }).locator("td")).toHaveText(["2 / 8", "1 / 8"]);
+  expect(await overflows(page)).toBe(false);
+  await page.locator('#lang-switch [data-lang="en"]').click();
+  await expect(panel.getByRole("combobox", { name: "Evidence ranking question" })).toHaveValue("missing-badges");
+  const translated = panel.getByRole("region", { name: "Answer check", exact: true });
+  await expect(translated.getByRole("table", { name: "Effect of the answer check" })).toBeVisible();
+  await expect(translated.locator("[data-answer-check-false-release]")).toContainText("expects abstention");
+  expect(await overflows(page)).toBe(false);
+  void errors;
+});
+
 test("GPT chat assessment separates grounded answers from abstention and exposes the rubric", async ({ page, errors }) => {
   const assessment = trainedExport().assessment!;
   const sourceCase = assessment.cases.find((item) => item.source && item.expected === "abstain")!;
