@@ -9,9 +9,9 @@ on:
   push:
     branches: [main]
     tags: ["v*"]   # path filters do not apply to tags
-    paths: ["web/**", "Perceptron.py", "MLP.py", "SimpleCNN.py", "YOLO_SpaceNet.py", "YOLO_SpaceNet_data.py", "RNN_Earthquake.py", "Embeddings_Corpus.py", "Attention_Corpus.py", "corpus/**", "dashboard.py", "requirements.txt", "CHANGELOG.md", ".github/workflows/web.yml"]
+    paths: ["web/**", "Perceptron.py", "MLP.py", "SimpleCNN.py", "YOLO_SpaceNet.py", "YOLO_SpaceNet_data.py", "RNN_Earthquake.py", "Embeddings_Corpus.py", "Attention_Corpus.py", "Transformer_Corpus.py", "ViT_MNIST.py", "corpus/**", "dashboard.py", "requirements.txt", "CHANGELOG.md", ".github/workflows/web.yml"]
   pull_request:
-    paths: ["web/**", "Perceptron.py", "MLP.py", "SimpleCNN.py", "YOLO_SpaceNet.py", "YOLO_SpaceNet_data.py", "RNN_Earthquake.py", "Embeddings_Corpus.py", "Attention_Corpus.py", "corpus/**", "dashboard.py", "requirements.txt", "CHANGELOG.md", ".github/workflows/web.yml"]
+    paths: ["web/**", "Perceptron.py", "MLP.py", "SimpleCNN.py", "YOLO_SpaceNet.py", "YOLO_SpaceNet_data.py", "RNN_Earthquake.py", "Embeddings_Corpus.py", "Attention_Corpus.py", "Transformer_Corpus.py", "ViT_MNIST.py", "corpus/**", "dashboard.py", "requirements.txt", "CHANGELOG.md", ".github/workflows/web.yml"]
   workflow_dispatch:
 
 permissions:
@@ -71,6 +71,21 @@ jobs:
           python Attention_Corpus.py train --init random --epochs 1 --branches hidrolik --device cpu
           python Attention_Corpus.py fill "kanaldaki suyun [MASK] manning formülüyle hesaplanır" --init random --epochs 1 --branches hidrolik --device cpu
           python Attention_Corpus.py heads --init random --epochs 1 --branches hidrolik --device cpu
+
+      - name: The Transformer file learns its tokens, trains a small GPT for a few steps on one branch, writes, counts and trains the copying toy
+        run: |
+          small="--layers 2 --dim 32 --heads 2 --context 32 --ffn 64 --steps 30 --branches hidrolik --device cpu"
+          python Transformer_Corpus.py tokens --merges 300
+          python Transformer_Corpus.py train $small
+          python Transformer_Corpus.py generate "Kanalda akım" $small
+          python Transformer_Corpus.py ngram $small
+          python Transformer_Corpus.py lens "Kanalda akım nehir rejimindedir." $small
+          python Transformer_Corpus.py copy --steps 50
+
+      - name: The ViT file trains a ViT and chapter 3's CNN for a few steps on 500 digits (MNIST is downloaded)
+        run: |
+          python ViT_MNIST.py train --n 500 --steps 30 --device cpu
+          python ViT_MNIST.py train --model cnn --n 500 --steps 30 --device cpu
 
       - name: The dashboard starts and speaks the page's API version
         run: |

@@ -1,7 +1,8 @@
 # 8. bölüm planı: "Transformer"
 
 - **Tarih:** 2026-12-11
-- **Durum:** öneri, onay bekliyor. 0. aşamanın (ön deneme) sonuçları "0. aşamanın sonuçları"nda.
+- **Durum:** onaylandı (2026-12-11: "tamam, bitince haber ver"). 0. aşamanın (ön deneme) sonuçları "0. aşamanın
+  sonuçları"nda.
 - **Öğretim üyesinin isteği (2026-12-11):** 1.9.0 sürümünden sonra: "8. bölümle (Transformer) devam edelim".
 - **Dayanak:**
   - MYZ303E ders planının 12. haftası, "Dikkat ve Transformerlar":
@@ -177,7 +178,7 @@ ayrıntılar (dönen konum kodlaması RoPE, uzmanların karışımı, uzun bağl
 
 Maliyet: metin yazılmadığı için ajan maliyeti yalnızca incelemede.
 
-## 9. Kararlar (önerilerimle; onay bekliyor)
+## 9. Kararlar (önerilerimle; 2026-12-11'de onaylandı)
 
 1. **Örnek:** derlemde metin yazan küçük bir GPT, yanında MNIST'te bir ViT (önerim). Seçenekler:
    - (a) 7. bölümün katmanını üst üste koyan bir BERT: boşluk doldurma, yeni olan az;
@@ -367,3 +368,75 @@ getirmeli, 5. aşamada temiz bir ortamda denenecek.
   0,6 s; bir ViT görüntüsü yaklaşık 32 ms.
 - Sayfada GPT eğitimi: 2 blok ve 64 boyutla saniyede 530–870 token (makine yüklüyken). Tek dalda ilk kelimeler
   yaklaşık 410 bin token'dan sonra çıkıyor (Python'da 400 adım): sayfada 8–13 dakika. Karar 5 bundan.
+
+## 1. aşamanın sonuçları
+
+Bölümün modelleri 2026-12-11'de repo'daki `Transformer_Corpus.py` ve `ViT_MNIST.py` ile GPU'da eğitildi. Sayfanın
+sayıları `web/tools/export_transformer_assets.py`'nin yazdığı `web/public/data/transformer-models.js`'ten (1,75 MB;
+matrisler satır başına bir ölçekle 8 bit). Sayfanın motoru (`web/src/engines/transformer/`) aynı ağırlıklarla
+PyTorch'un (float64) sayılarını veriyor: skorlar, dikkat, logit lens, örnekleme, sayım modelleri, küçük GPT'lerin ve
+oyuncağın adım adım eğitimi, ViT (`web/tests/unit/transformer.test.ts`, 10 test). Geri yayılım sonlu farklarla
+denetlendi (12 düzen, en kötü göreli hata 3,4·10⁻⁶).
+
+**Bölümün GPT'si** (sinüs konumları √d ile, 4 blok, 128 boyut, 1.071.232 parametre): test kaybı 3,765 nat (8 bitle
+3,7654), 1,723 bit/karakter, şaşkınlık 43,2; en iyi adım 4.000. Kayıp parçanın ilk token'ında 4,87, 17.'de 3,77,
+128.'de 3,76. Doğrulama kaybı 0. adımda 7,70, 200.'de 5,56, 4.000.'de 3,72.
+
+| Model | Bit/karakter |
+| --- | --- |
+| **bölümün modeli** | **1,723** |
+| öğrenilen konumlar | 1,744 |
+| sinüs konumları, √d olmadan | 1,956 |
+| konum yok | 1,814 |
+| ileri beslemeli ağ yok | 1,824 |
+| dikkat yok | 2,038 |
+| normalizasyon yok | 1,696 |
+| artık bağlantı yok | 3,078 |
+| normalizasyon alt katmandan sonra | 2,985 |
+| aynısı, yavaş ayarla | 1,751 |
+| 1 blok | 1,796 |
+| 2 blok | 1,745 |
+| karakterler (bağlam 256; kelime başına 7,55 token) | 1,908 |
+| 1.000 birleştirme | 1,741 |
+| 4.000 birleştirme | 1,752 |
+| sayarak: üçlü, ikili, tekli model | 1,868; 2,051; 3,074 |
+
+0. aşamadan farklar:
+
+- Normalizasyonsuz model bu sefer bölümün modelinden biraz iyi (1,696'ya 1,723). Teori bunu söylüyor: dört blokta
+  normalizasyon gerekmiyor, derin modellerde gerekiyor.
+- İkili sayım modeli 2,142 yerine 2,051: sayım modelleri artık enterpolasyonlu Kneser–Ney.
+- **Dikkat havuzu yok.** 0. aşamadaki "ağırlığının %40–46'sını belge başına veren başlıklar" gözlemi tek tek kısa
+  cümlelerdendi. Sayfanın örnek cümlelerinde (19–23 token) 3. ve 4. blokların bazı başlıkları `[DOC]`'a %20–48
+  veriyor, ama ağırlığını eşit dağıtan bir başlık da %12–14 verirdi. 45 test belgesinin ilk 128 token'ında hiçbir
+  başlık `[DOC]`'a %5,4'ten fazla vermiyor; eşit dağıtım %3,5 verirdi.
+  Katmanlar ve Teori sekmeleri havuz iddiasını bırakıp bunu söylüyor; Katmanlar'ın tablosunda eşit dağıtım satırı
+  var. Kalan roller: blok 1 · başlık 4 ağırlığının %60'ını bir önceki token'a veriyor (ortalama 3,1 token geriye
+  bakıyor), blok 1 · başlık 1 %33; sonraki blokların başlıkları ortalama 12–24 token geriye bakıyor (eşit dağıtımda
+  31,8).
+- Kopyalama sınavı: ikinci kopyanın kaybı ilkinden düşük değil (13,67 ve 13,73 nat).
+
+**Oyuncak.** Sıçrama için iki ayar gerekti: çıkış katmanı token vektörlerinden ayrı, token vektörleri 1,0 ve konum
+vektörleri 0,1 ölçeğinde başlıyor. GPT-2'nin düzeniyle (bağlı çıkış, 0,02 ölçek) model sıçramadı. Adım boyu sabit
+0,005, 1.500 adım. 2 katman tekrarın %90'ını 900–1.200. adımlar arasında doğru tahmin ediyor; 1 katman %30
+dolayında kalıyor.
+
+**Ön eğitim ve ince ayar** (1. aşamada bir hata düzeltildi: sınıflandırıcı modelin akışını geri yayılımsız okuyordu,
+"sıfırdan" model öğrenemiyordu):
+
+| Dal başına etiketli cümle | Ön eğitimli model sabit | Bütün modelin ince ayarı | Aynı ağ sıfırdan |
+| --- | --- | --- | --- |
+| 10 | %36,8 | %37,8 | %14,6 |
+| 100 | %45,9 | %47,8 | %37,6 |
+| hepsi | %49,0 | %57,5 | %54,6 |
+
+**ViT** (öğrenilen konumlar, 4 blok, 64 boyut): test doğruluğu %96,97 (8 bitle %96,98).
+
+| Eğitim görüntüsü | ViT | CNN, 3. bölümün ağı |
+| --- | --- | --- |
+| 1.000 | %87,72 | %97,67 |
+| 5.000 | %94,42 | %98,95 |
+| 50.000 | %96,97 | %99,53 |
+
+Konumsuz %84,97; 7×7 piksellik yamalarla %98,23; küçük ViT (72.810 parametre) %95,93. Konum vektörlerinin
+benzerliği: komşu yamalarda 0,23, uzaktakilerde 0,04.

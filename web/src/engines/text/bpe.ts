@@ -65,21 +65,29 @@ class Heap {
   }
 }
 
-/** The pieces a word starts as. */
-export const letters = (w: string): string[] => {
+/**
+ * The pieces a word starts as: its characters, the last one marked with </w>. Without the mark (end = false) for
+ * chapter 8's GPT tokens, where a ▁ at the start marks the word instead.
+ */
+export const letters = (w: string, end = true): string[] => {
   const s = [...w];
-  s[s.length - 1] += END;
+  if (end) s[s.length - 1] += END;
   return s;
 };
 
 /**
  * Learns up to `merges` merges from a list of words (or their counts); yields the number of merges so far after
- * every `every` merges, so that a page can draw in between.
+ * every `every` merges, so that a page can draw in between. end = false: no </w> (chapter 8's pre-tokens).
  */
-export function* bpeSteps(input: Iterable<string> | Map<string, number>, merges: number, every = 50): Generator<number, Merge[]> {
+export function* bpeSteps(
+  input: Iterable<string> | Map<string, number>,
+  merges: number,
+  every = 50,
+  end = true,
+): Generator<number, Merge[]> {
   const freq = input instanceof Map ? input : countWords([[...input]]);
   const vocab = [...freq.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  const syms = vocab.map(letters);
+  const syms = vocab.map((w) => letters(w, end));
   const fr = vocab.map((w) => freq.get(w)!);
   const count = new Map<string, number>();
   const where = new Map<string, Set<number>>();
