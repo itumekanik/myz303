@@ -1,0 +1,99 @@
+/**
+ * Reading a trained model, as Attention_Corpus.py reads it: how far each head looks, a word's vectors in the
+ * sentences it occurs in, and whether those vectors keep the branches apart.
+ */
+import { forward, outputRows, type Weights } from "./model.ts";
+import type { Sentence } from "./sentences.ts";
+
+/**
+ * How far each head looks: the mean weight a word gives to the word d places away (d = −reach … reach; d < 0:
+ * before it), and to everything farther (the last column). heads × (2·reach + 2); head_distances() in Python.
+ */
+export function headDistances(w: Weights, rows: readonly Sentence[], reach = 6): Float64Array {
+  const cols = 2 * reach + 2;
+  const out = new Float64Array(w.heads * cols);
+  let n = 0;
+  for (const r of rows) {
+    const { A, L } = forward(w, r.ids);
+    for (let h = 0; h < w.heads; h++)
+      for (let i = 0; i < L; i++)
+        for (let j = 0; j < L; j++) {
+          const off = j - i;
+          out[h * cols + (Math.abs(off) > reach ? cols - 1 : off + reach)] += A[(h * L + i) * L + j];
+        }
+    n += L;
+  }
+  for (let k = 0; k < out.length; k++) out[k] /= n;
+  return out;
+}
+
+/** Every sentence a word occurs in, and where (a sentence twice if the word is in it twice). */
+export function occurrences(rows: readonly Sentence[], word: string): { row: Sentence; at: number }[] {
+  const out: { row: Sentence; at: number }[] = [];
+  for (const row of rows) row.words.forEach((w, at) => (w === word ? out.push({ row, at }) : null));
+  return out;
+}
+
+/**
+ * The word's vector h in each of its sentences (n × d): with the word in place, or hidden behind [MASK] (then h
+ * holds only what the context says).
+ */
+export function contextVectors(w: Weights, found: readonly { row: Sentence; at: number }[], hidden: boolean): Float64Array {
+  const out = new Float64Array(found.length * w.d);
+  found.forEach(({ row, at }, k) => {
+    const ids = Int32Array.from(row.ids);
+    if (hidden) ids[at] = w.V + 1;
+    out.set(outputRows(w, ids, [at]), k * w.d);
+  });
+  return out;
+}
+
+/** The plain average of the other words' vectors (chapter 6's answer to "what does the context say?"), n × d. */
+export function averageOfOthers(vectors: ArrayLike<number>, d: number, found: readonly { row: Sentence; at: number }[]): Float64Array {
+  const V = vectors.length / d;
+  const out = new Float64Array(found.length * d);
+  found.forEach(({ row, at }, k) => {
+    let n = 0;
+    row.ids.forEach((id, i) => {
+      if (i === at || id >= V) return;
+      for (let j = 0; j < d; j++) out[k * d + j] += vectors[id * d + j];
+      n++;
+    });
+    if (n) for (let j = 0; j < d; j++) out[k * d + j] /= n;
+  });
+  return out;
+}
+
+/** For every vector, the nearest other one (cosine); the share whose nearest one is of the same group. */
+export function nearestSameGroup(
+  X: ArrayLike<number>,
+  n: number,
+  d: number,
+  groups: ArrayLike<number | string>,
+): { share: number; nearest: Int32Array } {
+  const norms = new Float64Array(n);
+  for (let r = 0; r < n; r++) {
+    let s = 0;
+    for (let j = 0; j < d; j++) s += X[r * d + j] ** 2;
+    norms[r] = Math.max(Math.sqrt(s), 1e-12);
+  }
+  const nearest = new Int32Array(n);
+  let same = 0;
+  for (let r = 0; r < n; r++) {
+    let best = -Infinity;
+    let at = -1;
+    for (let t = 0; t < n; t++) {
+      if (t === r) continue;
+      let s = 0;
+      for (let j = 0; j < d; j++) s += X[r * d + j] * X[t * d + j];
+      s /= norms[r] * norms[t];
+      if (s > best) {
+        best = s;
+        at = t;
+      }
+    }
+    nearest[r] = at;
+    if (at >= 0 && groups[at] === groups[r]) same++;
+  }
+  return { share: n > 1 ? same / n : 0, nearest };
+}
