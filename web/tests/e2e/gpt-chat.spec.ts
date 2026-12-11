@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import type { ChatFile } from "../../src/engines/transformer/chat.ts";
+import type { EvidenceFirstFile } from "../../src/engines/transformer/evidence-first.ts";
 import type { PointerFile } from "../../src/engines/transformer/evidence-pointer.ts";
 import { expect, open, overflows, test } from "./fixtures.ts";
 
@@ -137,6 +138,88 @@ test("GPT chat compares sentence IDs and free quotations and replays a held-out 
   await englishPicker.selectOption(invalid.id);
   await expect(pointer.locator("[data-pointer-status]")).toHaveAttribute("data-pointer-status", "invalid");
   await expect(pointer.locator("[data-pointer-quote]")).toHaveCount(0);
+  void errors;
+});
+
+test("GPT chat replays evidence selection before asking the same model for an answer", async ({ page, errors }) => {
+  test.setTimeout(100_000);
+  const file = dataExport<EvidenceFirstFile>("transformer-evidence-first");
+  const item = file.assessment.cases.find((candidate) => candidate.decision.selectedId && candidate.outputs.selected.promptIds)!;
+  const skipped = file.assessment.cases.find((candidate) => !candidate.decision.selectedId)!;
+  const pair = file.assessment.cases.find((candidate) => candidate.pair)!;
+  const mate = file.assessment.cases.find((candidate) => candidate.pair === pair.pair && candidate.id !== pair.id)!;
+  const selected = item.decision.selectedId!;
+  const [passageId, position] = selected.split(".");
+  const sentence = item.passages.find((passage) => passage.id === passageId)!.sentences[Number(position) - 1];
+  await page.setViewportSize({ width: 320, height: 780 });
+  await open(page, "transformer.html#sohbet");
+  const panel = page.locator("#tc-evidence-first");
+  await expect(panel).not.toHaveAttribute("open");
+  await panel.locator("summary").first().click();
+
+  const totals = panel.getByRole("table", { name: "Aynı GPT ile ayrı tutulan sorular" });
+  for (const [condition, name] of [
+    ["all", "Tüm kaynaklarla GPT"],
+    ["selected", "Önce dayanak, sonra GPT"],
+  ] as const) {
+    const scores = file.assessment.models[condition];
+    await expect(totals.getByRole("row", { name }).locator("td")).toHaveText([
+      scores.answerCorrect + " / " + scores.answerable,
+      scores.evidenceCorrect + " / " + scores.answerable,
+      scores.fullyGrounded + " / " + scores.answerable,
+      scores.abstained + " / " + scores.unanswerable,
+    ]);
+  }
+
+  const picker = panel.getByRole("combobox", { name: "Dayanak sıralama sorusu" });
+  await picker.selectOption(item.id);
+  await expect(panel.locator("[data-evidence-first-source]")).toHaveCount(item.decision.scores.length);
+  await expect(panel.locator("[data-evidence-first-chosen]")).toHaveAttribute("data-evidence-first-chosen", selected);
+  await expect(panel.locator("[data-evidence-first-chosen]")).toContainText(sentence);
+  const outputs = panel.locator("[data-evidence-first-reply]");
+  await expect(outputs).toHaveText([item.outputs.all.text, item.outputs.selected.text]);
+  if (item.outputs.selected.answerCorrect && !item.outputs.selected.evidenceId) {
+    const selectedOutput = panel.locator('[data-evidence-first-output="selected"]');
+    await expect(selectedOutput).toContainText("Cevap doğru.");
+    await expect(selectedOutput.locator("[data-evidence-first-citation]")).toHaveCount(0);
+  }
+
+  const prompts = panel.locator("#tc-evidence-first-inputs");
+  await prompts.locator("summary").click();
+  const all = prompts.locator('[data-evidence-first-input="all"] pre');
+  const only = prompts.locator('[data-evidence-first-input="selected"] pre');
+  for (const passage of item.passages) {
+    for (let i = 0; i < passage.sentences.length; i++) {
+      const labelled = passage.id + "." + (i + 1) + ": " + passage.sentences[i];
+      await expect(all).toContainText(labelled);
+      if (labelled !== selected + ": " + sentence) await expect(only).not.toContainText(labelled);
+    }
+  }
+  await expect(only).toContainText(selected + ": " + sentence);
+  await expect(only).toContainText(item.question);
+  expect(await overflows(page)).toBe(false);
+
+  const run = panel.getByRole("button", { name: "Bu soruyu iki koşulda çalıştır" });
+  await run.focus();
+  await page.keyboard.press("Enter");
+  await expect(panel.locator("#tc-evidence-first-status")).toContainText("kayıtlı koşuyla eşleşti", { timeout: 35_000 });
+  await expect(outputs).toHaveText([item.outputs.all.text, item.outputs.selected.text]);
+  await expect(run).toBeFocused();
+
+  await picker.selectOption(skipped.id);
+  await expect(panel.locator("[data-evidence-first-chosen]")).toHaveCount(0);
+  await expect(panel.locator('[data-evidence-first-output="selected"]')).toContainText("Akış dayanak seçimi adımında durdu");
+  await prompts.locator("summary").click();
+  await expect(prompts.locator('[data-evidence-first-input="selected"]')).toContainText("GPT’ye girdi verilmedi");
+  await run.click();
+  await expect(panel.locator("#tc-evidence-first-status")).toContainText("kayıtlı koşuyla eşleşti", { timeout: 35_000 });
+
+  await picker.selectOption(pair.id);
+  await panel.getByRole("button", { name: "Aynı soruda kaynak sırasını değiştir" }).click();
+  await expect(picker).toHaveValue(mate.id);
+  await page.locator('#lang-switch [data-lang="en"]').click();
+  await expect(panel.getByRole("combobox", { name: "Evidence ranking question" })).toHaveValue(mate.id);
+  expect(await overflows(page)).toBe(false);
   void errors;
 });
 

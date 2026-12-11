@@ -186,8 +186,25 @@ test("retrieval: the sentence ID renders only the actual sentence in the matched
   await expect(lab.locator(".rag-prompt").last()).toContainText("P1.1: Kalite notu hazırlandı. P1.2: Montajda 6 kayış takıldı.");
   const quote = (await gen.locator('[data-condition="gold"] .rag-answer').textContent()) ?? "";
   await expect(lab.locator("[data-pointer-quote-reply]")).toHaveText(quote);
+
+  const first = lab.locator("#rr-evidence-first");
+  await first.getByRole("button", { name: "Kaynak cümlelerini puanla" }).click();
+  await expect(first.locator('[data-evidence-first-selected="true"]')).toContainText("Montajda 6 kayış takıldı.");
+  await expect(first.locator("[data-evidence-first-answer]")).toHaveCount(0);
+  await first.getByRole("button", { name: "Seçilen cümleyle cevapla" }).click();
+  await expect(first.locator("[data-evidence-first-answer]")).toHaveText("Yanıt: 6. Dayanak: P1.2.", { timeout: 60_000 });
+  await expect(first.locator(".rag-prompt")).toContainText("P1.2: Montajda 6 kayış takıldı.");
+  await expect(first.locator(".rag-prompt")).not.toContainText("Kalite notu hazırlandı.");
+
   expect(await overflows(page)).toBe(false);
   await selector.selectOption("retrieved");
   await expect(cited).toHaveCount(0);
+  await expect(first).toHaveCount(0);
+
+  await lab.getByRole("button", { name: "Cümle kimliğiyle çalıştır" }).click();
+  await first.getByRole("button", { name: "Kaynak cümlelerini puanla" }).click();
+  await expect(first.getByRole("status")).toContainText("Hiçbir cümle seçim eşiğine ulaşmadı.");
+  await expect(first.getByRole("button", { name: "Seçilen cümleyle cevapla" })).toBeDisabled();
+  await expect(first.locator("[data-evidence-first-answer]")).toHaveCount(0);
   void errors;
 });

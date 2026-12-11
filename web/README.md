@@ -322,6 +322,19 @@ looks up the selected ID among those sentences and renders the original text. Th
 measures answers, expected evidence, their joint success and appropriate abstention. Read the cited
 sentence alongside the answer to check whether a valid ID really supports it.
 
+### Select evidence before generating
+
+Run `python web/tools/train_transformer_evidence_first.py` from the repository root to fit the
+sentence ranker and write the frozen comparison. The ranker learns weights for features such as
+question overlap, units and wording about source authority. Validation chooses the minimum score
+and the minimum gap between the top two sentences. The same packed sentence-ID GPT answers in
+both conditions. It sees either all the input sentences or only the sentence that the ranker chose,
+with its original ID. A ranker abstention stops before generation.
+
+In RAG, score the sentences first and inspect the choice before running the answer. The Chat tab
+also includes held-out pairs with source positions swapped. The report separates the ranker's
+selection from answer and citation correctness after generation.
+
 ### From a completion to checking a claim
 
 After generating a continuation, open **Turn this beginning into a question**. The Chat tab keeps the

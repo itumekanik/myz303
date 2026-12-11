@@ -74,3 +74,28 @@ tarayıcı kaynak metnindeki “Montajda 6 kayış takıldı.” cümlesini gös
 Öğrenci pilotunun sonunda hazırlanmış bir örnek var. Cevap ilk okumaya ait doğru sayıyı veriyor,
 dayanak olarak ikinci okumayı gösteriyor. Öğrenci ilk kararını kaydediyor ve açıklamayı açıyor.
 [15 dakikalık pilot kılavuzu](09-ogrenci-pilotu.md)
+
+## Önce dayanağı seçme
+
+Yeni koşulda küçük bir eğitilmiş seçici, gönderilen kaynak cümlelerine puan verir. Doğrulamada
+belirlenen eşik ve puan farkı yeterliyse aynı GPT yalnızca bir cümleyi, özgün kimliğiyle okur.
+Öğrenci RAG laboratuvarında bu cümleyi cevaptan önce inceleyebilir. Sohbet sekmesindeki karşılaştırma
+aynı GPT'nin tüm cümlelerle nasıl cevap verdiğini ve seçicinin kararından sonra ne ürettiğini
+ayrı gösterir. Testte bazı sorular aynı metinlerle, kaynakların yeri değiştirilerek tekrar verilir.
+
+Seçicinin eğitiminden ayrı tutulan 26 örnekte tüm cümlelerle karşılaştırıldığında, tek cümleli
+koşulda kısa cevap 5/18'den 10/18'e, GPT'nin çıktısındaki doğru dayanak 7/18'den 8/18'e,
+cevapla dayanağın birlikte doğruluğu 4/18'den 6/18'e yükseldi. Uygun çekimserlik 5/8'den
+6/8'e çıktı. Seçici, üretimden önce 18 cevaplanabilir örneğin 16'sında beklenen cümleyi buldu.
+
+İstasyon örneğinde aynı GPT'nin cevabı, doğru cümle tek başına verilince 34'ten 14'e
+düzeldi. Teleskop örneğinde seçici ağırlığı bildiren cümleyi seçti ve model buradan uzunluk
+uydurdu. Bu iki sonuç, önce seçim kararını, ardından cevabın seçilen cümleyle ilişkisini
+inceleme gerekçesini gösteriyor.
+
+Seçicinin eğitiminden ayrılan 26 örnekte, tüm cümlelerle üretimden tek cümleyle üretime
+geçildiğinde kısa cevap 5/18'den 10/18'e, modelin bildirdiği doğru dayanak 7/18'den 8/18'e,
+ikisinin birlikte sağlanması 4/18'den 6/18'e çıktı. Uygun çekimserlik 5/8'den 6/8'e yükseldi.
+Seçici cevap üretiminden önce beklenen cümleyi 16/18 örnekte buldu. Kamyonet örneğinde
+seçilen cümle 12 paleti bildiriyordu. GPT 12 cevabını verdi ve kendisine bu koşulda verilmemiş
+P1.1 kimliğini yazdı. Bu örnek Sohbet sekmesinde iki aşamanın ayrı kararlarını gösterir.

@@ -5,6 +5,7 @@ import { runSliced } from "../../engines/run.ts";
 import { replySteps, type ChatPrompt } from "../../engines/transformer/chat.ts";
 import { loadPointerModel, pointerPrompt, POINTER_REPLY_TOKENS, resolvePointerReply } from "../../engines/transformer/evidence-pointer.ts";
 import type { Passage } from "./cases.ts";
+import { evidenceFirstLab } from "./evidence-first-lab.ts";
 
 export interface CitationRun {
   kind: "retrieved" | "gold";
@@ -56,6 +57,7 @@ export function citationLab(question: string, runs: readonly CitationRun[]): HTM
   }) as HTMLButtonElement;
   const status = h("p", { class: "sub", role: "status" });
   const result = h("div", { class: "rag-responses", id: "rr-pointer-results" });
+  const nextLab = h("div", { hidden: true });
   const element = h(
     "section",
     { class: "eb-rows rag-pointer", id: "rr-pointer" },
@@ -76,14 +78,21 @@ export function citationLab(question: string, runs: readonly CitationRun[]): HTM
     ),
     status,
     result,
+    nextLab,
   );
   let revision = 0;
+
+  function clearOutput() {
+    result.replaceChildren();
+    nextLab.replaceChildren();
+    nextLab.hidden = true;
+  }
 
   context.addEventListener("change", () => {
     revision++;
     start.disabled = false;
     status.textContent = "";
-    result.replaceChildren();
+    clearOutput();
   });
 
   start.addEventListener("click", async () => {
@@ -92,7 +101,7 @@ export function citationLab(question: string, runs: readonly CitationRun[]): HTM
     const request = ++revision;
     const cancelled = () => request !== revision || !element.isConnected;
     start.disabled = true;
-    result.replaceChildren();
+    clearOutput();
     status.textContent = T({ tr: "Cümle kimliği modeli hazırlanıyor…", en: "Loading the sentence-ID model…" });
     try {
       const { model } = await loadPointerModel();
@@ -144,6 +153,8 @@ export function citationLab(question: string, runs: readonly CitationRun[]): HTM
           promptView({ tr: "Cümle kimliği modelinin girdisi", en: "Sentence-ID model input" }, input.prompt),
         ),
       );
+      nextLab.replaceChildren(evidenceFirstLab(question, input, model, raw));
+      nextLab.hidden = false;
       status.textContent = T({ tr: "İki çıktı hazır.", en: "Both replies are ready." });
     } catch {
       if (!cancelled()) status.textContent = T({ tr: "Model çalıştırılamadı. Yeniden deneyin.", en: "The model run failed. Try again." });

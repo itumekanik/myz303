@@ -15,4 +15,6 @@ Pilot özeti Sohbet'e geçişi, RAG'ye geçişi ve ilk kanıt değerlendirmesine
 
 Bir oturumun sonucunda öğrencinin yaptığı son bağımsız eylemi ve yardımın ne zaman gerektiğini yazın. Öğrenci destekleyici cümleyi gösterebiliyor veya kanıtın neden yetersiz olduğunu açıklayabiliyorsa görevi tamamladı. Cümle kontrolünde beklenen açıklama, P1.1'in belgede bulunması ve P1.2'nin ilk okuma için 12 mm'yi bildirmesidir. Katılımcı bu farkı kendisi söyleyene kadar doğru seçeneği göstermeyin. Birden fazla öğrenci aynı kontrolde duraksarsa, o kontrolün etiketini, ekrandaki yerini ve ilk açılış durumunu gözden geçirin.
 
+Erken bitiren öğrenciyle RAG'deki Montaj kaydını açın. Seçicinin gösterdiği cümleyi GPT'yi çalıştırmadan önce incelemesini isteyin. Yanlış bir cümle seçilmiş olsaydı sorunun hangi aşamada başlayacağını, doğru cümle verilmesine rağmen cevap yanlış olsaydı hangi aşamaya bakacağını sorun.
+
 Tarayıcı otomasyonu pilotun mekanik akışını sınar. Okunabilirliği, öğrencinin kavramı nasıl anladığını ve hangi açıklamanın işine yaradığını öğrenci oturumunda gözlemleyin.

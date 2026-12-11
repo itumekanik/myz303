@@ -1,0 +1,157 @@
+import { h } from "../../shared/core.js";
+import { nf, T } from "../../shared/plots.ts";
+import { runSliced } from "../../engines/run.ts";
+import {
+  evidenceFirstSteps,
+  loadEvidenceFirstFile,
+  selectEvidence,
+  type EvidenceFirstFile,
+  type EvidenceSelection,
+} from "../../engines/transformer/evidence-first.ts";
+import type { PointerPrompt } from "../../engines/transformer/evidence-pointer.ts";
+import type { Gpt } from "../../engines/transformer/data.ts";
+
+const reasons = {
+  selected: {
+    tr: "Seçici bir cümle önerdi. Cevap verilmeden önce cümleyi soruyla karşılaştırın.",
+    en: "The selector proposed a sentence. Compare it with the question before asking for a reply.",
+  },
+  empty: { tr: "Puanlanacak kaynak cümlesi yok.", en: "There are no source sentences to score." },
+  threshold: { tr: "Hiçbir cümle seçim eşiğine ulaşmadı.", en: "No sentence reached the selection threshold." },
+  margin: { tr: "İlk iki cümlenin puanı birbirine çok yakın.", en: "The two highest sentence scores are too close." },
+};
+
+export function evidenceFirstLab(question: string, input: PointerPrompt, model: Gpt, fullReply: string): HTMLElement {
+  const rank = h("button", {
+    class: "btn small",
+    type: "button",
+    text: T({ tr: "Kaynak cümlelerini puanla", en: "Score the source sentences" }),
+  }) as HTMLButtonElement;
+  const answer = h("button", {
+    class: "btn small",
+    type: "button",
+    disabled: true,
+    text: T({ tr: "Seçilen cümleyle cevapla", en: "Answer with the selected sentence" }),
+  }) as HTMLButtonElement;
+  const scores = h("ol", {
+    class: "tf-notes",
+    id: "rr-evidence-first-scores",
+    "aria-label": T({ tr: "Cümlelerin seçici puanları", en: "Sentence ranking scores" }),
+  });
+  const result = h("div", { class: "rag-responses", id: "rr-evidence-first-results" });
+  const status = h("p", { class: "sub", role: "status" });
+  const rule = h("p", { class: "sub", hidden: true });
+  const element = h(
+    "section",
+    { class: "eb-rows rag-evidence-first", id: "rr-evidence-first" },
+    h("h4", { text: T({ tr: "Önce dayanağı seç, sonra cevapla", en: "Select evidence before answering" }) }),
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Küçük bir seçici, yukarıda modele gönderilen cümleleri puanlar. Bir cümle seçilirse aynı GPT yalnız o cümleyi okuyarak cevap verir. Puanları ve seçilen metni cevap üretilmeden inceleyin.",
+        en: "A small ranker scores the sentences supplied to the model above. If it selects a sentence, the same GPT reads just that sentence to answer. Inspect the scores and the selected text before generating the reply.",
+      }),
+    }),
+    h("div", { class: "eb-tools" }, rank, answer),
+    status,
+    rule,
+    scores,
+    result,
+  );
+  let file: EvidenceFirstFile | null = null;
+  let selection: EvidenceSelection | null = null;
+  const detached = () => !element.isConnected;
+
+  rank.addEventListener("click", async () => {
+    rank.disabled = true;
+    status.textContent = T({ tr: "Cümle seçici yükleniyor…", en: "Loading the sentence ranker…" });
+    try {
+      file = await loadEvidenceFirstFile();
+      if (detached()) return;
+      selection = selectEvidence(file.ranker, question, input.sentences);
+      const selected = selection.selected?.id;
+      scores.replaceChildren(
+        ...selection.candidates.map(({ sentence, score }) =>
+          h(
+            "li",
+            { "data-evidence-first-selected": sentence.id === selected ? "true" : null },
+            h("strong", { text: `${sentence.id} · ${nf(score, 3)}` }),
+            sentence.id === selected ? " · " + T({ tr: "Seçilen cümle", en: "Selected sentence" }) : "",
+            h("p", { class: "tf-text", lang: "tr", text: sentence.text }),
+          ),
+        ),
+      );
+      status.textContent = T(reasons[selection.kind]);
+      rule.textContent = T({
+        tr: `Doğrulamada seçilen puan eşiği ${nf(file.ranker.threshold, 2)}, öndeki iki aday arasındaki en küçük fark ${nf(file.ranker.margin, 2)}.`,
+        en: `Validation chose a score threshold of ${nf(file.ranker.threshold, 2)} and a minimum gap of ${nf(file.ranker.margin, 2)} between the two top candidates.`,
+      });
+      rule.hidden = false;
+      answer.disabled = !selection.selected;
+    } catch {
+      if (detached()) return;
+      rank.disabled = false;
+      status.textContent = T({ tr: "Cümle seçici yüklenemedi. Yeniden deneyin.", en: "The sentence ranker could not load. Try again." });
+    }
+  });
+
+  answer.addEventListener("click", async () => {
+    if (!file || !selection?.selected) return;
+    answer.disabled = true;
+    result.replaceChildren();
+    status.textContent = T({ tr: "GPT seçilen cümleyi okuyor…", en: "GPT is reading the selected sentence…" });
+    try {
+      const run = await runSliced(evidenceFirstSteps(model, file.ranker, question, input.sentences), detached);
+      if (!run || detached()) return;
+      if (run.kind !== "completed") {
+        status.textContent = T(
+          run.kind === "context-limit"
+            ? {
+                tr: "Seçilen cümle ve cevap bütçesi bağlam penceresine sığmadı.",
+                en: "The selected sentence and reply budget did not fit the context window.",
+              }
+            : reasons[run.selection.kind],
+        );
+        return;
+      }
+      const empty = T({ tr: "Görünür cevap üretmedi.", en: "The model produced no visible reply." });
+      result.replaceChildren(
+        h(
+          "section",
+          { class: "rag-response" },
+          h("h4", { text: T({ tr: "Tüm cümlelerle GPT", en: "GPT with all sentences" }) }),
+          h("p", { class: "tf-text", lang: "tr", text: fullReply || empty }),
+        ),
+        h(
+          "section",
+          { class: "rag-response" },
+          h("h4", { text: T({ tr: "Tek cümleyle aynı GPT", en: "The same GPT with one sentence" }) }),
+          h("p", { class: "tf-text", lang: "tr", "data-evidence-first-answer": "", text: run.text || empty }),
+          h("p", {
+            class: "sub",
+            "data-evidence-first-reference": run.resolution.kind,
+            text: run.resolution.sentence
+              ? T({
+                  tr: `Cevap ${run.resolution.sentence.id} kimliğine işaret ediyor. Cümle ile cevabı karşılaştırın.`,
+                  en: `The reply points to ${run.resolution.sentence.id}. Compare the sentence and the reply.`,
+                })
+              : T({ tr: "Cevapta çözülebilen bir kaynak kimliği yok.", en: "The reply has no resolvable source ID." }),
+          }),
+          h(
+            "details",
+            {},
+            h("summary", { text: T({ tr: "Tek cümleli model girdisi", en: "Exact input with one sentence" }) }),
+            h("pre", { class: "rag-prompt", text: run.prompt.text }),
+          ),
+        ),
+      );
+      status.textContent = T({ tr: "Cevaplar karşılaştırmaya hazır.", en: "The replies are ready to compare." });
+    } catch {
+      if (!detached())
+        status.textContent = T({ tr: "Cevap üretilemedi. Yeniden deneyin.", en: "The reply could not be generated. Try again." });
+    } finally {
+      if (!detached()) answer.disabled = false;
+    }
+  });
+  return element;
+}
