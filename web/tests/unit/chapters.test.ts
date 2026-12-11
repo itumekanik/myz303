@@ -31,7 +31,7 @@ describe("chapter discovery (scripts/chapters.mjs)", () => {
     );
     assert.deepEqual(
       chapters.map((c) => c.url),
-      ["perceptron.html", "mlp.html", "cnn.html", "yolo.html", "rnn.html", "embeddings.html", null, null], // the last two are still to come
+      ["perceptron.html", "mlp.html", "cnn.html", "yolo.html", "rnn.html", "embeddings.html", "attention.html", null], // the last one is still to come
     );
     assert.ok(!("dir" in runtimeList(chapters)[0]));
   });

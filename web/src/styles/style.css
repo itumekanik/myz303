@@ -2220,3 +2220,43 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
 /* Chapter 6, Coding tab: the corpus.zip button */
 .ec-zip { align-items: center; }
 .ec-zip-status { color: var(--muted); font-size: 0.9em; }
+
+/* Chapter 7: attention. A weight shades a word or a cell with the first series colour (one hue, light to dark);
+   the mix stops at 75% so the text on it stays readable in both themes */
+.at-sentence { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.at-word {
+  --w: 0%;
+  display: inline-grid; justify-items: center; gap: 1px; padding: 3px 8px; border: 1px solid var(--grid); border-radius: 6px;
+  font: inherit; font-size: 14px; line-height: 1.3; color: var(--text);
+  background: color-mix(in srgb, var(--series-1) calc(var(--w) * 0.75), var(--surface));
+}
+button.at-word { cursor: pointer; }
+.at-word:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.at-word.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.at-word.hidden .at-word-text { font-family: var(--mono); font-size: 12.5px; }
+.at-word.unknown { border-style: dashed; color: var(--muted); }
+.at-word-w { font-size: 10.5px; line-height: 1.1; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.at-models { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; align-items: start; }
+.at-model { display: grid; gap: 6px; min-width: 0; }
+.at-guesses { display: grid; gap: 4px; margin: 0; padding-left: 1.8em; font-size: 13.5px; }
+.at-guesses li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.at-guesses li.right .at-guess-word { font-weight: 700; color: var(--good-text); }
+.at-guess-word { min-width: 6.5em; }
+.at-tick { color: var(--good-text); font-size: 12.5px; }
+.at-matrices { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px 20px; align-items: start; }
+.at-matrix-block { display: grid; gap: 6px; min-width: 0; }
+.at-matrix-wrap { overflow-x: auto; min-width: 0; }
+.at-matrix { border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.at-matrix th { padding: 2px 5px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.at-matrix tbody th { text-align: right; }
+.at-matrix thead th { height: 6.5em; vertical-align: bottom; }
+.at-matrix thead th span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); }
+.at-matrix td {
+  --w: 0%;
+  min-width: 2.2em; padding: 3px 4px; text-align: center; color: var(--text); border: 1px solid var(--surface);
+  background: color-mix(in srgb, var(--series-1) calc(var(--w) * 0.75), var(--surface));
+}
+.at-matrix tr.mark th, .at-matrix th.mark { color: var(--accent-strong); font-weight: 700; }
+.at-step { display: grid; gap: 6px; margin-top: 4px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 8px 8px 0; }
+.at-step p { margin: 0; line-height: 1.5; }
+.at-kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px 14px; }

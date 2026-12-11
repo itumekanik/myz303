@@ -2,9 +2,13 @@
   "$schema": "../chapter.schema.json",
   "id": "attention",
   "order": 7,
-  "status": "planned",
+  "status": "ready",
   "year": "2014",
   "short": "Attention",
   "title": { "tr": "Dikkat mekanizması (Attention)", "en": "The attention mechanism" },
-  "sub": { "tr": "Ağ, girdinin nereye bakacağını öğrenir", "en": "The network learns where to look" }
+  "sub": { "tr": "Ağ, cümlenin hangi kelimesine bakacağını öğrenir", "en": "The network learns which word of a sentence to look at" },
+  "page": {
+    "title": { "tr": "Dikkat mekanizması", "en": "The attention mechanism" },
+    "tabs": ["theory", "attend", "senses", "train", "inside", "math", "code", "practice"]
+  }
 }

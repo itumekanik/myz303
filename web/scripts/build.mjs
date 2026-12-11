@@ -30,6 +30,8 @@ const TAB_LABELS = {
   quake: "Deprem",
   tokenizer: "Tokenizer",
   space: 'Gömme<span class="tab-long"> uzayı</span>', // phones show the short name
+  attend: 'Dikkat<span class="tab-long"> haritası</span>',
+  senses: "Anlamlar",
   inside: "İç yapı",
   theory: "Teori",
   play: 'Deneme<span class="tab-long"> alanı</span>', // phones show the short name

@@ -32,7 +32,14 @@ import {
   type Weights,
 } from "../../src/engines/attention/model.ts";
 import { poolAccuracy, readable, trainPoolSteps } from "../../src/engines/attention/pool.ts";
-import { averageOfOthers, contextVectors, headDistances, nearestSameGroup, occurrences } from "../../src/engines/attention/read.ts";
+import {
+  averageOfOthers,
+  contextVectors,
+  frequencyScore,
+  headDistances,
+  nearestSameGroup,
+  occurrences,
+} from "../../src/engines/attention/read.ts";
 import { chooseBlanks, corpusData, idsOf, sentencesOf } from "../../src/engines/attention/sentences.ts";
 import { branchesOf } from "../../src/engines/text/text.ts";
 
@@ -287,6 +294,13 @@ describe("attention: the shipped models", async () => {
       assert.equal(Math.round(got.top1 * got.blanks), Math.round(want.top1 * want.blanks));
       assert.equal(Math.round(got.top5 * got.blanks), Math.round(want.top5 * want.blanks));
     });
+
+  it("scores word frequency alone as Python does (the models' starting point)", () => {
+    const f = frequencyScore(full.counts, full.test);
+    const want = file.frequency.test;
+    assert.equal(f.blanks, want.blanks);
+    assert.ok(Math.abs(f.loss - want.loss) < 1e-5 && Math.abs(f.top1 - want.top1) < 1e-5 && Math.abs(f.top5 - want.top5) < 1e-5);
+  });
 
   it("reads the heads' distances as Python does", () => {
     const dist = headDistances(models.attention, full.test.slice(0, 300));

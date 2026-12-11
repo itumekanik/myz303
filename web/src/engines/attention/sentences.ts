@@ -74,9 +74,16 @@ export const VALID_SEED = 1;
 /**
  * The vocabulary and the three sets of sentences: corpus_data() in Python. `vocab` is chapter 6's (the data file's
  * words); with `branches`, only those branches, and only the words that occur at least twice in their training
- * sentences.
+ * sentences. `rows` are the corpus's sentences with chapter 6's word numbers, if they were cut already (they are
+ * not changed).
  */
-export function corpusData(docs: readonly Doc[], vocab: readonly string[], branches: readonly string[] = [], o = SENTENCE_DEFAULTS): Data {
+export function corpusData(
+  docs: readonly Doc[],
+  vocab: readonly string[],
+  branches: readonly string[] = [],
+  o = SENTENCE_DEFAULTS,
+  rows: readonly Sentence[] = sentenceRows(docs, vocab, o),
+): Data {
   const held = splitDocuments(docs);
   const picked = new Set(branches.length ? branches : docs.map((d) => d.branch));
   const learn: number[] = [];
@@ -92,24 +99,24 @@ export function corpusData(docs: readonly Doc[], vocab: readonly string[], branc
       ),
     ].map((j) => learn[j]),
   );
-  const rows = sentenceRows(docs, vocab, o).filter((r) => picked.has(docs[r.doc].branch));
+  let mine = rows.filter((r) => picked.has(docs[r.doc].branch));
   let words = [...vocab];
   if (branches.length) {
     const c = new Map<string, number>();
-    for (const r of rows) if (!held.has(r.doc) && !valid.has(r.doc)) for (const w of r.words) c.set(w, (c.get(w) ?? 0) + 1);
+    for (const r of mine) if (!held.has(r.doc) && !valid.has(r.doc)) for (const w of r.words) c.set(w, (c.get(w) ?? 0) + 1);
     words = vocab.filter((w) => (c.get(w) ?? 0) >= 2);
     const index = new Map(words.map((w, i) => [w, i]));
-    for (const r of rows) r.ids = idsOf(r.words, index, words.length);
+    mine = mine.map((r) => ({ ...r, ids: idsOf(r.words, index, words.length) }));
   }
-  const train = rows.filter((r) => !held.has(r.doc) && !valid.has(r.doc));
+  const train = mine.filter((r) => !held.has(r.doc) && !valid.has(r.doc));
   const counts = new Int32Array(words.length);
   for (const r of train) for (const id of r.ids) if (id < words.length) counts[id]++;
   return {
     vocab: words,
     index: new Map(words.map((w, i) => [w, i])),
     train,
-    valid: rows.filter((r) => valid.has(r.doc)),
-    test: rows.filter((r) => held.has(r.doc)),
+    valid: mine.filter((r) => valid.has(r.doc)),
+    test: mine.filter((r) => held.has(r.doc)),
     counts,
   };
 }

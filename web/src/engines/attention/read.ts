@@ -2,8 +2,36 @@
  * Reading a trained model, as Attention_Corpus.py reads it: how far each head looks, a word's vectors in the
  * sentences it occurs in, and whether those vectors keep the branches apart.
  */
-import { forward, outputRows, type Weights } from "./model.ts";
-import type { Sentence } from "./sentences.ts";
+import { Rand } from "../rand.ts";
+import { EVAL_SEED, forward, outputRows, SETTINGS, type Score, type Weights } from "./model.ts";
+import { chooseBlanks, type Sentence } from "./sentences.ts";
+
+/**
+ * Word frequency alone, on the same blanks as the models (the bias the models start from): every blank gets the
+ * same guess, the most frequent words first. `counts` are the training sentences' (add-one probabilities).
+ */
+export function frequencyScore(counts: ArrayLike<number>, rows: readonly Sentence[], share = SETTINGS.blanks, seed = EVAL_SEED): Score {
+  const V = counts.length;
+  const order = Array.from({ length: V }, (_, u) => u).sort((a, b) => counts[b] - counts[a] || a - b);
+  const rank = new Int32Array(V);
+  order.forEach((u, r) => (rank[u] = r));
+  let total = 0;
+  for (let u = 0; u < V; u++) total += counts[u];
+  const rand = new Rand(seed);
+  let loss = 0;
+  let top1 = 0;
+  let top5 = 0;
+  let n = 0;
+  for (const r of rows)
+    for (const i of chooseBlanks(r.ids, V, rand, share)) {
+      const u = r.ids[i];
+      loss -= Math.log((counts[u] + 1) / (total + V));
+      if (rank[u] === 0) top1++;
+      if (rank[u] < 5) top5++;
+      n++;
+    }
+  return { loss: loss / n, top1: top1 / n, top5: top5 / n, blanks: n };
+}
 
 /**
  * How far each head looks: the mean weight a word gives to the word d places away (d = −reach … reach; d < 0:

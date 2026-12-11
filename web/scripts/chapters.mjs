@@ -13,6 +13,8 @@ const TAB_IDS = [
   "quake",
   "tokenizer",
   "space",
+  "attend",
+  "senses",
   "inside",
   "theory",
   "play",

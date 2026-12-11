@@ -103,6 +103,8 @@ Object.assign(STATIC_EN, {
   "tab.quake": "Earthquake",
   "tab.tokenizer": "Tokenizer",
   "tab.space": 'Embedding<span class="tab-long"> space</span>',
+  "tab.attend": 'Attention<span class="tab-long"> map</span>',
+  "tab.senses": "Meanings",
   "tab.inside": "Inside",
   "tab.theory": "Theory",
   "tab.math": "Math",
