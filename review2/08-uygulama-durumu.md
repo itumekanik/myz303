@@ -53,3 +53,24 @@ RAG'deki Atölye örneği eğitimde görüldü. Model, doğru fiş eklenince 4 c
 birebir alıntıyla verdi. Ayrı testteki Fuar örneğinde doğru pasajı okurken 9 cevabını
 verdi ve kaynakta bulunmayan bir dayanak yazdı. Üç koşulda da ders, paketli modelin
 ürettiği metni gösteriyor.
+
+## Cümle kimliği ve pilotun son kontrolü
+
+Serbest alıntı modelinin paketli ağırlıklarından ayrıca bir cümle kimliği modeli eğitildi. Model
+`P1.2` gibi bir dayanak üretiyor. Tarayıcı, bu kimliği modele gerçekten gönderilmiş cümlelerin
+arasında arayıp metni belgeden gösteriyor. RAG aynı soru ve pasajlarla iki çıktıyı karşılaştırıyor.
+Sohbet sekmesindeki ayrı sınav, cevabı ve seçilen dayanağı birlikte ve ayrı ayrı ölçüyor.
+
+Eğitim ve doğrulama dışında tutulan 26 örneğin 18'i cevaplanabilir, 8'i yetersiz veya belirsiz
+kaynaklı. Serbest alıntıdan cümle kimliğine geçişte kısa cevap ölçütü 4/18'den 6/18'e, beklenen
+dayanak 0/18'den 10/18'e, ikisinin birlikte sağlanması 0/18'den 4/18'e çıktı. Uygun çekimserlik
+iki modelde de 5/8. Tünel örneğinde model depo kaydındaki geçerli P1.1 kimliğini seçti. Bu
+cümle tüneldeki soruyu cevaplamıyordu.
+
+Montaj kaydı cümle kimliği eğitiminden bir örnek. Serbest alıntı modeli 6 sayısını verip
+belgede bulunmayan bir dayanak yazıyor. Cümle kimliği modeli 6 cevabı için P1.2'yi seçtiğinde
+tarayıcı kaynak metnindeki “Montajda 6 kayış takıldı.” cümlesini gösteriyor.
+
+Öğrenci pilotunun sonunda hazırlanmış bir örnek var. Cevap ilk okumaya ait doğru sayıyı veriyor,
+dayanak olarak ikinci okumayı gösteriyor. Öğrenci ilk kararını kaydediyor ve açıklamayı açıyor.
+[15 dakikalık pilot kılavuzu](09-ogrenci-pilotu.md)

@@ -1,0 +1,20 @@
+{
+  "id": "source-id-curriculum-v1",
+  "provenance": "Synthetic Turkish short-answer training. The previous quotation curriculum was augmented by changing sentence placement, inserting other facts, and teaching stable passage and sentence coordinates. The worked assembly record is explicitly part of training.",
+  "training": {
+    "assembly_location": "Montajda",
+    "assembly_item": "kayış",
+    "assembly_verb": "takıldı",
+    "record_header": "Kalite notu hazırlandı.",
+    "record_summary": "Montaj çizelgesi dosyaya eklendi.",
+    "quantity": 6
+  },
+  "validation": {
+    "assembly_location": "Atölyede",
+    "assembly_item": "kasnak",
+    "assembly_verb": "takıldı",
+    "record_header": "İş emri imzalandı.",
+    "record_summary": "Bakım çizelgesi dosyaya eklendi.",
+    "quantity": 14
+  }
+}

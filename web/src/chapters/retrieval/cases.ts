@@ -45,6 +45,8 @@ export interface RagExample {
   goldEvidence: { passageId: string; sentenceIndex: number } | null;
   queries: [Text, Text];
   passages?: readonly Passage[];
+  /** Worked example used in training the sentence-ID model. */
+  pointerWorked?: true;
   /** Worked examples illustrate a single run and retain the provenance of the question/source pair. */
   worked?: {
     provenance: "training" | "held-out";
@@ -139,6 +141,27 @@ export const CASES: RagExample[] = [
       ]),
     ],
     worked: { provenance: "held-out", answer: { tr: "9 stant", en: "9 stands" } },
+  },
+  {
+    title: { tr: "Montaj kaydı", en: "Assembly record" },
+    question: { tr: "Montajda kaç kayış takıldı?", en: "How many belts were fitted during assembly?" },
+    claim: { tr: "Montajda altı kayış takıldı.", en: "Six belts were fitted during assembly." },
+    evidence: "P1",
+    goldEvidence: { passageId: "P1", sentenceIndex: 1 },
+    queries: [
+      { tr: "bakım çizelgesi", en: "maintenance schedule" },
+      { tr: "montajda kayış takıldı", en: "belts fitted during assembly" },
+    ],
+    passages: [
+      passage("P1", { tr: "Montaj tutanağı", en: "Assembly report" }, [
+        { tr: "Kalite notu hazırlandı.", en: "The quality note was prepared." },
+        { tr: "Montajda 6 kayış takıldı.", en: "Six belts were fitted during assembly." },
+      ]),
+      passage("P2", { tr: "Bakım çizelgesi", en: "Maintenance schedule" }, [
+        { tr: "Bakım çizelgesi onay bekliyor.", en: "The maintenance schedule is awaiting approval." },
+      ]),
+    ],
+    pointerWorked: true,
   },
 ];
 

@@ -1,13 +1,18 @@
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import type { ChatFile } from "../../src/engines/transformer/chat.ts";
+import type { PointerFile } from "../../src/engines/transformer/evidence-pointer.ts";
 import { expect, open, overflows, test } from "./fixtures.ts";
 
-function trainedExport(): ChatFile {
-  const asset = readFileSync(new URL("../../public/data/transformer-chat.js", import.meta.url), "utf8");
-  const window: { __AI_DATA__: Record<string, ChatFile> } = { __AI_DATA__: {} };
+function dataExport<T>(name: string): T {
+  const asset = readFileSync(new URL(`../../public/data/${name}.js`, import.meta.url), "utf8");
+  const window: { __AI_DATA__: Record<string, T> } = { __AI_DATA__: {} };
   runInNewContext(asset, { window });
-  return window.__AI_DATA__["transformer-chat"];
+  return window.__AI_DATA__[name];
+}
+
+function trainedExport(): ChatFile {
+  return dataExport<ChatFile>("transformer-chat");
 }
 
 test("GPT chat compares real completions and exposes each generated token", async ({ page, errors }) => {
@@ -56,6 +61,82 @@ test("GPT chat compares real completions and exposes each generated token", asyn
   await expect(page.getByRole("textbox", { name: "Prompt or question" })).toHaveValue("Bir deneyde gözlem neden önemli?");
   await expect(page.getByRole("checkbox", { name: /base GPT the same/ })).toBeChecked();
   await expect(outputs).toHaveCount(2);
+  void errors;
+});
+
+test("GPT chat compares sentence IDs and free quotations and replays a held-out question", async ({ page, errors }) => {
+  test.setTimeout(90_000);
+  const file = dataExport<PointerFile>("transformer-citations");
+  const item = file.assessment.cases.find((candidate) => candidate.outputs.chat.evidenceCorrect)!;
+  await page.setViewportSize({ width: 320, height: 780 });
+  await open(page, "transformer.html#sohbet");
+  const panel = page.locator("#tc-pointer");
+  await expect(panel).not.toHaveAttribute("open");
+  await panel.locator("summary").first().click();
+  const table = panel.getByRole("table", { name: "Ortak test sorularında iki model" });
+  for (const [method, name] of [
+    ["previous", "Serbest alıntı (v3)"],
+    ["chat", "Cümle kimliği"],
+  ] as const) {
+    const total = file.assessment.models[method];
+    await expect(table.getByRole("row", { name }).locator("td")).toHaveText([
+      `${total.answerCorrect} / ${total.answerable}`,
+      `${total.evidenceCorrect} / ${total.answerable}`,
+      `${total.fullyGrounded} / ${total.answerable}`,
+      `${total.abstained} / ${total.unanswerable}`,
+    ]);
+  }
+  const picker = panel.getByRole("combobox", { name: "Cümle seçimi sorusu" });
+  await picker.selectOption(item.id);
+  const previous = panel.locator('[data-pointer-model="previous"]');
+  const pointer = panel.locator('[data-pointer-model="chat"]');
+  for (const passage of item.passages)
+    for (let i = 0; i < passage.sentences.length; i++) {
+      await expect(panel.locator(`[data-pointer-source="${passage.id}.${i + 1}"]`)).toContainText(passage.sentences[i]);
+    }
+  await expect(previous.locator("[data-pointer-output]")).toHaveText(item.outputs.previous.text);
+  await expect(pointer.locator("[data-pointer-output]")).toHaveText(item.outputs.chat.text);
+  if (item.outputs.chat.validEvidence) {
+    const id = item.outputs.chat.evidenceId!;
+    const [passage, position] = id.split(".");
+    const expected = item.passages.find((value) => value.id === passage)!.sentences[Number(position) - 1];
+    await expect(pointer.locator(`[data-pointer-quote="${id}"]`)).toHaveText(expected);
+    await expect(pointer.locator("[data-pointer-status]")).toContainText("Kimlik girdide var");
+  } else await expect(pointer.locator("[data-pointer-quote]")).toHaveCount(0);
+
+  await panel.locator("#tc-pointer-inputs summary").click();
+  for (const method of ["previous", "chat"] as const) {
+    const input = panel.locator(`[data-pointer-input="${method}"]`);
+    await expect(input.locator("pre")).toContainText(item.question);
+    await expect(input).toContainText("Token kimlikleri · 0,");
+  }
+  if (item.passages.length) {
+    const first = item.passages[0];
+    await expect(panel.locator('[data-pointer-input="chat"] pre')).toContainText(`${first.id}.1: ${first.sentences[0]}`);
+    await expect(panel.locator('[data-pointer-input="previous"] pre')).toContainText(`${first.id}: ${first.sentences.join(" ")}`);
+  }
+  expect(await overflows(page)).toBe(false);
+
+  await panel.getByRole("button", { name: "Bu soruyu iki modelde yeniden çalıştır" }).click();
+  await expect(panel.locator("#tc-pointer-run-status")).toContainText("kayıtlı token dizileriyle eşleşti", { timeout: 30_000 });
+  await expect(previous.locator("[data-pointer-output]")).toHaveText(item.outputs.previous.text);
+  await expect(pointer.locator("[data-pointer-output]")).toHaveText(item.outputs.chat.text);
+  await page.locator('#lang-switch [data-lang="en"]').click();
+  const englishPicker = panel.getByRole("combobox", { name: "Sentence selection question" });
+  await expect(englishPicker).toHaveValue(item.id);
+  await expect(panel.locator("#tc-pointer-inputs")).toHaveAttribute("open");
+  expect(await overflows(page)).toBe(false);
+
+  const wrong = file.assessment.cases.find((candidate) => candidate.outputs.chat.validEvidence && !candidate.outputs.chat.evidenceCorrect)!;
+  await englishPicker.selectOption(wrong.id);
+  await expect(pointer.locator("[data-pointer-quote]")).toHaveAttribute("data-pointer-quote", wrong.outputs.chat.evidenceId!);
+  await expect(pointer.locator("[data-pointer-status]")).toHaveAttribute("data-pointer-status", "resolved");
+  await expect(pointer).toContainText("The expected evidence was missed");
+
+  const invalid = file.assessment.cases.find((candidate) => !candidate.outputs.chat.validEvidence && candidate.outputs.chat.evidenceId)!;
+  await englishPicker.selectOption(invalid.id);
+  await expect(pointer.locator("[data-pointer-status]")).toHaveAttribute("data-pointer-status", "invalid");
+  await expect(pointer.locator("[data-pointer-quote]")).toHaveCount(0);
   void errors;
 });
 

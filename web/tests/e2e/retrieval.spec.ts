@@ -164,3 +164,30 @@ test("retrieval: the held-out example gives a correct number with an invented qu
   expect(await overflows(page)).toBe(false);
   void errors;
 });
+
+test("retrieval: the sentence ID renders only the actual sentence in the matched source", async ({ page, errors }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await open(page, "retrieval.html#deneme");
+  const panel = page.locator("#panel-play");
+  await panel.getByRole("button", { name: "Cümle kimliği örneği · Montaj kaydı" }).click();
+  await expect(panel.locator('[data-rag-provenance="pointer-training"]')).toBeVisible();
+  const gen = panel.locator("#rr-generation");
+  await gen.locator("#rr-prediction").selectOption("gold");
+  await gen.getByRole("button", { name: "Üç koşulu karşılaştır" }).click();
+  const lab = gen.locator("#rr-pointer");
+  const selector = lab.getByRole("combobox", { name: "Karşılaştırma kaynağı" });
+  await expect(selector).toHaveValue("gold", { timeout: 60_000 });
+  await lab.getByRole("button", { name: "Cümle kimliğiyle çalıştır" }).click();
+  const cited = lab.locator("[data-source-id]");
+  await expect(cited).toHaveAttribute("data-source-id", "P1.2", { timeout: 60_000 });
+  await expect(cited.locator("blockquote")).toHaveText("Montajda 6 kayış takıldı.");
+  await expect(lab.locator("[data-pointer-reply]")).toContainText("P1.2");
+  await expect(lab.locator(".rag-prompt").first()).toContainText("P1: Kalite notu hazırlandı. Montajda 6 kayış takıldı.");
+  await expect(lab.locator(".rag-prompt").last()).toContainText("P1.1: Kalite notu hazırlandı. P1.2: Montajda 6 kayış takıldı.");
+  const quote = (await gen.locator('[data-condition="gold"] .rag-answer').textContent()) ?? "";
+  await expect(lab.locator("[data-pointer-quote-reply]")).toHaveText(quote);
+  expect(await overflows(page)).toBe(false);
+  await selector.selectOption("retrieved");
+  await expect(cited).toHaveCount(0);
+  void errors;
+});

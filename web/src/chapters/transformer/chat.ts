@@ -15,6 +15,7 @@ import { gptOf, type Gpt } from "../../engines/transformer/data.ts";
 import { assessmentCard, type AssessmentView } from "./assessment.ts";
 import { groundedAssessmentCard, type EvidenceView } from "./grounded-assessment.ts";
 import { gptLab, int, keepFocus, nf, pct, showToken, T } from "./page.ts";
+import { pointerAssessmentCard, type PointerView } from "./pointer-assessment.ts";
 import { chatRouteTask, takeWritingDraft } from "./route-task.ts";
 
 interface Study {
@@ -49,6 +50,7 @@ let animation = 0;
 let writingDraft: ReturnType<typeof takeWritingDraft> = null;
 const assessmentView: AssessmentView = { open: false, caseId: null, rubricOpen: false };
 const evidenceView: EvidenceView = { open: false, caseId: null };
+const pointerView: PointerView = { open: false, caseId: null, inputsOpen: false, keyOpen: false, revision: 0 };
 
 const splitLabels = {
   train: { tr: "Eğitimden", en: "From training" },
@@ -519,6 +521,7 @@ function render(): void {
         "div",
         { class: "eb-tab" },
         experiment,
+        pointerAssessmentCard(study.chat, pointerView, render),
         study.file.evidenceAssessment
           ? groundedAssessmentCard(study.file.evidenceAssessment, evidenceView, fitsInput, useAssessmentInput)
           : null,

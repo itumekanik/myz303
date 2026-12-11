@@ -308,6 +308,20 @@ in `web/tools/chat_evidence_holdout.json` are evaluated after checkpoint selecti
 reports the short-answer rule, a verbatim match to the expected citation sentence and appropriate
 abstention. The exact model answers and source passages can be inspected in the same panel.
 
+### Sentence IDs as evidence
+
+The separate `transformer-citations.js` checkpoint starts from the packaged free-quotation model
+and learns to name a source sentence such as `P1.2`. Recreate it from the repository root with
+`python web/tools/train_transformer_citations.py`. The previous model file supplies both the starting
+weights and the free-quotation comparison. The new checkpoint stays in
+`runs/transformer-chat-citations/`.
+
+The lesson runs the same question and complete passages through both models with a 32-token reply
+budget. The source formatting differs and all sentences actually sent are visible. The browser
+looks up the selected ID among those sentences and renders the original text. The held-out report
+measures answers, expected evidence, their joint success and appropriate abstention. Read the cited
+sentence alongside the answer to check whether a valid ID really supports it.
+
 ### From a completion to checking a claim
 
 After generating a continuation, open **Turn this beginning into a question**. The Chat tab keeps the

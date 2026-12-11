@@ -11,11 +11,12 @@ import {
   type Reply,
 } from "../../engines/transformer/chat.ts";
 import { gptOf, loadTransformer, type Gpt } from "../../engines/transformer/data.ts";
+import { POINTER_REPLY_TOKENS as REPLY_TOKENS } from "../../engines/transformer/evidence-pointer.ts";
 import type { Tokenizer } from "../../engines/transformer/tokens.ts";
 import type { Text } from "../../shared/chapters.ts";
 import { goldPassage, type Passage, type RagExample } from "./cases.ts";
+import { citationLab, type CitationRun } from "./citation-lab.ts";
 
-const REPLY_TOKENS = 32;
 const STAGES: Text[] = [
   { tr: "Arama sorgusu", en: "Search query" },
   { tr: "Getirilen pasajlar", en: "Retrieved passages" },
@@ -240,6 +241,7 @@ export function generationCard(example: RagExample) {
   }
   const predictionNote = h("p", { id: "rr-prediction-note", class: "sub" });
   const output = h("div", { class: "rag-responses", id: "rr-model-results" });
+  const pointer = h("div", { hidden: true });
   const compare = h("button", {
     id: "rr-generate",
     type: "button",
@@ -276,6 +278,7 @@ export function generationCard(example: RagExample) {
     output,
     diagnosis,
     sourceKey,
+    pointer,
   );
   let revision = 0;
   let selected: readonly Passage[] = [];
@@ -289,6 +292,11 @@ export function generationCard(example: RagExample) {
   }
   function list(items: readonly Passage[]): string {
     return items.map((p) => p.id).join(", ") || T({ tr: "Pasaj yok", en: "No passages" });
+  }
+
+  function clearComparison(): void {
+    pointer.hidden = true;
+    pointer.replaceChildren();
   }
 
   function setRetrieved(query: string, passages: readonly Passage[]): void {
@@ -306,6 +314,7 @@ export function generationCard(example: RagExample) {
     prediction.value = "";
     prediction.disabled = false;
     output.replaceChildren();
+    clearComparison();
     compare.disabled = false;
     stage(1);
   }
@@ -327,6 +336,7 @@ export function generationCard(example: RagExample) {
     sourceKey.open = false;
     predictionNote.textContent = "";
     output.replaceChildren();
+    clearComparison();
     try {
       const m = await model();
       if (isOutdated()) return;
@@ -361,6 +371,7 @@ export function generationCard(example: RagExample) {
         { kind: "gold", prompt: inputs.oracle, passages: goldInput, missing: noGold },
       ] as const;
       const replies: HTMLElement[] = [];
+      const comparisonRuns: CitationRun[] = [];
       for (const condition of conditions) {
         if (!condition.prompt && "missing" in condition) {
           replies.push(unavailable(condition.kind, condition.missing));
@@ -370,8 +381,21 @@ export function generationCard(example: RagExample) {
         const answer = await runSliced(replySteps(m.w, condition.prompt, REPLY_TOKENS), isOutdated);
         if (isOutdated() || !answer) return;
         replies.push(panel(condition.kind, condition.prompt, answer, m, condition.passages));
+        if (condition.kind !== "plain") {
+          comparisonRuns.push({
+            kind: condition.kind,
+            label: CONDITIONS[condition.kind],
+            prompt: condition.prompt,
+            passages: condition.passages,
+            reply: m.tok.decode(answer.ids).trim(),
+          });
+        }
       }
       output.replaceChildren(...replies);
+      if (comparisonRuns.length) {
+        pointer.replaceChildren(citationLab(example.question.tr, comparisonRuns));
+        pointer.hidden = false;
+      }
       predictionNote.textContent = T({
         tr: `Üretimden önceki tahmininiz · ${T(chosen[1])}. Cevapları okuyup her birinin kaynakla durumunu belirleyin.`,
         en: `Your prediction before generation · ${T(chosen[1])}. Read the replies and assess each against its sources.`,

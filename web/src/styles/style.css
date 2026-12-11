@@ -2355,6 +2355,7 @@ button.tf-tok { cursor: pointer; }
 .tc-evidence .yo-table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .tc-assessment-outputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 10px; }
 .tc-assessment-outputs h4, .tc-draft-title { margin: 0; }
+.tc-pointer-quote { margin: 0; border-inline-start: 3px solid var(--accent); }
 @media (prefers-reduced-motion: no-preference) {
   .tc-current { animation: tc-token-in 180ms ease-out; }
   .tc-flow li { transition: border-color 160ms, background-color 160ms; }
@@ -2472,12 +2473,15 @@ button.tf-head { cursor: pointer; }
 }
 .rag-responses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .rag-responses:empty { display: none; }
+.rag-pointer { border-top: 1px solid var(--border); padding-top: 14px; }
+.rag-pointer .rag-responses { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
 .rag-response {
   min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--grid); border-radius: 9px;
   background: var(--surface-2); overflow-wrap: anywhere;
 }
 .rag-response[data-condition="gold"] { border-color: var(--accent-strong); }
 .rag-response h3 { margin: 0 0 6px; font-size: 14px; }
+.rag-pointer .rag-response h4 { margin: 0 0 6px; font-size: 14px; }
 .rag-answer, .rag-prompt { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; }
 .rag-quote-check { margin: 8px 0; padding-inline-start: 8px; border-inline-start: 2px solid var(--border); font-size: 13px; }
 .rag-quote-check[data-quote-match="present"] { border-color: var(--accent-strong); }

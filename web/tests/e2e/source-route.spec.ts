@@ -49,6 +49,15 @@ test("source route carries a written beginning into Chat and a chosen claim into
   await expect(summary).toHaveValue(/Gözlem · Sorguyu ikinci kez yazdım\./);
   expect(await summary.inputValue()).not.toContain(claim);
 
+  const sourceCheck = worksheet.locator("#rr-pilot-source-check");
+  await sourceCheck.getByRole("radio", { name: "P1.1 cevabı destekliyor" }).check();
+  await sourceCheck.getByRole("button", { name: "Dayanağı değerlendir" }).click();
+  await expect(sourceCheck.getByRole("status")).toContainText("ikinci okumayı anlatıyor");
+  await sourceCheck.getByRole("radio", { name: "P1.1 başka okumayı anlatıyor" }).check();
+  await sourceCheck.getByRole("button", { name: "Dayanağı değerlendir" }).click();
+  await expect(sourceCheck.getByRole("status")).toContainText("P1.2 cümlesidir");
+  await expect(summary).toHaveValue(/Cümle kontrolünde ilk seçim · P1\.1 cevabı destekliyor/);
+
   await page.setViewportSize({ width: 320, height: 800 });
   expect(await overflows(page)).toBe(false);
   void errors;

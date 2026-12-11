@@ -33,6 +33,13 @@ function theory(panel: HTMLElement): void {
           en: "In chapter 6 we found passages similar to a query. In the Transformer chapter a pretrained GPT continued a text and its chat-tuned version answered questions. Now we will give the same assistant a new document and see what changes.",
         }),
       }),
+      h("p", {
+        class: "sub",
+        text: T({
+          tr: "Sonra aynı pasajla cümle kimliği modelini çalıştırın. Bu model dayanak için P1.2 gibi bir kimlik seçer. Tarayıcı cümleyi belgeden getirir. Seçilen cümlenin cevabı destekleyip desteklemediğine siz karar verin.",
+          en: "Then run the sentence-ID model with the same passage. This model selects an ID such as P1.2 for its evidence. The browser fetches the sentence from the document. Decide whether that sentence supports its reply.",
+        }),
+      }),
       h(
         "ol",
         { class: "eb-hits" },
@@ -115,6 +122,13 @@ function play(panel: HTMLElement): void {
     action.setAttribute("aria-pressed", String(index === state.example));
     return [action];
   });
+  const pointerExample = CASES.findIndex(({ pointerWorked }) => pointerWorked);
+  const pointerExampleLink = button(
+    T({ tr: "Cümle kimliği örneği · Montaj kaydı", en: "Sentence-ID example · Assembly record" }),
+    () => chooseExample(pointerExample),
+    "btn small",
+  );
+  pointerExampleLink.setAttribute("aria-pressed", String(pointerExample === state.example));
 
   const query = h("input", { type: "search", class: "eb-input eb-wide", id: "rr-query" }) as HTMLInputElement;
   const limit = h(
@@ -318,6 +332,7 @@ function play(panel: HTMLElement): void {
           { class: "eb-tools", role: "group", "aria-label": T({ tr: "İncelemek için iki örnek", en: "Two examples to inspect" }) },
           ...workedExamples,
         ),
+        h("div", { class: "eb-tools" }, pointerExampleLink),
         h("div", { class: "eb-tools" }, h("label", { for: "rr-case", text: T({ tr: "Görev", en: "Task" }) }), scenarios),
         example.worked
           ? h("p", {
@@ -334,6 +349,16 @@ function play(panel: HTMLElement): void {
                       en: "Held-out assessment example · The model did not see this question and passage during training. Inspect the differences across the three conditions.",
                     },
               ),
+            })
+          : null,
+        example.pointerWorked
+          ? h("p", {
+              class: "sub",
+              "data-rag-provenance": "pointer-training",
+              text: T({
+                tr: "Cümle kimliği eğitiminden örnek. Montaj kaydındaki iki cümlenin hangi soruya yanıt verdiğini karşılaştırın.",
+                en: "Sentence-ID training example. Compare which of the two sentences in the assembly record answers the question.",
+              }),
             })
           : null,
         h("p", { class: "eb-intro", text: T(example.question) }),
