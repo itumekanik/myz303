@@ -159,6 +159,44 @@ test.describe("chapter 7: attention", () => {
     void errors;
   });
 
+  test("inside: a sentence through the layer, number by number", async ({ page, errors }) => {
+    test.setTimeout(90_000);
+    await open(page, "attention.html#ic-yapi");
+    const root = page.locator("#ai-root");
+    await expect(root.locator(".ei-big")).toContainText('Gizlenen kelime "zayıf": z = -1,387, 1. sırada, olasılığı %9,58', {
+      timeout: 60_000,
+    });
+    // the weights of the third step add up to 100%, and they are the Attention map's
+    await expect(root.locator("table").nth(2)).toContainText("31,2%");
+    // another head, then another word that looks
+    await root.getByRole("button", { name: "1. başlık" }).click();
+    await expect(root).toContainText("1. başlık her vektörün 26.–50. sayılarını kullanır");
+    await root
+      .locator(".at-sentence")
+      .nth(1)
+      .locator("button", { hasText: /^kiriş$/ })
+      .click();
+    await expect(root).toContainText('"kiriş" gizli değil');
+    void errors;
+  });
+
+  test("math: six sections whose widgets compute with the engine", async ({ page, errors }) => {
+    test.setTimeout(90_000);
+    await open(page, "attention.html#matematik");
+    await expect(page.locator("#am-toc li")).toHaveCount(6);
+    await expect(page.locator("#am-main .katex").first()).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+    await expect(page.locator("#am-main")).toContainText("355 625");
+    // the engine's gradient against finite differences
+    const grad = page.locator("#am-grad table tbody tr").first();
+    await expect(grad).toBeVisible();
+    const [a, b] = await grad.locator("td").allTextContents();
+    expect(a.trim()).toBe(b.trim());
+    // shuffling: the model without positions changes by rounding only
+    await expect(page.locator("#am-perm")).toContainText("konumsuz", { timeout: 60_000 });
+    void errors;
+  });
+
   test("a language switch keeps the chosen sentence and model", async ({ page, errors }) => {
     test.setTimeout(90_000);
     await open(page, "attention.html#dikkat");
