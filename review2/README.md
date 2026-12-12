@@ -1,5 +1,7 @@
 # Yapay zekâ öğrenme yolu · Baştan sona denetim
 
+**12 Aralık 2026** · [Yerel main denetimi](11_2026-12-12_main-platform.md) ve [düzeltme ve doğrulama kaydı](15_2026-12-12_astra-civil.md). Aşağıda önceki incelemenin kayıtları var.
+
 11 Aralık 2026 · İncelenen kaynak `903cc4b` · Ders sürümü `1.10.0` · 76 önceliklendirilmiş bulgu
 
 > Bu klasörü Codex, `codex/astra-learning-path` dalında yazdı. Satır numaralı bağlantılar `903cc4b`'deki kaynağı
