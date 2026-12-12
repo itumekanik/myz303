@@ -79,6 +79,24 @@ export interface Data {
   counts: Int32Array;
 }
 
+/** A scoreable validation example. Unknown tokens have no output logit.
+ * Prefer readable lengths and never take a demonstration from the test set. */
+export function validationExample(data: Pick<Data, "valid" | "vocab">): (Sentence & { at: number }) | null {
+  const preferred = (s: Sentence) => s.words.length >= 8 && s.words.length <= 14;
+  for (const compact of [true, false]) {
+    for (const row of data.valid) {
+      if (preferred(row) !== compact) continue;
+      let at = -1;
+      for (let i = 1; i < row.words.length - 1; i++) {
+        const id = row.ids[i];
+        if (id >= 0 && id < data.vocab.length && (at < 0 || row.words[i].length > row.words[at].length)) at = i;
+      }
+      if (at >= 0) return { ...row, at };
+    }
+  }
+  return null;
+}
+
 /** Which training document of each branch is kept for validation (VALID_SEED in Python). */
 export const VALID_SEED = 1;
 

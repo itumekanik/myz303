@@ -10,7 +10,8 @@ export interface SourceAnswerCheck {
   sourceAmounts: string[];
 }
 
-const NUMBER = "[+−-]?[0-9]+(?:[.,][0-9]+)?";
+// Consume the whole quantity, including a detached sign or grouped thousands.
+const NUMBER = "(?:[+−-][\\p{Zs}\\t]*)?\\d+(?:[\\p{Zs}\\t]\\d{3})*(?:[.,]\\d+)?";
 const UNIT_WORD = "[\\p{L}][\\p{L}\\p{M}\\p{N}]*";
 const DRAFT_AMOUNT = new RegExp(`^(${NUMBER})(?:\\s*(${UNIT_WORD}))?\\.?$`, "u");
 const SOURCE_NUMBER = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}._,:/+±−–—%₺€$-])${NUMBER}(?![\\p{M}\\p{N}]|[.,:]\\d|[_/+±−–—-])`, "gu");
@@ -20,7 +21,16 @@ const BEFORE_AMOUNT = new RegExp(`\\d(?:\\s*${UNIT_WORD})?\\s*${RANGE_OPERATOR}\
 const AFTER_AMOUNT = new RegExp(`^\\s*${RANGE_OPERATOR}\\s*${NUMBER}`, "u");
 const REQUESTED_UNIT = new RegExp(
   `(?<![\\p{L}\\p{M}\\p{N}])(?:kaç|ne\\s+kadar|how\\s+many)\\s+(${UNIT_WORD})(?![\\p{L}\\p{M}\\p{N}/^])`,
-  "gu",
+  "giu",
+);
+// SI prefixes are case-sensitive. In particular, mPa and MPa are not interchangeable.
+const SI_SYMBOLS = new Set(["Pa", "kPa", "MPa", "GPa", "mPa", "N", "kN", "MN", "W", "kW", "MW"]);
+// Keep unitless counts in the teaching examples. An unfamiliar word after a number
+// could be a unit, so defer it rather than treating the number as a bare count.
+const COUNT_WORDS = new Set(
+  "adet tane tanesi kutu bant kayış stant palet çuval makbuz düdük tava kürek mercek perde alet saplama kelepçe kanat ekran rozet klasör iğne tencere şişe süzgeç kolon kiriş numune kat kapak".split(
+    " ",
+  ),
 );
 const UNIT_ALIASES = new Map(
   Object.entries({
@@ -56,17 +66,19 @@ const UNIT_ALIASES = new Map(
 );
 
 function unitOf(word: string | undefined): string | null {
+  if (word && SI_SYMBOLS.has(word)) return word;
   return word ? (UNIT_ALIASES.get(trLower(word.normalize("NFC"))) ?? null) : null;
 }
 
 interface Amount {
   number: string;
   unit: string | null;
+  uncertain: boolean;
   literal: string;
 }
 
 function normalizeNumber(number: string): string {
-  return number.replace("−", "-");
+  return number.replace("−", "-").replace(/\s/gu, "");
 }
 
 function sourceAmounts(text: string): Amount[] {
@@ -77,12 +89,14 @@ function sourceAmounts(text: string): Amount[] {
     const after = text.slice(match.index + number.length);
     const word = ADJACENT_WORD.exec(after);
     const unit = unitOf(word?.[2]);
-    const unitLiteral = unit && word ? word[0] : "";
+    const uncertain = !!word && !unit && !COUNT_WORDS.has(trLower(word[2]));
+    const unitLiteral = (unit || uncertain) && word ? word[0] : "";
     const suffix = after.slice(unitLiteral.length);
     // Leave numeric ranges or fractions intact, including when both endpoints have units.
-    if (BEFORE_AMOUNT.test(before) || AFTER_AMOUNT.test(suffix)) continue;
+    if (BEFORE_AMOUNT.test(before + (number.startsWith("-") ? "-" : "")) || AFTER_AMOUNT.test(suffix)) continue;
+    if (/\d[\p{Zs}\t]+$/u.test(before) || /^[\p{Zs}\t]+\d/u.test(after)) continue;
     if ((!unit && word && !word[1]) || /^\s*[/^%°₺€$]/u.test(suffix)) continue;
-    amounts.push({ number: normalizeNumber(number), unit, literal: number + unitLiteral });
+    amounts.push({ number: normalizeNumber(number), unit, uncertain, literal: number + unitLiteral });
   }
   return amounts;
 }
@@ -106,12 +120,13 @@ export function checkSourceAnswer(question: string, resolution: PointerResolutio
 
   const sameNumber = amounts.filter((amount) => amount.number === normalizeNumber(number));
   if (!sameNumber.length) return { ...compared, verdict: "block", reason: "number" };
-  const requested = new Set(
-    Array.from(trLower(question.normalize("NFC")).matchAll(REQUESTED_UNIT), ([, requestedWord]) => unitOf(requestedWord)).filter(
-      (value) => value !== null,
-    ),
-  );
-  if (requested.size > 1) return { ...compared, verdict: "review", reason: "text" };
+  const requested = new Set<string>();
+  for (const [, requestedWord] of question.normalize("NFC").matchAll(REQUESTED_UNIT)) {
+    const requestedUnit = unitOf(requestedWord);
+    if (requestedUnit) requested.add(requestedUnit);
+    else if (!COUNT_WORDS.has(trLower(requestedWord))) return { ...compared, verdict: "review", reason: "text" };
+  }
+  if (requested.size > 1 || sameNumber.some((amount) => amount.uncertain)) return { ...compared, verdict: "review", reason: "text" };
   if ((requested.size && (!unit || !requested.has(unit))) || !sameNumber.some((amount) => amount.unit === unit)) {
     return { ...compared, verdict: "block", reason: "unit" };
   }

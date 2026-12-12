@@ -15,8 +15,8 @@ import { fromBase64 } from "../../src/engines/data.ts";
 import { Rand } from "../../src/engines/rand.ts";
 import { BPE, suffixPieces, tokenCost, trainBPE, type Merge } from "../../src/engines/text/bpe.ts";
 import { corpusOf, modelOf, type CorpusFile, type ModelsFile } from "../../src/engines/text/corpus.ts";
-import { cooccurrence, idStreams, positive, ppmi, randomizedSvd, vocabulary } from "../../src/engines/text/count.ts";
-import { epochPairs, keepProbability, pairGradient, SkipGram } from "../../src/engines/text/sgns.ts";
+import { cooccurrence, idStreams, pairCounts, positive, ppmi, randomizedSvd, vocabulary } from "../../src/engines/text/count.ts";
+import { epochPairs, keepProbability, pairGradient, previewPairStep, SkipGram } from "../../src/engines/text/sgns.ts";
 import { analogy, compareSpaces, neighbours, neighbourOverlap, pca2, pick, unitRows, wordBranches } from "../../src/engines/text/space.ts";
 import { heaps, zipf } from "../../src/engines/text/stats.ts";
 import { confusion, predict, search, softmaxSteps, TfIdf } from "../../src/engines/text/tfidf.ts";
@@ -249,6 +249,33 @@ describe("text: counting and prediction on a small part of the corpus", () => {
     assert.ok(relDiff(sg.C, s.sgns.C) < 1e-9, "context vectors");
   });
 
+  it("matches a full-table step with duplicate negatives and a positive drawn as noise", () => {
+    const d = 3;
+    const W = Float64Array.from({ length: 4 * d }, (_, i) => (i - 6) / 10);
+    const C = Float64Array.from({ length: 4 * d }, (_, i) => (3 - i) / 10);
+    const noise = [2, 1, 3, 2, 1];
+    const lr = 0.025;
+    const step = previewPairStep(W, C, d, 3, 1, noise, lr);
+    const gW = new Float64Array(W.length);
+    const gC = new Float64Array(C.length);
+    const before = pairGradient(W, C, d, 3, 1, noise, gW, gC);
+    assert.equal(step.rows, 4); // W[3], C[1], C[2], C[3]
+    assert.equal(step.wordGrad, Math.hypot(...gW.subarray(3 * d)));
+    assert.equal(step.contextGrad, Math.hypot(...gC.subarray(d, 2 * d)));
+    assert.equal(step.before, before);
+    const after = pairGradient(
+      W.map((v, i) => v - lr * gW[i]),
+      C.map((v, i) => v - lr * gC[i]),
+      d,
+      3,
+      1,
+      noise,
+      gW,
+      gC,
+    );
+    assert.equal(step.after, after);
+  });
+
   it("has the gradient of the loss (finite differences)", () => {
     const r = new Rand(5);
     const d = 6;
@@ -285,6 +312,7 @@ describe("text: the whole corpus and the shipped vectors", () => {
   it("finds counting's singular values on the whole corpus", () => {
     const v = vocabulary(docs);
     const co = cooccurrence(idStreams(docs, v.index), v.words.length, 5);
+    assert.deepEqual(pairCounts(co), { diagonal: 1617, pairs: 572486 });
     const svd = finish(randomizedSvd(positive(co, ppmi(co)), 50, 0));
     assert.ok(relDiff(svd.S.subarray(0, 10), fx.ppmi.singular) < 1e-6, `${[...svd.S.subarray(0, 3)]} vs ${fx.ppmi.singular.slice(0, 3)}`);
   });

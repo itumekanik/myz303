@@ -12,6 +12,9 @@ images into ordinary JPEGs and builds two training sets for Ultralytics YOLO:
 Run:  python YOLO_SpaceNet_data.py                  the chapter's 746 tiles (about 1.9 GB to download, 130 MB kept)
       python YOLO_SpaceNet_data.py --per-city 20    a quick start: 20 tiles per city (about 200 MB)
       python YOLO_SpaceNet_data.py --check Paris_img637    draws one tile's labels into data/yolo/check/
+      python YOLO_SpaceNet_data.py --hold-out Paris   offline from cached tiles, Paris reserved for testing
+      python YOLO_SpaceNet_data.py --metric-masks     offline, revised semantic masks in a separate folder
+The two optional switches can be combined. Pass the same switches on every training/evaluation command.
 Then: python YOLO_SpaceNet.py train seg            (the other file of the chapter)
 
 Needs: pip install ultralytics rasterio shapely certifi   (OpenCV and NumPy come with ultralytics)
@@ -36,8 +39,10 @@ import certifi
 import cv2
 import numpy as np
 import rasterio
+from rasterio.features import rasterize
 from rasterio.transform import Affine
 from shapely import STRtree, force_2d, transform as map_coords
+from shapely.affinity import scale
 from shapely.geometry import LineString, Polygon, box, shape
 from shapely.ops import polygonize, unary_union
 
@@ -146,11 +151,24 @@ def classify(tags: dict) -> str | None:
     return None
 
 
-def geometry(element: dict):
+def geometry(element: dict, metric: bool = False):
     """An OSM way or relation as a shapely shape: roads are always lines (a roundabout is a closed line, not an
     area); other closed ways are areas; a multipolygon relation is the area its outer ways enclose together
     (a large park's outline is often split into several ways)."""
     if element["type"] == "relation":
+        if metric:
+            # Split all rings into faces. Keep only faces bounded on the outside by
+            # outer members, including islands inside inner rings.
+            lines = defaultdict(list)
+            for member in element.get("members", []):
+                points = [(p["lon"], p["lat"]) for p in member.get("geometry", [])]
+                if len(points) >= 2:
+                    lines[member.get("role") or "outer"].append(LineString(points))
+            if not lines["outer"]:
+                return None
+            outer = unary_union(lines["outer"])
+            faces = polygonize(lines["outer"] + lines["inner"])
+            return unary_union([p for p in faces if outer.covers(p.exterior)])
         outer = [[(p["lon"], p["lat"]) for p in m["geometry"]] for m in element.get("members", [])
                  if m.get("role") == "outer" and len(m.get("geometry", [])) >= 2]
         area = unary_union(list(polygonize([LineString(w) for w in outer]))) if outer else None
@@ -197,9 +215,24 @@ def nodata_mask(img: np.ndarray) -> np.ndarray:
     return out
 
 
-def mostly_visible(poly: Polygon, nodata: np.ndarray) -> bool:
+def projected_road(line, width_m: float, gx: float, gy: float):
+    """Buffer a pixel centreline in local metres, then return to pixel coordinates."""
+    metres = scale(line, xfact=gx, yfact=gy, origin=(0, 0))
+    return scale(metres.buffer(width_m / 2, cap_style="flat"), xfact=1/gx, yfact=1/gy, origin=(0, 0))
+
+
+def paint_polygons(mask, polys, value: int, metric: bool):
+    if metric:
+        if polys:
+            rasterize([(p, value) for p in polys], out=mask)
+    else:
+        for p in polys:   # original course labels: one outer outline per object
+            cv2.fillPoly(mask, [np.round(np.asarray(p.exterior.coords)).astype(np.int32)], value)
+
+
+def mostly_visible(poly: Polygon, nodata: np.ndarray, metric: bool = False) -> bool:
     canvas = np.zeros(nodata.shape, np.uint8)
-    cv2.fillPoly(canvas, [np.round(np.asarray(poly.exterior.coords)).astype(np.int32)], 1)
+    paint_polygons(canvas, [poly], 1, metric)
     inside = canvas.astype(bool)
     return inside.sum() == 0 or nodata[inside].mean() < 0.5
 
@@ -209,7 +242,7 @@ def yolo_line(cls: int, poly: Polygon, w: int, h: int) -> str:
     return f"{cls} " + " ".join(f"{x / w:.5f} {y / h:.5f}" for x, y in poly.exterior.coords[:-1])
 
 
-def tile_layers(meta: dict, objects: list, roads: list, tree: STRtree, road_tree: STRtree, nodata: np.ndarray) -> dict:
+def tile_layers(meta: dict, objects: list, roads: list, tree: STRtree, road_tree: STRtree, nodata: np.ndarray, metric: bool = False) -> dict:
     """All labelled polygons of one tile, in pixels, by class."""
     w, h = meta["width"], meta["height"]
     frame, tile = box(0, 0, w, h), box(*meta["bounds"])
@@ -226,9 +259,14 @@ def tile_layers(meta: dict, objects: list, roads: list, tree: STRtree, road_tree
     for i in road_tree.query(tile, predicate="intersects"):
         kind, g = roads[i]
         width_px = ROAD_WIDTH_M[kind] / metres_per_px
-        layers["road"] += polygons_px(to_pixels(g, meta).buffer(width_px / 2, cap_style="flat"), frame)
+        line = to_pixels(g, meta)
+        if metric:
+            road = projected_road(line, ROAD_WIDTH_M[kind], metres_per_px, abs(meta["transform"][4]) * 111_320)
+        else:
+            road = line.buffer(width_px / 2, cap_style="flat")
+        layers["road"] += polygons_px(road, frame)
     if nodata.any():                                       # objects mostly over the empty edge are not visible
-        layers = defaultdict(list, {c: [p for p in ps if mostly_visible(p, nodata)] for c, ps in layers.items()})
+        layers = defaultdict(list, {c: [p for p in ps if mostly_visible(p, nodata, metric)] for c, ps in layers.items()})
     return layers
 
 
@@ -248,10 +286,19 @@ def osm_elements(city: str, ms: list[dict]) -> list[dict]:
     return saved["elements"]
 
 
-def make_datasets(tiles: Path, names: list[str]) -> None:
+def tile_split(city: str, index: int, n_val: int, hold_out: str | None) -> str:
+    if city.split("_", 2)[2] == hold_out:
+        return "test"
+    return "val" if index < n_val else "train"
+
+
+def make_datasets(tiles: Path, names: list[str], hold_out=None, metric=False) -> None:
     """data/yolo/seg (polygons) and data/yolo/sem (masks) from the chosen tiles, split into train and val."""
     rng = random.Random(SEED)
-    seg, sem = OUT / "seg", OUT / "sem"
+    root = OUT / "metric" if metric else OUT
+    if hold_out:
+        root = root / "city" / hold_out
+    seg, sem = root / "seg", root / "sem"
     for d in (seg, sem):
         shutil.rmtree(d, ignore_errors=True)
     metas = [json.loads((tiles / f"{name}.json").read_text()) for name in sorted(names)]
@@ -261,21 +308,21 @@ def make_datasets(tiles: Path, names: list[str]) -> None:
     stats = defaultdict(Counter)
     for city, ms in by_city.items():
         elements = osm_elements(city, ms)
-        shapes = [(classify(el.get("tags", {})), geometry(el)) for el in elements]
+        shapes = [(classify(el.get("tags", {})), geometry(el, metric)) for el in elements]
         objects = [(c, g) for c, g in shapes if c and c != "road" and g is not None and g.geom_type in ("Polygon", "MultiPolygon") and not g.is_empty]
         roads = [(el["tags"]["highway"], g) for el, (c, g) in zip(elements, shapes) if c == "road" and g is not None and g.geom_type == "LineString"]
         tree, road_tree = STRtree([g for _, g in objects]), STRtree([g for _, g in roads])
         rng.shuffle(ms)
         n_val = round(len(ms) * VAL_SHARE)
         for k, meta in enumerate(ms):
-            split = "val" if k < n_val else "train"
+            split = tile_split(city, k, n_val, hold_out)
             name = f"{meta['city'].split('_', 2)[2]}_{meta['img']}"
             image = cv2.imread(str(tiles / f"{name}.jpg"))
             nodata = nodata_mask(image)
             if nodata.mean() > MAX_NODATA:
                 stats[split]["skipped (no image data)"] += 1
                 continue
-            layers = tile_layers(meta, objects, roads, tree, road_tree, nodata)
+            layers = tile_layers(meta, objects, roads, tree, road_tree, nodata, metric)
             w, h = meta["width"], meta["height"]
             for d in (seg, sem):
                 (d / "images" / split).mkdir(parents=True, exist_ok=True)
@@ -288,18 +335,18 @@ def make_datasets(tiles: Path, names: list[str]) -> None:
             mask = np.zeros((h, w), np.uint8)
             for cls in PAINT:
                 polys = layers[cls] + (layers["sports_field"] if cls == "green" else [])   # sports fields are mostly grass
-                for p in polys:   # one polygon at a time: in one call, OpenCV would leave where two overlap empty
-                    cv2.fillPoly(mask, [np.round(np.asarray(p.exterior.coords)).astype(np.int32)], SEM_NAMES.index(cls))
+                paint_polygons(mask, polys, SEM_NAMES.index(cls), metric)
             mask[nodata] = IGNORE
             (sem / "masks" / split).mkdir(parents=True, exist_ok=True)
             cv2.imwrite(str(sem / "masks" / split / f"{name}.png"), mask)
             stats[split]["images"] += 1
             for cls, polys in layers.items():
                 stats[split][cls] += len(polys)
+    test = "test: images/test\n" if hold_out else ""
     # the files Ultralytics reads to find the data and the class names
-    (seg / "data.yaml").write_text(f"path: {seg.resolve().as_posix()}\ntrain: images/train\nval: images/val\nnames:\n"
+    (seg / "data.yaml").write_text(f"path: {seg.resolve().as_posix()}\ntrain: images/train\nval: images/val\n{test}names:\n"
                                    + "".join(f"  {i}: {n}\n" for i, n in enumerate(SEG_NAMES)))
-    (sem / "data.yaml").write_text(f"path: {sem.resolve().as_posix()}\ntrain: images/train\nval: images/val\nmasks_dir: masks\nnames:\n"
+    (sem / "data.yaml").write_text(f"path: {sem.resolve().as_posix()}\ntrain: images/train\nval: images/val\n{test}masks_dir: masks\nnames:\n"
                                    + "".join(f"  {i}: {n}\n" for i, n in enumerate(SEM_NAMES)))
     for split, c in sorted(stats.items(), reverse=True):
         print(f"{split}: " + ", ".join(f"{k} {v}" for k, v in c.items()))
@@ -397,7 +444,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--per-city", type=int, default=0, help="download only this many tiles per city (0: all)")
     parser.add_argument("--check", metavar="NAME", help="draw the labels of one tile, e.g. Paris_img637")
+    parser.add_argument("--hold-out", choices=[city.split("_", 2)[2] for city in TILES],
+                        help="keep one whole city for the external test, using cached data only")
+    parser.add_argument("--metric-masks", action="store_true", help="new semantic masks in data/yolo/metric")
     args = parser.parse_args()
+    if args.check and (args.hold_out or args.metric_masks):
+        parser.error("--check reads the historical folders only")
     if args.check:
         print(f"wrote {check_labels(args.check)}")
         return
@@ -408,6 +460,21 @@ def main() -> None:
         chosen = rng.sample(numbers, args.per_city) if 0 < args.per_city < len(numbers) else numbers
         jobs += [(city, f"img{n}") for n in sorted(chosen)]
     tiles = OUT / "tiles"
+    if args.hold_out or args.metric_masks:
+        # Never refresh OSM or download missing imagery in a comparison experiment.
+        names = [f"{city.split('_', 2)[2]}_{img}" for city, img in jobs]
+        for name in names:
+            for ext in (".jpg", ".json"):
+                path = tiles / (name + ext)
+                if not path.is_file():
+                    raise SystemExit(f"Missing cached tile {path}. Prepare the historical dataset first.")
+        for city in TILES:
+            cache = OUT / f"osm_{city}.json"
+            saved = json.loads(cache.read_text()) if cache.is_file() else {}
+            if not {img for c, img in jobs if c == city} <= set(saved.get("tiles", [])):
+                raise SystemExit(f"Incomplete OSM cache {cache}. Prepare the historical dataset first.")
+        make_datasets(tiles, names, args.hold_out, args.metric_masks)
+        return
     tiles.mkdir(parents=True, exist_ok=True)
     print(f"downloading {len(jobs)} tiles from SpaceNet (CC BY-SA 4.0)", flush=True)
     done = total = 0

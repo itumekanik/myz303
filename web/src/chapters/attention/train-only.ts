@@ -116,6 +116,7 @@ function example(file: TrainOnlyFile): HTMLElement {
 }
 
 export function trainOnlyCard(): HTMLElement {
+  const restoreModel = document.activeElement?.id === "aw-clean-model";
   const body = h("div", { class: "eb-rows" });
   const details = h(
     "details",
@@ -160,6 +161,10 @@ export function trainOnlyCard(): HTMLElement {
           }),
           example(file),
         );
+        // The selector did not exist when keepFocus() ran. Never steal focus
+        // from someone who has moved on while the file was loading.
+        if (restoreModel && details.isConnected && details.open && document.activeElement === document.body)
+          (body.querySelector("#aw-clean-model") as HTMLSelectElement | null)?.focus({ preventScroll: true });
       })
       .catch(() => {
         const retry = h("button", { class: "btn", type: "button", text: T({ tr: "Yeniden dene", en: "Try again" }) });

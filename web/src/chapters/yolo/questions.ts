@@ -225,7 +225,7 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "IoU'yu hesaplamak daha hızlı olduğu için", en: "Because IoU is quicker to compute" },
+              text: { tr: "IoU, merkez uzaklığından daha hızlı hesaplanır", en: "IoU takes less time to compute than centre distance" },
               why: {
                 tr: "Uzaklık daha da hızlı hesaplanır. Sebep hız değil, ölçek.",
                 en: "A distance is even quicker. The reason is not speed but scale.",
@@ -233,12 +233,12 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
             },
             {
               text: {
-                tr: "Uzaklık kutunun boyutunu görmediği için: aynı kayma küçük bir evde büyük, büyük bir depoda küçük bir hatadır",
-                en: "Because distance ignores the box's size: the same shift is a big mistake for a small house and a small one for a large warehouse",
+                tr: "IoU aynı kaymayı kutunun boyutuna göre değerlendirir",
+                en: "IoU assesses the same shift relative to the size of each box",
               },
             },
             {
-              text: { tr: "Merkezler her zaman aynı noktaya düştüğü için", en: "Because the centres always fall on the same point" },
+              text: { tr: "Gerçek ve tahmini kutunun merkezleri hep çakışır", en: "The predicted and reference centres always coincide" },
               why: {
                 tr: "Merkezler aynı olsa bile kutuların boyları farklı olabilir; uzaklık 0 olur, kutu yine de yanlıştır.",
                 en: "Even with the same centre the boxes can differ in size; the distance is 0 and the box is still wrong.",
@@ -421,24 +421,21 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Aynı binanın kopyaları kalır", en: "Copies of the same building stay" },
+              text: { tr: "Aynı binaya ait daha çok kopya kutu kalır", en: "More duplicate boxes survive for each building" },
               why: {
                 tr: "Kopyalar çok örtüştüğü için düşük eşikte zaten silinir. Kopyalar yüksek eşikte kalır.",
                 en: "Copies overlap a lot, so a low threshold removes them anyway. Copies stay with a high threshold.",
               },
             },
             {
-              text: { tr: "Model daha yavaş çalışır", en: "The model runs slower" },
+              text: { tr: "Tahmin aşamasında model belirgin biçimde yavaşlar", en: "The model becomes much slower during inference" },
               why: {
                 tr: "Ağın kendisi aynı kalır; NMS'in eşiği yalnızca son işlemeyi etkiler.",
                 en: "The network itself is unchanged; the NMS threshold only affects the post-processing.",
               },
             },
             {
-              text: {
-                tr: "Birbirine değen iki gerçek bina tek binaya iner: biraz örtüşen kutular da silinir",
-                en: "Two real buildings that touch become one: boxes that overlap even a little are removed",
-              },
+              text: { tr: "Komşu binaların kutuları da elenebilir", en: "Boxes for neighbouring buildings may be removed" },
             },
           ],
           answer: 2,
@@ -453,20 +450,17 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           q: { tr: "YOLO26'nın bire bir başı neden NMS'e ihtiyaç duymaz?", en: "Why does YOLO26's one-to-one head need no NMS?" },
           options: [
             {
-              text: {
-                tr: "Eğitimde her nesneye tek bir aday atanır; ağ öteki adaylara düşük skor vermeyi öğrenir",
-                en: "In training each object is assigned a single candidate; the network learns to give the other candidates low scores",
-              },
+              text: { tr: "Her nesne tek bir adayla eşleştirilerek eğitilir", en: "Training assigns each object to one candidate" },
             },
             {
-              text: { tr: "Yalnızca en kaba ızgarayı kullandığı için", en: "Because it uses only the coarsest grid" },
+              text: { tr: "Aday üretimini en kaba ızgarayla sınırlar", en: "Candidate generation uses only the coarsest grid" },
               why: {
                 tr: "Üç ölçeğin hepsi kullanılır; aday sayısı aynıdır (8400).",
                 en: "All three scales are used; the number of candidates is the same (8400).",
               },
             },
             {
-              text: { tr: "NMS'i ağın içinde, son katmanda yaptığı için", en: "Because it does NMS inside the network, in the last layer" },
+              text: { tr: "Son katmanda örtüşen adaylara NMS uygular", en: "The final layer applies NMS to overlapping candidates" },
               why: {
                 tr: "NMS ağın içine taşınmadı; kopyaların hiç oluşmaması öğretildi. Ağ yalnızca en yüksek skorlu adayları seçer.",
                 en: "NMS was not moved into the network; the network was taught not to make copies at all. Only the top-scoring candidates are picked.",
@@ -576,27 +570,27 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Sigmoid'in türevi daha kolay hesaplandığı için", en: "Because the sigmoid's derivative is easier to compute" },
+              text: { tr: "Sigmoid türevini hesaplamanın daha kolay olması", en: "The derivative of a sigmoid is easier to compute" },
               why: {
                 tr: "İkisinin de türevi kolaydır (çapraz entropiyle ikisinde de p − y). Sebep türev değil, olasılıkların toplamı.",
                 en: "Both have easy derivatives (with cross-entropy, p − y in both). The reason is not the derivative but the sum of the probabilities.",
               },
             },
             {
-              text: { tr: "Softmax 8400 aday için çok yavaş olduğu için", en: "Because softmax is too slow for 8400 candidates" },
+              text: { tr: "Softmax hesabının 8400 adayda çok yavaş olması", en: "Computing softmax for 8400 candidates is too slow" },
               why: {
                 tr: "Softmax birkaç sınıf üzerinde çok ucuzdur. Sorun, olasılıkları toplamı 1 olmaya zorlamasıdır.",
                 en: "A softmax over a few classes is very cheap. The problem is that it forces the probabilities to sum to 1.",
               },
             },
             {
-              text: {
-                tr: "Softmax skorların toplamını 1 yapar; oysa bir adayın hiçbir nesneye ait olmaması (boş zemin) olağandır",
-                en: "Softmax makes the scores sum to 1, yet a candidate belonging to no object (empty ground) is the usual case",
-              },
+              text: { tr: "Boş zeminde tüm skorların düşük kalabilmesi", en: "All class scores can stay low on empty ground" },
             },
             {
-              text: { tr: "Sigmoid'in çıktısı 0 ile 1 arasında olmadığı için", en: "Because the sigmoid's output is not between 0 and 1" },
+              text: {
+                tr: "Sigmoid skorlarının 0–1 aralığının dışına çıkabilmesi",
+                en: "Sigmoid scores can lie outside the interval from 0 to 1",
+              },
               why: { tr: "Sigmoid'in çıktısı tam da 0 ile 1 arasındadır.", en: "The sigmoid's output is exactly between 0 and 1." },
             },
           ],
@@ -615,18 +609,18 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Parlaklığı biraz değiştirmek", en: "Changing the brightness a little" },
+              text: { tr: "Karedeki parlaklığı biraz değiştirmek", en: "Changing the brightness of the whole image slightly" },
               why: { tr: "Bu ikisinde de uygundur: ışık her fotoğrafta değişir.", en: "That suits both: light changes in every photo." },
             },
             {
-              text: { tr: "Görüntüyü yatay çevirmek (sol-sağ)", en: "Flipping the image horizontally (left-right)" },
+              text: { tr: "Görüntüyü soldan sağa aynalamak", en: "Reflecting the image from left to right" },
               why: {
                 tr: "Sol-sağ çevirme sokak fotoğraflarında da uygundur: ayna görüntüsündeki bir araba yine arabadır.",
                 en: "A left-right flip suits street photos too: a mirrored car is still a car.",
               },
             },
             {
-              text: { tr: "Görüntüyü dikey çevirmek ya da 90° döndürmek", en: "Flipping the image vertically or turning it by 90°" },
+              text: { tr: "Kareyi dikey çevirmek veya 90° döndürmek", en: "Flipping the tile vertically or rotating it by 90°" },
             },
           ],
           answer: 2,
@@ -724,7 +718,7 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Kesinlik ve duyarlılık mutlaka birlikte artar", en: "Precision and recall must both rise" },
+              text: { tr: "Kesinlik ve duyarlılık birlikte yükselmek zorundadır", en: "Precision and recall must both increase" },
               why: {
                 tr: "Eklenen tahminlerin doğruluğuna bakın. Listeye yalnızca yanlış tahmin gelirse kesinlik düşer ve bulunan referans sayısı aynı kalır.",
                 en: "Inspect the newly admitted predictions. If they are all false positives, precision falls and the number of detected references stays the same.",
@@ -732,19 +726,22 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
             },
             {
               text: {
-                tr: "Duyarlılık artabilir veya aynı kalabilir. Kesinlik iki yönde de değişebilir.",
-                en: "Recall can rise or stay the same. Precision can move in either direction.",
+                tr: "Duyarlılık azalmaz, kesinlik artabilir veya düşebilir",
+                en: "Recall cannot fall, while precision may rise or fall",
               },
             },
             {
-              text: { tr: "mAP değişir", en: "The mAP changes" },
+              text: {
+                tr: "Yeni çalışma eşiği, aynı tahmin listesinin mAP değerini değiştirir",
+                en: "The new operating threshold changes mAP for the same ranked list",
+              },
               why: {
                 tr: "Aynı tam tahmin listesinde AP skora göre sıralamanın tamamını özetler. Seçilen çalışma eşiği bu listede bir nokta belirler.",
                 en: "For the same complete prediction list, AP summarizes the entire ranking. The operating threshold selects one point on that list.",
               },
             },
             {
-              text: { tr: "Kesinlik artar, duyarlılık düşer", en: "Precision rises, recall falls" },
+              text: { tr: "Kesinlik artarken duyarlılık zorunlu olarak azalır", en: "Precision must increase while recall decreases" },
               why: {
                 tr: "Sıralama sabitse eşiği düşürmek, bulunan referansların sayısını azaltmaz. Kesinlik yeni tahminlerin bileşimine göre değişir.",
                 en: "With a fixed ranking, lowering the threshold cannot remove any of the references already found. Precision depends on the mix of new predictions.",
@@ -854,19 +851,22 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           options: [
             {
               text: {
-                tr: "Uydu çatıyı görür: saçak taşmaları ve eğik çekimde görünen cephe de maskeye girer",
-                en: "The satellite sees the roof: the eaves, and on an oblique shot the facade, fall into the mask too",
+                tr: "Çatı maskesi saçakları ve görünen cepheyi de kapsayabilir",
+                en: "The roof mask can also include eaves and parts of the visible facade",
               },
             },
             {
-              text: { tr: "Model binanın kat sayısını alana kattığı için", en: "Because the model adds the number of storeys to the area" },
+              text: { tr: "Model alanı hesaplarken kat sayısını da kullanır", en: "The model uses the storey count in its area estimate" },
               why: {
                 tr: "Tepeden çekilmiş bir görüntüde kat sayısı görünmez; maske yalnızca görünen yüzeyi kaplar.",
                 en: "A top-down image does not show the storeys; the mask covers only the visible surface.",
               },
             },
             {
-              text: { tr: "Piksellerin hepsi aynı alanı temsil etmediği için", en: "Because not every pixel stands for the same area" },
+              text: {
+                tr: "Aynı karede pikseller farklı zemin alanları temsil eder",
+                en: "Pixels within one tile represent different ground areas",
+              },
               why: {
                 tr: "Aynı karede her piksel aynı zemin alanıdır (bizim karelerde Paris'te 0,20 m × 0,30 m). Fark çatı ile taban arasındadır.",
                 en: "Within a tile every pixel is the same ground area (0.20 m × 0.30 m in Paris for our tiles). The difference is between roof and footprint.",
@@ -888,7 +888,7 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Aynı mAP: binalar her şehirde benzer görünür", en: "The same mAP: buildings look alike in every city" },
+              text: { tr: "Benzer bina biçimleri sayesinde mAP aynı kalır", en: "Similar building shapes keep mAP unchanged" },
               why: {
                 tr: "Çatı malzemesi, renkler, yapı tipi ve dokusu şehirden şehre değişir; model yalnızca eğitimde gördüklerini iyi bilir.",
                 en: "Roof materials, colours, building types and the urban fabric change from city to city; the model only knows well what it saw in training.",
@@ -896,8 +896,8 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
             },
             {
               text: {
-                tr: "Model hiç çalışmaz, çünkü İstanbul eğitim verisinde yok",
-                en: "The model does not work at all, because Istanbul is not in the training data",
+                tr: "Eğitimde İstanbul bulunmadığından model tahmin üretemez",
+                en: "The model cannot predict because Istanbul was absent from training",
               },
               why: {
                 tr: "Model bir şehrin adını bilmez; benzer çatıları yine bulur. Sorun sıfır değil, düşen bir başarıdır.",
@@ -905,10 +905,7 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
               },
             },
             {
-              text: {
-                tr: "Başarı muhtemelen düşer; İstanbul'dan etiketli birkaç yüz kareyle ince ayar yapmak gerekir",
-                en: "Success will probably drop; it needs fine-tuning with a few hundred labelled tiles from Istanbul",
-              },
+              text: { tr: "Şehirler arasındaki farklar başarıyı düşürebilir", en: "Differences between cities may lower accuracy" },
             },
           ],
           answer: 2,
@@ -973,27 +970,24 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Doğruluğu %90; iyi bir model", en: "Its accuracy is 90%; a good model" },
+              text: { tr: "%90 doğruluk iyi bir hasar tespiti gösterir", en: "90% accuracy indicates good damage detection" },
               why: {
                 tr: "Doğruluk gerçekten %90 ama model tek bir hasarlı binayı bile bulmuyor. Dengesiz veride doğruluk yanıltır.",
                 en: "The accuracy is indeed 90%, but the model finds not a single damaged building. On imbalanced data, accuracy misleads.",
               },
             },
             {
-              text: {
-                tr: "Doğruluğu %90, duyarlılığı 0: hiçbir hasarlı binayı bulmuyor",
-                en: "Its accuracy is 90% and its recall 0: it finds no damaged building",
-              },
+              text: { tr: "Doğruluk %90, hasar duyarlılığı %0’dır", en: "Accuracy is 90% and damage recall is 0%" },
             },
             {
-              text: { tr: "Kesinliği 1", en: "Its precision is 1" },
+              text: { tr: "Hasarlı sınıfı için kesinlik %100’dür", en: "Precision for the damaged class is 100%" },
               why: {
                 tr: 'Model hiç "hasarlı" demediği için TP + FP = 0: kesinlik tanımsızdır (0/0).',
                 en: 'The model never says "damaged", so TP + FP = 0: precision is undefined (0/0).',
               },
             },
             {
-              text: { tr: "Özgüllüğü 0", en: "Its specificity is 0" },
+              text: { tr: "Sağlam binalar için özgüllük %0’dır", en: "Specificity for intact buildings is 0%" },
               why: {
                 tr: 'Tersine: 90 sağlam binanın hepsine "sağlam" dedi, özgüllük TN / (TN + FP) = 90/90 = 1.',
                 en: 'The opposite: it called all 90 sound buildings "sound"; specificity TN / (TN + FP) = 90/90 = 1.',
@@ -1045,27 +1039,24 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Model arka planı hiç tahmin etmez", en: "The model never predicts background" },
+              text: { tr: "Model arka plan sınıfını hiç tahmin etmez", en: "The model never predicts the background class" },
               why: {
                 tr: "Arka plan satırı doludur: orası kaçırılan nesnelerdir (FN). Boş olan yalnızca köşe hücresi.",
                 en: "The background row is not empty: it holds the missed objects (FN). Only the corner cell is empty.",
               },
             },
             {
-              text: { tr: "Eşik 0,001 olduğu için", en: "Because the threshold is 0.001" },
+              text: { tr: "0,001 güven eşiği bu hücreyi boş bırakır", en: "The 0.001 confidence threshold empties this cell" },
               why: {
                 tr: "Eşik FP sayısını değiştirir, köşe hücresini değil; o hücre her eşikte boştur.",
                 en: "The threshold changes the number of FPs, not the corner cell; that cell is empty at every threshold.",
               },
             },
             {
-              text: {
-                tr: 'O hücre TN olurdu, ama bir görüntüdeki "boş yerler" sayılamaz',
-                en: 'That cell would be TN, but the "empty places" of an image cannot be counted',
-              },
+              text: { tr: "Tespitte sayılabilir bir TN kümesi yoktur", en: "Detection has no defined set of true negatives" },
             },
             {
-              text: { tr: "Doğrulama karelerinin hepsinde nesne olduğu için", en: "Because every validation tile has objects" },
+              text: { tr: "Doğrulama karelerinin her birinde nesne vardır", en: "Every validation tile contains at least one object" },
               why: {
                 tr: "Doğrulamada nesnesiz 13 kare var; yine de köşe boştur. Neden sayılamadığıdır.",
                 en: "Validation has 13 tiles without objects; the corner is empty all the same. It is about what cannot be counted.",
@@ -1142,27 +1133,24 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Model çok kötü; yeniden eğitilmeli", en: "The model is very bad; retrain it" },
+              text: { tr: "Model zayıf kaldığı için yeniden eğitim gerekiyor", en: "Poor model quality calls for another training run" },
               why: {
                 tr: "Aynı modelin mAP50'si 0,49 ve eşik 0,25'te yalnızca 647 FP'si var. Sayı modelden değil eşikten geliyor.",
                 en: "The same model has a mAP50 of 0.49 and only 647 FPs at threshold 0.25. The number comes from the threshold, not the model.",
               },
             },
             {
-              text: {
-                tr: "Matris, doğrulamanın güven eşiği olan 0,001 ile dolduruldu",
-                en: "The matrix was filled at validation's confidence threshold, 0.001",
-              },
+              text: { tr: "Doğrulamada 0,001 güven eşiği kullanıldı", en: "Validation used a confidence threshold of 0.001" },
             },
             {
-              text: { tr: "NMS çalışmadı", en: "NMS did not run" },
+              text: { tr: "Doğrulamada örtüşen kutulara NMS uygulanmadı", en: "NMS was skipped for overlapping boxes in validation" },
               why: {
                 tr: "NMS çalıştı (IoU 0,7). Kalan kutuların çoğunun skoru 0,25'in altında; 0,001 eşiği hepsini sayar.",
                 en: "NMS ran (IoU 0.7). Most of the boxes left score below 0.25; a threshold of 0.001 counts them all.",
               },
             },
             {
-              text: { tr: "IoU eşiği çok yüksek", en: "The IoU threshold is too high" },
+              text: { tr: "Eşleştirme için fazla yüksek bir IoU eşiği seçildi", en: "The matching IoU threshold was set too high" },
               why: {
                 tr: "0,5 olağan eşiktir ve mAP50 ile aynıdır. FP'lerin çoğu hiçbir nesneye yakın değil.",
                 en: "0.5 is the usual threshold, the same as mAP50's. Most FPs are near no object at all.",
@@ -1192,7 +1180,7 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
               },
             },
             {
-              text: { tr: "O sınıfın AP'sini", en: "That class's AP" },
+              text: { tr: "O sınıfın ortalama kesinliğini (AP)", en: "That class’s average precision (AP)" },
               why: {
                 tr: "AP bütün eşiklerin üzerinden hesaplanır; matris tek bir eşiktedir.",
                 en: "AP is computed over all thresholds; the matrix is at one threshold.",
@@ -1218,21 +1206,30 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Model öğrenmeyi sürdürüyor; last.pt kullanılır", en: "The model keeps learning; use last.pt" },
+              text: {
+                tr: "Öğrenme sürüyor. Son ağırlıkları (last.pt) kullanın.",
+                en: "Learning is continuing. Use the last weights (last.pt).",
+              },
               why: {
                 tr: "Doğrulama kaybının yükselmesi, eğitim karelerinin ezberlendiğini gösterir; son epoch en iyisi değildir.",
                 en: "A rising validation loss shows the training tiles are being memorised; the last epoch is not the best.",
               },
             },
             {
-              text: { tr: "Öğrenme oranı çok küçük; büyütülür", en: "The learning rate is too small; raise it" },
+              text: {
+                tr: "Öğrenme oranı düşük. Oranı artırarak devam edin.",
+                en: "The learning rate is too low. Increase it and continue.",
+              },
               why: {
                 tr: "Küçük öğrenme oranı iki kaybı birlikte yavaşlatır; ayrışma ezberlemenin işaretidir.",
                 en: "A small learning rate slows both losses together; their parting is the sign of memorising.",
               },
             },
             {
-              text: { tr: "Doğrulama verisi bozuk", en: "The validation data is broken" },
+              text: {
+                tr: "Doğrulama verisi bozuk. Önce etiketleri yeniden denetleyin.",
+                en: "Validation data is corrupted. Recheck its labels first.",
+              },
               why: {
                 tr: "Bozuk doğrulama verisi baştan yüksek bir kayıp verirdi; 60 epoch boyunca birlikte inmezlerdi.",
                 en: "Broken validation data would give a high loss from the start; the two would not fall together for 60 epochs.",
@@ -1240,8 +1237,8 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
             },
             {
               text: {
-                tr: "Ezberleme (aşırı uyum) başlamış; best.pt kullanılır, erken durdurma ya da daha çok veri düşünülür",
-                en: "Memorising (overfitting) has started; use best.pt and consider early stopping or more data",
+                tr: "Aşırı uyum var. En iyi ağırlıklara (best.pt) dönün.",
+                en: "The model is overfitting. Restore the best weights (best.pt).",
               },
             },
           ],

@@ -1,0 +1,40 @@
+.civil-answer,
+#rr-contributions,
+#rr-claim-results,
+#tc-actual,
+#tc-format {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.civil-answer blockquote {
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border-inline-start: 4px solid var(--accent);
+  background: var(--surface-2);
+  line-height: 1.65;
+}
+.civil-answer details,
+#rr-contributions {
+  border-block-start: 1px solid var(--border);
+  padding-block: 0.5rem;
+}
+.civil-answer summary,
+#tc-actual summary,
+#tc-format summary,
+#rr-contributions summary {
+  cursor: pointer;
+  color: var(--accent-strong);
+}
+#rr-civil,
+#tc-question {
+  scroll-margin-top: 6rem;
+}
+#tc-unknown[hidden] {
+  display: none;
+}
+#tc-question {
+  min-height: 4.2rem;
+}
+#tc-results .tc-outputs > section {
+  min-width: 0;
+}

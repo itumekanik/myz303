@@ -11,9 +11,11 @@
 import * as esbuild from "esbuild";
 import { mkdirSync, rmSync, watch } from "node:fs";
 import { join } from "node:path";
-import { DIST, SRC, copyStatic, esbuildOptions, writePages } from "./build.mjs";
+import { DIST, ROOT, SRC, copyStatic, esbuildOptions, writePages } from "./build.mjs";
+import { readRelease } from "./release.mjs";
 import { loadChapters } from "./chapters.mjs";
 
+const release = readRelease(ROOT);
 const PORT = Number(process.env.PORT ?? 5173);
 const chapters = loadChapters(join(SRC, "chapters"));
 rmSync(DIST, { recursive: true, force: true });
@@ -26,7 +28,7 @@ const pages = {
     build.onEnd((result) => {
       if (!result.metafile) return; // the build failed: esbuild has printed why
       try {
-        writePages({ chapters, metafile: result.metafile, dev: true });
+        writePages({ chapters, metafile: result.metafile, dev: true, release });
       } catch (e) {
         console.error(e.message);
       }
@@ -34,7 +36,7 @@ const pages = {
   },
 };
 
-const ctx = await esbuild.context(esbuildOptions({ dev: true, chapters, plugins: [pages] }));
+const ctx = await esbuild.context(esbuildOptions({ dev: true, chapters, plugins: [pages], release }));
 await ctx.watch();
 const { port } = await ctx.serve({ servedir: DIST, host: "127.0.0.1", port: PORT });
 console.log(`Serving dist/ at http://127.0.0.1:${port}/ (Ctrl+C to stop)`);

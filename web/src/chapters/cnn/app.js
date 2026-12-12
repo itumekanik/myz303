@@ -177,9 +177,18 @@ export function renderStatus(st) {
   renderModelState(st);
 }
 
+const testSeenKey = "cnn.final-test-seen";
+let testSeen = false;
+try { testSeen = localStorage.getItem(testSeenKey) === "yes"; } catch { /* session only */ }
+
 function renderFinalTest(st) {
   const button = $("#btn-final-test");
   const reference = st.restored?.origin === "PyTorch";
+  if (!reference && st.test && !testSeen) {
+    testSeen = true;
+    try { localStorage.setItem(testSeenKey, "yes"); } catch { /* session only */ }
+  }
+  $("#test-seen").hidden = !testSeen;
   const active = finalTestRequest || st.evaluating;
   const hide = st.state !== "done" || reference || Boolean(st.test);
   if (hide && !button.hidden && document.activeElement === button) {   // the test is done: continue from its result
@@ -697,10 +706,10 @@ export function renderPrediction(result, input) {
   $("#pred-digit").textContent = String(result.prediction);
   $("#pred-conf").textContent = t("pred.conf", { v: fmtPct(confidence * 100, 1), d: result.prediction });
   const source = $("#pred-source");
-  if (input.kind === "test") {
+  if (input.kind !== "draw") {
     const ok = result.prediction === result.label;
     source.replaceChildren(
-      `${t("pred.test", { i: input.index, l: result.label })} · `,
+      (input.kind === "validation" ? validationTitle(input.index, input.label) : t("pred.test", { i: input.index, l: result.label })) + " · ",
       h("span", { class: ok ? "ok" : "bad", text: ok ? t("pred.ok") : t("pred.bad") }),
     );
   } else {
@@ -759,9 +768,11 @@ async function sendPredict({ input, request, model }) {
   infer.busy = true;
   infer.lastSent = performance.now();
   try {
-    const body = input.kind === "draw" ? { image: pad.toDataURL("image/png") } : { test_index: input.index };
+    const body = input.kind === "draw" ? { image: pad.toDataURL("image/png") }
+      : input.kind === "validation" ? { pixels: input.pixels } : { test_index: input.index };
     body.model = model;
     const result = await api("/api/predict", body);
+    if (input.kind === "validation") result.label = input.label;
     if (request === infer.request) renderPrediction(result, input);
   } catch (error) {
     if (request === infer.request) resetPrediction(error.message);
@@ -818,7 +829,7 @@ export let lastPoint = null;
 pad.addEventListener("pointerdown", (event) => {
   if (!modelUsable()) return;
   pad.setPointerCapture(event.pointerId);
-  if (infer.last?.kind === "test") clearPad();  // switching from a test image to drawing
+  if (infer.last && infer.last.kind !== "draw") clearPad();  // switching from a test image to drawing
   for (const node of $("#test-samples").children) node.classList.remove("selected");
   markFixedExample(null);
   drawing = true;
@@ -850,11 +861,30 @@ $("#btn-clear").addEventListener("click", () => {
   clearPredictionRequest();
 });
 
+// Only the bundled reference (or a server with no run yet) can browse test examples.
+// A new run may have to wait for its validation images while the dataset loads.
+export function galleryKey(st = lastStatus) {
+  if (!st) return "loading";
+  if (st.restored?.origin === "PyTorch" || st.state === "idle") return "reference";
+  return st.samples ? "validation-" + st.run_id : "loading";
+}
+
+export function validationTitle(index, label) {
+  return L({ tr: "Doğrulama", en: "Validation" }) + " #" + (index + 1) + " · " + label;
+}
+
+export async function gallerySamples(count) {
+  const status = lastStatus ?? await api("/api/status");
+  if (galleryKey(status) === "reference") return (await api("/api/test-samples?n=" + count)).samples;
+  const samples = status.samples;
+  return samples ? samples.images.map((pixels, index) => ({ pixels, index, label: samples.labels[index], validation: true })) : [];
+}
+
 export async function loadTestSamples(autoPick) {
   const grid = $("#test-samples");
   const load = ++infer.sampleLoad;
   try {
-    const { samples } = await api("/api/test-samples?n=12");
+    const samples = await gallerySamples(12);
     if (load !== infer.sampleLoad) return;
     grid.replaceChildren(...samples.map((sample) => {
       const canvas = h("canvas", { class: "px" });
@@ -872,10 +902,10 @@ export async function loadTestSamples(autoPick) {
 
 export function pickSample(sample, button) {
   for (const node of $("#test-samples").children) node.classList.toggle("selected", node === button);
-  markFixedExample(sample.index);
+  markFixedExample(sample.validation ? null : sample.index);
   drawing = false;
   clearPad();
-  requestPredict({ kind: "test", index: sample.index, label: sample.label });
+  requestPredict({ kind: sample.validation ? "validation" : "test", index: sample.index, label: sample.label, pixels: sample.pixels });
 }
 
 for (const button of fixedExamples) button.addEventListener("click", () => {
@@ -888,9 +918,28 @@ $("#btn-more").addEventListener("click", () => loadTestSamples(false));
 export function syncInference() {
   const model = lastStatus?.model;
   const usable = modelUsable();
-  for (const button of fixedExamples) button.disabled = !usable;
+  const key = galleryKey();
+  if (key !== infer.galleryKey) {
+    infer.galleryKey = key;
+    infer.sampleLoad++;
+    infer.samplesRequested = false;
+    $("#test-samples").replaceChildren();
+    if (infer.last && infer.last.kind !== "draw") {
+      infer.last = null;
+      markFixedExample(null);
+      clearPredictionRequest();
+    }
+  }
+  const reference = !lastStatus || key === "reference";
+  $("#cnn-gallery-title").textContent = reference
+    ? L({ tr: "Test görüntüleri · referans model", en: "Test images · reference model" })
+    : L({ tr: "Doğrulama görüntüleri", en: "Validation images" });
+  $("#cnn-reference-examples").hidden = !reference;
+  $("#cnn-validation-note").hidden = reference;
+  $("#btn-more").hidden = !reference;
+  for (const button of fixedExamples) button.disabled = !usable || !reference;
   if (!usable || $("#panel-infer").hidden) return;
-  if (!infer.samplesRequested) {
+  if (key !== "loading" && !infer.samplesRequested) {
     infer.samplesRequested = true;
     loadTestSamples(!infer.last);
   }
@@ -907,6 +956,12 @@ export function renderModelState(st) {
   $("#panel-infer").classList.toggle("dim", !modelUsable());
   describeModels(st.model);
   syncInference();
+  const reference = st.restored?.origin === "PyTorch";
+  const source = !st.model.ready ? "empty" : reference ? "bundled"
+    : st.model.source === "Kayıtlı model" ? "local" : "new";
+  document.dispatchEvent(new CustomEvent("cnn-context", {
+    detail: { server: onServer, source, initial: modelView.which === "initial", running: st.running, reference },
+  }));
   document.dispatchEvent(new CustomEvent("model-status", { detail: st.model }));
 }
 
@@ -1121,10 +1176,14 @@ document.addEventListener("lang-change", () => {
   hideTip();
   Object.assign(seen, { charts: "", history: "", log: -1, samplesKey: undefined, banner: undefined });
   if (lastStatus) renderStatus(lastStatus);
+  const selectedMaps = [...$("#layers").querySelectorAll("select")].map((select) => select.value);
   $("#layers").replaceChildren();
   buildLayerRows();
   if (infer.result && infer.shownInput) renderPrediction(infer.result, infer.shownInput);
   else resetPrediction();
+  $("#layers").querySelectorAll("select").forEach((select, i) => {
+    if (selectedMaps[i]) select.value = selectedMaps[i];
+  });
   for (const b of $("#test-samples").querySelectorAll("button.sample")) {
     b.setAttribute("aria-label", t("sample.aria", { l: b.dataset.label }));
     b.querySelector(".caption").textContent = t("sample.label", { l: b.dataset.label });

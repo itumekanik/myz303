@@ -237,6 +237,10 @@ test.describe("chapter 5: rnn", () => {
     const line = page.locator("#rq-record");
     await expect(line).toContainText("Rastgele deprem (tohum");
     await expect(line).toContainText("PGA 0,30 g");
+    const note = page.locator("#rq-building-note");
+    await expect(note).toContainText("Otomatik ölçek");
+    await page.locator("#rq-fixed-scale").check();
+    await expect(note).toContainText("Sabit ölçek 2,00 px/cm");
     await expect(line).toContainText("ground_motion(");
     const first = await line.textContent();
     await page.getByRole("button", { name: "Yeni deprem" }).click();
@@ -244,6 +248,7 @@ test.describe("chapter 5: rnn", () => {
     await expect(page.locator("#rq-alert")).not.toContainText("dışkestirim");
     await page.getByRole("slider", { name: "En büyük yer ivmesi (PGA)" }).fill("0.8");
     await expect(line).toContainText("PGA 0,80 g");
+    await expect(note).toContainText("Sabit ölçek 2,00 px/cm");
     await expect(page.locator("#rq-alert")).toContainText("dışkestirim");
     await expect(page.locator("#rq-results table tbody tr")).toHaveCount(5);
     expect(await overflows(page)).toBe(false);
@@ -257,10 +262,31 @@ test.describe("chapter 5: rnn", () => {
     await page.getByRole("slider", { name: "Epoch" }).fill("30");
     await page.locator("#rt-start").click();
     await expect(page.locator("#rt-status")).toContainText("Epoch 30:", { timeout: 90_000 });
+    await expect(page.locator("#rt-status")).toContainText("doğrulama kaydı 17");
     // the period comes back within 2 % (0,59–0,61 s; the browsers round Math.exp a little differently)
     await expect(page.locator("#rt-eig-card")).toContainText(/Ağın W'sinden okunan: T = 0,(59|60|61)\d s/);
     await expect(page.locator("#rt-start")).toHaveText("Eğitime devam et");
     expect(await overflows(page)).toBe(false);
+    void errors;
+  });
+
+  test("training: plot readers show the untruncated validation and log-gradient measurements", async ({ page, errors }) => {
+    await open(page, "rnn.html#egitim");
+    const root = page.locator("#rt-root");
+    await page.getByRole("slider", { name: "Epoch" }).fill("5");
+    await root.locator("#rt-start").click();
+    await expect(root.locator("#rt-status")).toContainText("Epoch 5:");
+    const plots = root.locator("details.plot-reader");
+    await plots.first().locator("summary").click();
+    await plots.first().locator("input").fill("1");
+    await expect(plots.first().locator(".plot-reader-value")).toContainText("1,14043 NRMSE");
+    await page.getByRole("slider", { name: "Öğrenme oranı" }).fill("-1");
+    await page.getByRole("slider", { name: /Gradyan kırpma/ }).fill("0");
+    await root.locator("#rt-start").click();
+    await expect(root.locator("#rt-status")).toContainText("Epoch 5:");
+    await plots.last().locator("summary").click();
+    await plots.last().locator("input").fill("250");
+    await expect(plots.last().locator(".plot-reader-value")).toContainText("-60,37960");
     void errors;
   });
 

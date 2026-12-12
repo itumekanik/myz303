@@ -237,22 +237,22 @@ export const PRACTICE: PracticeSection[] = [
         },
         options: [
           {
-            text: { tr: "Hiçbir şey değişmez", en: "Nothing changes" },
+            text: { tr: "Sınır ve sınıf atamaları değişmez", en: "The boundary and class assignments stay the same" },
             why: {
               tr: R`Sınır aynı kalır ama her noktada \(z\)'nin işareti ters döner, dolayısıyla kararlar da değişir.`,
               en: R`The boundary stays, but the sign of \(z\) flips at every point, so the decisions change too.`,
             },
           },
-          { text: { tr: "Sınır aynı kalır, iki taraf yer değiştirir", en: "The boundary stays, the two sides swap" } },
+          { text: { tr: "Sınır aynı kalır, taraflar değişir", en: "The boundary stays and the sides swap" } },
           {
-            text: { tr: "Sınır 90° döner", en: "The boundary turns by 90°" },
+            text: { tr: "Sınır 90° döner, yönü değişir", en: "The boundary rotates through 90°" },
             why: {
               tr: R`\(-z = 0\) ile \(z = 0\) aynı noktaları verir, yani doğru dönmez.`,
               en: R`\(-z = 0\) and \(z = 0\) describe the same points, so the line does not turn.`,
             },
           },
           {
-            text: { tr: "Sınır orijinin öbür yanına geçer", en: "The boundary moves to the other side of the origin" },
+            text: { tr: "Sınır orijinin öbür yanına geçer", en: "The boundary moves across the origin" },
             why: {
               tr: R`\(-z = 0\) ile \(z = 0\) aynı noktaları verir, yani doğru yerinden oynamaz.`,
               en: R`\(-z = 0\) and \(z = 0\) describe the same points, so the line does not move.`,
@@ -840,8 +840,8 @@ export const PRACTICE: PracticeSection[] = [
           },
           {
             text: {
-              tr: R`Kural her nöron için bir doğru cevap \(y\) ister; gizli nöronlar için veride böyle bir hedef yok`,
-              en: R`The rule needs a right answer \(y\) for each neuron; the data has no such target for the hidden neurons`,
+              tr: "Veride her gizli nöronun öğreneceği ayrı bir hedef yoktur",
+              en: "The data provides no individual target for each hidden neuron",
             },
           },
         ],

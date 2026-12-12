@@ -105,7 +105,11 @@ function createPlane(host, { domain = [-0.5, 1.5, -0.5, 1.5], ticks = [0, 1], la
   const shade = document.createElement("canvas");
   const plane = { wrap, canvas, domain, scene: {}, size: 0 };
 
-  const [x0, x1, y0, y1] = domain;
+  let [x0, x1, y0, y1] = domain;
+  plane.setDomain = (bounds) => {
+    plane.domain = bounds;
+    [x0, x1, y0, y1] = bounds;
+  };
   plane.toPx = (x, y) => [((x - x0) / (x1 - x0)) * plane.size, plane.size - ((y - y0) / (y1 - y0)) * plane.size];
   plane.toData = (px, py) => [x0 + (px / plane.size) * (x1 - x0), y0 + ((plane.size - py) / plane.size) * (y1 - y0)];
   plane.unit = () => plane.size / (x1 - x0);   // pixels per data unit
@@ -590,7 +594,15 @@ function pointEditor({ min, max, add, describe }) {
     if (event.submitter !== readButton && !addButton.disabled) add(point);
     result.textContent = describe(point);
   });
-  return { form, addButton };
+  function setBounds(low, high) {
+    for (const field of [x, y]) {
+      field.min = low;
+      field.max = high;
+      if (!field.validity.valid) field.value = 0;
+    }
+    result.textContent = "";
+  }
+  return { form, addButton, setBounds };
 }
 
 /** A Theory section: number, title, a "the math" link, the text on the left and the demo on the right. */

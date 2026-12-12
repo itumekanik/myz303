@@ -20,7 +20,8 @@ export function chatTrainingCard(gpt: Gpt): HTMLElement {
   function draw() {
     const start = objective === "answer" ? prompt.length : 0;
     const shown = losses.slice(start);
-    const mean = shown.reduce((sum, value) => sum + value, 0) / shown.length;
+    const total = shown.reduce((sum, value) => sum + value, 0);
+    const mean = total / shown.length;
     const active = T({ tr: "Kayıpta", en: "In the loss" });
     const ignored = T({ tr: "Bağlam", en: "Context" });
     const tokens = targets.map((id) => (id === 0 ? T({ tr: "[SON]", en: "[END]" }) : showToken(tok.vocab[id])));
@@ -58,8 +59,8 @@ export function chatTrainingCard(gpt: Gpt): HTMLElement {
         class: "rq-readout",
         role: "status",
         text: T({
-          tr: `${int(shown.length)} / ${int(targets.length)} hedef kayıpta · taban GPT ortalaması ${nf(mean, 3)} nat/hedef`,
-          en: `${int(shown.length)} / ${int(targets.length)} targets in the loss · base GPT mean ${nf(mean, 3)} nats/target`,
+          tr: `${int(shown.length)} / ${int(targets.length)} hedef kayıpta · taban GPT ortalaması ${nf(total, 3)} ÷ ${int(shown.length)} ≈ ${nf(mean, 3)} nat/hedef`,
+          en: `${int(shown.length)} / ${int(targets.length)} targets in the loss · base GPT mean ${nf(total, 3)} ÷ ${int(shown.length)} ≈ ${nf(mean, 3)} nats/target`,
         }),
       }),
       h(
@@ -147,8 +148,8 @@ export function chatTrainingCard(gpt: Gpt): HTMLElement {
     h("p", {
       class: "sub",
       text: T({
-        tr: "Aşağıdaki öğretim örneğinde yalnızca kayıp kapsamını değiştiriyoruz. Sayılar aynı taban GPT'nin gerçek olasılıklarından hesaplanır. Ortalama değişirse bunun nedenini hedef sayısında arayın.",
-        en: "This worked example changes only the scope of the loss. The numbers use real probabilities from the same base GPT. If the mean changes, inspect which targets were counted.",
+        tr: "Aynı taban GPT'nin olasılıkları sabit. Seçilen hedeflerin kayıplarını toplayıp sayılarına bölün. Örneğin 1, 1, 4, 4 için ortalama 2,5. İlk iki hedefin ortalaması 1, son ikisinin 4. Hedef sayıları eşitken bile toplam değişebilir.",
+        en: "The base GPT probabilities stay fixed. Divide the sum of the selected losses by their count. For 1, 1, 4, 4 the mean is 2.5. The first pair averages 1, the second 4. The number of targets is the same but the sums differ.",
       }),
     }),
     h("p", { class: "tf-text", text: `Soru: ${QUESTION}\nCevap:\n${ANSWER}` }),

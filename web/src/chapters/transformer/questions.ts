@@ -11,6 +11,7 @@ import { generate } from "../../engines/transformer/sample.ts";
 import { vitForward, type VitWeights } from "../../engines/transformer/vit.ts";
 import type { PracticeSection } from "../../shared/practice.ts";
 import { firstWrittenNumber } from "./facts.ts";
+import { chatQuestions } from "./chat-questions.ts";
 
 /** What the experiments need, loaded when the first one runs: the GPT, the ViT and MNIST's test digits. */
 export interface TfLab {
@@ -68,27 +69,24 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Token'lar arasında bilgi taşır", en: "It carries information between tokens" },
+              text: { tr: "Token’lar arasında bilgi aktarır", en: "It passes information between tokens" },
               why: {
                 tr: "O dikkatin işi. İleri beslemeli ağ her token'ın vektöründe ayrı ayrı, aynı ağırlıklarla çalışır.",
                 en: "That is attention's job. The feed-forward network works on every token's vector alone, with the same weights.",
               },
             },
             {
-              text: {
-                tr: "Her token'ın vektörünü ayrı ayrı işler: dikkatin topladığını",
-                en: "It works on every token's vector alone: on what attention gathered",
-              },
+              text: { tr: "Her token vektörünü ayrı işler", en: "It processes each token vector separately" },
             },
             {
-              text: { tr: "Sonraki token'ın olasılıklarını verir", en: "It gives the probabilities of the next token" },
+              text: { tr: "Sonraki token için olasılıkları hesaplar", en: "It computes probabilities for the next token" },
               why: {
                 tr: "Olasılıkları en sonda çıkış katmanı verir: akış token vektörleriyle çarpılır, softmax.",
                 en: "The probabilities come at the very end from the output layer: the stream times the token vectors, then softmax.",
               },
             },
             {
-              text: { tr: "Konum bilgisini ekler", en: "It adds the position information" },
+              text: { tr: "Token vektörüne konum bilgisi ekler", en: "It adds position information to each vector" },
               why: {
                 tr: "Konum kodları girişte, token vektörlerine bir kez eklenir.",
                 en: "The position codes are added once at the input, to the token vectors.",
@@ -147,14 +145,17 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Parametre sayısı azaldı", en: "It had fewer parameters" },
+              text: {
+                tr: "Artık bağlantılarla birlikte eğitilebilir parametreler azaldı",
+                en: "Removing the residual paths reduced the trainable parameter count",
+              },
               why: {
                 tr: "Artık bağlantı parametre eklemez: sayı aynı.",
                 en: "A residual connection adds no parameters: the count is the same.",
               },
             },
             {
-              text: { tr: "Normalizasyon kalmadı", en: "There was no normalisation left" },
+              text: { tr: "Katman normalizasyonu da bloklardan çıkarıldı", en: "Layer normalization was removed from the blocks as well" },
               why: {
                 tr: "Normalizasyon yerinde. Normalizasyonsuz model ise 1,70 bitle gayet iyi öğrendi.",
                 en: "The normalisation was there. And the model without normalisation learned well, 1.70 bits.",
@@ -162,12 +163,12 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
             },
             {
               text: {
-                tr: "Her alt katman vektörü baştan yazar; sinyal ve türev dört katmandan geçerken bozulur",
-                en: "Every sub-layer writes the vector anew; signal and gradient are spoiled on their way through four layers",
+                tr: "Sinyalin ve gradyanın doğrudan geçiş yolu kayboldu",
+                en: "The signal and gradient lost their direct path through the blocks",
               },
             },
             {
-              text: { tr: "Dikkat kapandı", en: "Attention was switched off" },
+              text: { tr: "Bloklar arasındaki dikkat hesabı devre dışı kaldı", en: "The attention mechanism in the blocks was disabled" },
               why: {
                 tr: "Dikkat yerinde; dikkatsiz model bile 2,04 bit alıyor.",
                 en: "Attention was there; even the model without attention gets 2.04 bits.",
@@ -490,7 +491,10 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "En iyi sonucu verdi: hiç bilinmeyen parça yok", en: "It did best: no unknown pieces at all" },
+              text: {
+                tr: "Bilinmeyen parça kalmayınca en iyi kayba ulaştı",
+                en: "It achieved the best loss by eliminating unknown tokens",
+              },
               why: {
                 tr: "BPE'de de bilinmeyen kelime yok; karakter modeli 1,91 bitle geride.",
                 en: "BPE has no unknown words either; the character model is behind at 1.91 bits.",
@@ -498,19 +502,22 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
             },
             {
               text: {
-                tr: "Kelime başına 7,5 token: diziler uzun, model 1,91 bitte kaldı",
-                en: "7.5 tokens per word: long sequences, the model stayed at 1.91 bits",
+                tr: "Kelime başına 7,5 token ve 1,91 bit/karakter elde etti",
+                en: "It used 7.5 tokens per word and reached 1.91 bits per character",
               },
             },
             {
-              text: { tr: "Sözlük 4.171 token'a çıktı", en: "The vocabulary grew to 4,171 tokens" },
+              text: {
+                tr: "Birleştirmeler kalkınca sözlüğü 4.171 token’a çıktı",
+                en: "Its vocabulary expanded to 4,171 tokens without merges",
+              },
               why: {
                 tr: "Sözlük küçülür: 169 karakter ve iki özel token.",
                 en: "The vocabulary shrinks: 169 characters and two special tokens.",
               },
             },
             {
-              text: { tr: "Eğitilemedi", en: "It could not be trained" },
+              text: { tr: "Uzayan diziler yüzünden eğitim tamamlanamadı", en: "Longer sequences prevented training from finishing" },
               why: {
                 tr: "Eğitildi (bağlam 256 karakter); yalnızca BPE'li modellerin hepsinden geride (1,91'e 1,72–1,75).",
                 en: "It trained (a context of 256 characters); it is only behind all the BPE models (1.91 against 1.72–1.75).",
@@ -611,28 +618,31 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Rastgele sayılar kendini tekrarlar", en: "The random numbers repeat themselves" },
+              text: { tr: "Rastgele sayı üreteci aynı değerleri yeniden seçer", en: "The random number generator repeats the same values" },
               why: { tr: "Sıcaklık 0'da rastgele sayı kullanılmaz.", en: "At temperature 0 no random number is used." },
             },
             {
-              text: { tr: "Model iyi eğitilmemiş", en: "The model is not trained well" },
+              text: {
+                tr: "Yetersiz eğitim aynı dizinin ezberlenmesine yol açar",
+                en: "Undertraining makes the model memorize a repeated sequence",
+              },
               why: {
                 tr: "Büyük, iyi eğitilmiş modeller de açgözlü seçimle tekrara düşer.",
                 en: "Large, well-trained models fall into repeats with greedy choice too.",
               },
             },
             {
-              text: { tr: "Top-k çok küçük", en: "Top-k is too small" },
+              text: {
+                tr: "Top-k sınırı çok az adayın seçilmesine izin verir",
+                en: "The top-k limit leaves too few candidates to choose from",
+              },
               why: {
                 tr: "Sıcaklık 0'da top-k'nin önemi yok: hep birinci seçilir.",
                 en: "At temperature 0 top-k does not matter: the first one is always chosen.",
               },
             },
             {
-              text: {
-                tr: "Aynı bağlamda en olası token hep aynıdır; metin bir kez tekrar edince bağlam da tekrar eder",
-                en: "In the same context the most likely token is always the same; once the text repeats, so does the context",
-              },
+              text: { tr: "Aynı bağlam yinelendiğinde aynı token seçilir", en: "Repeating the context leads to the same token choice" },
             },
           ],
           answer: 3,
@@ -656,32 +666,29 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           id: "g-halluc",
           kind: "choice",
           q: {
-            tr: "Model aynı başlangıçtan 20 kez sayı yazdı. Okunabilen ilk sayıların hiçbiri referans değerle eşleşmedi. Hangi sonuç destekleniyor?",
-            en: "The model wrote numbers from the same prompt 20 times. None of the readable first numbers matched the reference. Which conclusion does this support?",
+            tr: "Model aynı başlangıçtan 20 kez sayı üretti. Okunabilen ilk sayılar referansla karşılaştırıldı ve hiçbiri eşleşmedi. Bu deney doğrudan neyi ölçtü?",
+            en: "The model generated numbers from the same prompt 20 times. None of the first readable numbers matched the reference. What did this experiment directly measure?",
           },
           options: [
             {
-              text: { tr: "Derlemde “fck = 30” hiç geçmiyor", en: "The corpus never says “fck = 30”" },
+              text: { tr: "Referans değerin derlemdeki sıklığını", en: "The reference value’s frequency in the corpus" },
               why: {
                 tr: "Üretilen sayıdan eğitim metninde hangi dizelerin bulunduğunu anlayamayız.",
                 en: "The output does not tell us which strings occur in the training text.",
               },
             },
             {
-              text: {
-                tr: "Yanıt sayı biçimine uyabilir ve yine de kaynakla denetlenmesi gerekir",
-                en: "An answer can match the expected numeric form and still need source verification",
-              },
+              text: { tr: "Üretilen sayıların referansla uyumunu", en: "How often generated numbers matched the reference" },
             },
             {
-              text: { tr: "Model rakam yazamıyor", en: "The model cannot write digits" },
+              text: { tr: "Modelin hangi rakamları üretebildiğini", en: "Which individual digits the model can generate" },
               why: {
                 tr: "Rakamlar token; model sayı yazıyor, yalnızca yanlış sayı.",
                 en: "Digits are tokens; the model writes numbers, just wrong ones.",
               },
             },
             {
-              text: { tr: "Model eğitim metnini kopyalıyor", en: "The model copies the training text" },
+              text: { tr: "Eğitim metninin kopyalanma oranını", en: "The rate of copying from the training text" },
               why: {
                 tr: "Bu deney üretilen ilk sayıyı ölçer. Metin örtüşmesi ayrı bir deneyde ölçülür.",
                 en: "This experiment checks the first number written. Matching training text is a separate test.",
@@ -690,8 +697,8 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           ],
           answer: 1,
           explain: {
-            tr: "Metin biçimini değerlendirmek ile iddianın kaynağını denetlemek ayrı görevlerdir. İddia için dayanak ve birim bulun, ardından cümleyi tekrar okuyun.",
-            en: "Reading the form and checking the claim against a source are separate tasks. Find evidence and units for the claim, then read the sentence again.",
+            tr: "Karşılaştırma, okunabilen ilk sayıların referansla eşleşme oranını verir. Sayı biçimi doğru olsa bile değer yanlış olabilir. Saha verisinde ayrıca kaydı, birimi ve ölçüm koşulunu kontrol edin.",
+            en: "The comparison measures how often the first readable number matches the reference. A well-formed number can still be wrong. For field records, also check the source, unit and measurement conditions.",
           },
         },
         {
@@ -703,27 +710,24 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Metnin doğru olup olmadığını", en: "Whether the text is right" },
+              text: { tr: "Üretilen iddiaların doğruluğunu", en: "The factual accuracy of the claims" },
               why: {
                 tr: "Eğitim metninde geçen bir parça da yanlış bağlamda yanlış olabilir; yeni bir parça doğru olabilir.",
                 en: "A piece from the training text can be wrong in a wrong context; a new piece can be right.",
               },
             },
             {
-              text: {
-                tr: "Yazılan metnin eğitim metniyle ne kadar örtüştüğünü",
-                en: "How much the written text overlaps the training text",
-              },
+              text: { tr: "Eğitim metniyle örtüşme oranını", en: "The overlap with the training text" },
             },
             {
-              text: { tr: "Metnin dilbilgisini", en: "The text's grammar" },
+              text: { tr: "Cümlelerin dilbilgisine uygunluğunu", en: "The grammatical quality of the sentences" },
               why: {
                 tr: "Dilbilgisi doğru ama yeni bir cümle eğitim metninde geçmez.",
                 en: "A grammatical but new sentence does not occur in the training text.",
               },
             },
             {
-              text: { tr: "Sıcaklığı", en: "The temperature" },
+              text: { tr: "Örneklemede kullanılan sıcaklığı", en: "The temperature used for sampling" },
               why: {
                 tr: "Sıcaklık bir ayar; ölçülen, yazılan metnin kendisi.",
                 en: "The temperature is a setting; what is measured is the written text itself.",
@@ -757,20 +761,23 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           options: [
             {
               text: {
-                tr: "Akış hâlâ girişteki token vektörünü taşıyor, ve çıkış aynı token vektörleriyle okunuyor",
-                en: "The stream still carries the input's token vector, and the output is read with the same token vectors",
+                tr: "Giriş vektörü akışta kalır ve çıkışta da kullanılır",
+                en: "The input vector stays in the stream and is reused at output",
               },
             },
             {
-              text: { tr: "İlk bloklar eğitilmedi", en: "The first blocks were not trained" },
+              text: { tr: "İlk bloklar eğitim sırasında güncellenmez", en: "The early blocks receive no updates during training" },
               why: { tr: "Bütün bloklar birlikte eğitildi.", en: "All blocks were trained together." },
             },
             {
-              text: { tr: "Nedensel maske ilk bloklarda daha sıkı", en: "The causal mask is stricter in the first blocks" },
+              text: {
+                tr: "İlk blokların nedensel maskesi daha az konumu açar",
+                en: "The causal mask in early blocks allows fewer positions",
+              },
               why: { tr: "Maske her blokta aynı.", en: "The mask is the same in every block." },
             },
             {
-              text: { tr: "İlk bloklarda dikkat yok", en: "The first blocks have no attention" },
+              text: { tr: "İlk bloklar dikkat katmanını devre dışı bırakır", en: "The early blocks bypass their attention layers" },
               why: {
                 tr: "Her blokta dikkat var; ilk bloğun bir başlığı önceki token'a bakıyor.",
                 en: "Every block has attention; a head of the first block looks at the token before.",
@@ -792,27 +799,24 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Evet: %5 büyük bir pay", en: "Yes: 5% is a large share" },
+              text: { tr: "Evet, %5 kendi başına büyük bir paydır", en: "Yes, 5% is a large share in its own right" },
               why: {
                 tr: "Neye göre büyük? Ağırlığını eşit dağıtan bir başlık da [DOC]'a ortalama %3,5 verir.",
                 en: "Large compared to what? A head spreading its weight evenly gives [DOC] 3.5% on average too.",
               },
             },
             {
-              text: { tr: "Evet: [DOC] her token'ın görebildiği tek token", en: "Yes: [DOC] is the one token every token can see" },
+              text: { tr: "Evet, her konum [DOC] token’ını görebilir", en: "Yes, every position can see the [DOC] token" },
               why: {
                 tr: "Doğru, ama bu tek başına havuz demek değil; ağırlığın büyüklüğüne bakmak gerekir.",
                 en: "True, but that alone does not make a sink; the size of the weight has to be looked at.",
               },
             },
             {
-              text: {
-                tr: "Hayır: eşit dağıtan bir başlık %3,5 verirdi; fark küçük",
-                en: "No: a head spreading evenly would give 3.5%; the difference is small",
-              },
+              text: { tr: "%3,5’lik eşit dağılım tabanına göre kanıt zayıf", en: "Weak evidence relative to the 3.5% uniform baseline" },
             },
             {
-              text: { tr: "Ölçülemez", en: "It cannot be measured" },
+              text: { tr: "Bu oran bir dikkat başlığı için ölçülemez", en: "This proportion cannot be measured for an attention head" },
               why: { tr: "Katmanlar sekmesi her başlığın ortalamasını ölçer.", en: "The Layers tab measures every head's averages." },
             },
           ],
@@ -826,12 +830,15 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           id: "g-induction",
           kind: "choice",
           q: {
-            tr: "Bir dizinin önceki geçişini bulup devamını kopyalamak (tümevarım başlığı) neden iki katman ister?",
-            en: "Why does finding a sequence's earlier occurrence and copying what came next (an induction head) need two layers?",
+            tr: "Dersin iki aşamalı tümevarım başlığında önceki bir geçişin devamını kopyalamak için neden iki katman kullanılır?",
+            en: "Why does the two-stage induction circuit in this lesson use two layers to copy what followed an earlier occurrence?",
           },
           options: [
             {
-              text: { tr: "Tek katmanın parametresi yetmez", en: "One layer has too few parameters" },
+              text: {
+                tr: "Tek katmanın parametre sayısı kopyalamaya yetmez",
+                en: "A single layer has too few parameters to perform the copy",
+              },
               why: {
                 tr: "Oyuncakta tek katmana başlık eklemek de yetmiyor: sorun sayı değil, sıra.",
                 en: "In the toy, adding heads to one layer does not help either: the problem is order, not size.",
@@ -839,16 +846,16 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
             },
             {
               text: {
-                tr: "Önce her konuma önceki token yazılmalı; sonra bu bilgiyle önceki geçiş bulunur",
-                en: "First every place must get the token before it; then the earlier occurrence is found with that",
+                tr: "Önceki token bilgisini yazıp sonra eşleşmeyi bulmak için",
+                en: "To store the preceding token before finding the match",
               },
             },
             {
-              text: { tr: "Konumlar ikinci katmanda eklenir", en: "The positions are added in the second layer" },
+              text: { tr: "Konum bilgisi yalnızca ikinci katmanda eklenir", en: "Position information is added only in the second layer" },
               why: { tr: "Konumlar girişte eklenir.", en: "The positions are added at the input." },
             },
             {
-              text: { tr: "Nedensel maske ilk katmanda kopyalamayı engeller", en: "The causal mask stops copying in the first layer" },
+              text: { tr: "İlk katmanın maskesi geçmişten kopyalamayı önler", en: "The first layer’s mask prevents copying from the past" },
               why: {
                 tr: "Maske her katmanda aynı; önceki geçiş zaten geçmişte, görülebilir.",
                 en: "The mask is the same in every layer; the earlier occurrence is in the past, so it can be seen.",
@@ -961,6 +968,7 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
       },
       read: { tab: "theory", section: "gt-pretrain" },
       questions: [
+        ...chatQuestions,
         {
           id: "g-few",
           kind: "choice",
@@ -970,21 +978,21 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Ön eğitim hiç işe yaramıyor", en: "Pretraining is of no use" },
+              text: { tr: "Ön eğitim iki koşulda da katkı sağlamıyor", en: "Pretraining brings no benefit in either setting" },
               why: { tr: "Az etikette fark iki buçuk kat.", en: "With few labels the difference is two and a half times." },
             },
             {
-              text: {
-                tr: "Ön eğitim en çok etiket azken işe yarar; çok etiketle ağ işi etiketlerden de öğrenir",
-                en: "Pretraining helps most when labels are few; with many labels the network learns the task from them too",
-              },
+              text: { tr: "Ön eğitimin katkısı etiket azken daha büyük", en: "Pretraining helps more when labels are scarce" },
             },
             {
-              text: { tr: "Sıfırdan eğitim her zaman daha iyi", en: "Training from scratch is always better" },
+              text: { tr: "Her iki koşulda da sıfırdan eğitim daha başarılı", en: "Training from scratch works better in both settings" },
               why: { tr: "Her satırda ön eğitimli ince ayar önde.", en: "Pretrained fine-tuning is ahead in every row." },
             },
             {
-              text: { tr: "Etiket sayısının önemi yok", en: "The number of labels does not matter" },
+              text: {
+                tr: "Etiket sayısı iki modelin de başarısını etkilemiyor",
+                en: "Neither model’s performance depends on the label count",
+              },
               why: { tr: "İki yol da etiketle büyük ölçüde artıyor.", en: "Both ways rise a lot with the labels." },
             },
           ],
@@ -1003,21 +1011,18 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           },
           options: [
             {
-              text: {
-                tr: "Yalnızca üstteki doğrusal katman (15 dalın skorları)",
-                en: "Only the linear layer on top (the 15 branches' scores)",
-              },
+              text: { tr: "Çıkıştaki doğrusal sınıflandırıcı", en: "The linear classifier at the output" },
             },
             {
-              text: { tr: "Bütün model, küçük bir adımla", en: "The whole model, with a small step" },
+              text: { tr: "Küçük öğrenme oranıyla tüm model", en: "The whole model at a low learning rate" },
               why: { tr: "Bu ince ayar.", en: "That is fine-tuning." },
             },
             {
-              text: { tr: "Yalnızca token vektörleri", en: "Only the token vectors" },
+              text: { tr: "Yalnızca girişteki token vektörleri", en: "Only the input token embeddings" },
               why: { tr: "GPT'nin hiçbir sayısı değişmez.", en: "None of the GPT's numbers change." },
             },
             {
-              text: { tr: "Hiçbir şey", en: "Nothing" },
+              text: { tr: "Modelin hiçbir parametresi", en: "None of the model parameters" },
               why: {
                 tr: "Sınıflandırıcının son katmanı rastgele başlar; onun eğitilmesi gerekir.",
                 en: "The classifier's last layer starts random; it has to be trained.",
@@ -1097,12 +1102,15 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           id: "g-cnn",
           kind: "choice",
           q: {
-            tr: "1.000 eğitim görüntüsünde CNN %97,7, ViT %87,7 alıyor; 50.000'de %99,5 ve %97,0. Neden?",
-            en: "On 1,000 training images the CNN gets 97.7%, the ViT 87.7%; on 50,000, 99.5% and 97.0%. Why?",
+            tr: "1.000 eğitim görüntüsünde CNN %97,7, ViT %87,7 başarı elde etti. 50.000 görüntüde oranlar %99,5 ve %97,0 oldu. Küçük veri kümesindeki fark için hangi açıklama bulgularla uyumlu?",
+            en: "With 1,000 training images the CNN scored 97.7% and the ViT 87.7%. With 50,000 images they scored 99.5% and 97.0%. Which explanation for the gap on the smaller dataset fits the evidence?",
           },
           options: [
             {
-              text: { tr: "ViT'nin parametresi çok az", en: "The ViT has too few parameters" },
+              text: {
+                tr: "ViT’nin parametre sayısının sınıflandırmaya yetmemesi",
+                en: "The ViT has too few parameters to classify the images",
+              },
               why: {
                 tr: "ViT 205 bin, CNN 582 bin; ama küçük ViT bile (73 bin) %95,9 alıyor.",
                 en: "The ViT has 205 thousand, the CNN 582 thousand; but even a small ViT (73 thousand) gets 95.9%.",
@@ -1110,19 +1118,22 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
             },
             {
               text: {
-                tr: "Evrişim “yakın pikseller birlikte önemli” varsayımını hazır getirir; ViT bunu veriden öğrenmeli",
-                en: "Convolution brings the assumption “nearby pixels matter together” ready made; the ViT has to learn it from the data",
+                tr: "CNN’in komşu piksellerde ortak filtreler kullanması",
+                en: "The CNN applies shared filters to local pixel neighbourhoods",
               },
             },
             {
-              text: { tr: "ViT'de maske yok", en: "The ViT has no mask" },
+              text: {
+                tr: "ViT’nin yamalara nedensel dikkat maskesi uygulamaması",
+                en: "The ViT uses no causal attention mask over image patches",
+              },
               why: {
                 tr: "Maske yazmak içindir; görüntüyü sınıflandırırken her yama her yamayı görmeli.",
                 en: "A mask is for writing; when classifying an image every patch should see every patch.",
               },
             },
             {
-              text: { tr: "CNN daha uzun eğitildi", en: "The CNN was trained longer" },
+              text: { tr: "CNN’in daha çok eğitim adımıyla çalıştırılması", en: "The CNN was trained for a larger number of steps" },
               why: {
                 tr: "İkisi aynı görüntülerle ve aynı adım sayısıyla eğitildi.",
                 en: "Both were trained on the same images with the same number of steps.",

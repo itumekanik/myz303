@@ -56,16 +56,55 @@ test("retrieval: a contradicted answer and the model's exact retrieved context",
   await expect(gen.locator(".rag-prompt").first()).not.toContainText("P1:");
   await expect(gen.locator(".rag-prompt").last()).toContainText("P1: K-17 numunesi ikinci okumada 18 mm yer değiştirdi.");
   const retrievedReply = gen.locator('[data-condition="retrieved"] .rag-answer');
+  await gen.locator("#rr-budget-compare summary").click();
+  const rows = gen.locator("#rr-budget-compare tbody tr");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("k = 1");
+  await expect(rows.last()).toContainText("k = 3");
+  const review = gen.locator('[data-condition="retrieved"] .rag-evidence-review');
+  await review.locator("summary").click();
+  await review.getByLabel("Cevabın kaynakla durumu").selectOption("support");
+  await review.getByLabel("Karara dayanak olan cümle").selectOption("P1-1");
+  for (const language of ["en", "tr"]) {
+    await page.locator(`#lang-switch [data-lang="${language}"]`).click();
+    await expect(review.locator("select").first()).toHaveValue("support");
+    await expect(review.locator("select").last()).toHaveValue("P1-1");
+    await expect(review.locator("select").last()).toBeVisible();
+    await expect(gen.locator('[data-rag-fit="included"]')).toContainText("P1");
+  }
   await expect(gen.locator('[data-condition="gold"] .rag-answer')).toHaveText((await retrievedReply.textContent()) ?? "");
   const sourceKey = gen.locator("#rr-source-key");
   await expect(sourceKey.locator("p")).not.toBeVisible();
   await sourceKey.getByText("Dersin kanıt anahtarını aç", { exact: true }).click();
   await expect(sourceKey.locator("p")).toHaveText(/Birinci okumada 12 mm kaydedildi\./);
   await panel.getByRole("button", { name: "saha özeti" }).click();
+  await expect(gen).toContainText("Önceki kaynak kararınız");
   await expect(gen.locator(".rag-answer")).toHaveCount(0);
   await expect(flow.locator('[aria-current="step"]')).toContainText("P2");
   await page.setViewportSize({ width: 320, height: 780 });
   expect(await overflows(page)).toBe(false);
+  void errors;
+});
+
+test("retrieval: resubmitting a translated preset keeps the same language, scores and passage order", async ({ page, errors }) => {
+  await open(page, "retrieval.html#deneme");
+  await page.locator('#lang-switch [data-lang="en"]').click();
+  await page.locator("#rr-case").selectOption({ label: "Missing documentation" });
+  await page.locator("#rr-limit").selectOption("2");
+  await page.getByRole("button", { name: "second reading measurement date" }).click();
+  const found = page.locator("#rr-results .px-opt-text");
+  await expect(found).toHaveText([/^P1/, /^P3/]);
+  const original = await found.allTextContents();
+  await page.locator("#rr-query").press("Enter");
+  await expect(found).toHaveText(original);
+  await page.locator("#rr-source-lang").selectOption("en");
+  await expect(found).toHaveText([/^P1/, /^P2/]);
+  await page.locator("#rr-query").fill("12 mm");
+  await page.locator("#rr-query").press("Enter");
+  await expect(page.locator('[data-rag-mention="P1.2"]')).toContainText("12");
+  await page.locator('#lang-switch [data-lang="tr"]').click();
+  await expect(page.locator("#rr-source-lang")).toHaveValue("en");
+  await expect(page.locator("#rr-query")).toHaveValue("12 mm");
   void errors;
 });
 

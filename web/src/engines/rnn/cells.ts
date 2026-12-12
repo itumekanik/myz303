@@ -401,6 +401,14 @@ export class Adam {
     this.v = new Float64Array(size);
   }
 
+  clone(): Adam {
+    const copy = new Adam(this.m.length, this.lr);
+    copy.t = this.t;
+    copy.m.set(this.m);
+    copy.v.set(this.v);
+    return copy;
+  }
+
   step(params: Float64Array, grad: Float64Array): void {
     this.t++;
     const b1 = 0.9;

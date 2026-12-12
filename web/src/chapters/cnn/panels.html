@@ -5,10 +5,10 @@
       <h2><span data-i18n="train.settings">Ayarlar</span> <button type="button" class="info-btn" data-info="settings" aria-expanded="false">i</button></h2>
       <p class="sub" data-i18n="train.defaults">Varsayılanlar <code>SimpleCNN.py</code> ile aynı. <span data-engine="browser">Eğitim bu tarayıcıda çalışır. Model ayarlarını doğrulama sonuçlarıyla karşılaştırın.</span><span data-engine="server">Eğitim bu bilgisayarda PyTorch ile çalışır. Model ayarlarını doğrulama sonuçlarıyla karşılaştırın.</span></p>
       <div class="fields">
-        <label><span class="label-row"><span data-i18n="train.f.epochs">Epoch sayısı</span> <button type="button" class="info-btn" data-info="epoch" aria-expanded="false">i</button></span><input name="epochs" type="number" min="1" max="50" step="1" value="10" required></label>
-        <label><span class="label-row"><span data-i18n="train.f.lr">Öğrenme oranı</span> <button type="button" class="info-btn" data-info="lr" aria-expanded="false">i</button></span><input name="lr" type="number" min="0.00001" max="1" step="any" value="0.001" required></label>
-        <label><span class="label-row"><span data-i18n="train.f.batch">Batch boyutu</span> <button type="button" class="info-btn" data-info="batch" aria-expanded="false">i</button></span><input name="batch_size" type="number" min="8" max="4096" step="1" value="256" required></label>
-        <label><span class="label-row"><span>Seed</span> <button type="button" class="info-btn" data-info="seed" aria-expanded="false">i</button></span><input name="seed" type="number" min="0" step="1" value="42" required></label>
+        <div><span class="label-row"><label for="cnn-epochs" data-i18n="train.f.epochs">Epoch sayısı</label> <button type="button" class="info-btn" data-info="epoch" aria-expanded="false">i</button></span><input id="cnn-epochs" name="epochs" type="number" min="1" max="50" step="1" value="10" required></div>
+        <div><span class="label-row"><label for="cnn-lr" data-i18n="train.f.lr">Öğrenme oranı</label> <button type="button" class="info-btn" data-info="lr" aria-expanded="false">i</button></span><input id="cnn-lr" name="lr" type="number" min="0.00001" max="1" step="any" value="0.001" required></div>
+        <div><span class="label-row"><label for="cnn-batch_size" data-i18n="train.f.batch">Batch boyutu</label> <button type="button" class="info-btn" data-info="batch" aria-expanded="false">i</button></span><input id="cnn-batch_size" name="batch_size" type="number" min="8" max="4096" step="1" value="256" required></div>
+        <div><span class="label-row"><label for="cnn-seed">Seed</label> <button type="button" class="info-btn" data-info="seed" aria-expanded="false">i</button></span><input id="cnn-seed" name="seed" type="number" min="0" step="1" value="42" required></div>
       </div>
       <div class="buttons">
         <button type="submit" class="btn primary" id="btn-start">Eğitimi başlat</button>
@@ -69,6 +69,7 @@
       <span class="tile-label"><span data-i18n="tile.test">Test doğruluğu</span> <button type="button" class="info-btn" data-info="tile.test" aria-expanded="false">i</button></span>
       <span class="tile-value" id="tile-test">—</span>
       <span class="tile-sub" id="tile-test-sub" role="status" aria-atomic="true">model seçildikten sonra</span>
+      <span class="tile-sub" id="test-seen" hidden data-i18n data-en="You have already seen this test. If you used it to choose settings, evaluate the result on fresh data.">Bu testi daha önce gördünüz. Ayar seçerken kullandıysanız sonucu yeni verilerle değerlendirin.</span>
       <button type="button" class="btn small" id="btn-final-test" hidden data-i18n data-en="Run the final test">Son testi çalıştır</button>
     </div>
     <div class="tile"><span class="tile-label"><span data-i18n="tile.time">Süre</span> <button type="button" class="info-btn" data-info="tile.time" aria-expanded="false">i</button></span><span class="tile-value" id="tile-time">—</span><span class="tile-sub" id="tile-time-sub">&nbsp;</span></div>
@@ -185,9 +186,11 @@
 
     <div class="card samples-card">
       <div class="card-head">
-        <h2 data-i18n="infer.test">Test setinden</h2>
+        <h2 id="cnn-gallery-title" data-i18n data-en="Test images · reference model">Test görüntüleri · referans model</h2>
         <button type="button" class="btn small" id="btn-more" data-i18n="infer.more">Yeni örnekler</button>
       </div>
+      <p id="cnn-validation-note" class="sub" hidden data-i18n data-en="These are the same validation images shown in Training. Compare settings on them before running the final test.">Eğitim sekmesindeki aynı doğrulama görüntüleri. Son testi çalıştırmadan önce ayarları bu görüntülerle karşılaştırın.</p>
+      <div id="cnn-reference-examples">
       <p class="sub" data-i18n="infer.test.sub">Modelin eğitimde hiç görmediği görüntüler. Birine tıklayın.</p>
       <h3 id="infer-examples-title" data-i18n data-en="Three fixed test examples">Üç sabit test örneği</h3>
       <div class="eb-tools" id="infer-examples" role="group" aria-labelledby="infer-examples-title">
@@ -196,6 +199,7 @@
         <button class="btn small" type="button" data-index="259" disabled aria-pressed="false" data-i18n data-en="Confident error">Yüksek skorlu hata</button>
       </div>
       <p class="sub" data-i18n data-en="These examples were selected with the bundled PyTorch model, which got 9,929 of 10,000 test images right. Compare that overall count with the scores on one image. Your drawing is a different input, outside that count.">Örnekler, 10.000 test görüntüsünün 9.929'unu doğru sınıflandıran paketli PyTorch modeliyle seçildi. Bu toplamla tek bir resmin skorlarını karşılaştırın. Kendi çiziminiz bu sayımın dışında, farklı bir girdidir.</p>
+      </div>
       <div class="sample-grid test" id="test-samples"></div>
     </div>
   </div>

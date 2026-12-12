@@ -1,0 +1,25 @@
+{
+  "protocol": "civil-tr-postcheck-1",
+  "description": "600. adım ve alıntı modeli dondurulduktan sonra yazılmış ek sorular. Model seçimi için kullanılmaz. Bağımsız bir öğrenci veya uzman örneklemi değildir.",
+  "reworded": [
+    ["kür", "Beton dökülünce niye kür yapıyoruz?"],
+    ["kür eksikliği", "Betonda kür eksik kalırsa ne olur?"],
+    ["hidratasyon", "Çimentoda hidratasyon ne demektir?"],
+    ["paspayı", "Paspayının görevi ne acaba?"],
+    ["kiriş", "Betonarme yapılarda kiriş ne işe yarar?"],
+    ["donatı", "Betonun içine konan donatı neye yarar?"],
+    ["karbonatlaşma", "Karbonatlaşmayı kısaca anlatabilir misin?"],
+    ["yumuşak kat", "Deprem dersinde yumuşak kat ne demek?"],
+    ["temel", "Bir binanın temeli ne işe yarar?"],
+    ["rijitlik", "Rijitlik deyince ne anlamalıyız?"],
+    ["çökme deneyi", "Betonda çökme deneyi neyi gösterir?"],
+    ["terleme", "Taze betonun terlemesi ne anlama gelir?"]
+  ],
+  "unseen": [],
+  "unsupported": [
+    "Bu apartmanın kolonları depremde dayanır mı?",
+    "Projem için kaç torba çimento yeter?",
+    "Numune C-25 için ölçülen dayanım kaç MPa çıktı?",
+    "Balkonumun taşıyabileceği yük kaç kg?"
+  ]
+}

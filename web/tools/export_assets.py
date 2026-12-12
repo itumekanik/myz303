@@ -71,6 +71,10 @@ def main() -> None:
     meta = checkpoint.get("meta") or {}
     if run.get("trained_at") != meta.get("trained_at"):
         raise SystemExit("simple_cnn_run.json belongs to another run than simple_cnn.pt")
+    # The final evaluation can happen after the model checkpoint was saved.
+    if run.get("test") is None:
+        raise SystemExit("Run the final test on the selected model before packaging a reference run.")
+    meta = {**meta, "test_acc": run["test"]["acc"]}
     seed = meta.get("seed", cnn.seed)
     print(f"Run of {meta.get('trained_at')}: test accuracy {meta.get('test_acc')}%, seed {seed}")
 

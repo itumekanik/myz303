@@ -1,4 +1,6 @@
 import { h } from "../../shared/core.js";
+import { civilModel, withEvidence, type CivilAnswer } from "../../engines/transformer/civil.ts";
+import { civilNotice, CURE, evidenceCard } from "../../shared/civil-qa.ts";
 import { runSliced } from "../../engines/run.ts";
 import {
   loadChat,
@@ -23,12 +25,16 @@ import { doublePress } from "../../shared/ui.ts";
 const secondPress = doublePress();
 
 interface Study {
+  civil: Awaited<ReturnType<typeof civilModel>>;
   file: ChatFile;
   base: Gpt;
   chat: Gpt;
 }
 
 interface Result {
+  specialist: boolean;
+  source?: CivilAnswer;
+  alternate?: Reply;
   input: string;
   base: { prompt: ChatPrompt; reply: Reply };
   chat: { prompt: ChatPrompt; reply: Reply };
@@ -43,6 +49,8 @@ let loading = false;
 let loadingFailed = false;
 let question = "";
 let rolesOnBase = false;
+let specialist = true;
+let focusShortcut = location.hash === "#sohbet/tc-question";
 let replyLimit: number = MAX_REPLY_TOKENS;
 let lastResult: Result | null = null;
 let phase: "idle" | "running" | "stopped" | "done" | "error" = "idle";
@@ -108,6 +116,7 @@ function draftCard(): HTMLElement | null {
 function useAssessmentInput(input: string, limit = MAX_REPLY_TOKENS): void {
   if (!fitsInput(input, limit)) return;
   changeInput(input, limit);
+  specialist = false;
   rolesOnBase = true;
   render();
   document.getElementById("tc-question")?.focus();
@@ -157,6 +166,28 @@ function form(): HTMLElement {
   field.value = question;
   const template = h("input", { id: "tc-same-prompt", type: "checkbox", checked: rolesOnBase, disabled: running }) as HTMLInputElement;
   const count = h("p", { id: "tc-token-budget", class: "sub" });
+  const actual = h("details", { id: "tc-actual" });
+  const unknown = h("p", { id: "tc-unknown", role: "status", class: "rq-readout" });
+  field.setAttribute("aria-describedby", "tc-token-budget tc-unknown");
+  const checkpoint = h(
+    "select",
+    { class: "eb-input", id: "tc-checkpoint", disabled: running },
+    h("option", {
+      value: "civil",
+      selected: specialist,
+      text: T({ tr: "İnşaat + ders · Yeni GPT", en: "Civil engineering + course · New GPT" }),
+    }),
+    h("option", {
+      value: "archive",
+      selected: !specialist,
+      text: T({ tr: "Arşiv · İlk sohbet GPT’si", en: "Archive · Original chat GPT" }),
+    }),
+  ) as HTMLSelectElement;
+  checkpoint.addEventListener("change", () => {
+    specialist = checkpoint.value === "civil";
+    replyLimit = MAX_REPLY_TOKENS;
+    updateDraft();
+  });
   const submit = h("button", {
     id: "tc-run",
     type: "submit",
@@ -168,6 +199,28 @@ function form(): HTMLElement {
   function updateDraft(): void {
     const size = inputSize(question);
     count.textContent = inputMessage(size);
+    const tok = study!.base.tok;
+    const { ids } = promptWithRoles(tok, question);
+    const lost = [...new Set([...questionText(question)].filter((ch) => tok.encode(ch).includes(1)))];
+    const collision = lastResult && questionText(question) !== lastResult.input && ids.join(",") === lastResult.chat.prompt.ids.join(",");
+    unknown.hidden = !lost.length && !collision;
+    unknown.textContent =
+      (lost.length
+        ? T({
+            tr: "Sözlükte yok · " + lost.join(" ") + " → [?]. Alt indis yerine F7 veya F8 deneyin. ",
+            en: "Unknown · " + lost.join(" ") + " → [?]. Try F7 or F8 instead of subscripts. ",
+          })
+        : "") +
+      (collision
+        ? T({
+            tr: "Farklı yazdınız ama model son çalıştırmayla aynı token dizisini alacak.",
+            en: "The input looks different but gives the same tokens as the last run.",
+          })
+        : "");
+    actual.replaceChildren(
+      h("summary", { text: T({ tr: "Sohbet GPT’sinin gördüğü parçalar", en: "Tokens seen by the chat GPT" }) }),
+      h("p", { class: "tf-text", text: [0, ...ids].map((id) => tok.show(id)).join(" · ") }),
+    );
     const over = size > tokenLimit() || question.length > INPUT_CHAR_LIMIT;
     field.setCustomValidity(
       over ? T({ tr: "İşaretli girdi çok uzun. Metni kısaltın.", en: "The formatted prompt is too long. Shorten it." }) : "",
@@ -187,26 +240,52 @@ function form(): HTMLElement {
       return;
     }
     question = entry.question;
+    specialist = true;
+    checkpoint.value = "civil";
     field.value = question;
     replyLimit = MAX_REPLY_TOKENS;
     updateDraft();
   });
   template.addEventListener("change", () => (rolesOnBase = template.checked));
   updateDraft();
+  const suggestions = ["GPT nedir?", CURE].map((text) => {
+    const button = h("button", { type: "button", class: "btn small", text, disabled: running });
+    button.addEventListener("click", () => {
+      specialist = true;
+      checkpoint.value = "civil";
+      field.value = question = text;
+      replyLimit = MAX_REPLY_TOKENS;
+      sample.value = selected(text);
+      updateDraft();
+      field.focus();
+    });
+    return button;
+  });
 
   const tools = h(
     "form",
     { class: "eb-rows" },
-    h("label", { class: "tc-field", for: "tc-example" }, T({ tr: "Örnek başlangıçlar", en: "Example prompts" }), sample),
+    h("div", { class: "eb-tools" }, ...suggestions),
     h("label", { class: "tc-field", for: "tc-question" }, T({ tr: "Başlangıç veya soru", en: "Prompt or question" }), field),
+    h("div", { class: "eb-tools" }, submit, h("p", { class: "eb-busy", role: "status", text: statusText() })),
+    unknown,
     count,
+    actual,
+    h("label", { class: "tc-field", for: checkpoint.id }, T({ tr: "İkinci model", en: "Second model" }), checkpoint),
+    h("label", { class: "tc-field", for: "tc-example" }, T({ tr: "Örnek başlangıçlar", en: "Example prompts" }), sample),
     h(
       "label",
       { class: "eb-check" },
       template,
       T({ tr: "Temel GPT’ye de aynı Soru ve Cevap işaretlerini ver", en: "Give the base GPT the same Question and Answer markers" }),
     ),
-    h("div", { class: "eb-tools" }, submit, h("p", { class: "eb-busy", role: "status", text: statusText() })),
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Ağırlık farkı için kutuyu işaretleyin. İstem biçimi için sonuçta temel GPT’nin işaretli ve düz çıktısını karşılaştırın.",
+        en: "Check the box to isolate the weights. To isolate prompt format, compare the marked and plain base outputs below.",
+      }),
+    }),
   );
   tools.addEventListener("submit", (event: SubmitEvent) => {
     event.preventDefault();
@@ -346,12 +425,30 @@ function results(): HTMLElement {
   const result = lastResult;
   if (!result) return h("div", { id: "tc-results" });
   const { base, chat, example } = result;
-  const reference = example
+  const tok = study!.base.tok;
+  const referenceText =
+    example?.reference ?? (result.input === CURE ? study!.civil.file.primer.find(([term]) => term === "kür")?.[2] : undefined);
+  const reference = referenceText
     ? (h(
         "details",
         { class: "tc-reference", id: "tc-reference", open: referenceOpen },
         h("summary", { text: T({ tr: "Örneğin beklenen cevabını aç", en: "Reveal the reference answer" }) }),
-        h("p", { class: "tf-text", lang: "tr", text: example.reference }),
+        h("p", { class: "tf-text", lang: "tr", text: referenceText }),
+        h("div", {
+          class: "sub",
+          text:
+            tok.decode(chat.reply.ids).trim() === referenceText
+              ? T({
+                  tr: "Birebir eşleşme. Bu örnek farklı sorularda başarıyı ölçmez.",
+                  en: "Exact match. This example cannot establish performance on different questions.",
+                })
+              : !chat.reply.stopped
+                ? T({ tr: "Üretim sınıra ulaştı. Cümle yarım kalmış olabilir.", en: "The reply hit its limit. Check for truncation." })
+                : T({
+                    tr: "Metin farklı. Eş anlamlı bir ifade mi, konu kayması mı, yanlış bir iddia mı?",
+                    en: "Wording differs. Is it a paraphrase, a topic shift or a false claim?",
+                  }),
+        }),
       ) as HTMLDetailsElement)
     : null;
   reference?.addEventListener("toggle", () => (referenceOpen = reference.open));
@@ -359,7 +456,24 @@ function results(): HTMLElement {
     "div",
     { class: "eb-rows", id: "tc-results" },
     h("h2", { text: T({ tr: "Son çalıştırma", en: "Last run" }) }),
+    h("p", {
+      class: "sub",
+      text:
+        T({ tr: "Ham üretimler · ", en: "Raw outputs · " }) +
+        (result.specialist ? T({ tr: "İnşaat + ders", en: "Civil engineering + course" }) : T({ tr: "Arşiv", en: "Archive" })),
+    }),
     h("div", { class: "tc-outputs" }, output(baseName(), base.prompt, base.reply), output(chatName(), chat.prompt, chat.reply)),
+    result.source?.hits.length
+      ? evidenceCard(result.source)
+      : result.specialist
+        ? h("p", {
+            class: "sub",
+            text: T({
+              tr: "İnşaat sözlüğünde yeterli dayanak yok. Üstteki yanıtlar doğrulanmadı.",
+              en: "Insufficient civil glossary evidence. The outputs above are unverified.",
+            }),
+          })
+        : null,
     h("p", {
       class: "sub",
       text: result.rolesOnBase
@@ -372,7 +486,36 @@ function results(): HTMLElement {
             en: "The base GPT received plain text and the chat model received markers. To isolate the effect of the weights, give both models the same markers.",
           }),
     }),
+    reference
+      ? h("p", {
+          text: T({
+            tr: "Önce karar verin. Hangi iddiayı kabul eder, hangisini kontrol ederdiniz?",
+            en: "Decide before revealing. Which claim would you accept or check?",
+          }),
+        })
+      : null,
     reference,
+    result.alternate
+      ? h(
+          "details",
+          { id: "tc-format" },
+          h("summary", { text: T({ tr: "İstem biçimini değiştir · Aynı temel GPT", en: "Change prompt format · Same base GPT" }) }),
+          h(
+            "div",
+            { class: "tc-outputs" },
+            ...[false, true].map((marked) =>
+              h(
+                "section",
+                {},
+                h("h3", {
+                  text: marked ? T({ tr: "Soru ve Cevap işaretli", en: "With role markers" }) : T({ tr: "Düz metin", en: "Plain text" }),
+                }),
+                h("p", { class: "tf-text", text: tok.decode((marked === result.rolesOnBase ? base.reply : result.alternate!).ids) }),
+              ),
+            ),
+          ),
+        )
+      : null,
     tokenWalk(result),
     chatRouteTask(result.input, study!.base.tok.decode(chat.reply.ids)),
   );
@@ -428,6 +571,13 @@ function evidence(study: Study): HTMLElement {
           en: `Fine-tuning used ${int(training.train_questions)} questions. Step ${int(training.selected_step)} was selected with ${int(training.validation_questions)} validation examples not used in training: taught topics asked in other words, and source-based answers. Both tables give the same Question and Answer markers to both models.`,
         }),
       }),
+      h("p", {
+        class: "sub",
+        text: T({
+          tr: "Veri kartı v2 · Arşiv soru bankası ve değerlendirme örnekleri yapay zekâ desteğiyle hazırlandı. Otomatik denetim veri ayrımlarını ve model çıktısını sınar. Bağımsız uzman incelemesi veya öğrenci başarısı ölçümü yapılmadı.",
+          en: "Data card v2 · Archived curriculum and assessment items were prepared with AI assistance. Automated checks cover splits and model outputs. No independent expert review or learner outcomes are claimed.",
+        }),
+      }),
       comparisonTable(
         caption(paraphrases.base, { tr: "İlk küme · Bilinen konu, yeni soru biçimi", en: "Original split · Taught topics, new wording" }),
         paraphrases,
@@ -473,7 +623,9 @@ async function compare(): Promise<void> {
   if (!study) return;
   const text = questionText(question);
   if (!text.trim() || !fitsInput(text)) return;
-  const { base, chat, file } = study;
+  const { base, file } = study;
+  const useCivil = specialist;
+  const chat = useCivil ? study.civil.model : study.chat;
   const formatted = promptWithRoles(base.tok, text);
   const matched = rolesOnBase;
   const plain = matched ? formatted : { text, ids: base.tok.encode(text) };
@@ -487,7 +639,15 @@ async function compare(): Promise<void> {
     if (!first || cancelled()) return;
     const second = await runSliced(replySteps(chat.w, formatted, limit), cancelled);
     if (!second || cancelled()) return;
+    const other = matched ? { text, ids: base.tok.encode(text) } : formatted;
+    const alternate = await runSliced(replySteps(base.w, other, limit), cancelled);
+    if (!alternate || cancelled()) return;
+    const source = useCivil ? await withEvidence(text, cancelled).catch(() => undefined) : undefined;
+    if (cancelled()) return;
     lastResult = {
+      specialist: useCivil,
+      source,
+      alternate,
       input: text,
       base: { prompt: plain, reply: first },
       chat: { prompt: formatted, reply: second },
@@ -527,13 +687,26 @@ function render(): void {
       h("p", {
         class: "eb-intro",
         text: T({
-          tr: "Aynı başlangıç iki modelde nasıl değişiyor? İlk denemeden sonra Soru ve Cevap işaretlerini iki modele de verin. İkisinde de en olası token seçilir. Ağırlıklar tarayıcıda çalışır ve küçük modeller Türkçe üretir.",
-          en: "How does one prompt change across two models? After the first run, give both models the Question and Answer markers. Both pick the most likely token. The weights run in your browser and the small models write in Turkish.",
+          tr: "Türkçe sorun. İki GPT tarayıcıda en olası token’ı seçer. İnşaat sorularında ayrıca kaynağı inceleyin. " + civilNotice(),
+          en:
+            "Ask in Turkish. Both GPTs pick the most likely token in your browser. Check the source for civil questions. " + civilNotice(),
         }),
       }),
       draftCard(),
       form(),
       results(),
+      h("a", {
+        class: "btn",
+        href: "retrieval.html#deneme/rr-civil",
+        text: T({ tr: "RAG · İnşaat sözlüğüne sor", en: "RAG · Ask the civil engineering glossary" }),
+      }),
+      h("p", {
+        class: "sub",
+        text: T({
+          tr: `Yeni GPT · ${study.civil.file.training.civil} inşaat konusu ve ders örnekleri. ${study.civil.file.training.train} eğitim, ${study.civil.file.training.validation} doğrulama örneği. Seçilen adım ${study.civil.file.training.selected}. Aşağıdaki arşiv deneyleri kendi kayıtlı modellerini kullanır.`,
+          en: `New GPT · ${study.civil.file.training.civil} civil concepts plus course examples. ${study.civil.file.training.train} training and ${study.civil.file.training.validation} validation examples. Selected step ${study.civil.file.training.selected}. Archived experiments below use their own checkpoints.`,
+        }),
+      }),
     );
     root().replaceChildren(
       h(
@@ -564,7 +737,7 @@ async function start(): Promise<void> {
     if (file.version !== 1 || file.end_token !== 0 || file.answer_limit !== MAX_REPLY_TOKENS || !file.examples.length)
       throw new Error("Unsupported chat export");
     const chat = await gptOf({ ...main.gpt, weights: file.weights });
-    study = { file, base, chat };
+    study = { file, base, chat, civil: await civilModel() };
     question = file.examples[0].question;
     receiveDraft();
   } catch {
@@ -572,6 +745,10 @@ async function start(): Promise<void> {
   } finally {
     loading = false;
     render();
+    if (study && focusShortcut && location.hash === "#sohbet/tc-question") {
+      focusShortcut = false;
+      document.getElementById("tc-question")?.focus();
+    }
   }
 }
 

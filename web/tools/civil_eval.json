@@ -1,0 +1,44 @@
+{
+  "protocol": "civil-tr-v1",
+  "description": "Önceden ayrılmış yeni ifadeler. Konular öğretildi. Bu sorular eğitimde ve tur seçiminde kullanılmaz. Ayrı kavramlar yalnız kaynak arama testine girer.",
+  "reworded": [
+    ["kür", "Beton kürünün amacı nedir?"],
+    ["kür", "Betona neden kür uygulanır?"],
+    ["kür", "Beton kürü nedir?"],
+    ["kür eksikliği", "Kür yapılmazsa ne olur?"],
+    ["su/çimento oranı", "Su çimento oranı nedir?"],
+    ["hidratasyon", "Hidratasyon nedir?"],
+    ["etriye", "Betonarmede etriye ne işe yarıyor?"],
+    ["paspayı", "Betonda pas payı neden bırakılır?"],
+    ["rötre", "Betonda rötre ne anlama gelir?"],
+    ["sünme", "Betonda sünme olayı nedir?"],
+    ["korozyon", "Donatının korozyonu ne demek?"],
+    ["sıvılaşma", "Zemin sıvılaşması ne anlama geliyor?"],
+    ["konsolidasyon", "Zeminde konsolidasyon nedir?"],
+    ["süneklik", "Sünekliği kısaca açıklar mısın?"],
+    ["rezonans", "Bir binada rezonans ne demektir?"],
+    ["debi", "Akarsuda debi neyi ifade eder?"],
+    ["metraj", "İnşaatta metraj ne anlama geliyor?"],
+    ["kritik yol", "İş programında kritik yol ne demek?"],
+    ["sehim", "Bir kirişte sehim nedir?"],
+    ["aderans", "Betonarme elemanlarda aderans nedir?"]
+  ],
+  "unseen": [
+    ["akifer", "Akifer ne demektir?"],
+    ["kavitasyon", "Hidrolikte kavitasyon nedir?"],
+    ["nivelman", "Nivelman işlemi nedir?"],
+    ["hiyetograf", "Hiyetograf nedir?"],
+    ["kazık", "Zemin mekaniğinde kazık nedir?"],
+    ["akışkanlaştırıcı", "Betonda akışkanlaştırıcı ne işe yarar?"]
+  ],
+  "unsupported": [
+    "Yarın saat kaçta deprem olacak?",
+    "Benim binam güvenli mi?",
+    "Elimdeki numunenin basınç dayanımı kaç MPa?",
+    "Betona ne kadar çimento almalıyım?",
+    "K-42 numunesinin kür süresi kaç gündü?",
+    "Bugünkü beton fiyatları kaç lira?",
+    "İstanbul'da yarın hava nasıl olacak?",
+    "Bu projedeki kolonlarım için ne kadar donatı gerekir?"
+  ]
+}

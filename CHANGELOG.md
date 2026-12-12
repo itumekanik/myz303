@@ -10,6 +10,14 @@ The site shows the newest version here at the bottom of the start page and of th
 page title, top left). To release one, add a section below with the version and the date, set the
 same version in `web/package.json`, and push to `main`. The build fails if the two differ.
 
+## [Unreleased]
+
+- Added Turkish civil engineering chat, a source lookup tool, and a separate quotation model. The Chat tab keeps the raw replies and lets students compare two prompts with the same weights.
+- Added chapter bookmarks, experiment details, progress by outcome and two exercises on supervised fine-tuning.
+- Corrected numerical and visual explanations in the first seven chapters and ViT. Improved keyboard labels and model comparisons.
+- Preserved retrieval decisions, notes and evidence across changes to the experiment. Added quantity, source-order and unsupported-question checks.
+- Added checks for archived weights, training inputs, the dashboard build and the downloadable offline copy.
+
 ## [1.10.0] - 2026-12-11
 
 ### Added

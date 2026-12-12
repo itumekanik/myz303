@@ -36,7 +36,7 @@ export function routePilot(): HTMLElement {
   return h(
     "details",
     { class: "tc-reference", id: "tg-pilot", open: pilotStart !== null },
-    h("summary", { text: T({ tr: "15 dakikalık öğrenci pilotu", en: "15-minute learner pilot" }) }),
+    h("summary", { text: T({ tr: "Eğitmen için · 15 dakikalık öğrenci pilotu", en: "Instructor tools · 15-minute learner pilot" }) }),
     h("p", {
       class: "sub",
       text: T({
@@ -136,6 +136,30 @@ export function chatRouteTask(question: string, replyText: string): HTMLElement 
             en: "The assistant produced no visible answer. Pick a claim from the first GPT text or write a verifiable claim of your own.",
           }),
     }),
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Kontrol edecek cümle bulamadıysanız nedeni seçip ilk soruyu arayın.",
+        en: "No statement to check? Choose why and look up the original question.",
+      }),
+    }),
+    h(
+      "div",
+      { class: "eb-tools" },
+      ...(["none", "off-topic", "abstained"] as const).map((reason, i) =>
+        h("a", {
+          class: "btn small",
+          href: claimHref({ question, claim: "", reason }),
+          text: T(
+            [
+              { tr: "Denetlenebilir iddia yok", en: "No checkable claim" },
+              { tr: "Konu dışı", en: "Off-topic" },
+              { tr: "Çekimser kaldı", en: "Model abstained" },
+            ][i],
+          ),
+        }),
+      ),
+    ),
     form,
   ) as HTMLDetailsElement;
   details.addEventListener("toggle", () => (draft.open = details.open));

@@ -38,7 +38,7 @@ def make_moons(n, noise=0.25):
 
 
 def sigmoid(z):
-    return 1 / (1 + np.exp(-z))
+    return np.exp(-np.logaddexp(0, -z))
 
 
 def tanh_derivative(a):
@@ -65,10 +65,10 @@ class MLP:
         self.Y_hat = sigmoid(self.Z2)          # the probability of class 1
         return self.Y_hat[:, 0]
 
-    def loss(self, y_hat, y):
-        """Mean binary cross-entropy."""
-        eps = 1e-12
-        return -np.mean(y * np.log(y_hat + eps) + (1 - y) * np.log(1 - y_hat + eps))
+    def loss(self, y):
+        """Mean binary cross-entropy from the last forward pass, even for saturated predictions."""
+        z = self.Z2[:, 0]
+        return np.mean(np.maximum(z, 0) - y * z + np.log1p(np.exp(-np.abs(z))))
 
     def backward(self, y):
         """Gradients of the mean loss for every parameter (call forward first)."""
@@ -100,7 +100,7 @@ class MLP:
             if epoch % log_every == 0:
                 y_hat = self.forward(X)
                 accuracy = np.mean((y_hat > 0.5) == y)
-                print(f"  epoch {epoch:5d}   loss {self.loss(y_hat, y):.4f}   accuracy {accuracy:.0%}")
+                print(f"  epoch {epoch:5d}   loss {self.loss(y):.4f}   accuracy {accuracy:.0%}")
 
     def predict(self, X):
         return (self.forward(X) > 0.5).astype(int)
@@ -116,12 +116,15 @@ def gradient_check(model, X, y, eps=1e-5):
         for idx in np.ndindex(param.shape):
             old = param[idx]
             param[idx] = old + eps
-            up = model.loss(model.forward(X), y)
+            model.forward(X)
+            up = model.loss(y)
             param[idx] = old - eps
-            down = model.loss(model.forward(X), y)
+            model.forward(X)
+            down = model.loss(y)
             param[idx] = old
             numeric = (up - down) / (2 * eps)
             worst = max(worst, abs(numeric - grad[idx]))
+    model.forward(X)  # keep the cache consistent with the restored parameters
     return worst
 
 

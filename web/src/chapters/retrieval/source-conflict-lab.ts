@@ -10,6 +10,7 @@ import {
 } from "../../engines/transformer/source-conflict.ts";
 import { h } from "../../shared/core.js";
 import { int, T } from "../../shared/plots.ts";
+import { positionLab } from "./position-lab.ts";
 
 type Decision = ConflictSourceId | "unresolved";
 type ReplayPair = readonly [forward: ConflictReplay, reverse: ConflictReplay];
@@ -215,6 +216,7 @@ export function sourceConflictLab(): HTMLElement {
     ),
     feedback,
     review,
+    positionLab(),
   );
   let request = 0;
   let running = false;

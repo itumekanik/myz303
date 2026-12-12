@@ -11,7 +11,8 @@ The learning path's site (web/, the same pages as on GitHub Pages), served on
 this computer with one difference: the CNN chapter trains SimpleCNN on MNIST with
 PyTorch here, on the GPU through CUDA, instead of with TensorFlow.js in the browser.
 
-    python dashboard.py              # opens http://127.0.0.1:8000/cnn.html in the browser
+    python dashboard.py              # opens the learning path at http://127.0.0.1:8000/index.html
+    python dashboard.py --cnn        # open the CNN directly
     python dashboard.py --port 8080 --no-browser
 
 The pages come from web/dist, built by `npm run build` in web/ (or unpack the
@@ -63,14 +64,12 @@ from torchvision import datasets
 from torchvision.transforms import ToTensor
 
 import SimpleCNN as cnn
+from web.tools.site_release import build_warning
 
 ROOT = Path(__file__).resolve().parent
 # The pages: web/ built into web/dist (npm run build); nothing else under the project is served
 SITE_DIR = ROOT / "web" / "dist"
 SITE_URL = "https://itumekanik.github.io/myz303/"
-# What the build bundles into the pages (the Coding tabs show the Python files)
-SITE_SOURCES = [ROOT / "web" / "src", ROOT / "web" / "package.json", ROOT / "CHANGELOG.md",
-                ROOT / "SimpleCNN.py", ROOT / "MLP.py", ROOT / "Perceptron.py"]
 CHECKPOINT = ROOT / "checkpoints" / "simple_cnn.pt"
 # The finished run that produced the checkpoint (curves, filters, samples, log), so the
 # Training tab can show it again after a restart
@@ -558,7 +557,7 @@ class TrainingSession:
             optimizer.step()                      # 5. Update parameters
 
             loss_value = loss.item()
-            loss_sum += loss_value
+            loss_sum += loss_value * labels.size(0)
             correct += outputs.argmax(dim=1).eq(labels).sum().item()
             total += labels.size(0)
             with self.lock:
@@ -567,7 +566,7 @@ class TrainingSession:
                 self.batch_losses.append(round(loss_value, 5))
                 if index % FILTER_EVERY == 0 or index == self.batches:
                     self.filters = conv1_filters(model)
-        return 100 * correct / total, loss_sum / len(data_loader)
+        return 100 * correct / total, loss_sum / total
 
     def _save_run(self, trained_at: str):
         """Writes the finished run next to the checkpoint (atomically, so a crash leaves no half file)."""
@@ -650,16 +649,6 @@ def site_problem(site: Path) -> str | None:
             f"(needs Node.js 22.18 or newer):   cd web  then  npm install  and  npm run build\n"
             f"or download {SITE_URL}ai-learning-path.zip and unpack its contents directly\n"
             f"into {site}, so that index.html is in that folder.")
-
-
-def site_is_stale(site: Path) -> bool:
-    """True if a page source changed after the last build (web/src, the Python files it shows)."""
-    built = (site / "index.html").stat().st_mtime
-    for source in SITE_SOURCES:
-        files = source.rglob("*") if source.is_dir() else [source]
-        if any(f.is_file() and f.stat().st_mtime > built + 1 for f in files):
-            return True
-    return False
 
 
 class DashboardServer(ThreadingHTTPServer):
@@ -844,6 +833,7 @@ def main():
     parser = argparse.ArgumentParser(description="SimpleCNN training & inference dashboard")
     parser.add_argument("--port", type=int, default=8000, help="first port to try (default 8000)")
     parser.add_argument("--no-browser", action="store_true", help="do not open the browser")
+    parser.add_argument("--cnn", action="store_true", help="open chapter 3 directly instead of the course map")
     parser.add_argument("--site", type=Path, default=SITE_DIR,
                         help=f"the built pages to serve (default {SITE_DIR.relative_to(ROOT).as_posix()})")
     args = parser.parse_args()
@@ -874,14 +864,16 @@ def main():
         raise SystemExit(f"No free port between {args.port} and {args.port + 19}.")
 
     url = f"http://127.0.0.1:{server.server_address[1]}"
-    if site == SITE_DIR.resolve() and site_is_stale(site):
-        print("Note: web/ changed after the last build; run `npm run build` in web/ to see the changes.")
+    warning = build_warning(site)
+    if warning:
+        print(warning)
     print(f"Learning path running at {url}/  (Ctrl+C to quit)")
     print(f"Chapter 1, the perceptron:      {url}/perceptron.html")
     print(f"Chapter 2, the MLP:             {url}/mlp.html")
     print(f"Chapter 3, the CNN (PyTorch):   {url}/cnn.html")
     if not args.no_browser:
-        threading.Timer(0.8, webbrowser.open, args=(f"{url}/cnn.html",)).start()
+        page = "cnn.html" if args.cnn else "index.html"
+        threading.Timer(0.8, webbrowser.open, args=(f"{url}/{page}",)).start()
     try:
         server.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:

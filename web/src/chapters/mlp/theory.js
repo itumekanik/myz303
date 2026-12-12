@@ -21,7 +21,7 @@ import { KIT } from "../../shared/kit.js";
 import { sci } from "../../shared/plots.ts";
 import { BACKPROP_START } from "./backprop-example.ts";
 import { OVERFIT, advanceOverfit, startOverfit, truth } from "./overfit.ts";
-import { playgroundData, playgroundEpoch, playgroundFinalSet, playgroundModel } from "./playground.ts";
+import { playgroundRadius, playgroundData, playgroundEpoch, playgroundFinalSet, playgroundModel } from "./playground.ts";
 
 Object.assign(TABS, {
   theory: { tab: "#tab-theory", panel: "#panel-theory", hash: "#teori" },
@@ -253,7 +253,9 @@ function buildHiddenDemo() {
   const probeReadout = h("p", { class: "sub", id: "ml-hidden-gradient" });
   const probe = h("details", {}, h("summary", { text: L({ tr: "Gizli katmandaki gradyanı ölç", en: "Measure the hidden-layer gradient" }) }), probeReadout);
   host.append(h("div", { class: "t-controls" }, play, again), two, status,
-    h("div", { class: "mini-title", text: L({ tr: "Kayıp (ortalama çapraz entropi)", en: "Loss (mean cross-entropy)" }) }), lossHost, probe, net);
+    h("div", { class: "mini-title", text: L({ tr: "Kayıp (ortalama çapraz entropi)", en: "Loss (mean cross-entropy)" }) }), lossHost, probe, net,
+    h("a", { href: "#teori/ml-backprop", "data-go": "theory:ml-backprop",
+      text: L({ tr: "Şimdi bir XOR örneği için ağırlık güncellemesini izle →", en: "Now trace a weight update for one XOR example →" }) }));
 
   function measure() {
     if (!probe.open) return;
@@ -393,7 +395,7 @@ function lowestLoss() {
   }
   return lowest[LS.loss];
 }
-const lossAt = (w, kind = LS.loss) => LD.x.reduce((s, x, i) => s + NET.lossOne(sigma(w * x), LD.y[i], kind), 0) / LD.x.length;
+const lossAt = (w, kind = LS.loss) => LD.x.reduce((s, x, i) => s + (kind === "bce" ? NET.bceLogit(w * x, LD.y[i]) : NET.lossOne(sigma(w * x), LD.y[i], kind)), 0) / LD.x.length;
 const gradAt = (w, kind = LS.loss) => LD.x.reduce((s, x, i) => {
   const p = sigma(w * x);
   return s + (kind === "mse" ? (p - LD.y[i]) * p * (1 - p) * x : (p - LD.y[i]) * x);
@@ -505,7 +507,7 @@ function bpCompute(p, x, y) {
   const hh = z.map(sigma);
   const zo = p.v[0] * hh[0] + p.v[1] * hh[1] + p.c;
   const yh = sigma(zo);
-  const loss = NET.lossOne(yh, y);
+  const loss = NET.bceLogit(zo, y);
   const dzo = yh - y;
   const gv = hh.map((hj) => dzo * hj);
   const gc = dzo;
@@ -1040,6 +1042,7 @@ function pgReset() {
   PG.invalidLoss = false;
 }
 PG.data = playgroundData(PG.preset, PG.dataSeed);
+PG.radius = playgroundRadius(PG.data);
 pgReset();
 
 function pgEpoch() {
@@ -1082,13 +1085,13 @@ function buildPlay() {
 
   const stage = h("div", { class: "pc-stage pg-plane" });
   const focusNote = h("p", { class: "sub ml-focus-note" });
-  const coordinates = pointEditor({ min: -1.5, max: 1.5, add: addPoint, describe: (point) =>
+  const coordinates = pointEditor({ min: -PG.radius, max: PG.radius, add: addPoint, describe: (point) =>
     [`Epoch ${PG.net.epoch}`, ...pointValues(point).map(({ label, value }) => `${label} = ${value}`)].join(" · ") });
   const stageCard = h("div", { class: "card pg-stage" },
     h("div", { class: "t-controls" }, presets, regen),
     h("div", { class: "t-controls" }, h("span", { class: "mini-title pc-inline", text: L({ tr: "Tıklayınca ekle:", en: "Click adds:" }) }), cls),
     coordinates.form, stage, focusNote);
-  const plane = createPlane(stage, { domain: [-1.5, 1.5, -1.5, 1.5], ticks: [-1, 0, 1], label: L({ tr: "Deneme alanı düzlemi", en: "Playground plane" }) });
+  const plane = createPlane(stage, { domain: [-PG.radius, PG.radius, -PG.radius, PG.radius], ticks: [-1, 0, 1], label: L({ tr: "Deneme alanı düzlemi", en: "Playground plane" }) });
   plane.canvas.classList.add("pg-canvas");
   plane.canvas.addEventListener("click", (event) => {
     if (PG.final) return;
@@ -1202,6 +1205,11 @@ function buildPlay() {
   function restart() {
     const was = PG.running;
     pgStop();
+    if (PG.preset !== "custom") {
+      PG.radius = playgroundRadius(PG.data);
+      plane.setDomain([-PG.radius, PG.radius, -PG.radius, PG.radius]);
+      coordinates.setBounds(-PG.radius, PG.radius);
+    }
     pgReset();
     if (was) pgStart();
     update(true);
@@ -1401,7 +1409,7 @@ function createNetDiagram(host, onPick) {
     const hidden = new Float64Array(total);
     for (let r = 0; r < N; r++) {
       for (let c = 0; c < N; c++) {
-        predict(-1.5 + ((c + 0.5) / N) * 3, 1.5 - ((r + 0.5) / N) * 3, hidden);
+        predict(PG.radius * (2 * (c + 0.5) / N - 1), PG.radius * (1 - 2 * (r + 0.5) / N), hidden);
         for (let k = 0; k < total; k++) values[k][r * N + c] = hidden[k];
       }
     }

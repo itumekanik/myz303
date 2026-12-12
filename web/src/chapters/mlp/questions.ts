@@ -98,12 +98,12 @@ export const PRACTICE: PracticeSection[] = [
           },
           {
             text: {
-              tr: "Eğimi her yerde 0 olduğu için geriye taşınacak bir işaret kalmaz",
-              en: "Because its slope is 0 everywhere, no signal is left to carry back",
+              tr: "Eşik dışında türevi sıfır, eşikte tanımsız olduğu için",
+              en: "Its derivative is zero off the threshold and undefined at it",
             },
           },
           {
-            text: { tr: "Hesaplaması çok yavaş olduğu için", en: "Because it is too slow to compute" },
+            text: { tr: "Her örnekte eşik hesabı çok yavaş olduğu için", en: "Evaluating the threshold on each example is too slow" },
             why: {
               tr: "Basamak hesaplanması en kolay fonksiyonlardan biridir. Eksik olan, kullanılabilir bir türevdir.",
               en: "The step is one of the easiest functions to compute. What it lacks is a usable derivative.",
@@ -120,8 +120,8 @@ export const PRACTICE: PracticeSection[] = [
         answer: 1,
         compute: () => ([-2, -0.1, 0.1, 2].every((z) => NET.ACT.step.d(z, NET.ACT.step.f(z)) === 0) ? 1 : -1),
         explain: {
-          tr: R`Ağırlığı biraz oynatmak basamağın çıktısını ya hiç değiştirmez ya da birden 0'dan 1'e atlatır. Türev 0 olunca gradyan inişi hangi yöne gideceğini bilemez.`,
-          en: R`Nudging a weight either leaves the step's output unchanged or makes it jump from 0 to 1. With a zero derivative, gradient descent cannot tell which way to go.`,
+          tr: "Eşiğin iki yanında türev sıfırdır. Tam eşikte ise sıçrama yüzünden türev tanımsızdır. Gradyan inişi bu basamaktan işe yarar bir yön alamaz.",
+          en: "The derivative is zero on both sides of the threshold and undefined at the jump. Gradient descent has no useful direction to follow through this step.",
         },
       },
       {
@@ -247,12 +247,12 @@ export const PRACTICE: PracticeSection[] = [
         options: [
           {
             text: {
-              tr: "Noktaları, tek bir doğruyla ayrılabilecekleri yeni koordinatlara taşır",
-              en: "It moves the points to new coordinates where a single line separates them",
+              tr: "Noktaları tek bir doğruyla ayrılabilen bir uzaya taşır",
+              en: "It moves the points to a space where one line separates them",
             },
           },
           {
-            text: { tr: "Eğitim örneklerini bir tabloda ezberler", en: "It memorizes the training examples in a table" },
+            text: { tr: "Her girdi çiftinin cevabını bir tabloda saklar", en: "It stores the answer for each input pair in a table" },
             why: {
               tr: "Ağda tablo yoktur; yalnızca ağırlıklar vardır. Bu ağırlıklar veriyi yeni bir gösterime çevirir.",
               en: "There is no table in the network, only weights. Those weights turn the data into a new representation.",
@@ -266,7 +266,7 @@ export const PRACTICE: PracticeSection[] = [
             },
           },
           {
-            text: { tr: "Girdilerin sayısını dörde çıkarır", en: "It raises the number of inputs to four" },
+            text: { tr: "Girdi katmanındaki özellik sayısını dörde çıkarır", en: "It raises the input layer’s feature count to four" },
             why: {
               tr: R`Bu ağda gizli uzay iki boyutludur (\(h_1, h_2\)), yani boyut artmaz. Değişen, noktaların konumudur.`,
               en: R`The hidden space here has two dimensions (\(h_1, h_2\)), so the size does not grow. What changes is where the points are.`,
@@ -568,14 +568,17 @@ export const PRACTICE: PracticeSection[] = [
         },
         options: [
           {
-            text: { tr: "Ağın daha az ağırlığa ihtiyaç duyması", en: "The network needs fewer weights" },
+            text: {
+              tr: "Gradyan hesabı için gereken ağırlık sayısını azaltması",
+              en: "It reduces the number of weights needed for the gradient calculation",
+            },
             why: {
               tr: "Ağırlık sayısı ağın yapısına bağlıdır; hesap sırası onu değiştirmez.",
               en: "The number of weights depends on the architecture; the order of the computation does not change it.",
             },
           },
           {
-            text: { tr: "İleri hesaba hiç gerek kalmaması", en: "The forward pass is no longer needed" },
+            text: { tr: "İleri geçiş yapmadan kaybın türevlerini bulması", en: "It computes loss derivatives without a forward pass" },
             why: {
               tr: "Geri hesap, ileri hesabın bulduğu değerleri kullanır; önce ileri hesap yapılır.",
               en: "The backward pass uses the values found by the forward pass, which comes first.",
@@ -583,12 +586,15 @@ export const PRACTICE: PracticeSection[] = [
           },
           {
             text: {
-              tr: "Bütün gradyanları yaklaşık iki ileri hesap maliyetiyle bulması",
-              en: "It finds all the gradients for about the cost of two forward passes",
+              tr: "Tüm gradyanların maliyeti yaklaşık iki ileri geçiştir",
+              en: "All the gradients cost roughly two forward passes together",
             },
           },
           {
-            text: { tr: "Hatanın geriye giderken büyümesi", en: "The error grows on its way back" },
+            text: {
+              tr: "Hatayı her katmanda büyüterek öğrenmeyi hızlandırması",
+              en: "It speeds up learning by amplifying the error in each layer",
+            },
             why: {
               tr: "Sigmoid'de tersi olur: eğim en fazla 0,25 olduğu için hata genelde küçülür.",
               en: "With the sigmoid the opposite happens: the slope is at most 0.25, so the error usually shrinks.",
@@ -752,27 +758,24 @@ export const PRACTICE: PracticeSection[] = [
         },
         options: [
           {
-            text: { tr: "Ağ yetersiz öğrenmiş: daha uzun eğitilmeli", en: "The network is underfitting: it needs more training" },
+            text: { tr: "Ağ yetersiz öğrenmiş olabilir", en: "The network may be underfitting" },
             why: {
               tr: "Eğitim noktalarının hepsi zaten doğru: ağ eğitim verisini fazlasıyla öğrenmiş. Daha uzun eğitmek farkı genellikle büyütür.",
               en: "Every training point is already right: the network has learned its training data more than enough. Training longer usually widens the gap.",
             },
           },
           {
-            text: {
-              tr: "Ağ aşırı uyuyor: eğitim noktalarını, gürültüleriyle birlikte ezberlemiş",
-              en: "The network is overfitting: it has memorized its training points, noise and all",
-            },
+            text: { tr: "Ağ eğitim verisine aşırı uyum sağlamış olabilir", en: "The network may be overfitting the training data" },
           },
           {
-            text: { tr: "Öğrenme oranı çok küçük", en: "The learning rate is too small" },
+            text: { tr: "Seçilen öğrenme oranı gereğinden düşük olabilir", en: "The chosen learning rate may be too small" },
             why: {
               tr: "Öğrenme oranı çok küçük olsaydı ağ eğitim noktalarına bile tam uyamazdı.",
               en: "With a learning rate that small the network could not fit even its training points fully.",
             },
           },
           {
-            text: { tr: "Test noktaları yanlış etiketlenmiş", en: "The test points are labelled wrongly" },
+            text: { tr: "Test verisinde çok sayıda hatalı etiket olabilir", en: "The test set may contain many incorrect labels" },
             why: {
               tr: "Olabilir ama ilk açıklama bu değildir: eğitim ve test noktaları aynı veriden rastgele ayrıldıysa, aradaki fark genellikle aşırı uyumdan gelir.",
               en: "Possible, but not the first explanation: if the training and test points were split at random from the same data, the gap usually comes from overfitting.",
@@ -794,27 +797,24 @@ export const PRACTICE: PracticeSection[] = [
         },
         options: [
           {
-            text: { tr: "Ağırlıkları güncellemek için", en: "To update the weights" },
+            text: { tr: "Geri yayılımla ağırlıkları güncellemek için", en: "To update the weights by backpropagation" },
             why: {
               tr: "Ağırlıklar yalnızca eğitim setiyle güncellenir; doğrulama noktaları eğitimde hiç kullanılmaz.",
               en: "The weights are updated with the training set only; the validation points are never trained on.",
             },
           },
           {
-            text: {
-              tr: "Nöron sayısı, epoch sayısı ve η gibi seçimleri yapmak için",
-              en: "To make choices such as the number of neurons, the number of epochs and η",
-            },
+            text: { tr: "Ağın genişliğini ve eğitim süresini seçmek için", en: "To choose the network width and the number of epochs" },
           },
           {
-            text: { tr: "Modelin son başarısını raporlamak için", en: "To report the model's final performance" },
+            text: { tr: "Son modelin test başarısını raporlamak için", en: "To report the final model’s test performance" },
             why: {
               tr: "Seçimleri doğrulama setine bakarak yaptığımız için onun sonucu biraz iyimserdir. Son başarı, hiç dokunulmamış test setinde ölçülür.",
               en: "Since we make our choices by looking at the validation set, its result is a little optimistic. The final performance is measured on the untouched test set.",
             },
           },
           {
-            text: { tr: "Eğitimi hızlandırmak için", en: "To speed up training" },
+            text: { tr: "Bir eğitim turunun süresini kısaltmak için", en: "To shorten the time needed for each training epoch" },
             why: {
               tr: "Doğrulama hesabı eğitimi hızlandırmaz; her epoch'a biraz ek iş katar.",
               en: "Validation does not speed up training; it adds a little work to every epoch.",
@@ -983,22 +983,22 @@ export const PRACTICE: PracticeSection[] = [
         },
         options: [
           {
-            text: { tr: "Hiç öğrenemez", en: "It cannot learn at all" },
+            text: { tr: "Başarı rastgele tahmin düzeyinde kalır", en: "Accuracy stays near random guessing" },
             why: {
               tr: "MLP için her piksel yalnızca numaralı bir girdidir; numaraların sırası öğrenmeyi engellemez.",
               en: "To an MLP every pixel is just a numbered input; the order of the numbers does not stop it learning.",
             },
           },
-          { text: { tr: "Karıştırılmamış görüntülerdeki başarıya ulaşır", en: "It does as well as on the unshuffled images" } },
+          { text: { tr: "Başarı yaklaşık aynı düzeyde kalır", en: "Accuracy stays roughly the same" } },
           {
-            text: { tr: "Başarısı yaklaşık yarıya düşer", en: "Its accuracy falls by about half" },
+            text: { tr: "Başarı önceki değerin yarısına düşer", en: "Accuracy falls to half its former value" },
             why: {
               tr: "Karıştırma her görüntüde aynı olduğu için bilgi kaybolmaz; MLP komşuluğu zaten kullanmıyordu.",
               en: "The shuffle is the same in every image, so no information is lost; the MLP was not using neighbours anyway.",
             },
           },
           {
-            text: { tr: "Çok daha başarılı olur", en: "It does much better" },
+            text: { tr: "Başarı belirgin biçimde yükselir", en: "Accuracy improves substantially" },
             why: {
               tr: "Karıştırma yeni bilgi eklemez; yalnızca girdilerin numaralarını değiştirir.",
               en: "Shuffling adds no information; it only renumbers the inputs.",
@@ -1200,7 +1200,7 @@ export const PRACTICE: PracticeSection[] = [
             },
           },
           {
-            text: { tr: "Daha çok nöron kullanmak ya da daha uzun eğitmek", en: "Using more neurons or training longer" },
+            text: { tr: "Ağı genişletmek veya daha uzun eğitmek", en: "Using more neurons or training longer" },
           },
           {
             text: { tr: "Nöron sayısını azaltmak", en: "Using fewer neurons" },

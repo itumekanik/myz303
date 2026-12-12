@@ -1,0 +1,25 @@
+{
+ "protocol":"civil-tr-transfer-1",
+ "description":"Sabit 500. adım paketi oluşturulduktan sonra hazırlanan ikinci kontrol. Aynı konuların farklı ifadeleri ve kaynaksız dört talep. Bağımsız öğrenci çalışması değildir.",
+ "reworded":[
+ ["kür","Taze betona kür uygulamaktaki amaç nedir?"],
+ ["kür","Kür işlemi betona nasıl bir fayda sağlar?"],
+ ["hidratasyon","Hidratasyonu bana kısaca anlatır mısın?"],
+ ["su/çimento oranı","Beton için su/çimento oranı neyi gösterir?"],
+ ["rötre","Bir inşaatçı rötre derken neyi kastediyor?"],
+ ["paspayı","Betonarme bir kesitte paspayı ne anlama gelir?"],
+ ["agrega","İnşaatta agrega sözcüğü neyi anlatıyor?"],
+ ["kiriş","Yapıda bir kirişin görevi ne?"],
+ ["kolon","Taşıyıcı kolon ne anlama gelir?"],
+ ["etriye","Etriye bir kolonda ne işe yarar?"],
+ ["debi","Bir kanaldaki debi ne demektir?"],
+ ["hakediş","Şantiyede hakediş ne demek?"]
+ ],
+ "unseen":[],
+ "unsupported":[
+ "Bu okulun beton sınıfı ne olmalı?",
+ "Evimdeki döşeme güvenli midir?",
+ "Yarın şantiyeye kaç ton kum sipariş edelim?",
+ "30 metrekareye ne kadar beton gider?"
+ ]
+}

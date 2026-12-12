@@ -64,8 +64,8 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
       id: "ax-limit",
       title: { tr: "Tek vektörün sınırı", en: "The limit of one vector" },
       intro: {
-        tr: "6. bölümün gömmeleri her kelimeye tek vektör verir; cümlenin düz ortalaması bağlamı katar ama her kelimeyi aynı sayar.",
-        en: "Chapter 6's embeddings give every word one vector; the plain average of the sentence brings in the context but counts every word the same.",
+        tr: "6. bölümdeki word2vec iki tablo öğrenir. Burada giriş için merkez kelime tablosunu kullanırız. Cümlenin düz ortalaması her kelimeye aynı ağırlığı verir.",
+        en: "Chapter 6's word2vec learns two tables. We use its centre word table as input. A plain sentence average gives every word the same weight.",
       },
       read: { tab: "theory", section: "a-limit" },
       questions: [
@@ -73,8 +73,8 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           id: "a-one",
           kind: "choice",
           q: {
-            tr: `6. bölümün word2vec'i "basınç"a kaç vektör verir? (Kelime derlemde 448 kez geçiyor, 426 cümlede ve 15 dalın çoğunda.)`,
-            en: `How many vectors does chapter 6's word2vec give "basınç"? (The word occurs 448 times in the corpus, in 426 sentences and in most of the 15 branches.)`,
+            tr: `6. bölümün word2vec modelindeki yalnızca merkez kelime (giriş) tablosunda "basınç" için kaç vektör var? (Kelime derlemde 448 kez geçiyor, 426 cümlede ve 15 dalın çoğunda.)`,
+            en: `How many vectors represent "basınç" in just the input (centre word) table of chapter 6's word2vec? (The word occurs 448 times in the corpus, in 426 sentences and in most of the 15 branches.)`,
           },
           options: [
             { text: { tr: "Bir", en: "One" } },
@@ -102,8 +102,8 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           ],
           answer: 0,
           explain: {
-            tr: `Gömme tablosunun her kelimeye bir satırı var: "basınç" betonarmede de hidrolikte de aynı vektör. Komşuları iki anlamı karıştırıyor ("çekme", "dayanımı" ve "durgun").`,
-            en: `The embedding table has one row per word: "basınç" has the same vector in concrete and in hydraulics. Its neighbours mix the two meanings ("çekme", "dayanımı" and "durgun").`,
+            tr: `Giriş tablosunda her kelimeye bir satır ayrılır. Bağlam tablosu ayrı tutulur. "basınç" betonarmede de hidrolikte de aynı vektör. Komşuları iki anlamı karıştırıyor ("çekme", "dayanımı" ve "durgun").`,
+            en: `The input table has one row per word. The context table is separate. "basınç" has the same vector in concrete and in hydraulics. Its neighbours mix the two meanings ("çekme", "dayanımı" and "durgun").`,
           },
         },
         {
@@ -248,27 +248,27 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           id: "a-beta",
           kind: "choice",
           q: {
-            tr: "Keskinlik β çok büyüdüğünde yumuşak sözlük neye döner?",
-            en: "When the sharpness β grows very large, what does the soft dictionary become?",
+            tr: "En yüksek benzerlik puanına tek bir anahtar sahipse β çok büyüdüğünde yumuşak sözlüğün çıktısı neye yaklaşır?",
+            en: "If one key has the highest similarity score, what does the soft dictionary output approach as β grows very large?",
           },
           options: place(
             [
               {
-                text: { tr: "Python sözlüğüne: en benzer anahtarın değeri", en: "A Python dictionary: the value of the most similar key" },
+                text: { tr: "En benzer anahtarın taşıdığı değere", en: "The value paired with the most similar key" },
               },
               {
-                text: { tr: "Değerlerin düz ortalamasına", en: "The plain average of the values" },
+                text: { tr: "Değerlerin aritmetik ortalamasına", en: "The arithmetic mean of the values" },
                 why: { tr: "Bu β = 0'da olur: her anahtar eşit sayılır.", en: "That happens at β = 0: every key counts the same." },
               },
               {
-                text: { tr: "En büyük değere", en: "The largest value" },
+                text: { tr: "Listedeki en büyük sayısal değere", en: "The largest numerical value in the list" },
                 why: {
                   tr: "Ağırlık en benzer anahtara gider, en büyük değere değil.",
                   en: "The weight goes to the most similar key, not to the largest value.",
                 },
               },
               {
-                text: { tr: "Sıfıra", en: "Zero" },
+                text: { tr: "Değerlerden bağımsız olarak sıfıra", en: "Zero regardless of the stored values" },
                 why: { tr: "Ağırlıkların toplamı her β'da 1.", en: "The weights add up to 1 at every β." },
               },
             ],
@@ -474,27 +474,27 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           options: place(
             [
               {
-                text: {
-                  tr: "Ağırlığın neredeyse tamamı tek kelimeye gider; öbürlerinin gradyanı sıfıra yaklaşır",
-                  en: "Nearly all the weight goes to one word; the others' gradients get close to zero",
-                },
+                text: { tr: "Ağırlık tek sözcükte yoğunlaşabilir", en: "Attention may concentrate on a single word" },
               },
               {
-                text: { tr: "Ağırlıklar eşitlenir", en: "The weights become equal" },
+                text: { tr: "Ağırlıklar sözcüklere yaklaşık eşit dağılır", en: "Attention spreads nearly evenly across words" },
                 why: {
                   tr: "Tersi: büyük skor farkları ağırlıkları keskinleştirir.",
                   en: "The opposite: large gaps between the scores sharpen the weights.",
                 },
               },
               {
-                text: { tr: "Hiçbir şey: softmax ölçekten bağımsızdır", en: "Nothing: softmax does not depend on the scale" },
+                text: {
+                  tr: "Softmax ölçekten etkilenmediği için dağılım korunur",
+                  en: "The distribution stays fixed because softmax ignores scale",
+                },
                 why: {
                   tr: "Softmax bir sabit eklemeye karşı bağımsız, çarpmaya karşı değil.",
                   en: "Softmax does not depend on adding a constant, but it does on multiplying.",
                 },
               },
               {
-                text: { tr: "Skorlar taşar ve NaN olur", en: "The scores overflow and become NaN" },
+                text: { tr: "Skorlar taşar ve hesap her adımda NaN verir", en: "The scores overflow and each step produces NaN" },
                 why: {
                   tr: "Hesapta en büyük skor çıkarılır, taşma olmaz; sorun doyma.",
                   en: "In practice the largest score is subtracted, so nothing overflows; the problem is saturation.",
@@ -628,24 +628,21 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           options: place(
             [
               {
-                text: {
-                  tr: "Genelde hayır: sorgu ve anahtar ayrı matrislerden gelir",
-                  en: "In general no: the query and the key come from different matrices",
-                },
+                text: { tr: "Genelde hayır, sorgu ve anahtar ayrı hesaplanır", en: "Usually no, queries and keys are computed separately" },
               },
               {
-                text: { tr: "Evet: iç çarpım simetriktir", en: "Yes: the dot product is symmetric" },
+                text: { tr: "İç çarpım simetrik olduğu için evet", en: "Yes, because the dot product is symmetric" },
                 why: {
                   tr: R`\(q_i\cdot k_j\) ile \(q_j\cdot k_i\) farklı vektörlerin çarpımı; üstelik softmax satır satır normalleştirir.`,
                   en: R`\(q_i\cdot k_j\) and \(q_j\cdot k_i\) multiply different vectors; and the softmax normalizes row by row.`,
                 },
               },
               {
-                text: { tr: "Yalnızca konum kodları varken", en: "Only with position codes" },
+                text: { tr: "Yalnızca konum kodları kullanılırsa", en: "Only when the model uses position codes" },
                 why: { tr: "Konum kodları simetriyi getirmez.", en: "Position codes do not bring symmetry." },
               },
               {
-                text: { tr: "Yalnızca tek başlıkta", en: "Only with one head" },
+                text: { tr: "Yalnızca tek dikkat başlığı varsa", en: "Only when there is one attention head" },
                 why: { tr: "Başlık sayısı simetriyi değiştirmez.", en: "The number of heads does not change symmetry." },
               },
             ],
@@ -735,26 +732,29 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
             [
               {
                 text: {
-                  tr: "Boşluk doldurma kaybının gradyanı softmax'tan geçip W_Q ve W_K'yı değiştirir",
-                  en: "The gradient of the loss of filling blanks passes through the softmax and changes W_Q and W_K",
+                  tr: "Boşluk doldurma kaybından W_Q ve W_K’ya gradyan taşıyarak",
+                  en: "By propagating gradients from the masked-word loss to W_Q and W_K",
                 },
               },
               {
-                text: { tr: "İnsanlar hangi kelimenin önemli olduğunu etiketler", en: "People label which word matters" },
+                text: { tr: "Her sözcük için insanın verdiği önem etiketlerinden", en: "From human importance labels for each word" },
                 why: {
                   tr: "Kimse ağırlık etiketlemez; görev yalnızca gizlenen kelime.",
                   en: "Nobody labels weights; the only task is the hidden word.",
                 },
               },
               {
-                text: { tr: "6. bölümün word2vec'inden kopyalanır", en: "They are copied from chapter 6's word2vec" },
+                text: {
+                  tr: "Önceki bölümün word2vec ağırlıklarını kopyalayarak",
+                  en: "By copying the word2vec weights from the previous chapter",
+                },
                 why: {
                   tr: "Kelime vektörleri oradan başlar, dikkat matrisleri değil.",
                   en: "The word vectors start from there, not the attention matrices.",
                 },
               },
               {
-                text: { tr: "Kelimelerin sıklığından hesaplanır", en: "They are computed from the words' frequencies" },
+                text: { tr: "Derlemdeki sözcük sıklıklarını sayarak", en: "By counting word frequencies in the corpus" },
                 why: { tr: "Sıklık yalnızca çıktının sapmasının başlangıcı.", en: "Frequency is only where the output's bias starts." },
               },
             ],
@@ -781,12 +781,12 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           id: "a-shuffle",
           kind: "choice",
           q: {
-            tr: `Konumsuz bir modelde "güçlü kolon [MASK] kiriş" ile "kiriş [MASK] kolon güçlü" cümlelerinde [MASK] için olasılıklar nasıl ilişkilidir?`,
-            en: `In a model without positions, how are the probabilities for [MASK] in "güçlü kolon [MASK] kiriş" and "kiriş [MASK] kolon güçlü" related?`,
+            tr: "Konum kodu olmayan modelde “güçlü kolon [MASK] kiriş” ve “kiriş [MASK] kolon güçlü” için [MASK] olasılıklarını karşılaştırın. Yuvarlama hatalarını yok sayarsak dağılımlar nasıldır?",
+            en: "Compare the [MASK] probabilities for “güçlü kolon [MASK] kiriş” and “kiriş [MASK] kolon güçlü” in a model without position codes. Ignoring roundoff, how do the distributions compare?",
           },
           options: place(
             [
-              { text: { tr: "Aynı (yuvarlama dışında)", en: "The same (apart from rounding)" } },
+              { text: { tr: "Birbirine eşit", en: "Exactly equal" } },
               {
                 text: { tr: "Biraz farklı", en: "A little different" },
                 why: {
@@ -955,23 +955,23 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
             en: "If a word's attention weight is high, did that word decide the model's guess?",
           },
           options: [
-            { text: { tr: "Kanıtlamaz: ağırlık bir açıklama değildir", en: "It does not prove it: a weight is not an explanation" } },
+            { text: { tr: "Hayır, tek başına ağırlık bunu göstermez", en: "No, the weight alone cannot establish that" } },
             {
-              text: { tr: "Evet, her zaman", en: "Yes, always" },
+              text: { tr: "Evet, en yüksek ağırlık tahmini belirler", en: "Yes, the largest weight determines the prediction" },
               why: {
                 tr: "Ağırlık, değerin ne kadar karıştığını söyler; değerin tahmine katkısını ve öbür yolları (artık bağlantı, öbür başlık) söylemez.",
                 en: "A weight says how much of a value is mixed in; not how much the value adds to the guess, nor the other paths (the residual connection, the other head).",
               },
             },
             {
-              text: { tr: "Yalnızca 1. başlıkta", en: "Only in head 1" },
+              text: { tr: "Yalnızca ilk başlıktaki ağırlık için geçerlidir", en: "Only the weight in the first head qualifies" },
               why: {
                 tr: "Başlık fark etmez: ağırlık her başlıkta aynı şeyi söyler.",
                 en: "The head does not matter: the weight says the same thing in every head.",
               },
             },
             {
-              text: { tr: "Ağırlık %50'nin üstündeyse evet", en: "Yes, if the weight is above 50%" },
+              text: { tr: "Evet, ağırlık %50’nin üzerindeyse", en: "Yes, if the weight is above 50%" },
               why: {
                 tr: "Bir eşik bunu kanıtlamaz; kelimeyi gizleyip tahminin değişimine bakmak daha doğrudan bir sınama.",
                 en: "No threshold proves it; hiding the word and watching the guess change is a more direct test.",

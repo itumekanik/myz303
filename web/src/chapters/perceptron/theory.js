@@ -16,7 +16,7 @@ import { TABS } from "../../shared/page.ts";
 import { L } from "../../shared/i18n.js";
 import { $, PLACE_TITLES, clamp, fmtNum, fmtPct, h, hideTip, lineChart, linearTicks, lutColor, niceStep, showTip, svg, svgText } from "../../shared/core.js";
 import { KIT } from "../../shared/kit.js";
-import { ruleStep, stepFn, zOf } from "./model.ts";
+import { gateScore, ruleStep, stepFn, zOf } from "./model.ts";
 
 Object.assign(TABS, {
   theory: { tab: "#tab-theory", panel: "#panel-theory", hash: "#teori" },
@@ -47,14 +47,14 @@ const gatePoints = (gate) => INPUTS.map((x, i) => ({ x, y: GATES[gate].y[i] }));
 // Pieces of this chapter's demos (the plane, sliders and colors are in kit.js)
 // =====================================================================
 /** Shows z and the class under the pointer. */
-function planeTooltip(plane, model) {
+function planeTooltip(plane, model, score = zOf) {
   plane.canvas.addEventListener("pointermove", (event) => {
     if (event.pointerType === "touch") return;
     const box = plane.canvas.getBoundingClientRect();
     const [x, y] = plane.toData(event.clientX - box.left, event.clientY - box.top);
     const m = model();
     if (!m) return hideTip();
-    const z = zOf(m.w, m.b, [x, y]);
+    const z = score(m.w, m.b, [x, y]);
     showTip(event.clientX, event.clientY, `x₁ = ${nf(x)}, x₂ = ${nf(y)}`, [
       { value: nf(z), label: "z = w·x + b" },
       { value: String(stepFn(z)), label: L({ tr: "çıktı ŷ", en: "output ŷ" }), color: stepFn(z) ? COLORS.one : COLORS.zero },
@@ -246,7 +246,7 @@ function neuronDiagram() {
 
   const weightColor = (w) => lutColor("div", 127.5 + 127.5 * clamp(w / 2, -1, 1));
   box.update = () => {
-    const z = zOf(P.w, P.b, P.x);
+    const z = gateScore(P.w, P.b, P.x);
     const yHat = stepFn(z);
     root.setAttribute("aria-label", L({ tr: `Perceptron: x₁ = ${P.x[0]}, x₂ = ${P.x[1]}, z = ${nf(z)}, çıktı ${yHat}`, en: `Perceptron: x₁ = ${P.x[0]}, x₂ = ${P.x[1]}, z = ${nf(z)}, output ${yHat}` }));
     edgeEls.forEach((e, i) => {
@@ -311,7 +311,7 @@ function buildNeuronDemo() {
     const gate = GATES[P.gate];
     let right = 0;
     const rows = INPUTS.map((x, i) => {
-      const z = zOf(P.w, P.b, x);
+      const z = gateScore(P.w, P.b, x);
       const yHat = stepFn(z);
       const ok = yHat === gate.y[i];
       if (ok) right++;
@@ -359,7 +359,7 @@ function buildBoundaryDemo() {
   const stage = h("div", { class: "pc-stage" });
   demo.append(stage);
   const plane = createPlane(stage, { label: L({ tr: "Karar sınırı ve dört girdi noktası", en: "The decision boundary and the four input points" }) });
-  planeTooltip(plane, () => P);
+  planeTooltip(plane, () => P, gateScore);
 
   // Two handles over the canvas: shift (middle of the boundary) and turn (tip of w)
   const shiftHandle = h("button", { type: "button", class: "pc-handle shift", "aria-label": L({ tr: "Sınırı kaydır (ok tuşları)", en: "Shift the boundary (arrow keys)" }) });
@@ -443,14 +443,14 @@ function buildBoundaryDemo() {
     scale.disabled = !canDouble();
     const gate = GATES[P.gate];
     plane.draw({
-      classify: (x, y) => stepFn(zOf(P.w, P.b, [x, y])),
+      classify: (x, y) => stepFn(gateScore(P.w, P.b, [x, y])),
       lines: [{ w: P.w, b: P.b }],
       normal: { w: P.w, b: P.b },
-      points: INPUTS.map((x, i) => ({ x, y: gate.y[i], wrong: stepFn(zOf(P.w, P.b, x)) !== gate.y[i] })),
+      points: INPUTS.map((x, i) => ({ x, y: gate.y[i], wrong: stepFn(gateScore(P.w, P.b, x)) !== gate.y[i] })),
       coords: true,
     });
     const n = norm();
-    const wrong = INPUTS.filter((x, i) => stepFn(zOf(P.w, P.b, x)) !== gate.y[i]).length;
+    const wrong = INPUTS.filter((x, i) => stepFn(gateScore(P.w, P.b, x)) !== gate.y[i]).length;
     readout.replaceChildren(
       h("div", { class: "pc-eq", text: n > 1e-9 ? `\\(${boundaryTex(P.w, P.b)}\\)` : L({ tr: "w = 0: sınır yok, her nokta aynı sınıfta", en: "w = 0: no boundary, every point is in the same class" }) }),
       h("div", { class: "t-stats" },

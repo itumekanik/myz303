@@ -1,11 +1,13 @@
 import { h } from "../../shared/core.js";
 import { TABS } from "../../shared/page.ts";
-import { button, lang, nf, T } from "../../shared/plots.ts";
+import { button, nf, T } from "../../shared/plots.ts";
+import type { Lang } from "../../engines/text/text.ts";
 import { keepFocus } from "../../shared/ui.ts";
 import type { Text } from "../../shared/chapters.ts";
-import { CASES, retrieve } from "./cases.ts";
+import { CASES, PASSAGES, retrievalTokens, retrieve } from "./cases.ts";
 import { courseFinish } from "./course-finish.ts";
 import { evidenceTask } from "./evidence-task.ts";
+import { civilPanel } from "../../shared/civil-qa.ts";
 import { generationCard } from "./generation.ts";
 import { sourceConflictLab } from "./source-conflict-lab.ts";
 import { sourceContrastLab } from "./source-contrast-lab.ts";
@@ -20,6 +22,7 @@ const state = {
   example: 0,
   limit: 1,
   query: CASES[0].queries[0] as Text | string,
+  source: "tr" as Lang,
   draft: null as string | null,
   checked: null as string | null,
 };
@@ -128,6 +131,7 @@ function play(panel: HTMLElement): void {
   const chooseExample = (index: number) => {
     state.example = index;
     state.query = CASES[index].queries[0];
+    state.source = "tr";
     state.draft = null;
     state.checked = null;
     play(panel);
@@ -161,6 +165,13 @@ function play(panel: HTMLElement): void {
     ...[1, 2, 3].map((n) => h("option", { value: String(n), text: String(n) })),
   ) as HTMLSelectElement;
   limit.value = String(state.limit);
+  const source = h(
+    "select",
+    { class: "eb-input", id: "rr-source-lang" },
+    h("option", { value: "tr", text: "Türkçe" }),
+    h("option", { value: "en", text: "English" }),
+  ) as HTMLSelectElement;
+  source.value = state.source;
   const issued = () => (typeof state.query === "string" ? state.query : T(state.query));
   query.value = state.draft ?? issued();
   query.addEventListener("input", () => (state.draft = query.value));
@@ -168,22 +179,29 @@ function play(panel: HTMLElement): void {
   const generation = generationCard(example);
 
   const draw = () => {
-    // a prepared query ranks the Turkish passages in either language: the GPT reads them, so its input stays the same
-    const found =
-      typeof state.query === "string"
-        ? retrieve(lang(), state.query, state.limit, example.passages)
-        : retrieve("tr", state.query.tr, state.limit, example.passages);
+    const actualQuery = typeof state.query === "string" ? state.query : state.query[state.source];
+    const ranking = retrieve(state.source, actualQuery, 3, example.passages);
+    const found = ranking.slice(0, state.limit);
+    const collection = example.passages ?? PASSAGES;
+    const terms = retrievalTokens(actualQuery, state.source);
+    const counts = [...new Set(terms)].map((term) => {
+      const df = collection.filter((p) =>
+        retrievalTokens(`${p.title[state.source]} ${p.text[state.source]}`, state.source).includes(term),
+      ).length;
+      return { term, df };
+    });
     const evidence = found.find(({ passage }) => passage.id === example.evidence)?.passage;
     const contradiction = found.find(({ passage }) => passage.id === example.contradiction)?.passage;
     const expectation = evidence?.id ?? (contradiction ? `against-${contradiction.id}` : "none");
     generation.setRetrieved(
-      issued(),
+      actualQuery,
       found.map(({ passage }) => passage),
+      ranking.map(({ passage }) => passage),
     );
     const form = h("form", { class: "eb-rows" }) as HTMLFormElement;
     const feedback = h("p", { role: "status", "data-focus": "rr-feedback" });
     const choices = h("div", { class: "px-options" });
-    for (const { passage, score } of found) {
+    for (const { passage, score, mentions } of found) {
       const input = h("input", { type: "radio", name: "evidence", value: passage.id });
       input.checked = state.checked === passage.id;
       choices.append(
@@ -198,6 +216,13 @@ function play(panel: HTMLElement): void {
             h("span", { class: "sub", text: ` · ${T({ tr: "benzerlik", en: "similarity" })} ${nf(score, 3)}` }),
             h("br"),
             T(passage.text),
+            ...mentions.map(({ id, matches }) =>
+              h("span", {
+                class: "sub",
+                "data-rag-mention": id,
+                text: ` · ${T({ tr: "Sayı veya kimlik eşleşmesi", en: "Number or ID match" })} ${id} → ${matches.join(", ")}`,
+              }),
+            ),
           ),
         ),
       );
@@ -308,20 +333,88 @@ function play(panel: HTMLElement): void {
         role: "status",
         class: "sub",
         text: T({
-          tr: `“${issued()}” sorgusunda ${found.length} / ${state.limit} pasaj bulundu. Puan sözcük benzerliğini ölçer.`,
-          en: `The query “${issued()}” retrieved ${found.length} of ${state.limit} passages. The score measures word similarity.`,
+          tr: `${state.source.toUpperCase()} · “${actualQuery}” sorgusunda ${found.length} / ${state.limit} pasaj bulundu. Benzerlik puanı pasajın tamamına aittir. Sayının geçtiği cümleyi ayrıca kontrol edin.`,
+          en: `${state.source.toUpperCase()} · “${actualQuery}” retrieved ${found.length} of ${state.limit} passages. Similarity is scored for the whole passage. Check the sentence containing the value separately.`,
         }),
       }),
+      h(
+        "details",
+        { class: "rag-evidence-review" },
+        h("summary", {
+          text: T({ tr: "Matematik · Bu sorgunun sözcükleri ne kadar ayırt edici?", en: "Math · How distinctive are these query terms?" }),
+        }),
+        h("p", {
+          class: "sub",
+          text: T({
+            tr: "N toplam pasaj sayısı, df ise terimi içeren pasaj sayısıdır. Her terimin tekrar sayısını ln(N / df) ile çarpıp vektörü birim uzunluğa getiririz. İki birim vektörün iç çarpımı pasajın benzerlik puanını verir.",
+            en: "N is the passage count and df counts passages containing a term. Multiply each term count by ln(N / df), then normalize the vector to unit length. The dot product of two unit vectors gives the similarity score.",
+          }),
+        }),
+        h(
+          "ul",
+          { class: "eb-hits" },
+          ...counts.map(({ term, df }) =>
+            h("li", {
+              text: `${term} · ${df ? `ln(${collection.length} / ${df}) = ${nf(Math.log(collection.length / df), 3)}` : T({ tr: "Dizinde yok, puana katılmaz", en: "Outside the index, skipped" })}`,
+            }),
+          ),
+        ),
+        h("p", {
+          class: "sub",
+          text: T({
+            tr: "Her pasajda geçen terimlerin ağırlığı sıfırdır. Hiç ağırlık kalmadığında arama sonuç döndürmez.",
+            en: "Terms found in every passage have zero weight. If no weight remains, search returns no results.",
+          }),
+        }),
+      ),
+      h(
+        "details",
+        { class: "rag-evidence-review" },
+        h("summary", { text: T({ tr: "Kod · Bulunan pasajlardan hangileri GPT’ye ulaşıyor?", en: "Code · Which hits reach GPT?" }) }),
+        h("p", {
+          class: "sub",
+          text: T({
+            tr: "Arama en çok k pasaj getirir. Aşağıdaki sadeleştirilmiş döngü, yeni pasajı içeren tam girdiyi yeniden sayar. Başlangıç işareti ve cevap bütçesi de pencereye sığmalıdır.",
+            en: "Search returns at most k passages. This simplified loop recounts the complete input after adding each passage. The start marker and the reply allowance must fit too.",
+          }),
+        }),
+        h("pre", {
+          class: "rag-prompt",
+          text: `const included = [];
+for (const next of passages) {
+  const input = withPassages(
+    tok, question, [...included, next]
+  );
+  const used = 1 + input.ids.length;
+  if (used + REPLY_TOKENS > context) break;
+  included.push(next);
+}`,
+        }),
+        h("p", {
+          class: "sub",
+          text: T({
+            tr: "k değerini artırın. İlk sığmayan pasajdan sonra döngü durduğunda hangi kanıtlar dışarıda kalıyor?",
+            en: "Increase k. Which evidence stays outside when the loop stops at the first passage that does not fit?",
+          }),
+        }),
+      ),
       form,
     );
   };
-  const run = (value: Text | string) => {
+  const run = (value: Text | string, language: Lang = "tr") => {
+    if (value !== state.query || language !== state.source) state.checked = null;
     state.query = value;
+    state.source = language;
+    source.value = language;
     state.draft = null;
-    state.checked = null;
     query.value = issued();
     draw();
   };
+  const submitQuery = () => {
+    const language = source.value === "en" ? "en" : "tr";
+    run(query.value === issued() ? state.query : query.value, language);
+  };
+  source.addEventListener("change", submitQuery);
   limit.addEventListener("change", () => {
     state.limit = Number(limit.value);
     state.checked = null;
@@ -332,13 +425,15 @@ function play(panel: HTMLElement): void {
     { class: "eb-tools" },
     h("label", { for: "rr-query", text: T({ tr: "Sorgu", en: "Query" }) }),
     query,
+    h("label", { for: "rr-source-lang", text: T({ tr: "Arama dili", en: "Search language" }) }),
+    source,
     h("button", { type: "submit", class: "btn primary", text: T({ tr: "Pasaj bul", en: "Retrieve passages" }) }),
     h("label", { for: "rr-limit", text: T({ tr: "En çok pasaj (k)", en: "Maximum passages (k)" }) }),
     limit,
   ) as HTMLFormElement;
   searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    run(query.value);
+    submitQuery();
   });
 
   draw();
@@ -391,12 +486,20 @@ function play(panel: HTMLElement): void {
           : null,
         h("p", { class: "eb-intro", text: T(example.question) }),
         searchForm,
+        h("p", {
+          class: "sub",
+          text: T({
+            tr: "Hazır sorgular Türkçe belgelerde başlar. Arama dilini değiştirdiğinizde hazır sorgunun çevirisi kullanılır. Kendi yazdığınız metin aynen aranır. GPT her iki durumda da Türkçe soruyu ve seçilen kayıtların Türkçesini okur.",
+            en: "Presets start with Turkish records. Switching the search language uses the preset’s translation. Custom queries run as typed. GPT always reads the Turkish question and the Turkish versions of the selected records.",
+          }),
+        }),
         h("div", { class: "eb-tools" }, ...example.queries.map((q) => button(T(q), () => run(q), "btn small"))),
       ),
       generation.element,
       results,
       sourceContrastLab(),
       sourceConflictLab(),
+      civilPanel(),
       evidenceTask(),
       h("a", {
         class: "btn primary",

@@ -189,7 +189,7 @@ const BANKS = [
   {
     name: "transformer",
     sections: buildTfPractice(tfLab),
-    count: 34,
+    count: 36,
     theory: [
       "gt-block",
       "gt-next",

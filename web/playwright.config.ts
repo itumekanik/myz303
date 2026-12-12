@@ -11,10 +11,12 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const CI = Boolean(process.env.CI);
-const PORT = 4173;
+const PORT = Number(process.env.PLAYWRIGHT_PORT ?? 4174);
+// Keep a targeted rebuild independent from any longer run still exercising dist/.
+const site = process.env.PLAYWRIGHT_STAGE === "1" ? "test-results/stage" : "dist";
 const browser = CI ? {} : { channel: "chrome" };
 const HTTP = `http://127.0.0.1:${PORT}/`;
-const FILE = `${pathToFileURL(resolve("dist")).href}/`;
+const FILE = `${pathToFileURL(resolve(site)).href}/`;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -24,11 +26,8 @@ export default defineConfig({
   // on CI, "github" also turns every failure into an annotation of the job, readable without logging in
   reporter: CI ? [["list"], ["github"], ["html", { open: "never" }]] : "list",
   use: { trace: "retain-on-failure" },
-  webServer: {
-    command: `node scripts/serve.mjs dist ${PORT}`,
-    url: HTTP,
-    reuseExistingServer: !CI,
-  },
+  globalSetup: "./scripts/serve-tests.mjs",
+  metadata: { site, port: PORT },
   projects: [
     { name: "http", use: { ...devices["Desktop Chrome"], ...browser, baseURL: HTTP } },
     { name: "file", use: { ...devices["Desktop Chrome"], ...browser, baseURL: FILE } },

@@ -363,7 +363,7 @@ print((torch.sigmoid(model(X)) > 0.5).int().flatten().tolist())`;
 
 const RUN_OUTPUT = [
   "$ .venv\\Scripts\\python.exe MLP.py",
-  "Gradient check: largest difference 9.1e-12",
+  "Gradient check: largest difference 8.6e-12",
   "",
   "XOR",
   "  epoch   500   loss 0.0112   accuracy 100%",
@@ -468,7 +468,8 @@ const CODE = [
         tr: R`Teorideki 2 → 2 → 1 örneği tek girdiyi sigmoidli iki katmandan geçirir. Python deneyi aynı denklemleri 2 → 8 → 1 ağında kullanır. Gizli katmanda tanh vardır, XOR koşusu dört örneği birlikte işler ve çıktı kaybı yine çapraz entropidir.`,
         en: R`The 2 → 2 → 1 Theory example passes one input through two sigmoid layers. The Python experiment uses the same equations in a 2 → 8 → 1 network. It uses tanh in the hidden layer, processes all four XOR examples together, and still uses cross-entropy at the output.`,
       } },
-      { file: { from: "    def loss(self, y_hat, y):", to: "return dW1, db1, dW2, db2", notes: [
+      { file: { from: "    def loss(self, y):", to: "return dW1, db1, dW2, db2", notes: [
+        { at: "z = self.Z2[:, 0]", text: { tr: "Sigmoid 1’e yuvarlansa bile yanlış tahminin cezası büyümeli. Bu yüzden kaybı sigmoid öncesi değerle (logit) hesaplıyoruz. z = 40 ve y = 0 için kayıp yaklaşık 40.", en: "A wrong prediction should keep costing more even when sigmoid rounds to 1. We use its input (the logit) to compute the loss. At z = 40 and y = 0, the loss is about 40." } },
         { at: "delta2 = (self.Y_hat - y[:, None]) / n", text: { tr: "Denklem (1): \\(\\boldsymbol\\delta^{(2)} = \\hat y - y\\), ortalama için \\(n\\)'ye bölünmüş.", en: "Equation (1): \\(\\boldsymbol\\delta^{(2)} = \\hat y - y\\), divided by \\(n\\) for the mean." } },
         { at: "dW2 = self.H.T @ delta2", text: { tr: "Denklem (3): gradyan = girdi × hata. `H.T @ delta2` bütün örneklerin katkılarını toplar.", en: "Equation (3): gradient = input × error. `H.T @ delta2` adds up the contributions of all the examples." } },
         { at: "db2 = delta2.sum(axis=0)", text: { tr: "Denklem (4): biasın gradyanı hatanın kendisi.", en: "Equation (4): the bias's gradient is the error itself." } },

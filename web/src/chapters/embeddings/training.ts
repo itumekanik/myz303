@@ -7,7 +7,17 @@
 import { h } from "../../shared/core.js";
 import { focusKey, restoreFocus } from "../../shared/ui.ts";
 import { runSliced } from "../../engines/run.ts";
-import { cooccurrenceSteps, idStreams, positive, ppmi, randomizedSvd, svdVectors, vocabulary, type Coo } from "../../engines/text/count.ts";
+import {
+  cooccurrenceSteps,
+  idStreams,
+  pairCounts,
+  positive,
+  ppmi,
+  randomizedSvd,
+  svdVectors,
+  vocabulary,
+  type Coo,
+} from "../../engines/text/count.ts";
 import { SkipGram } from "../../engines/text/sgns.ts";
 import { compareSpaces, neighbourOverlapSteps, neighbours, pca2, pick, unitRows, wordBranches } from "../../engines/text/space.ts";
 import { times } from "../../engines/text/linalg.ts";
@@ -119,6 +129,7 @@ const probeIn = (r: Run): number | undefined => {
 // Drawing
 // ---------------------------------------------------------------------
 let status!: HTMLElement;
+let resultText: (() => string) | null = null;
 let lossPlot!: XYPlot;
 let map!: ScatterMap;
 let mapNote!: HTMLElement;
@@ -188,12 +199,12 @@ function drawMap(): void {
       .slice(0, 8)
       .forEach((i) => named.add(i));
   let ghosts: { x: number; y: number; index: number }[] | undefined;
-  if (second && (state.view === "before" || state.view === "after")) {
+  if (second && alignment && (state.view === "before" || state.view === "after")) {
     // the second run's vectors on the first run's two axes: as they are, or rotated onto the first
     const mean = new Float64Array(d);
     for (const i of fit) for (let j = 0; j < d; j++) mean[j] += first.unit[i * d + j] / fit.length;
     let B = pick(second.unit, d, fit);
-    if (state.view === "after") B = times(B, alignment!.R, fit.length, d, d);
+    if (state.view === "after") B = times(B, alignment.R, fit.length, d, d);
     ghosts = fit.map((i, r) => {
       let x = 0;
       let y = 0;
@@ -294,7 +305,7 @@ function drawActions(): void {
         ["before", T({ tr: "Üst üste, hizalamadan", en: "Together, unaligned" })],
         ["after", T({ tr: "Üst üste, hizalayarak", en: "Together, aligned" })],
       ] as [typeof state.view, string][]
-    ).filter(([v]) => v === "first" || ready().length > 1),
+    ).filter(([v]) => v === "first" || alignment !== null),
     state.view,
     T({ tr: "Harita", en: "Map" }),
     (v) => {
@@ -333,6 +344,7 @@ async function train(seed: number, second = false): Promise<void> {
     state.view = "first";
     cfg = configOf();
   }
+  resultText = null;
   running = true;
   stopAsked = false;
   render();
@@ -358,6 +370,10 @@ async function train(seed: number, second = false): Promise<void> {
   };
   runs.push(run);
   const started = performance.now();
+  const report = (message: () => string) => {
+    resultText = message;
+    status.textContent = message();
+  };
   if (cfg.method === "sgns") {
     const sg = new SkipGram(streams, v.counts, {
       dim: cfg.dim,
@@ -385,19 +401,24 @@ async function train(seed: number, second = false): Promise<void> {
         () => stopAsked,
       );
       if (loss === null) {
-        status.textContent = T({
-          tr: `Tohum ${seed}: durduruldu; ${run.history.length} / ${cfg.train} tur bitti.`,
-          en: `Seed ${seed}: stopped; ${run.history.length} / ${cfg.train} epochs done.`,
-        });
+        report(() =>
+          T({
+            tr: `Tohum ${seed}: durduruldu; ${run.history.length} / ${cfg.train} tur bitti.`,
+            en: `Seed ${seed}: stopped; ${run.history.length} / ${cfg.train} epochs done.`,
+          }),
+        );
         break;
       }
       run.history.push(loss);
       run.unit = unitRows(sg.W, v.words.length, cfg.dim);
       run.seconds = (performance.now() - started) / 1000;
-      status.textContent = T({
-        tr: `Tohum ${seed}: tur ${e + 1} / ${cfg.train} bitti; çift başına kayıp ${nf(loss, 3)}; tur başına ${nf((performance.now() - t0) / 1000, 1)} s. ${int(v.words.length)} kelimelik sözlük, ${int(tokens)} token.`,
-        en: `Seed ${seed}: epoch ${e + 1} / ${cfg.train} done; loss per pair ${nf(loss, 3)}; ${nf((performance.now() - t0) / 1000, 1)} s per epoch. A vocabulary of ${int(v.words.length)} words, ${int(tokens)} tokens.`,
-      });
+      const epochSeconds = (performance.now() - t0) / 1000;
+      report(() =>
+        T({
+          tr: `Tohum ${seed}: tur ${e + 1} / ${cfg.train} bitti; çift başına kayıp ${nf(loss, 3)}; tur başına ${nf(epochSeconds, 1)} s. ${int(v.words.length)} kelimelik sözlük, ${int(tokens)} token.`,
+          en: `Seed ${seed}: epoch ${e + 1} / ${cfg.train} done; loss per pair ${nf(loss, 3)}; ${nf(epochSeconds, 1)} s per epoch. A vocabulary of ${int(v.words.length)} words, ${int(tokens)} tokens.`,
+        }),
+      );
       drawLoss();
       drawMap();
       drawNear();
@@ -435,21 +456,38 @@ async function train(seed: number, second = false): Promise<void> {
       })(),
       () => stopAsked,
     );
-    if (!counted) status.textContent = T({ tr: `Tohum ${seed}: durduruldu.`, en: `Seed ${seed}: stopped.` });
+    if (!counted) report(() => T({ tr: `Tohum ${seed}: durduruldu.`, en: `Seed ${seed}: stopped.` }));
     else {
       const { co, A, svd } = counted;
       run.unit = unitRows(svdVectors(svd, v.words.length), v.words.length, cfg.dim);
       run.seconds = (performance.now() - started) / 1000;
-      status.textContent = T({
-        tr: `Tohum ${seed}: sayım bitti, ${nf(run.seconds, 1)} s. ${int(v.words.length)} kelimelik sözlük; birlikte geçme matrisinde ${int(co.vals.length)} dolu hücre (her çift iki kez), ${int(A.vals.length)} hücrenin PPMI'ı 0'dan büyük. Rastgele olan yalnızca SVD'nin başlangıç yönleri.`,
-        en: `Seed ${seed}: counting done, ${nf(run.seconds, 1)} s. A vocabulary of ${int(v.words.length)} words; ${int(co.vals.length)} filled cells in the co-occurrence matrix (every pair twice), ${int(A.vals.length)} of them with a PPMI above 0. Only the SVD's starting directions are random.`,
-      });
+      const { diagonal, pairs } = pairCounts(co);
+      report(() =>
+        T({
+          tr: `Tohum ${seed}: sayım bitti, ${nf(run.seconds, 1)} s. ${int(v.words.length)} kelimelik sözlük; birlikte geçme matrisinde ${int(co.vals.length)} dolu hücre (${int(diagonal)} köşegen hücresi dahil, ${int(pairs)} farklı sırasız çift), ${int(A.vals.length)} hücrenin PPMI'ı 0'dan büyük. Rastgele olan yalnızca SVD'nin başlangıç yönleri.`,
+          en: `Seed ${seed}: counting done, ${nf(run.seconds, 1)} s. A vocabulary of ${int(v.words.length)} words; ${int(co.vals.length)} filled cells in the co-occurrence matrix (including ${int(diagonal)} diagonal cells, ${int(pairs)} distinct unordered pairs), ${int(A.vals.length)} of them with a PPMI above 0. Only the SVD's starting directions are random.`,
+        }),
+      );
       drawMap();
       drawNear();
     }
   }
-  if (!run.unit.length) runs.pop(); // stopped before anything was learned
-  if (runs.length === 2 && second) {
+  const incomplete = !run.unit.length || (cfg.method === "sgns" && run.history.length < cfg.train);
+  const summary = () =>
+    [runs[0], run]
+      .map((r) =>
+        r.method === "sgns"
+          ? T({
+              tr: `Tohum ${r.seed} · ${r.history.length}/${r.cfg.train} tur`,
+              en: `Seed ${r.seed} · ${r.history.length}/${r.cfg.train} epochs`,
+            })
+          : T({
+              tr: `Tohum ${r.seed} · ${r.unit.length ? "sayım tamamlandı" : "sayım eksik"}`,
+              en: `Seed ${r.seed} · ${r.unit.length ? "count complete" : "count incomplete"}`,
+            }),
+      )
+      .join(" / ");
+  if (second && !incomplete) {
     const [a, b] = runs;
     const rows: number[] = [];
     for (let i = 0; i < a.words.length; i++) if (a.counts[i] >= 10) rows.push(i);
@@ -457,10 +495,24 @@ async function train(seed: number, second = false): Promise<void> {
     const B = pick(b.unit, b.dim, rows);
     const cmp = compareSpaces(A, B, rows.length, a.dim, 0);
     status.textContent = T({ tr: "İki eğitimin komşulukları karşılaştırılıyor…", en: "Comparing the two trainings' neighbourhoods…" });
-    const overlap = await runSliced(neighbourOverlapSteps(A, B, rows.length, a.dim));
-    alignment = { before: cmp.before, after: cmp.after, overlap: overlap!, R: cmp.R };
-    state.view = "after";
+    const overlap = await runSliced(neighbourOverlapSteps(A, B, rows.length, a.dim), () => stopAsked);
+    if (overlap !== null) {
+      alignment = { before: cmp.before, after: cmp.after, overlap, R: cmp.R };
+      state.view = "after";
+      report(() => T({ tr: `Karşılaştırma tamamlandı. ${summary()}.`, en: `Comparison complete. ${summary()}.` }));
+    }
   }
+  if (second && !alignment) {
+    // Never compare a partial second seed. Keep the first and allow a retry.
+    runs.pop();
+    state.view = "first";
+    report(() =>
+      T({
+        tr: `Karşılaştırma durduruldu. ${summary()}. İlk eğitim korunuyor.`,
+        en: `Comparison stopped. ${summary()}. First run retained.`,
+      }),
+    );
+  } else if (!run.unit.length) runs.pop();
   running = false;
   render();
 }
@@ -603,7 +655,7 @@ function settings(): HTMLElement {
 function render(): void {
   if (!c) return;
   const focus = focusKey(root());
-  const said = status?.textContent ?? "";
+  const said = running ? (status?.textContent ?? "") : (resultText?.() ?? "");
   status = h("p", { class: "rq-status", "aria-live": "polite", text: said });
   lossPlot = new XYPlot({
     label: T({ tr: "Tur tur kayıp", en: "The loss, epoch by epoch" }),
@@ -649,8 +701,8 @@ function render(): void {
           h("p", {
             class: "eb-intro",
             text: T({
-              tr: "word2vec burada, bu bilgisayarda eğitiliyor: Embeddings_Corpus.py'deki algoritmanın aynısı, aynı rastgele sayılarla. Harita ve izlenen kelimenin komşuları her turdan sonra yenilenir. Bitince aynı ayarlarla ikinci bir tohum eğitin: iki harita farklı görünür, bir dönme onları üst üste getirir.",
-              en: "word2vec is trained here, on this computer: the same algorithm as in Embeddings_Corpus.py, with the same random numbers. The map and the followed word's neighbours are redrawn after every epoch. When it is done, train a second seed with the same settings: the two maps look different, and a rotation lays them on each other.",
+              tr: "word2vec burada, bu bilgisayarda eğitiliyor: Embeddings_Corpus.py'deki algoritmanın aynısı, aynı rastgele sayılarla. Harita ve izlenen kelimenin komşuları her turdan sonra yenilenir. İkinci tohumu başlatmadan tahmin edin. Aynı kelimenin koordinatları değişirken komşuları benzer kalabilir mi? Hizalamadan önce ve sonra haritaları karşılaştırın. word2vec iki tablo öğrenir. 7. bölümün hazır girdisi, merkez kelime tablosundan gelir.",
+              en: "word2vec is trained here, on this computer: the same algorithm as in Embeddings_Corpus.py, with the same random numbers. The map and the followed word's neighbours are redrawn after every epoch. Predict before training a second seed. Can the coordinates change while a word keeps similar neighbours? Compare the maps before and after alignment. Of the two tables learned by word2vec, chapter 7 uses the centre word table as pretrained input.",
             }),
           }),
           status,
@@ -671,7 +723,8 @@ function render(): void {
   drawMap();
   drawNear();
   drawAlign();
-  if (!runs.length && !running) status.textContent = T({ tr: "Ayarları seçip Eğit'e basın.", en: "Choose the settings and press Train." });
+  if (!runs.length && !running)
+    status.textContent = (said ? said + " " : "") + T({ tr: "Ayarları seçip Eğit'e basın.", en: "Choose the settings and press Train." });
   restoreFocus(root(), focus);
   // a button that is gone (the second seed's, once it runs) hands the focus to Train / Stop
   if (focus && !root().contains(document.activeElement)) document.getElementById("ew-go")?.focus();

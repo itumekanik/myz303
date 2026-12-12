@@ -624,9 +624,9 @@ print(f"{'flatten':10s} -> {tuple(x.shape)}")`,
           tr: "**5. Güncelleme.** Adam, gradyanları kullanarak tüm ağırlıkları bir adım değiştirir.",
           en: "**5. Update.** Adam uses the gradients to move all the weights one step.",
         } },
-        { at: "total_train_loss += loss.item()", text: {
-          tr: "`.item()` tek elemanlı tensörü sıradan bir Python sayısına çevirir.",
-          en: "`.item()` turns a one-element tensor into an ordinary Python number.",
+        { at: "total_train_loss += loss.item() * labels.size(0)", text: {
+          tr: "Parti ortalamasını görüntü sayısıyla çarpıp toplarız. Son parti küçük olsa da tur ortalamasında her görüntünün ağırlığı eşittir.",
+          en: "Multiply each batch mean by its image count. Every image contributes equally to the epoch mean, even in a short final batch.",
         } },
         { at: "_, predicted = outputs.max(1)", text: {
           tr: "Her satırdaki en büyük logitin indeksi, tahmin edilen rakamdır. `max(1)` (değer, indeks) döndürür; değeri `_` ile atarız.",

@@ -12,7 +12,9 @@
 // =====================================================================
 import { TABS, hooks } from "./page.ts";
 import { wireSwitches } from "./switches.ts";
-import { CHAPTERS, saveReadingPlace } from "./chapters.ts";
+import { CHAPTERS, clearBookmark, saveReadingPlace, storedPlace } from "./chapters.ts";
+import { visibleSection } from "./reading.ts";
+import { experimentInfo, experimentLabels } from "./experiments.ts";
 import { versionLine } from "./version.ts";
 import { I18N, L, applyStaticTranslations, t } from "./i18n.js";
 
@@ -304,6 +306,32 @@ export function createPlotReader() {
   };
 }
 
+// A language change can rebuild a whole lesson, replacing open chart readers.
+// Match by stable section id and chart order, since titles and series labels change.
+document.addEventListener("lang-change", () => {
+  for (const reader of document.querySelectorAll("details.plot-reader[open]")) {
+    const section = reader.parentElement?.closest("[id]");
+    if (!section) continue;
+    const id = section.id;
+    const ordinal = Array.from(section.querySelectorAll("details.plot-reader")).indexOf(reader);
+    const series = reader.querySelector("select").selectedIndex;
+    const sample = reader.querySelector("input").value;
+    requestAnimationFrame(() => {
+      const next = document.getElementById(id)?.querySelectorAll("details.plot-reader")[ordinal];
+      if (!next) return;
+      next.open = true;
+      const picker = next.querySelector("select");
+      if (series >= 0 && series < picker.options.length && picker.selectedIndex !== series) {
+        picker.selectedIndex = series;
+        picker.dispatchEvent(new Event("change"));
+      }
+      const range = next.querySelector("input");
+      range.value = sample;
+      range.dispatchEvent(new Event("input"));
+    });
+  }
+}, true);
+
 const chartReaders = new WeakMap();
 
 function updateChart(host, image, label, series) {
@@ -542,6 +570,7 @@ export function showTab(name) {
   }
   showNotice(null);
   saveReadingPlace(CHAPTER, hashFor(name, nav.section));
+  renderExperimentInfo();
   hideTip();
   document.dispatchEvent(new CustomEvent("tab-shown", { detail: name }));
 }
@@ -748,6 +777,33 @@ export const TAB_NAMES = {
 };
 export const chapterOf = (id) => CHAPTERS.find((c) => c.id === id);
 
+let cnnContext;
+let lastExperiment = "";
+function renderExperimentInfo() {
+  if (!nav.tab) return;
+  const info = experimentInfo(CHAPTER, nav.tab, cnnContext);
+  let line = $("#experiment-info");
+  if (!line) {
+    line = h("dl", { id: "experiment-info" });
+    $("#lesson-route").after(line);
+  }
+  const key = JSON.stringify([nav.tab, I18N.lang, info]);
+  if (key === lastExperiment) return;
+  lastExperiment = key;
+  line.hidden = !info;
+  if (info) {
+    line.setAttribute("aria-label", L({ tr: "Deney bilgisi", en: "Experiment details" }));
+    line.replaceChildren(...info.map((value, index) =>
+      h("div", {}, h("dt", { text: L(experimentLabels[index]) }), h("dd", { text: L(value) }))));
+  }
+}
+
+document.addEventListener("cnn-context", (event) => {
+  cnnContext = event.detail;
+  renderExperimentInfo();
+});
+document.addEventListener("lang-change", renderExperimentInfo);
+
 function renderLessonRoute() {
   const route = chapterOf(CHAPTER)?.route;
   if (!route) return;
@@ -767,6 +823,10 @@ function renderLessonRoute() {
         " ", L(route.takeaway))),
     task,
   );
+  panel.firstElementChild.append(h("p", { class: "lesson-place-hint", text: L({
+    tr: "Başlığı kaydetmek için sol üstteki bölüm menüsünde “Buradan devam et”i seçin.",
+    en: "To save a heading, choose “Resume here” in the chapter menu at the top left.",
+  }) }));
   panel.hidden = false;
 }
 
@@ -924,11 +984,76 @@ export function goToChapterPlace({ chapter, tab, section = null }) {
   if (target?.url) location.href = target.url + (TAB_HASHES[tab] || "") + (section ? `/${section}` : "");
 }
 
-/**
- * The learning path lives behind the page title (top left): the title is a button that opens a
- * list of the chapters. It is a plain disclosure with links (not an ARIA menu): Tab moves through
- * the chapters, Esc or a click elsewhere closes it.
- */
+/** Find the section in view at the time the reader bookmarks it, independently of the last link followed. */
+function currentReadingPlace() {
+  const panel = $(TABS[nav.tab].panel);
+  const candidates = panel.querySelectorAll("article[id], section[id], .card[id], #tc-question");
+  const bounds = [...candidates].map((node) => {
+    const { top, bottom } = node.getBoundingClientRect();
+    return { id: node.id, top, bottom };
+  });
+  const section = visibleSection(bounds, Math.max(0, $(".topbar").getBoundingClientRect().bottom), innerHeight);
+  const node = section ? document.getElementById(section) : null;
+  const heading = node?.querySelector("h2, h3, summary");
+  const title = (section && PLACE_TITLES[section] && L(PLACE_TITLES[section]))
+    || heading?.textContent?.trim() || node?.labels?.[0]?.textContent?.trim() || L(TAB_NAMES[nav.tab]);
+  return { section, title, hash: hashFor(nav.tab, section) };
+}
+
+function updateBookmark() {
+  if (!nav.tab) return;
+  const place = currentReadingPlace();
+  const pin = storedPlace(true);
+  const same = pin?.chapter === CHAPTER && pin.hash === place.hash;
+  $("#bookmark-save").textContent = L(same
+    ? { tr: "Başlığı güncelle", en: "Update bookmark" }
+    : { tr: "Buradan devam et", en: "Resume here" });
+  $("#bookmark-clear").hidden = !pin;
+  const link = $("#bookmark-link");
+  link.hidden = !pin;
+  if (pin) {
+    const chapter = chapterOf(pin.chapter);
+    link.href = chapter.url + pin.hash;
+    link.textContent = chapter.short + " · " + L({ tr: "İşareti yeni sekmede aç ↗", en: "Open bookmark in a new tab ↗" });
+  } else link.removeAttribute("href");
+  $("#bookmark-title").textContent = place.title;
+  $("#bookmark-status").textContent = L({
+    tr: "Ana sayfadan bu başlığa dönersiniz. Deney ayarları saklanmaz.",
+    en: "Return to this heading from Home. Experiment settings are not saved.",
+  });
+}
+
+function bookmarkControls() {
+  const save = h("button", { id: "bookmark-save", class: "btn small", type: "button" });
+  const clear = h("button", { id: "bookmark-clear", class: "btn small", type: "button",
+    text: L({ tr: "İşareti kaldır", en: "Remove bookmark" }) });
+  const status = h("p", { id: "bookmark-status", role: "status" });
+  const blocked = L({ tr: "Tarayıcı kayda izin vermedi. Başlık bağlantısını adres çubuğundan kopyalayın.",
+    en: "Storage is unavailable. Copy the heading link from the address bar." });
+  save.addEventListener("click", () => {
+    const { section, hash } = currentReadingPlace();
+    nav.section = section;
+    history.replaceState({ ...history.state, section, scroll: window.scrollY }, "", hash);
+    saveReadingPlace(CHAPTER, hash);
+    const ok = saveReadingPlace(CHAPTER, hash, true);
+    updateBookmark();
+    status.textContent = ok ? L({
+      tr: "Başlık kaydedildi. Ana sayfadaki dönüş bağlantısı bu başlığı açar. Deney ayarları saklanmaz.",
+      en: "Bookmark saved. The Home page return link opens this heading. Experiment settings are not saved.",
+    }) : blocked;
+  });
+  clear.addEventListener("click", () => {
+    const ok = clearBookmark();
+    save.focus({ preventScroll: true });
+    updateBookmark();
+    status.textContent = ok ? L({ tr: "İşaret kaldırıldı. Artık son açılan yer hatırlanır.",
+      en: "Bookmark removed. Home will follow the last opened location." }) : blocked;
+  });
+  return h("div", { class: "chm-bookmark" }, h("strong", { id: "bookmark-title" }),
+    h("div", {}, save, clear), status, h("a", { id: "bookmark-link", target: "_blank", rel: "noopener" }));
+}
+
+/** The page title opens a plain disclosure with chapter links. */
 export function renderChapters() {
   const button = $("#chapter-btn");
   const menu = $("#chapter-menu");
@@ -953,7 +1078,8 @@ export function renderChapters() {
   });
   menu.setAttribute("aria-label", pathName);
   const home = h("a", { class: "chm-home", href: "index.html" }, L({ tr: "← Ana sayfa", en: "← Home page" }));
-  menu.replaceChildren(h("div", { class: "chm-head" }, h("span", { text: pathName }), home), list, versionLine("chm-version"));
+  menu.replaceChildren(h("div", { class: "chm-head" }, h("span", { text: pathName }), home), bookmarkControls(), list, versionLine("chm-version"));
+  if (!menu.hidden) updateBookmark();
   const here = CHAPTERS.findIndex((c) => c.id === CHAPTER) + 1;
   button.title = `${pathName} · ${L({ tr: "Bölüm", en: "Chapter" })} ${here}/${CHAPTERS.length}`;
 }
@@ -963,6 +1089,8 @@ export function setChapterMenu(open, { focusButton = false } = {}) {
   const menu = $("#chapter-menu");
   if (!button || !menu || open === !menu.hidden) return;
   if (open) {   // just under the top bar, whatever its height at this width
+    updateBookmark();
+    menu.scrollTop = 0;
     const bar = $(".topbar").getBoundingClientRect();
     menu.style.top = `${Math.round(bar.bottom - menu.parentElement.getBoundingClientRect().top + 6)}px`;
     menu.style.maxHeight = `${Math.max(140, Math.round(window.innerHeight - bar.bottom - 12))}px`;

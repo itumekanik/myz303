@@ -47,7 +47,7 @@ import {
   nearestSameGroup,
   occurrences,
 } from "../../src/engines/attention/read.ts";
-import { chooseBlanks, corpusData, encodeText, idsOf, sentencesOf } from "../../src/engines/attention/sentences.ts";
+import { chooseBlanks, corpusData, encodeText, idsOf, sentencesOf, validationExample } from "../../src/engines/attention/sentences.ts";
 import { branchesOf, words } from "../../src/engines/text/text.ts";
 
 const web = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -191,6 +191,29 @@ describe("attention: sentences and blanks", () => {
     const rand = new Rand(5);
     const got = full.train.slice(0, 60).map((r) => chooseBlanks(r.ids, vocab.length, rand, SETTINGS.blanks));
     assert.deepEqual(got, fx.blanks);
+  });
+
+  it("chooses an interior validation word the model can predict in every branch", () => {
+    const branches = new Set(docs.map((d) => d.branch));
+    assert.equal(branches.size, 15);
+    const rows = [...full.train, ...full.valid, ...full.test];
+    for (const branch of branches) {
+      const d = corpusData(docs, vocab, [branch], undefined, rows);
+      const ex = validationExample(d);
+      assert.ok(ex, branch);
+      assert.ok(ex.at > 0 && ex.at < ex.ids.length - 1);
+      assert.equal(d.vocab[ex.ids[ex.at]], ex.words[ex.at], branch);
+      assert.ok(d.valid.some((r) => r.ids === ex.ids));
+    }
+    const d = corpusData(docs, vocab, ["betonarme", "hidrolik"], undefined, rows);
+    assert.equal(d.vocab.length, 2277);
+  });
+
+  it("skips impossible examples and reports the absence of a scoreable validation word", () => {
+    const missing = { words: ["a", "outside", "outside", "a"], ids: new Int32Array([0, 1, 1, 0]), doc: 1, branch: "test" };
+    const valid = { ...missing, words: ["a", "outside", "a", "a"], ids: new Int32Array([0, 1, 0, 0]) };
+    assert.equal(validationExample({ vocab: ["a"], valid: [missing] }), null);
+    assert.equal(validationExample({ vocab: ["a"], valid: [missing, valid] })?.at, 2);
   });
 
   it("keeps the words of three branches as Python does", () => {

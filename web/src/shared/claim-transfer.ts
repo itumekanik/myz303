@@ -6,6 +6,7 @@ const LIMIT = 420;
 export interface ClaimTransfer {
   question: string;
   claim: string;
+  reason?: "none" | "off-topic" | "abstained";
   pilot?: PilotTimes;
 }
 
@@ -21,6 +22,7 @@ function clean(text: string): string {
 
 export function claimHref(transfer: ClaimTransfer): string {
   const query = new URLSearchParams({ claim: clean(transfer.claim), question: clean(transfer.question) });
+  if (transfer.reason) query.set("reason", transfer.reason);
   if (transfer.pilot) {
     const { startedAt, chatAt, evidenceAt } = transfer.pilot;
     query.set("pilot", [startedAt, chatAt, evidenceAt].join(","));
@@ -32,7 +34,9 @@ export function readClaimTransfer(hash: string): ClaimTransfer | null {
   if (!hash.startsWith(PREFIX) || hash.length > 10_200) return null;
   const query = new URLSearchParams(hash.slice(PREFIX.length));
   const claim = clean(query.get("claim") ?? "");
-  if (!claim) return null;
+  const reason = query.get("reason");
+  const noClaim = reason === "none" || reason === "off-topic" || reason === "abstained";
+  if (!claim && !(noClaim && clean(query.get("question") ?? ""))) return null;
   const [startedAt, chatAt, evidenceAt, extra] = (query.get("pilot") ?? "").split(",").map(Number);
   const valid =
     extra === undefined &&
@@ -41,6 +45,7 @@ export function readClaimTransfer(hash: string): ClaimTransfer | null {
     startedAt <= chatAt &&
     chatAt <= evidenceAt;
   const transfer: ClaimTransfer = { claim, question: clean(query.get("question") ?? "") };
+  if (noClaim && !claim) transfer.reason = reason;
   if (valid) transfer.pilot = { startedAt, chatAt, evidenceAt };
   return transfer;
 }

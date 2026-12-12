@@ -21,6 +21,21 @@ const FILTER_EVERY = 10; // refresh the Conv1 filter snapshot every N batches
 const LOG_LIMIT = 300;
 const EVAL_BATCH = 1000;
 
+/** A partial last batch contributes once per image, just like a full batch. */
+export class EpochLoss {
+  private sum = 0;
+  private count = 0;
+
+  add(batchMean: number, size: number) {
+    this.sum += batchMean * size;
+    this.count += size;
+  }
+
+  get mean(): number {
+    return this.sum / this.count;
+  }
+}
+
 export interface Config {
   epochs: number;
   lr: number;
@@ -539,15 +554,15 @@ export class TrainingSession {
           const j = Math.floor(rand() * (i + 1));
           [trainIdx[i], trainIdx[j]] = [trainIdx[j], trainIdx[i]];
         }
-        let lossSum = 0,
-          correct = 0;
+        const lossByImage = new EpochLoss();
+        let correct = 0;
         for (let b = 0; b < batches; b++) {
           if (this.stopRequested) throw new StopTraining();
           const idx = trainIdx.slice(b * config.batch_size, (b + 1) * config.batch_size);
           const { x, y } = batchOf(tf, train.set, idx);
           const [loss, acc] = (await model.trainOnBatch(x, y)) as number[];
           tf.dispose([x, y]);
-          lossSum += loss;
+          lossByImage.add(loss, idx.length);
           correct += acc * idx.length;
           this.f.batch = b + 1;
           this.f.step += 1;
@@ -559,7 +574,7 @@ export class TrainingSession {
           }
           await breathe();
         }
-        const trainLoss = lossSum / batches,
+        const trainLoss = lossByImage.mean,
           trainAcc = (100 * correct) / trainIdx.length;
         this.f.stage = "validating";
         const val = await evaluate(tf, model, train.set, valIdx, () => {

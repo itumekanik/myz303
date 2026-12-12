@@ -6,7 +6,7 @@
  */
 import { h, paint } from "../../shared/core.js";
 import { Rand } from "../../engines/rand.ts";
-import { drawFrom, noiseCdf, pairGradient, sigmoid } from "../../engines/text/sgns.ts";
+import { drawFrom, noiseCdf, previewPairStep, sigmoid } from "../../engines/text/sgns.ts";
 import { neighbours } from "../../engines/text/space.ts";
 import { trLower, words } from "../../engines/text/text.ts";
 import { bname, button, int, nf, pct, pieceText, spaces, T, tokenizers, whenLoaded, type Spaces, type Vectors } from "./page.ts";
@@ -192,8 +192,8 @@ function pairCard(): HTMLElement {
       h("p", {
         class: "ei-big",
         text: T({
-          tr: `u·v = ${nf(score, 3)}   σ(u·v) = ${nf(sigmoid(score), 3)}: model bu çiftin gerçek olduğuna ${pct(sigmoid(score))} olasılık veriyor.`,
-          en: `u·v = ${nf(score, 3)}   σ(u·v) = ${nf(sigmoid(score), 3)}: the model gives this pair a ${pct(sigmoid(score))} chance of being real.`,
+          tr: `u·v = ${nf(score, 3)}   σ(u·v) = ${nf(sigmoid(score), 3)}: modelin çifti pozitif örnek olarak sınıflandırma olasılığı ${pct(sigmoid(score))}.`,
+          en: `u·v = ${nf(score, 3)}   σ(u·v) = ${nf(sigmoid(score), 3)}: the model assigns ${pct(sigmoid(score))} probability to the positive class.`,
         }),
       }),
       h(
@@ -245,8 +245,8 @@ function pairCard(): HTMLElement {
     h("h2", { text: T({ tr: "Bir çiftin puanı ve bir eğitim adımı", en: "A pair's score and one training step" }) }),
     intro(
       T({
-        tr: "Skip-gram'ın iki tablosu var: kelime olarak v, başka bir kelimenin bağlamı olarak u. Bir çiftin puanı u·v; σ(u·v), modelin bu çiftin metinde gerçekten yan yana geldiğine verdiği olasılık. Eğitim, gerçek çiftlerin puanını yükseltip rastgele çekilen gürültü kelimelerininkini düşürür.",
-        en: "Skip-gram has two tables: v as a word, u as another word's context. A pair's score is u·v; σ(u·v) is the probability the model gives to the pair really standing side by side in the text. Training raises the real pairs' scores and lowers those of randomly drawn noise words.",
+        tr: "Skip-gram merkez kelimeyi v, bağlamı u tablosundan okur. σ(u·v), bu eğitim görevinde çifti pozitif sınıfa atama olasılığıdır. Pozitif örnekler bir bağlam penceresinden, negatif örnekler rastgele çekilen gürültü kelimelerinden gelir. Bu skor metinde yan yana gelme sıklığını ölçmez.",
+        en: "Skip-gram looks up the centre word in v and the context in u. Here σ(u·v) estimates the probability of the positive class. Positive examples come from a context window and negatives from random noise samples. This score does not measure how often words occur side by side.",
       }),
     ),
     h(
@@ -264,50 +264,15 @@ function pairCard(): HTMLElement {
 
 /** One SGD step on the chosen pair and noise words, with the trained vectors as the start. */
 function stepBox(m: Vectors, i: number, o: number, noise: number[]): HTMLElement {
-  const d = m.dim;
-  const C = m.contexts!;
-  const rows = [i, o, ...noise];
-  // a small copy with only the rows that take part: word row 0, context rows 0 (the real one) and 1… (noise)
-  const W = new Float64Array(d);
-  const Cs = new Float64Array((1 + noise.length) * d);
-  for (let k = 0; k < d; k++) W[k] = m.vectors[i * d + k];
-  [o, ...noise].forEach((r, j) => {
-    for (let k = 0; k < d; k++) Cs[j * d + k] = C[r * d + k];
-  });
-  const gW = new Float64Array(W.length);
-  const gC = new Float64Array(Cs.length);
-  const lr = 0.025;
-  const before = pairGradient(
-    W,
-    Cs,
-    d,
-    0,
-    0,
-    noise.map((_, j) => j + 1),
-    gW,
-    gC,
-  );
-  for (let k = 0; k < W.length; k++) W[k] -= lr * gW[k];
-  for (let k = 0; k < Cs.length; k++) Cs[k] -= lr * gC[k];
-  const after = pairGradient(
-    W,
-    Cs,
-    d,
-    0,
-    0,
-    noise.map((_, j) => j + 1),
-    new Float64Array(W.length),
-    new Float64Array(Cs.length),
-  );
-  const norm = (g: Float64Array, from: number) => Math.hypot(...g.subarray(from * d, (from + 1) * d));
+  const { before, after, rows, wordGrad, contextGrad } = previewPairStep(m.vectors, m.contexts!, m.dim, i, o, noise, 0.025);
   return h(
     "div",
     { class: "ei-step" },
     h("h3", { class: "eb-h3", text: T({ tr: "Bu çiftle bir SGD adımı (η = 0,025)", en: "One SGD step with this pair (η = 0.025)" }) }),
     h("p", {
       text: T({
-        tr: `Kayıp −log σ(u_o·v) − Σ log σ(−u_k·v) = ${nf(before, 4)}. Gradyanların büyüklüğü: v için ${nf(norm(gW, 0), 4)}, u_o için ${nf(norm(gC, 0), 4)}. Adımdan sonra kayıp ${nf(after, 4)}. Değişen yalnızca ${rows.length} satır: ${int(m.words.length)} satırlık tabloların gerisine dokunulmaz.`,
-        en: `The loss −log σ(u_o·v) − Σ log σ(−u_k·v) = ${nf(before, 4)}. The sizes of the gradients: ${nf(norm(gW, 0), 4)} for v, ${nf(norm(gC, 0), 4)} for u_o. After the step the loss is ${nf(after, 4)}. Only ${rows.length} rows change: the rest of the ${int(m.words.length)}-row tables is not touched.`,
+        tr: `Kayıp −log σ(u_o·v) − Σ log σ(−u_k·v) = ${nf(before, 4)}. Gradyanların büyüklüğü: v için ${nf(wordGrad, 4)}, u_o için ${nf(contextGrad, 4)}. Adımdan sonra kayıp ${nf(after, 4)}. Değişen yalnızca ${rows} satır: ${int(m.words.length)} satırlık tabloların gerisine dokunulmaz.${rows < noise.length + 2 ? " Aynı bağlam birden fazla kez seçildi. Bu örneklerin gradyanları aynı satırda toplanır." : ""}`,
+        en: `The loss −log σ(u_o·v) − Σ log σ(−u_k·v) = ${nf(before, 4)}. The sizes of the gradients: ${nf(wordGrad, 4)} for v, ${nf(contextGrad, 4)} for u_o. After the step the loss is ${nf(after, 4)}. Only ${rows} rows change: the rest of the ${int(m.words.length)}-row tables is not touched.${rows < noise.length + 2 ? " The same context was sampled more than once. Its gradients add in one row." : ""}`,
       }),
     }),
   );

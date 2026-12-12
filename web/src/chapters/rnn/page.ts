@@ -195,7 +195,7 @@ export class SeriesPlot {
               ? [
                   {
                     label: this.lines.length === 1 ? this.o.label : T(names[line.style]),
-                    value: `${nf(line.values[i], 5)} ${this.o.unit}`.trim(),
+                    value: `${line.values[i] === -Infinity ? "−∞" : nf(line.values[i], 5)} ${this.o.unit}`.trim(),
                   },
                 ]
               : [],
@@ -265,6 +265,12 @@ export class SeriesPlot {
     for (const line of this.lines) {
       const st = STYLE[line.style];
       const last = Math.min(line.values.length, line.upTo ?? line.values.length);
+      if (last === 1 && Number.isFinite(line.values[0])) {
+        ctx.fillStyle = colorOf(st.color);
+        ctx.beginPath();
+        ctx.arc(X(0), Y(line.values[0]), 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
       if (last < 2) continue;
       ctx.strokeStyle = colorOf(st.color);
       ctx.lineWidth = st.width ?? 1.6;
@@ -272,6 +278,7 @@ export class SeriesPlot {
       ctx.lineJoin = "round";
       ctx.beginPath();
       const perPixel = Math.max(1, Math.floor(last / iw / 2));
+      let start = true;
       for (let i = 0; i < last; i += perPixel) {
         let a = line.values[i];
         let b = a;
@@ -283,8 +290,13 @@ export class SeriesPlot {
           if (v > b) [b, ib] = [v, k];
         }
         const [first, second] = ia <= ib ? [a, b] : [b, a];
-        if (i === 0) ctx.moveTo(X(i), Y(first));
+        if (!Number.isFinite(first) || !Number.isFinite(second)) {
+          start = true;
+          continue;
+        }
+        if (start) ctx.moveTo(X(i), Y(first));
         else ctx.lineTo(X(i), Y(first));
+        start = false;
         if (perPixel > 1) ctx.lineTo(X(i + perPixel / 2), Y(second));
       }
       ctx.stroke();

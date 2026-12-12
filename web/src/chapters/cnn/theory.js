@@ -1,10 +1,10 @@
 /*
  * Theory tab: short explanations of the CNN building blocks, each with a live demo that
- * runs on a real MNIST test image and, when a trained model exists, on its own weights.
+ * runs on a real MNIST image and, when a trained model exists, on its own weights.
  * The maths runs in the browser; the server only provides Conv1 / BatchNorm1 weights,
- * test images and the model's logits. Uses the helpers defined in app.js.
+ * MNIST images and the model's logits. Uses the helpers defined in app.js.
  */
-import { api, ensureCanvases, infer, modelView, openZoom } from "./app.js";
+import { api, galleryKey, gallerySamples, validationTitle, ensureCanvases, infer, modelView, openZoom } from "./app.js";
 import { $, LUTS, clamp, setHoverHost, cssVar, fmtInt, fmtNum, fmtPct, fmtTick, h, hideTip, lineChart, linearTicks, lutColor, navigate, niceStep, paint, probabilityChart, showTip, svg, svgText, watchSize } from "../../shared/core.js";
 import { I18N, L, t } from "../../shared/i18n.js";
 import { texNum } from "../../shared/math.js";
@@ -546,8 +546,8 @@ export const tn = (value, digits) => texNum(fmtNum(value, digits));   // a numbe
 
 export const BN_TEXT = {
   lead: {
-    tr: "Batch Normalization (BatchNorm), bir katmanın çıktısını sonraki katmana vermeden önce <b>her [[channel|kanalı]] ayrı ayrı</b> standart bir ölçeğe getirir: önce değerleri ortalaması 0, standart sapması 1 olacak şekilde kaydırıp ölçekler, sonra öğrenilen iki sayıyla (γ ve β) ağın ihtiyaç duyduğu ölçeğe taşır. Aşağıda bunu adım adım, seçili filtrenin gerçek test görüntülerindeki çıktısı üzerinde izleyebilirsiniz.",
-    en: "Batch normalization (BatchNorm) brings <b>each [[channel|channel]] separately</b> to a standard scale before passing a layer's output on: it first shifts and scales the values to mean 0 and standard deviation 1, then moves them to whatever scale the network needs with two learned numbers (γ and β). Below you can follow it step by step on the selected filter's real output for test images.",
+    tr: "Batch Normalization (BatchNorm), bir katmanın çıktısını sonraki katmana vermeden önce <b>her [[channel|kanalı]] ayrı ayrı</b> standart bir ölçeğe getirir: önce değerleri ortalaması 0, standart sapması 1 olacak şekilde kaydırıp ölçekler, sonra öğrenilen iki sayıyla (γ ve β) ağın ihtiyaç duyduğu ölçeğe taşır. Aşağıda bunu adım adım, seçili filtrenin gerçek MNIST görüntülerindeki çıktısı üzerinde izleyebilirsiniz.",
+    en: "Batch normalization (BatchNorm) brings <b>each [[channel|channel]] separately</b> to a standard scale before passing a layer's output on: it first shifts and scales the values to mean 0 and standard deviation 1, then moves them to whatever scale the network needs with two learned numbers (γ and β). Below you can follow it step by step on the selected filter's real output for MNIST images.",
   },
   "flow.x": { tr: "Conv1'in çıktısı: filtre tepkileri", en: "Conv1's output: filter responses" },
   "flow.stats": { tr: "kanalın batch ortalaması ve std. sapması", en: "the channel's batch mean and std. dev." },
@@ -800,8 +800,8 @@ export function updateBN(announce = false) {
   $("#t-bn-gamma-v").textContent = fmtNum(gamma, 2);
   $("#t-bn-beta-v").textContent = fmtNum(beta, 2);
   $("#t-bn-sub").textContent = L({
-    tr: `Filtre #${T.filter + 1} · batch: ${n} test görüntüsü`,
-    en: `Filter #${T.filter + 1} · batch: ${n} test images`,
+    tr: `Filtre #${T.filter + 1} · batch: ${n} ${T.batch[0]?.validation ? "doğrulama" : "test"} görüntüsü`,
+    en: `Filter #${T.filter + 1} · batch: ${n} ${T.batch[0]?.validation ? "validation" : "test"} images`,
   });
 
   // Step 1
@@ -2129,7 +2129,18 @@ export async function loadParams() {
 
 export async function loadBatch(selectFirst = true) {
   try {
-    const { samples } = await api("/api/test-samples?n=48");
+    const key = galleryKey();
+    const samples = await gallerySamples(48);
+    if (key !== galleryKey()) return loadBatch(selectFirst);
+    T.gallery = key;
+    $("#t-bn-batch").hidden = key !== "reference";
+    $("#t-next-image").disabled = !samples.length;
+    if (!samples.length) {
+      T.batch = [];
+      T.image = null;
+      $("#t-image-label").textContent = L({ tr: "Doğrulama görüntüleri bekleniyor…", en: "Waiting for validation images…" });
+      return;
+    }
     T.batch = samples.map((s) => ({ ...s, x: toFloat(s.pixels) }));
   } catch (error) {
     $("#t-image-label").textContent = error.message;
@@ -2139,7 +2150,8 @@ export async function loadBatch(selectFirst = true) {
 }
 
 export async function selectTestImage(sample) {
-  T.image = { x: sample.x, pixels: sample.pixels, label: sample.label, testIndex: sample.index, logits: null, prediction: null };
+  T.image = { x: sample.x, pixels: sample.pixels, label: sample.label, sampleIndex: sample.index,
+    testIndex: sample.validation ? null : sample.index, validation: sample.validation, logits: null, prediction: null };
   await fetchLogits();
   refreshAll();
 }
@@ -2168,6 +2180,7 @@ export async function fetchLogits() {
 /** Describes the image the demos run on, in the current language. */
 export function imageTitle() {
   const img = T.image;
+  if (img.validation) return validationTitle(img.sampleIndex, img.label);
   if (img.testIndex != null) return t("th.img.test", { i: img.testIndex, l: img.label });
   return img.label != null ? t("th.img.infertest", { l: img.label }) : t("th.img.drawing");
 }
@@ -2243,7 +2256,7 @@ export function refreshAll() {
 export function setupToolbar() {
   $("#t-next-image").addEventListener("click", () => {
     if (!T.batch.length) return;
-    const others = T.batch.filter((s) => s.index !== T.image?.testIndex);
+    const others = T.batch.filter((s) => s.index !== T.image?.sampleIndex);
     selectTestImage(others[Math.floor(Math.random() * others.length)]);
   });
   $("#t-use-infer").addEventListener("click", async () => {
@@ -2251,7 +2264,7 @@ export function setupToolbar() {
     if (!r) return;
     T.image = {
       x: toFloat(r.input), pixels: r.input, label: r.label, prediction: null, testIndex: null, logits: null, result: null,
-      fromInference: true,
+      fromInference: true, validation: infer.shownInput?.kind === "validation", sampleIndex: infer.shownInput?.index,
     };
     await fetchLogits();   // recomputed with the model selected here
     refreshAll();
@@ -2297,7 +2310,8 @@ export async function reloadModel() {
   T.loading = true;
   if (!(await loadParams())) return;   // a newer switch is under way and finishes the job
   const which = modelView.which;
-  if (T.image) await fetchLogits();
+  if (T.gallery !== galleryKey()) await loadBatch();
+  else if (T.image) await fetchLogits();
   if (which !== modelView.which) return;
   T.loading = false;
   bnState.z = null;
@@ -2306,7 +2320,7 @@ export async function reloadModel() {
 
 document.addEventListener("model-status", (event) => {
   const model = event.detail;
-  if (!T.started || T.loading || model.version === T.modelVersion) return;
+  if (!T.started || T.loading || (model.version === T.modelVersion && T.gallery === galleryKey())) return;
   if (!model.ready && modelView.which === "trained") return;
   reloadModel();
 });

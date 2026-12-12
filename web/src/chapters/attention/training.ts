@@ -10,7 +10,7 @@ import { runSliced } from "../../engines/run.ts";
 import { BRANCHES } from "../../engines/text/text.ts";
 import { evaluateSteps, SETTINGS, Trainer, type EpochRow, type Score, type Settings } from "../../engines/attention/model.ts";
 import { frequencyScore } from "../../engines/attention/read.ts";
-import { corpusData, type Data } from "../../engines/attention/sentences.ts";
+import { corpusData, validationExample, type Data } from "../../engines/attention/sentences.ts";
 import { trainOnlyCard } from "./train-only.ts";
 import {
   bname,
@@ -50,7 +50,7 @@ interface Run {
   data: Data;
   trainer: Trainer;
   /** a validation sentence and its blank, shown after every epoch */
-  example: { words: string[]; ids: Int32Array; at: number };
+  example: ReturnType<typeof validationExample>;
   seconds: number;
   test: Score | null;
   frequency: Score | null;
@@ -221,16 +221,6 @@ const settingsOf = (): Settings => ({
   epochs: state.epochs,
 });
 
-/** A validation sentence with a content word to hide: 8–14 words, the longest known word inside it. */
-function exampleOf(data: Data): Run["example"] {
-  const V = data.vocab.length;
-  const rows = data.valid.length ? data.valid : data.test;
-  const row = rows.find((r) => r.words.length >= 8 && r.words.length <= 14) ?? rows[0];
-  let at = 1;
-  for (let i = 1; i < row.words.length - 1; i++) if (row.ids[i] < V && row.words[i].length > row.words[at].length) at = i;
-  return { words: row.words, ids: row.ids, at };
-}
-
 function press(): void {
   const now = performance.now();
   if (now - lastPress < 500) return;
@@ -268,7 +258,7 @@ async function train(): Promise<void> {
     branches,
     data,
     trainer: new Trainer(V, s, data.train, data.valid, data.counts, vectors),
-    example: exampleOf(data),
+    example: validationExample(data),
     seconds: 0,
     test: null,
     frequency: null,
@@ -382,8 +372,19 @@ function seriesOf(r: Run, dashed: boolean, key: "train" | "valid" | "top5") {
 }
 
 function exampleView(r: Run): HTMLElement {
-  const w = r.trainer.w;
-  const { words: ws, ids, at } = r.example;
+  if (!r.example)
+    return h("p", {
+      class: "sub",
+      text: T({
+        tr: "Doğrulama cümlelerinin iç kısmında sözlükten seçilebilecek bir kelime bulunamadı.",
+        en: "No validation sentence contains a known word at an interior position.",
+      }),
+    });
+  // The final test uses this same checkpoint. An interrupted epoch never changes it.
+  const best = r.trainer.best;
+  if (!best) return h("span");
+  const { w, epoch } = best;
+  const { words: ws, ids, at, branch } = r.example;
   const V = w.V;
   const x = hide(ids, at, V);
   const pass = forwardPass(w, x);
@@ -409,8 +410,8 @@ function exampleView(r: Run): HTMLElement {
     h("p", {
       class: "sub",
       text: T({
-        tr: `Bir doğrulama cümlesi (${bname(r.data.valid.find((s) => s.ids === ids)?.branch ?? r.branches[0])}): "${ws[at]}" gizli. Modelin şimdiki ağırlıklarıyla boşluk nereye bakıyor ve ne tahmin ediliyor? Her tur bitince yenilenir.`,
-        en: `A validation sentence (${bname(r.data.valid.find((s) => s.ids === ids)?.branch ?? r.branches[0])}): "${ws[at]}" is hidden. With the model's weights as they are now, where does the blank look and what is guessed? Redrawn after every epoch.`,
+        tr: `Bir doğrulama cümlesi (${bname(branch)}). "${ws[at]}" gizli. Şu ana kadarki en düşük doğrulama kaybına sahip ${epoch}. turun ağırlıklarıyla boşluk nereye bakıyor? Modelin ilk beş tahmininde doğru sözcük var mı?`,
+        en: `A validation sentence (${bname(branch)}). "${ws[at]}" is hidden. Where does the blank look using the best validation checkpoint so far (epoch ${epoch})? Is the correct word among the top five?`,
       }),
     }),
     ...rows,
@@ -525,8 +526,8 @@ function trainCard(): HTMLElement {
             "p",
             { class: "ei-big" },
             T({
-              tr: `Test (${r.branches.map(bname).join(", ")}; ${int(r.test.blanks)} boşluk): ilk tahmin ${pct(r.test.top1, 1)}, ilk beş ${pct(r.test.top5, 1)}, kayıp ${nf(r.test.loss, 2)}. Yalnızca sıklıkla: ${pct(r.frequency.top1, 1)}, ${pct(r.frequency.top5, 1)}, ${nf(r.frequency.loss, 2)}.`,
-              en: `Test (${r.branches.map(bname).join(", ")}; ${int(r.test.blanks)} blanks): top-1 ${pct(r.test.top1, 1)}, top-5 ${pct(r.test.top5, 1)}, loss ${nf(r.test.loss, 2)}. With frequency alone: ${pct(r.frequency.top1, 1)}, ${pct(r.frequency.top5, 1)}, ${nf(r.frequency.loss, 2)}.`,
+              tr: `Test (${r.branches.map(bname).join(", ")}, ${r.trainer.best?.epoch}. tur, ${int(r.test.blanks)} boşluk): ilk tahmin ${pct(r.test.top1, 1)}, ilk beş ${pct(r.test.top5, 1)}, kayıp ${nf(r.test.loss, 2)}. Yalnızca sıklıkla: ${pct(r.frequency.top1, 1)}, ${pct(r.frequency.top5, 1)}, ${nf(r.frequency.loss, 2)}.`,
+              en: `Test (${r.branches.map(bname).join(", ")}, epoch ${r.trainer.best?.epoch}, ${int(r.test.blanks)} blanks): top-1 ${pct(r.test.top1, 1)}, top-5 ${pct(r.test.top5, 1)}, loss ${nf(r.test.loss, 2)}. With frequency alone: ${pct(r.frequency.top1, 1)}, ${pct(r.frequency.top5, 1)}, ${nf(r.frequency.loss, 2)}.`,
             }),
           )
         : h("span"),
@@ -552,8 +553,8 @@ function trainCard(): HTMLElement {
     h("h2", { text: T({ tr: "Tarayıcıda eğitin", en: "Train in the browser" }) }),
     intro(
       T({
-        tr: `Aynı model bu sayfada, Python'daki adımlarla eğitilir (bölümün motoru PyTorch'la adım adım aynı sayıları verir). Bütün derlem bir tur için 1 dakikadan uzun sürer; burada en çok üç dalla çalışılır. Kelime vektörleri 6. bölümün word2vec'iyle başlar; sözlük seçilen dalların eğitim cümlelerinde en az iki kez geçen kelimelerdir. Bir şeyi değiştirip yeniden eğitin: önceki eğitimin eğrileri kesik çizgiyle kalır.`,
-        en: `The same model is trained on this page, with the steps of Python (the chapter's engine gives the same numbers as PyTorch, step for step). The whole corpus takes more than a minute per epoch; here it works with up to three branches. The word vectors start from chapter 6's word2vec; the vocabulary is the words that occur at least twice in the chosen branches' training sentences. Change one thing and train again: the previous run's curves stay as dashed lines.`,
+        tr: `Aynı model bu sayfada, Python'daki adımlarla eğitilir (bölümün motoru PyTorch'la adım adım aynı sayıları verir). Bütün derlem bir tur için 1 dakikadan uzun sürer; burada en çok üç dalla çalışılır. Başlangıç vektörleri 6. bölümün word2vec giriş tablosundan alınır. Bir kelimenin sözlüğe girmesi için hem o tabloda bulunması hem de seçilen dalların eğitim cümlelerinde en az iki kez geçmesi gerekir. Bir şeyi değiştirip yeniden eğitin: önceki eğitimin eğrileri kesik çizgiyle kalır.`,
+        en: `The same model is trained on this page, with the steps of Python (the chapter's engine gives the same numbers as PyTorch, step for step). The whole corpus takes more than a minute per epoch; here it works with up to three branches. Initial vectors come from the word2vec input table in chapter 6. A word is included only if it is in that table and appears at least twice in the selected branches' training sentences. Change one thing and train again: the previous run's curves stay as dashed lines.`,
       }),
     ),
     picker,

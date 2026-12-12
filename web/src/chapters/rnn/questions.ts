@@ -112,8 +112,8 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           id: "s-same-input",
           kind: "choice",
           q: {
-            tr: "Teorideki demoda A ve B anlarında zemin ivmesi neredeyse aynı (0,106 ve 0,104 g), ama tepe yer değiştirmesi +2,95 ve −3,83 cm. Yalnızca şu anki ivmeye bakan bir ağ için bu ne demektir?",
-            en: "In the Theory demo the ground acceleration is almost the same at A and B (0.106 and 0.104 g), but the roof displacement is +2.95 and −3.83 cm. What does this mean for a network that looks only at the acceleration now?",
+            tr: "A ve B anlarında zemin ivmeleri 0,106 ve 0,104 g, tepe yer değiştirmeleri +2,95 ve −3,83 cm. İvmeleri tek ondalığa yuvarlayıp yalnızca o anki değeri deterministik bir ağa verirsek ne olur?",
+            en: "At A and B, ground accelerations are 0.106 and 0.104 g and roof displacements are +2.95 and −3.83 cm. What if a deterministic network sees only the current acceleration rounded to one decimal place?",
           },
           options: [
             {
@@ -131,13 +131,10 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
               },
             },
             {
-              text: {
-                tr: "İkisinden en az birinde yanılır: cevap geçmişte",
-                en: "It is wrong on at least one of them: the answer is in the past",
-              },
+              text: { tr: "En az bir anda tahmin hatası yapar", en: "It gets at least one prediction wrong" },
             },
             {
-              text: { tr: "İkisinde de sıfır der", en: "It says zero for both" },
+              text: { tr: "İki anda da sıfır yer değiştirme öngörür", en: "It predicts zero displacement at both times" },
               why: {
                 tr: "Sıfır demek zorunda değildir; ama ne derse desin ikisine aynı şeyi der.",
                 en: "It need not say zero; but whatever it says, it says the same for both.",
@@ -286,19 +283,19 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Zemin ivmesi ve tepe ivmesi", en: "The ground and the roof acceleration" },
+              text: { tr: "Zemindeki ve binanın tepesindeki ivmeler", en: "Accelerations of the ground and the roof" },
               why: { tr: "Zemin ivmesi girdidir; durum değildir.", en: "The ground acceleration is the input; it is not the state." },
             },
             {
-              text: { tr: "Kütle ve rijitlik", en: "The mass and the stiffness" },
+              text: { tr: "Yapının kütlesi ve yatay rijitliği", en: "Mass and lateral stiffness of the building" },
               why: {
                 tr: "Bunlar sabittir; ağırlıklara (W) girerler, gizli duruma değil.",
                 en: "These are constant; they go into the weights (W), not into the hidden state.",
               },
             },
-            { text: { tr: "Tepenin yer değiştirmesi ve hızı", en: "The roof's displacement and velocity" } },
+            { text: { tr: "Tepenin yer değiştirmesi ve hızı", en: "Roof displacement and velocity" } },
             {
-              text: { tr: "Periyot ve sönüm oranı", en: "The period and the damping ratio" },
+              text: { tr: "Binanın periyodu ve sönüm oranı", en: "Building period and damping ratio" },
               why: {
                 tr: "Bunlar W'nin özdeğerlerinde saklıdır; gizli durum ise zamanla değişen sayılardır.",
                 en: "These hide in W's eigenvalues; the hidden state is numbers that change in time.",
@@ -343,27 +340,24 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Zemin ivmesinin son iki örneğini", en: "The last two samples of the ground acceleration" },
+              text: { tr: "Zemin ivmesinin ardışık son iki değerini", en: "The two latest readings of ground acceleration" },
               why: {
                 tr: "Girdiyi saklayan, pencereli MLP'dir. RNN girdiyi değil, onun binada bıraktığı durumu taşır.",
                 en: "Keeping the input is what the MLP with a window does. The RNN carries not the input but the state it leaves in the building.",
               },
             },
             {
-              text: { tr: "Yorumlanamayan, rastgele sayıları", en: "Random numbers that cannot be read" },
+              text: { tr: "Fiziksel karşılığı olmayan rastgele değerleri", en: "Random values with no physical interpretation" },
               why: {
                 tr: "İç yapı sekmesinde sabit bir matris onları yüzde birin altında hatayla yer değiştirmeye çevirir.",
                 en: "On the Inside tab one fixed matrix turns them into the displacement with an error below one percent.",
               },
             },
             {
-              text: {
-                tr: "Binanın yer değiştirmesi ile hızının doğrusal bir karışımını",
-                en: "A linear mix of the building's displacement and velocity",
-              },
+              text: { tr: "Yer değiştirme ve hızın doğrusal karışımlarını", en: "Linear combinations of displacement and velocity" },
             },
             {
-              text: { tr: "Binanın periyodunu ve sönüm oranını", en: "The building's period and damping ratio" },
+              text: { tr: "Binanın titreşim periyodunu ve sönüm oranını", en: "The vibration period and damping ratio of the building" },
               why: {
                 tr: "Periyot ve sönüm W'nin özdeğerlerindedir, nöronların değerlerinde değil: nöronlar her an değişir.",
                 en: "The period and the damping are in the eigenvalues of W, not in the neurons' values: the neurons change every moment.",
@@ -425,21 +419,21 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Biri yanlış öğrenmiştir", en: "One of them learned wrongly" },
+              text: { tr: "Ağlardan biri bina dinamiğini yanlış öğrenmiştir", en: "One model failed to learn the building dynamics" },
               why: {
                 tr: "Farklı W'ler aynı sistemi anlatabilir; ölçü özdeğerlerdir.",
                 en: "Different Ws can describe the same system; the measure is the eigenvalues.",
               },
             },
             {
-              text: { tr: "İkisi de rastgele; özdeğerler tesadüfen aynı", en: "Both are random; the eigenvalues match by chance" },
+              text: { tr: "Özdeğerlerin eşleşmesi rastlantısal bir sonuçtur", en: "Matching eigenvalues are a random coincidence" },
               why: {
                 tr: "Özdeğerler binanın periyodunu ve sönümünü verir; tesadüf değildir.",
                 en: "The eigenvalues give the building's period and damping; it is no chance.",
               },
             },
             {
-              text: { tr: "Gizli nöronlar zemin ivmesini tutar", en: "The hidden neurons hold the ground acceleration" },
+              text: { tr: "İki ağ da gizli durumda zemin ivmesini tutar", en: "Both store ground acceleration in the hidden state" },
               why: {
                 tr: "Gizli nöronlar binanın durumunu tutar; zemin ivmesi girdidir.",
                 en: "The hidden neurons hold the building's state; the ground acceleration is the input.",
@@ -447,8 +441,8 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
             },
             {
               text: {
-                tr: "Aynı binayı farklı gizli koordinatlarla anlatırlar",
-                en: "They describe the same building in different hidden coordinates",
+                tr: "Aynı dinamiği farklı koordinatlarda temsil ederler",
+                en: "They express the same dynamics in different coordinates",
               },
             },
           ],
@@ -541,8 +535,8 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           options: [
             {
               text: {
-                tr: "Ağ ileri hesapta 200 adımdan eskisini hiç kullanamaz",
-                en: "In the forward pass the network can never use anything older than 200 steps",
+                tr: "İleri geçişte her pencere başında geçmişin etkisi tamamen silinir",
+                en: "The forward pass loses all earlier information at each window boundary",
               },
               why: {
                 tr: "Gizli durum taşındığı için ileri hesap bütün geçmişi görür; kesilen yalnızca gradyandır.",
@@ -551,12 +545,15 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
             },
             {
               text: {
-                tr: "Ağırlıklar her pencereden sonra güncellenir; gradyan pencere sınırında kesilir",
-                en: "The weights are updated after every window; the gradient stops at the window's edge",
+                tr: "Her pencere sonunda gradyan kesilir ve ağırlıklar güncellenir",
+                en: "Each window ends with a gradient cutoff and a weight update",
               },
             },
             {
-              text: { tr: "Gradyan bütün kayıt boyunca geriye yayılır", en: "The gradient travels back through the whole record" },
+              text: {
+                tr: "Gradyan pencere sınırlarını aşarak kaydın başına kadar ulaşır",
+                en: "The gradient crosses each window boundary to reach the start of the record",
+              },
               why: {
                 tr: "Kesilmiş BPTT'nin anlamı budur: gradyan pencerenin başında sıfırlanır.",
                 en: "That is what truncated BPTT means: the gradient is reset at the start of the window.",
@@ -564,8 +561,8 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
             },
             {
               text: {
-                tr: "Pencereler yalnızca belleği artırır, güncelleme sayısını değiştirmez",
-                en: "Windows only add memory, they do not change the number of updates",
+                tr: "Pencereleme bellek ihtiyacını artırır, güncelleme sayısı sabit kalır",
+                en: "Windowing increases memory use and keeps the update count fixed",
               },
               why: {
                 tr: "Tersine: belleği azaltır ve güncelleme sayısını artırır (1000 adımlık kayıtta beş kat).",
@@ -652,25 +649,28 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
         {
           id: "v-clip",
           kind: "choice",
-          q: { tr: "Gradyan kırpma neyi değiştirir?", en: "What does gradient clipping change?" },
+          q: {
+            tr: "Bu derste uygulanan norm kırpma, eşik aşıldığında hangi etkiyi yaratır?",
+            en: "When the threshold is exceeded, what effect does the norm clipping used here have?",
+          },
           options: [
             {
-              text: { tr: "Gradyanın yönünü", en: "The gradient's direction" },
+              text: { tr: "Gradyanın yönünü değiştirir", en: "It changes the gradient’s direction" },
               why: {
                 tr: "Bütün gradyan aynı oranla küçültülür; yön aynı kalır.",
                 en: "The whole gradient is scaled by one factor; the direction stays.",
               },
             },
             {
-              text: { tr: "Kaybolan gradyanı büyütür", en: "It enlarges a vanishing gradient" },
+              text: { tr: "Kaybolan gradyanları büyütür", en: "It amplifies vanishing gradients" },
               why: {
                 tr: "Kırpma yalnızca küçültür; kaybolan gradyanın çaresi LSTM ve GRU.",
                 en: "Clipping only shrinks; the remedy for vanishing is LSTM and GRU.",
               },
             },
-            { text: { tr: "Norm eşiği aşınca adımın boyunu", en: "The step's size, when the norm passes the threshold" } },
+            { text: { tr: "O adımın büyüklüğünü sınırlar", en: "It limits the size of that step" } },
             {
-              text: { tr: "Öğrenme oranını kalıcı olarak", en: "The learning rate, for good" },
+              text: { tr: "Öğrenme oranını kalıcı olarak düşürür", en: "It permanently lowers the learning rate" },
               why: {
                 tr: "Yalnızca o adımın gradyanı küçülür; öğrenme oranı değişmez.",
                 en: "Only that step's gradient shrinks; the learning rate does not change.",
@@ -803,21 +803,27 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Eski belleğini koruyor, yeni bir şey yazmıyor", en: "Keeping its old memory and writing nothing new" },
+              text: {
+                tr: "Eski belleği tutar, adayı büyük ölçüde dışarıda bırakır",
+                en: "It keeps most of the old memory and rejects the candidate",
+              },
               why: { tr: "Bu f ≈ 1, i ≈ 0 olurdu.", en: "That would be f ≈ 1, i ≈ 0." },
             },
             {
               text: {
-                tr: "Eski belleğini büyük ölçüde siliyor, yerine adayı yazıyor",
-                en: "Wiping most of its old memory and writing the candidate instead",
+                tr: "Eski belleği azaltır, adayın çoğunu yazar",
+                en: "It retains little old memory and writes most of the candidate",
               },
             },
             {
-              text: { tr: "Belleğini dışarı göstermiyor", en: "Not showing its memory outside" },
+              text: {
+                tr: "Çıktı kapısını kapatır, hücre belleğini dışarı göstermez",
+                en: "It closes the output gate and hides its memory",
+              },
               why: { tr: "Bunu çıktı kapısı o belirler.", en: "That is decided by the output gate o." },
             },
             {
-              text: { tr: "Gradyanı geriye çok iyi taşıyor", en: "Carrying the gradient back very well" },
+              text: { tr: "Gradyanı geçmişe neredeyse kayıpsız taşır", en: "It carries the gradient back almost without loss" },
               why: {
                 tr: R`\(\partial c_t/\partial c_{t-1} = f \approx 0{,}1\): gradyan bu adımda onda birine iner.`,
                 en: R`\(\partial c_t/\partial c_{t-1} = f \approx 0.1\): at this step the gradient drops to a tenth.`,
@@ -980,31 +986,31 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Küçülür: gürültü hasarı daha belirgin yapar", en: "It shrinks: noise makes damage stand out" },
+              text: { tr: "Gürültü hasarı belirginleştirir, sınır düşer", en: "Noise highlights damage and the limit drops" },
               why: {
                 tr: "Gürültü sağlam binanın hatalarını da büyütür; eşik yükselir.",
                 en: "Noise also grows the undamaged building's errors; the threshold rises.",
               },
             },
             {
-              text: { tr: "Değişmez: eşik gürültüye bakmaz", en: "It stays: the threshold ignores the noise" },
+              text: {
+                tr: "Gürültü eşiği etkilemediğinden sınır değişmez",
+                en: "The limit stays fixed because noise leaves the threshold unchanged",
+              },
               why: {
                 tr: "Eşik, gürültülü sağlam kayıtlardan hesaplanır; gürültüyle birlikte yükselir.",
                 en: "The threshold is computed from noisy undamaged records; it rises with the noise.",
               },
             },
             {
-              text: { tr: "Ancak model yeniden eğitilirse değişir", en: "It changes only if the model is trained again" },
+              text: { tr: "Sınır ancak model yeniden eğitildiğinde değişir", en: "The limit changes only after retraining" },
               why: {
                 tr: "Model aynı kalsa da gürültü eşiği ve hataları değiştirir.",
                 en: "Even with the same model, the noise changes the threshold and the errors.",
               },
             },
             {
-              text: {
-                tr: "Büyür: eşik yükselir, küçük hasarlar gürültüde kaybolur",
-                en: "It grows: the threshold rises, small damage drowns in the noise",
-              },
+              text: { tr: "Gürültü alarm eşiğini yükseltir, sınır artar", en: "Noise raises the alarm threshold and the limit rises" },
             },
           ],
           answer: 3,

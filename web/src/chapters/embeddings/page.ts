@@ -173,7 +173,7 @@ export function chips(words: { pieces: string[]; ids?: number[] }[], o: { ids?: 
           },
           h("span", { class: "eb-tok-text", text: pieceText(p) || "·" }),
           o.ids && id !== undefined
-            ? h("span", { class: "eb-tok-id" }, id < 0 ? h("abbr", { title: missingId, "aria-label": missingId, text: "?" }) : String(id))
+            ? h("span", { class: "eb-tok-id" }, id < 0 ? h("abbr", { title: missingId, text: "?" }) : String(id))
             : null,
         ),
       );

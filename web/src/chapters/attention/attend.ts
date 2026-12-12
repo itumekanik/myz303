@@ -64,8 +64,8 @@ const intro = (text: string): HTMLElement => h("p", { class: "eb-intro", text })
 
 const HEAD_NOTES: Text[] = [
   {
-    tr: "Ortalamada 0. başlık kendisine ve iki yanındaki kelimelere bakar (aşağıdaki eğri). [MASK] ise kendine pek bakmaz: vektörü bilgi taşımaz.",
-    en: "On average head 0 looks at itself and the words on either side (the curve below). [MASK], though, hardly looks at itself: its vector carries no information.",
+    tr: "Ortalamada 0. başlık kendisine ve iki yanındaki kelimelere bakar (aşağıdaki eğri). [MASK] kendine pek bakmaz. Gizlenen kelimenin kimliği saklıdır. Konumlu model özel maske işaretini ve konumunu görür.",
+    en: "On average head 0 looks at itself and the words on either side (the curve below). [MASK] pays little attention to itself. The word identity is hidden. The model with positions sees the special mask token and its position.",
   },
   { tr: "Ortalamada 1. başlık ağırlığını daha geniş yayar.", en: "On average head 1 spreads its weight wider." },
 ];
@@ -324,8 +324,8 @@ function lookCard(): HTMLElement {
     h("p", {
       class: "sub",
       text: T({
-        tr: `Bir kelime seçip iki başlıktaki dikkat ağırlıklarına bakın. "Seçilen kelimeyi gizle" bir geçici boşluk açar. [MASK] ve _ ile yazdığınız boşluklar bu ayar kapalıyken de kalır.`,
-        en: `Select a word to inspect the two heads' attention weights. "Hide the chosen word" makes a temporary blank. Blanks typed as [MASK] or _ remain when the setting is off.`,
+        tr: `Bir kelime seçip iki başlıktaki dikkat ağırlıklarına bakın. "Seçilen kelimeyi gizle" bir geçici boşluk açar. [MASK] ve _ ile yazdığınız boşluklar bu ayar kapalıyken de kalır. Başlıkların birinde en çok ağırlık alan kelimeyi değiştirin. İlk beş tahmin nasıl değişti? Cümleyi geri alıp diğer başlıkla tekrarlayın. Tek bir dikkat ağırlığı, müdahalenin tahmine etkisini ölçer mi?`,
+        en: `Select a word to inspect the two heads' attention weights. "Hide the chosen word" makes a temporary blank. Blanks typed as [MASK] or _ remain when the setting is off. Replace the word receiving the greatest weight in one head. How did the top five guesses change? Restore the sentence and repeat for the other head. Does a single attention weight measure the effect of your intervention?`,
       }),
     }),
     h(
@@ -362,8 +362,8 @@ function drawGuesses(): void {
               })
             : ids[i] === V
               ? T({
-                  tr: `"${ws[i]}" sözlükte yok: tahmin edilecek bir kelime değil.`,
-                  en: `"${ws[i]}" is not in the vocabulary: there is nothing to guess.`,
+                  tr: `"${ws[i]}" sözlükte yok. Model [UNK] girdisini görür. Bu sözcüğü üretemeyeceği için bu denemeyi puanlamıyoruz.`,
+                  en: `"${ws[i]}" is outside the vocabulary. The model sees [UNK]. It cannot output this word, so this trial is unscored.`,
                 })
               : T({
                   tr: '"Seçilen kelimeyi gizle"yi açın: modeller gizlenen kelimeyi tahmin eder.',

@@ -71,10 +71,17 @@ test.describe("chapter 6: embeddings", () => {
     await expect(page.locator("#e-tfidf .rq-readout")).toContainText("%79,4", { timeout: 60_000 });
     await page.locator("#e-count").getByRole("button", { name: "PPMI" }).click();
     await page.locator("#e-space").getByRole("button", { name: "Döndürerek" }).click();
+    const reader = page.locator("#e-words .plot-reader").first();
+    await reader.locator("summary").click();
+    await reader.locator("select").selectOption({ index: 1 });
+    await reader.locator("input").fill("2");
     // the Theory tab is built again in English, from where every demo stood (before 1.8.1 they started over)
     await page.locator('#lang-switch [data-lang="en"]').click();
     await expect(page.locator("#e-text input")).toHaveValue("Kolon");
     await expect(page.locator("#e-text .rq-readout")).toContainText("5 code points, 5 bytes in UTF-8");
+    await expect(reader).toHaveJSProperty("open", true);
+    await expect(reader.locator("select")).toHaveJSProperty("selectedIndex", 1);
+    await expect(reader.locator("input")).toHaveValue("2");
     await expect(page.locator("#e-words").getByRole("textbox", { name: "A root" })).toHaveValue("kiriş");
     await expect(page.locator("#e-words")).toContainText('start with "kiriş"');
     await expect(bpe.locator(".rq-readout")).toContainText("3 merges done");
@@ -126,6 +133,13 @@ test.describe("chapter 6: embeddings", () => {
     await expect(root.locator("#ei-lookup .ei-strip")).toHaveCount(6);
     await expect(root.locator("#ei-pair .ei-big")).toContainText("u·v = 0,901");
     await expect(root.locator("#ei-pair .ei-step")).toContainText("Adımdan sonra kayıp");
+    const context = root.locator('#ei-pair [aria-label="Bağlam"]');
+    await context.fill("eğitim");
+    await context.blur();
+    const step = root.locator("#ei-pair .ei-step");
+    await expect(step).toContainText("u_o için 2,8840");
+    await expect(step).toContainText("Adımdan sonra kayıp 4,4250");
+    await expect(step).toContainText("yalnızca 6 satır");
     await expect(root.locator("#ei-bpe")).toContainText("13 birleştirme", { timeout: 30_000 });
     expect(await overflows(page)).toBe(false);
     void errors;
@@ -231,7 +245,27 @@ test.describe("chapter 6: embeddings", () => {
     await root.getByRole("button", { name: /İkinci tohumla eğit .*ilk eğitimin ayarlarıyla/ }).click();
     await expect(root.locator(".rq-readout")).toContainText("Procrustes'le hizalandıktan sonra", { timeout: 60_000 });
     await expect(root.locator(".rq-readout")).not.toContainText("NaN");
+    await expect(root.locator(".rq-status")).toContainText("Karşılaştırma tamamlandı.");
     await expect(root.getByRole("button", { name: "Üst üste, hizalayarak" })).toHaveAttribute("aria-pressed", "true");
+    void errors;
+  });
+
+  test("training: switching language mid-second seed and stopping never exposes an unfinished alignment", async ({ page, errors }) => {
+    test.setTimeout(120_000);
+    await open(page, "embeddings.html#egitim");
+    const root = page.locator("#ew-root");
+    await root.getByRole("slider", { name: "Tur (epoch)" }).fill("4");
+    await root.locator("#ew-go").click();
+    await expect(root.locator("#ew-again")).toBeVisible({ timeout: 60_000 });
+    await root.locator("#ew-again").click();
+    await expect(root.locator(".rq-status")).toContainText(/Tohum 1: tur [23] \/ 4/, { timeout: 60_000 });
+    await page.locator('#lang-switch [data-lang="en"]').click();
+    await expect(root.getByRole("button", { name: "Together, aligned", exact: true })).toHaveCount(0);
+    await root.locator("#ew-go").click();
+    await expect(root.locator(".rq-status")).toContainText(/Comparison stopped\. Seed 0 · 4\/4 epochs \/ Seed 1 · \d\/4 epochs/);
+    await expect(root.locator("#ew-again")).toBeVisible();
+    await page.locator('#lang-switch [data-lang="tr"]').click();
+    await expect(root.locator(".rq-status")).toContainText("Karşılaştırma durduruldu");
     void errors;
   });
 

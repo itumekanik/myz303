@@ -11,8 +11,8 @@ const decisions = {
 
 const reasons = {
   match: {
-    tr: "Dayanak kimliği geçerli. Sayı ve varsa birim aynı kaynak ifadesinde bulundu.",
-    en: "The source ID is valid. The number and any unit occur together in the source.",
+    tr: "Dayanak kimliği geçerli. Sayı ve varsa birim aynı kaynak ifadesinde bulundu. Bu eşleşme sorunun yanıtlandığını göstermez. Ölçümün hangi nesneye, zamana ve kayda ait olduğunu kontrol edin.",
+    en: "The source ID is valid. The number and any unit occur together in the source. Relevance is still unverified. Check the object, time and record that the measurement describes.",
   },
   reference: {
     tr: "GPT'nin yazdığı kimlik, okuduğu kaynak cümlesine işaret etmiyor.",

@@ -20,11 +20,26 @@ test("course finish compares two retrieval methods and records an evidence obser
   await expect(finish.locator('[data-finish-ranking="lexical"] [data-finish-recalled]')).toHaveAttribute("data-finish-recalled", "true");
   await finish.getByRole("button", { name: "Aynı GPT’yi üç koşulda çalıştır" }).click();
   await expect(finish.locator('[data-finish-reply="lexical"] [data-finish-omitted]')).toContainText("P3", { timeout: 60_000 });
+  const note = finish.locator("#rr-finish-observation");
+  const summary = finish.getByLabel("Deney özeti");
+  await note.fill("P3 bulundu ama bağlama sığmadı.");
+  await finish.getByRole("button", { name: "Deney özetimi hazırla" }).click();
+  await expect(summary).toHaveValue(/P3\.1 “N-42 numunesinin kutusunda mavi etiket görülüyor\.”/);
+  await expect(summary).toHaveValue(/Sıralı sonuçlar · P1 .* → P3 .*\nGPT’nin okudukları · P1\nBağlama sığmayanlar · P3/);
+  await expect(summary).toHaveValue(/Seçilen cümle · /);
+  await query.fill("numune ölçüma");
+  await expect(note).toHaveValue("P3 bulundu ama bağlama sığmadı.");
+  await expect(finish.locator("[data-finish-previous]")).toBeVisible();
+  await expect(summary).toHaveValue(/numune ölçüm · k=3/);
+  await finish.getByRole("button", { name: "Son deneyin ayarlarına dön" }).click();
+  await expect(query).toHaveValue("numune ölçüm");
+  await expect(finish.locator("[data-finish-previous]")).toBeHidden();
   await limit.selectOption("1");
   await query.fill("kinikrupluxq");
   await finish.getByRole("button", { name: "İki aramayı karşılaştır" }).click();
   await expect(ranks).toHaveCount(2);
   await expect(ranks).toHaveText([/Sözcük araması.*Pozitif benzerlikte sonuç yok/s, /Gömme araması.*Pozitif benzerlikte sonuç yok/s]);
+  await expect(note).toHaveValue("P3 bulundu ama bağlama sığmadı.");
 
   await finish.locator("#rr-finish-case").selectOption({ label: "Fuar kaydı" });
   await query.fill("fuar alanında stant kuruldu");
@@ -33,7 +48,9 @@ test("course finish compares two retrieval methods and records an evidence obser
   await expect(finish.locator('[data-finish-ranking="lexical"] [data-finish-recalled]')).toHaveAttribute("data-finish-recalled", "true");
   await expect(ranks).toHaveCount(2);
   await finish.getByRole("button", { name: "Aynı GPT’yi üç koşulda çalıştır" }).click();
-  await expect(runs).toHaveCount(3, { timeout: 60_000 });
+  await expect(finish.locator("[data-finish-previous]")).toBeHidden({ timeout: 60_000 });
+  await expect(runs).toHaveCount(3);
+  await expect(note).toHaveValue("");
   await expect(finish.locator('[data-finish-reply="plain"]')).toContainText("pasajlar · yok");
   await expect(finish.locator('[data-finish-reply="lexical"]')).toContainText("pasajlar · P1");
   await expect(finish.locator('[data-finish-reply="lexical"] pre')).toContainText("Fuar alanında 9 stant kuruldu.");
@@ -47,6 +64,7 @@ test("course finish compares two retrieval methods and records an evidence obser
   await page.locator('#lang-switch [data-lang="en"]').click();
   await expect(finish.getByRole("heading", { name: "Final experiment" })).toBeVisible();
   await expect(finish.locator("#rr-finish-observation")).toHaveValue(observation);
+  await expect(finish.getByLabel("Experiment summary")).toHaveValue(/Ranked hits/);
   await expect(runs).toHaveCount(3);
   expect(await overflows(page)).toBe(false);
   void errors;

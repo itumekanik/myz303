@@ -85,7 +85,7 @@ const katexWoff2Only = {
   },
 };
 
-export function esbuildOptions({ dev, chapters, outdir = DIST, plugins = [] }) {
+export function esbuildOptions({ dev, chapters, outdir = DIST, plugins = [], release = readRelease(ROOT) }) {
   const entryPoints = { landing: join(SRC, "app/landing.ts"), app: join(SRC, "styles/app.css") };
   for (const c of chapters) if (c.url) entryPoints[c.id] = join(c.dir, "main.js");
   return {
@@ -103,7 +103,7 @@ export function esbuildOptions({ dev, chapters, outdir = DIST, plugins = [] }) {
     legalComments: "eof",
     metafile: true,
     logLevel: "warning",
-    define: { __CHAPTERS__: JSON.stringify(runtimeList(chapters)), __RELEASE__: JSON.stringify(readRelease(ROOT)) },
+    define: { __CHAPTERS__: JSON.stringify(runtimeList(chapters)), __RELEASE__: JSON.stringify(release) },
     loader: { ".py": "text", ".woff2": "dataurl" },
     plugins: [katexWoff2Only, ...plugins],
   };
@@ -124,9 +124,10 @@ function assetNames(metafile) {
 }
 
 /** Writes index.html and one page per ready chapter. */
-export function writePages({ chapters, metafile, dev, outdir = DIST }) {
+export function writePages({ chapters, metafile, dev, outdir = DIST, release = readRelease(ROOT) }) {
   const assets = assetNames(metafile);
-  const styles = `<link rel="stylesheet" href="assets/${assets.css}">`;
+  const buildId = `${release.version}+${release.commit ?? "local"}`;
+  const styles = `<meta name="lesson-build" content="${buildId}">\n  <link rel="stylesheet" href="assets/${assets.css}">`;
   const script = (file) => `<script src="assets/${file}"></script>` + (dev ? `\n  ${LIVE_RELOAD}` : "");
   const shell = read(join(SRC, "app/shell.html"));
   for (const c of chapters.filter((ch) => ch.url)) {
@@ -164,6 +165,7 @@ export function writePages({ chapters, metafile, dev, outdir = DIST }) {
   }
   const landing = fill(read(join(SRC, "app/landing.html")), { favicon: FAVICON, styles, scripts: script(assets.landing) }, "index.html");
   writeFileSync(join(outdir, "index.html"), landing);
+  writeFileSync(join(outdir, "build.json"), `${JSON.stringify(release)}\n`);
   writeFileSync(join(outdir, ".nojekyll"), ""); // GitHub Pages: serve the files as they are
 }
 
@@ -204,8 +206,9 @@ export async function build({ dev = false, outdir = DIST } = {}) {
   const chapters = loadChapters(join(SRC, "chapters"));
   rmSync(outdir, { recursive: true, force: true });
   mkdirSync(outdir, { recursive: true });
-  const result = await esbuild.build(esbuildOptions({ dev, chapters, outdir }));
-  writePages({ chapters, metafile: result.metafile, dev, outdir });
+  const release = readRelease(ROOT);
+  const result = await esbuild.build(esbuildOptions({ dev, chapters, outdir, release }));
+  writePages({ chapters, metafile: result.metafile, dev, outdir, release });
   copyStatic(outdir);
   return { chapters, result };
 }

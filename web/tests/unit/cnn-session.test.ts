@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DEFAULTS, gpuFromRenderer, parseConfig } from "../../src/engines/cnn/session.ts";
+import { EpochLoss, DEFAULTS, gpuFromRenderer, parseConfig } from "../../src/engines/cnn/session.ts";
 
 describe("training settings (engines/cnn/session.ts)", () => {
   it("fills in SimpleCNN.py's defaults", () => {
@@ -21,6 +21,16 @@ describe("training settings (engines/cnn/session.ts)", () => {
     assert.throws(() => parseConfig({ epochs: 0 }), /^Error: 'epochs' 1 ile 50 arasında olmalı\.$/);
     assert.throws(() => parseConfig({ lr: 2 }), /'lr' 0.00001 ile 1 arasında olmalı|'lr' 1e-5 ile 1 arasında olmalı/);
     assert.throws(() => parseConfig({ batch_size: "abc" }), /'batch_size' geçerli bir sayı değil\./);
+  });
+});
+
+describe("CNN training loss", () => {
+  it("includes a short last batch with the same weight per image", () => {
+    const loss = new EpochLoss();
+    for (let i = 0; i < 13; i++) loss.add(1, 3692);
+    assert.equal(loss.mean, 1);
+    loss.add(10, 4);
+    assert.equal(loss.mean, (47996 + 40) / 48000);
   });
 });
 

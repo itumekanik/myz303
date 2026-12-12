@@ -196,27 +196,24 @@ export function buildPractice(lab: () => Promise<CnnLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Görüntüyü önce küçülttüğü için", en: "Because it shrinks the image first" },
+              text: { tr: "Önce görüntünün çözünürlüğünü azalttığı için", en: "It reduces the input resolution first" },
               why: {
                 tr: "Küçültme havuzlamanın işidir. Evrişimin parametre sayısı görüntünün boyutundan zaten bağımsızdır.",
                 en: "Shrinking is what pooling does. The parameter count of a convolution does not depend on the image size anyway.",
               },
             },
             {
-              text: {
-                tr: "Aynı küçük filtre görüntünün her konumunda yeniden kullanıldığı için",
-                en: "Because the same small filter is reused at every position in the image",
-              },
+              text: { tr: "Konumlar arasında filtreleri paylaştığı için", en: "It shares filters across positions" },
             },
             {
-              text: { tr: "Ağırlıklarının çoğu sıfır olduğu için", en: "Because most of its weights are zero" },
+              text: { tr: "Filtrenin çoğu ağırlığını sıfıra sabitlediği için", en: "It fixes most filter weights at zero" },
               why: {
                 tr: "Filtre ağırlıkları sıfır olmak zorunda değildir. Fark, her konum için ayrı ağırlık tutulmamasıdır.",
                 en: "Filter weights need not be zero. The difference is that no separate weights are kept for each position.",
               },
             },
             {
-              text: { tr: "Filtreleri eğitilmediği için", en: "Because its filters are not trained" },
+              text: { tr: "Önceden belirlenmiş filtreleri eğitmediği için", en: "It uses fixed filters that are never trained" },
               why: {
                 tr: "Filtreler de geri yayılımla öğrenilir. Sobel gibi elle yazılan çekirdekler yalnızca örnektir.",
                 en: "Filters are learned with backpropagation too. Hand-written kernels such as Sobel are only examples.",
@@ -284,27 +281,24 @@ export function buildPractice(lab: () => Promise<CnnLab>): PracticeSection[] {
           },
           options: [
             {
-              text: {
-                tr: "Üst üste konan katmanlar tek bir doğrusal katmana eşit olur",
-                en: "The stacked layers amount to a single linear layer",
-              },
+              text: { tr: "Katmanlar tek bir doğrusal dönüşüme indirgenir", en: "The stack reduces to one linear transformation" },
             },
             {
-              text: { tr: "Çıktının boyutu büyür", en: "The output gets larger" },
+              text: { tr: "Özellik haritasının boyutu her adımda büyür", en: "Each step increases the size of the feature map" },
               why: {
                 tr: "Aktivasyon boyutu değiştirmez; yalnızca değerleri değiştirir.",
                 en: "An activation does not change the size, only the values.",
               },
             },
             {
-              text: { tr: "Gradyan hesaplanamaz", en: "The gradient cannot be computed" },
+              text: { tr: "Filtreler için kayıp gradyanı hesaplanamaz", en: "The filter gradients can no longer be computed" },
               why: {
                 tr: "Doğrusal işlemlerin türevi kolaydır. Sorun, ağın ifade gücünün artmamasıdır.",
                 en: "Linear operations are easy to differentiate. The problem is that the network gains no expressive power.",
               },
             },
             {
-              text: { tr: "Ağ yalnızca iki sınıfı ayırabilir", en: "The network can only separate two classes" },
+              text: { tr: "Ağ en fazla iki sınıfı birbirinden ayırabilir", en: "The network can distinguish at most two classes" },
               why: {
                 tr: "Sınıf sayısı son katmana bağlıdır. Aktivasyonsuz ağ çok sınıflı olabilir ama sınırları doğrusal kalır.",
                 en: "The number of classes depends on the last layer. Without activations the network can have many classes, but its boundaries stay linear.",
@@ -595,21 +589,27 @@ export function buildPractice(lab: () => Promise<CnnLab>): PracticeSection[] {
           q: { tr: "Adam'ı düz SGD'den ayıran temel fikir nedir?", en: "What is the key idea that sets Adam apart from plain SGD?" },
           options: [
             {
-              text: { tr: "Gradyan hesaplamaması", en: "It does not compute gradients" },
+              text: {
+                tr: "Gradyan hesaplamadan her parametreyi güncellemesi",
+                en: "It updates every parameter without computing gradients",
+              },
               why: {
                 tr: "Üç yöntem de aynı gradyanı kullanır. Fark, adımın nasıl hesaplandığıdır.",
                 en: "All three methods use the same gradient. The difference is how the step is computed.",
               },
             },
             {
-              text: { tr: "Her zaman global minimumu bulması", en: "It always finds the global minimum" },
+              text: {
+                tr: "Başlangıçtan bağımsız olarak en düşük kayba ulaşması",
+                en: "It reaches the global minimum from any initialization",
+              },
               why: {
                 tr: "Adam da sığ bir çukurda kalabilir. Hiçbir yöntem bunu garanti etmez.",
                 en: "Adam can stay in a shallow dip too. No method guarantees this.",
               },
             },
             {
-              text: { tr: "Öğrenme oranına ihtiyaç duymaması", en: "It needs no learning rate" },
+              text: { tr: "Öğrenme oranı seçmeden her parametreyi güncellemesi", en: "It updates each parameter without a learning rate" },
               why: {
                 tr: R`Adam da bir \(\eta\) kullanır; SimpleCNN'de \(\eta = 0{,}001\).`,
                 en: R`Adam uses an \(\eta\) too; in SimpleCNN, \(\eta = 0.001\).`,
@@ -617,8 +617,8 @@ export function buildPractice(lab: () => Promise<CnnLab>): PracticeSection[] {
             },
             {
               text: {
-                tr: "Her parametrenin adımını kendi gradyan geçmişine göre ölçeklemesi",
-                en: "It scales each parameter's step by that parameter's gradient history",
+                tr: "Adımları parametrelerin kendi gradyan geçmişine göre ölçeklemesi",
+                en: "It scales each step using that parameter’s gradient history",
               },
             },
           ],
@@ -677,27 +677,24 @@ export function buildPractice(lab: () => Promise<CnnLab>): PracticeSection[] {
           q: { tr: "Dropout çıkarımda neden kapalıdır?", en: "Why is Dropout off at inference?" },
           options: [
             {
-              text: { tr: "Çıkarımı hızlandırmak için", en: "To make inference faster" },
+              text: { tr: "Her görüntünün işlem süresini kısaltmak için", en: "To reduce processing time for each image" },
               why: {
                 tr: "Dropout'un maliyeti çok küçüktür. Asıl neden sonucun rastgele olmamasıdır.",
                 en: "Dropout costs very little. The real reason is that the result must not be random.",
               },
             },
             {
-              text: {
-                tr: "Tahmin rastgele olmasın ve ağın tamamı kullanılsın diye",
-                en: "So that the prediction is not random and the whole network is used",
-              },
+              text: { tr: "Tahminde tüm nöronları kullanmak için", en: "To use all neurons for prediction" },
             },
             {
-              text: { tr: "Ağırlıklar çıkarımda değişmesin diye", en: "So that the weights do not change at inference" },
+              text: { tr: "Çıkarımda ağırlık güncellemesini durdurmak için", en: "To prevent weight updates during inference" },
               why: {
                 tr: "Ağırlıkları değiştiren optimizer'dır; Dropout hiçbir ağırlığı değiştirmez.",
                 en: "The optimizer is what changes weights; Dropout changes none.",
               },
             },
             {
-              text: { tr: "Test görüntüleri daha küçük olduğu için", en: "Because test images are smaller" },
+              text: { tr: "Daha küçük test görüntülerine uyum için", en: "To adapt to smaller test images" },
               why: { tr: "Test görüntüleri de 28×28'dir.", en: "Test images are 28×28 too." },
             },
           ],

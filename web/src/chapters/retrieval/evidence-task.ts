@@ -3,19 +3,23 @@ import { paragraphs, words, type Lang } from "../../engines/text/text.ts";
 import { search, TfIdf } from "../../engines/text/tfidf.ts";
 import { takeClaimTransfer } from "../../shared/claim-transfer.ts";
 import { h } from "../../shared/core.js";
-import { lang, nf, T } from "../../shared/plots.ts";
+import { nf, T } from "../../shared/plots.ts";
+import { contributions, findEntries, glossary } from "../../engines/text/civil.ts";
 import { pilotReceipt } from "./pilot-receipt.ts";
 
 interface PassageHit {
   source: string;
   text: string;
-  score: number;
+  score?: number;
 }
 
 const transfer = takeClaimTransfer();
 const state = {
   claim: transfer?.claim ?? "",
-  query: transfer?.claim ?? "",
+  query: transfer?.claim || transfer?.question || "",
+  language: "tr" as Lang,
+  enhanced: true,
+  terms: [] as ReturnType<typeof contributions>,
   issued: "",
   source: "",
   quote: "",
@@ -44,13 +48,15 @@ async function indexFor(language: Lang) {
   const parts = paragraphs(docs);
   const vocab = parts.map(({ words }) => words);
   const tfidf = new TfIdf(vocab);
-  return { tfidf, matrix: tfidf.matrix(vocab), docs, parts };
+  return { tfidf, matrix: tfidf.matrix(vocab), docs, parts, index: glossary(docs) };
 }
 
 async function lookUp() {
   const query = state.query.trim();
   if (!query || state.searching) return;
-  const language = lang();
+  const language = state.language;
+  const enhanced = state.enhanced;
+  state.terms = [];
   state.issued = query;
   state.searching = true;
   state.failed = false;
@@ -65,12 +71,22 @@ async function lookUp() {
       });
       indexes.set(language, pending);
     }
-    const { tfidf, matrix, docs, parts } = await pending;
-    const hits = search(matrix, tfidf.vector(words(query, language)), 3).filter((hit) => hit.score > 0);
-    state.hits = hits.map(({ row, score }) => {
-      const { doc, text } = parts[row];
-      return { source: docs[doc].title + " · " + docs[doc].file, text, score };
-    });
+    const { tfidf, matrix, docs, parts, index } = await pending;
+    const tokens = words(query, language);
+    const hits = search(matrix, tfidf.vector(tokens), 3).filter((hit) => hit.score > 0);
+    state.terms = contributions(tfidf, matrix, tokens, hits[0]?.row);
+    const headings = enhanced
+      ? findEntries(index, query)
+          .slice(0, 2)
+          .map(({ entry }) => ({ source: entry.term + " · " + entry.source, text: entry.passage }))
+      : [];
+    state.hits = [
+      ...headings,
+      ...hits.map(({ row, score }) => {
+        const { doc, text } = parts[row];
+        return { source: docs[doc].title + " · " + docs[doc].file, text, score };
+      }),
+    ].slice(0, 3);
   } catch {
     state.failed = true;
   } finally {
@@ -132,7 +148,9 @@ export function evidenceTask(): HTMLElement {
   }
 
   function showResults() {
-    submit.setAttribute("aria-disabled", String(state.searching)); // focusable while it searches (search() checks)
+    submit.setAttribute("aria-disabled", String(state.searching));
+    sourceLang.disabled = state.searching;
+    mode.disabled = state.searching || state.language === "en";
     status.textContent = state.searching
       ? T({ tr: "Ders derlemi aranıyor…", en: "Searching the course corpus…" })
       : state.failed
@@ -142,8 +160,8 @@ export function evidenceTask(): HTMLElement {
           })
         : state.issued
           ? T({
-              tr: `“${state.issued}” sorgusunda ${state.hits.length} sonuç. Sıralama sözcük benzerliğine göre.`,
-              en: `${state.hits.length} results for “${state.issued}”, ranked by word similarity.`,
+              tr: `“${state.issued}” sorgusunda ${state.hits.length} sonuç. Sayısal puan ham TF-IDF benzerliğidir.`,
+              en: `${state.hits.length} results for “${state.issued}”. Numeric scores are raw TF-IDF similarities.`,
             })
           : "";
     const previews = state.hits.map((hit) => {
@@ -156,7 +174,7 @@ export function evidenceTask(): HTMLElement {
       return h(
         "details",
         {},
-        h("summary", { text: hit.source + " · " + nf(hit.score, 3) }),
+        h("summary", { text: hit.source + " · " + (hit.score === undefined ? T({ tr: "Terim", en: "Term" }) : nf(hit.score, 3)) }),
         h("p", { class: "tf-text", text: hit.text }),
         h("p", {
           class: "sub",
@@ -169,9 +187,70 @@ export function evidenceTask(): HTMLElement {
       );
     });
     results.replaceChildren(...previews);
+    if (state.terms.length)
+      results.append(
+        h(
+          "details",
+          { id: "rr-contributions" },
+          h("summary", {
+            text: T({ tr: "Ham TF-IDF · İlk paragrafın puanı nasıl oluştu?", en: "Raw TF-IDF · What made up the top paragraph’s score?" }),
+          }),
+          h("p", {
+            class: "sub",
+            text: T({
+              tr: "df, kelimeyi içeren paragraf sayısıdır. df = 0 olan kelime aramada yoktur. Her katkı, birim uzunluğa indirgenmiş sorgu ve paragraf ağırlıklarının çarpımıdır. Katkılar toplanınca benzerlik çıkar.",
+              en: "df counts paragraphs containing a word. df = 0 means out of vocabulary. Multiply each normalized query weight by the paragraph weight. Summing the products gives cosine similarity.",
+            }),
+          }),
+          ...state.terms.map(({ word, df, value, product }) =>
+            h("p", {
+              text:
+                word + " · df = " + df + " · q = " + nf(value, 3) + " · " + T({ tr: "katkı", en: "contribution" }) + " = " + nf(product, 4),
+            }),
+          ),
+        ),
+      );
   }
 
-  const lookup = h("form", { class: "eb-rows" }, query.label, h("div", { class: "eb-tools" }, submit)) as HTMLFormElement;
+  const sourceLang = h(
+    "select",
+    { class: "eb-input", id: "rr-claim-language" },
+    ...["tr", "en"].map((value) => h("option", { value, selected: value === state.language, text: value === "tr" ? "Türkçe" : "English" })),
+  ) as HTMLSelectElement;
+  const mode = h("input", { type: "checkbox", checked: state.enhanced && state.language === "tr", id: "rr-enhanced" }) as HTMLInputElement;
+  const reset = () => {
+    state.issued = "";
+    state.failed = false;
+    state.hits = [];
+    state.terms = [];
+    showResults();
+  };
+  sourceLang.addEventListener("change", () => {
+    state.language = sourceLang.value === "en" ? "en" : "tr";
+    mode.checked = state.language === "tr" && state.enhanced;
+    reset();
+  });
+  mode.addEventListener("change", () => {
+    state.enhanced = mode.checked;
+    reset();
+  });
+  const lookup = h(
+    "form",
+    { class: "eb-rows" },
+    query.label,
+    h(
+      "div",
+      { class: "eb-tools" },
+      h("label", { for: sourceLang.id }, T({ tr: "Derlem dili", en: "Corpus language" }), sourceLang),
+      h(
+        "label",
+        { class: "eb-check" },
+        mode,
+        T({ tr: "Türkçe terimleri TF-IDF önüne al", en: "Put Turkish glossary matches ahead of TF-IDF" }),
+      ),
+      submit,
+    ),
+  ) as HTMLFormElement;
   query.input.required = true;
   lookup.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -246,6 +325,15 @@ export function evidenceTask(): HTMLElement {
     }),
     transfer?.question
       ? h("p", { class: "in-model", text: `${T({ tr: "Sohbetteki soru", en: "Question from Chat" })} · ${transfer.question}` })
+      : null,
+    transfer?.reason
+      ? h("p", {
+          class: "rq-readout",
+          text: T({
+            tr: "İddia yazmadan geçişi tamamladınız. İlk soruyu araştırın ve belgeden yeni bir iddia çıkarabiliyorsanız aşağıda sınayın.",
+            en: "You completed the handoff without a claim. Search the original question and optionally check a new claim from a source.",
+          }),
+        })
       : null,
     claim.label,
     lookup,

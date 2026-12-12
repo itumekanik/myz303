@@ -42,6 +42,7 @@ let loaded: Promise<Gpt> | undefined;
  * then runs again (the replies come from replySteps' memory) and shows the same results in the other language.
  */
 const readerChoices = new Map<string, { prediction: string; ran: boolean }>();
+const reviews = new Map<string, { verdict: string; quote: string; open: boolean }>();
 
 function model(): Promise<Gpt> {
   loaded ??= Promise.all([loadTransformer(), loadChat()])
@@ -83,7 +84,10 @@ export function retrievalPrompts(
   return { plain, grounded, included, oracle: oracle && fits(oracle, window) ? oracle : null };
 }
 
-function evidenceReview(kind: Condition, passages: readonly Passage[]): HTMLElement {
+function evidenceReview(question: string, kind: Condition, passages: readonly Passage[]): HTMLElement {
+  const key = `${question}|${kind}|${passages.map((p) => p.id).join(",")}`;
+  const saved = reviews.get(key) ?? { verdict: "", quote: "", open: false };
+  reviews.set(key, saved);
   const verdict = h(
     "select",
     { class: "eb-input" },
@@ -100,11 +104,15 @@ function evidenceReview(kind: Condition, passages: readonly Passage[]): HTMLElem
     ...quotes.map(({ id, label }) => h("option", { value: id, text: label })),
   ) as HTMLSelectElement;
   const record = h("p", { role: "status", class: "sub", "data-verdict": kind });
+  verdict.value = saved.verdict;
+  quote.value = quotes.some(({ id }) => id === saved.quote) ? saved.quote : "";
   function update(): void {
     const picked = VERDICTS.find(([key]) => key === verdict.value);
     const needsQuote = verdict.value === "support" || verdict.value === "conflict";
     quote.disabled = !needsQuote;
     if (!needsQuote) quote.value = "";
+    saved.verdict = verdict.value;
+    saved.quote = quote.value;
     const selected = quotes.find(({ id }) => id === quote.value);
     record.textContent = !picked
       ? ""
@@ -116,7 +124,8 @@ function evidenceReview(kind: Condition, passages: readonly Passage[]): HTMLElem
   }
   verdict.addEventListener("change", update);
   quote.addEventListener("change", update);
-  return h(
+  update();
+  const review = h(
     "details",
     { class: "rag-evidence-review" },
     h("summary", { text: T({ tr: "Cevabı kaynakla sınayın", en: "Check the reply against its sources" }) }),
@@ -128,10 +137,15 @@ function evidenceReview(kind: Condition, passages: readonly Passage[]): HTMLElem
           text: T({ tr: "Bu koşulda modele pasaj verilmedi.", en: "This condition did not give passages to the model." }),
         }),
     record,
-  );
+  ) as HTMLDetailsElement;
+  review.open = saved.open;
+  review.addEventListener("toggle", () => {
+    if (review.isConnected) saved.open = review.open;
+  });
+  return review;
 }
 
-function panel(kind: Condition, prompt: ChatPrompt, answer: Reply, m: Gpt, passages: readonly Passage[]): HTMLElement {
+function panel(question: string, kind: Condition, prompt: ChatPrompt, answer: Reply, m: Gpt, passages: readonly Passage[]): HTMLElement {
   const body = m.tok.decode(answer.ids).trim();
   const { quote } = parseEvidenceReply(body);
   const source = quote ? passages.find((p) => p.sentences.some((sentence) => literalEvidenceMatch(quote, sentence.tr))) : undefined;
@@ -178,7 +192,7 @@ function panel(kind: Condition, prompt: ChatPrompt, answer: Reply, m: Gpt, passa
         }),
       }),
     ),
-    evidenceReview(kind, passages),
+    evidenceReview(question, kind, passages),
   );
 }
 
@@ -236,6 +250,7 @@ export function generationCard(example: RagExample) {
     ...predictions.map(([value, label]) => h("option", { value, text: T(label) })),
   ) as HTMLSelectElement;
   const status = h("p", { role: "status", class: "sub" });
+  const budget = h("div", { class: "sub", "data-rag-budget": "", hidden: true });
   const diagnosis = h("p", { id: "rr-diagnosis", class: "sub" });
   const sourceKey = h("details", { id: "rr-source-key", class: "rag-evidence-review", hidden: true }) as HTMLDetailsElement;
   const sentence = gold && example.goldEvidence ? gold.sentences[example.goldEvidence.sentenceIndex] : null;
@@ -270,6 +285,7 @@ export function generationCard(example: RagExample) {
       }),
     }),
     flow,
+    budget,
     h(
       "div",
       { class: "eb-tools rag-prediction" },
@@ -292,6 +308,7 @@ export function generationCard(example: RagExample) {
   );
   let revision = 0;
   let selected: readonly Passage[] = [];
+  let topThree: readonly Passage[] = [];
   let key = "";
 
   function stage(at: number): void {
@@ -310,15 +327,26 @@ export function generationCard(example: RagExample) {
     pointer.replaceChildren();
   }
 
-  function setRetrieved(query: string, passages: readonly Passage[]): void {
+  function setRetrieved(query: string, passages: readonly Passage[], ranking: readonly Passage[]): void {
     revision++;
+    const previousReview = reviews.get(`${example.question.tr}|retrieved|${selected.map((p) => p.id).join(",")}`);
+    const previous = key;
     selected = passages;
+    topThree = ranking;
     key = `${example.question.tr}|${passages.map((p) => p.id).join(",")}`;
     readouts[0].textContent = query || T({ tr: "Boş sorgu", en: "Empty query" });
     readouts[1].textContent = list(passages);
     readouts[2].textContent = T({ tr: "Üretim bekliyor", en: "Waiting to generate" });
     readouts[3].textContent = "—";
-    status.textContent = "";
+    status.textContent =
+      previous && previous !== key && previousReview?.verdict
+        ? T({
+            tr: "Pasajlar veya sıraları değişti. Önceki kaynak kararınız yalnızca önceki bağlam için geçerli. Yeni cevabı yeniden değerlendirin.",
+            en: "The passages or their order changed. Your previous judgement applies only to the previous context. Assess the new reply again.",
+          })
+        : "";
+    budget.hidden = true;
+    budget.replaceChildren();
     diagnosis.textContent = "";
     sourceKey.hidden = true;
     sourceKey.open = false;
@@ -373,6 +401,93 @@ export function generationCard(example: RagExample) {
         return;
       }
       const goldInput = inputs.oracle && gold ? [gold] : [];
+      const windowSize = m.w.cfg.context;
+      const used = (inputs.grounded ?? inputs.plain).ids.length + 1;
+      const rejected = selected[inputs.included.length];
+      const total = rejected ? withPassages(m.tok, example.question.tr, [...inputs.included, rejected]).ids.length + 1 + REPLY_TOKENS : 0;
+      const fixedRows = [1, 3].map((k) => {
+        const ranking = topThree.slice(0, k);
+        const trial = retrievalPrompts(m.tok, example.question.tr, ranking, windowSize, gold);
+        const remaining = windowSize - REPLY_TOKENS - 1 - (trial.grounded ?? trial.plain).ids.length;
+        return h(
+          "tr",
+          {},
+          h("th", { scope: "row", text: "k = " + k }),
+          ...[list(ranking), list(trial.included), list(ranking.slice(trial.included.length)), String(remaining)].map((text) =>
+            h("td", { text }),
+          ),
+        );
+      });
+      budget.hidden = !selected.length;
+      budget.replaceChildren(
+        h("strong", { text: T({ tr: "Arama sırasından bağlama", en: "From ranking to context" }) }),
+        h("p", {
+          text: T({
+            tr: `Girdi ${used} + cevap için ayrılan ${REPLY_TOKENS} = ${used + REPLY_TOKENS} / ${windowSize} token. Pasajları sırayla, bölmeden ekliyoruz.`,
+            en: `Input ${used} + reply allowance ${REPLY_TOKENS} = ${used + REPLY_TOKENS} / ${windowSize} tokens. Passages are added whole, in order.`,
+          }),
+        }),
+        h("meter", {
+          min: "0",
+          max: String(windowSize),
+          value: String(used + REPLY_TOKENS),
+          "aria-label": T({ tr: "Kullanılan bağlam", en: "Context used" }),
+        }),
+        h(
+          "details",
+          { id: "rr-budget-compare" },
+          h("summary", { text: T({ tr: "Aynı sorgu · k = 1 ve k = 3", en: "Same query · k = 1 and k = 3" }) }),
+          h("p", {
+            text: T({
+              tr: "Soru, sıralama ve cevap bütçesi sabit. İki olası giriş hesaplandı. Aşağıdaki üretim yalnız seçtiğiniz k ile çalışır.",
+              en: "Question, ranking and reply allowance stay fixed. These are two possible inputs. Only the selected k is used for generation below.",
+            }),
+          }),
+          h(
+            "div",
+            { class: "yo-table-wrap" },
+            h(
+              "table",
+              { class: "yo-table" },
+              h(
+                "thead",
+                {},
+                h(
+                  "tr",
+                  {},
+                  ...[
+                    { tr: "Sınır", en: "Limit" },
+                    { tr: "Getirilen", en: "Found" },
+                    { tr: "GPT’ye giren", en: "Included" },
+                    { tr: "Dışarıda", en: "Omitted" },
+                    { tr: "Kalan token", en: "Free tokens" },
+                  ].map((label) => h("th", { scope: "col", text: T(label) })),
+                ),
+              ),
+              h("tbody", {}, ...fixedRows),
+            ),
+          ),
+        ),
+        h(
+          "ol",
+          { class: "eb-hits" },
+          ...selected.map((p, i) =>
+            h("li", {
+              "data-rag-fit": i < inputs.included.length ? "included" : p === rejected ? "cutoff" : "skipped",
+              text: `${p.id} · ${T(p.title)} · ${T(
+                i < inputs.included.length
+                  ? { tr: "Modele verildi", en: "Sent to GPT" }
+                  : p === rejected
+                    ? {
+                        tr: `Bu pasaj eklenseydi ${total} token gerekirdi. Sınır aşıldığı için burada durduk.`,
+                        en: `Adding this passage would require ${total} tokens. The context limit stops us here.`,
+                      }
+                    : { tr: "Önceki pasaj sığmadığı için sıraya gelmedi.", en: "Skipped because an earlier passage did not fit." },
+              )}`,
+            }),
+          ),
+        ),
+      );
       readouts[2].textContent = T({
         tr: `Aramadan · ${list(inputs.included)}. Doğrulanmış · ${list(goldInput)}.`,
         en: `Retrieved · ${list(inputs.included)}. Verified · ${list(goldInput)}.`,
@@ -404,7 +519,7 @@ export function generationCard(example: RagExample) {
         if (!condition.prompt) continue;
         const answer = await runSliced(replySteps(m.w, condition.prompt, REPLY_TOKENS), isOutdated);
         if (isOutdated() || !answer) return;
-        replies.push(panel(condition.kind, condition.prompt, answer, m, condition.passages));
+        replies.push(panel(example.question.tr, condition.kind, condition.prompt, answer, m, condition.passages));
         if (condition.kind !== "plain") {
           comparisonRuns.push({
             kind: condition.kind,

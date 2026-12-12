@@ -351,10 +351,10 @@ test.describe("chapter 8: the Transformer", () => {
     void errors;
   });
 
-  test("practice: thirty-four questions, and an experiment runs the page's ViT", async ({ page, errors }) => {
+  test("practice: thirty-six questions, and an experiment runs the page's ViT", async ({ page, errors }) => {
     test.setTimeout(120_000);
     await open(page, "transformer.html#alistirma");
-    await expect(page.locator(".px-q")).toHaveCount(34);
+    await expect(page.locator(".px-q")).toHaveCount(36);
     await expect(page.locator("#px-main .katex-error")).toHaveCount(0);
     const q = page.locator('[data-q="x-vit"]');
     await q.locator(".px-opt").nth(2).click();

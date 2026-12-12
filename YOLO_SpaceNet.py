@@ -11,7 +11,9 @@ Run:  python YOLO_SpaceNet.py train seg                 buildings and sports fie
       python YOLO_SpaceNet.py val seg                   AP per class, confusion matrix
       python YOLO_SpaceNet.py predict data/yolo/seg/images/val/Paris_img637.jpg    buildings, m², built-up ratio
       python YOLO_SpaceNet.py export seg                ONNX for a web page (float16 weights)
-Options: --epochs 100, --batch 4, --mpp 0.3 (metres per pixel of an image that is not a SpaceNet tile).
+Options: --epochs 100, --batch 4, --mpp 0.3 (only supply this for a known square pixel scale).
+Use --scratch on any command for a run initialized from random weights.
+Use --hold-out Paris on every command to select the separate city experiment prepared with that flag.
 
 Needs: pip install ultralytics onnx onnxslim   (on Google Colab, choose a GPU runtime first: a T4 trains a
 model in about an hour; on a CPU it takes days)
@@ -20,13 +22,14 @@ SpaceNet CC BY-SA 4.0; OpenStreetMap ODbL, (c) OpenStreetMap contributors.
 """
 import argparse
 import csv
+import filecmp
+import math
+import warnings
 import json
 import time
 from pathlib import Path
 
-import cv2
 import numpy as np
-from ultralytics import YOLO
 
 
 #--------------- Hyperparameters ---------------#
@@ -37,6 +40,7 @@ SEED = 0
 CONF = 0.25            # confidence threshold for predictions
 #-----------------------------------------------#
 
+TILES = Path("data/yolo/tiles")
 DATA = Path("data/yolo")
 RUNS = Path("runs/yolo")
 NAMES = {"seg": ["building", "sports_field"],
@@ -47,8 +51,9 @@ def run_dir(task: str, scratch: bool = False) -> Path:
     return RUNS / f"{task}-{'scratch' if scratch else 'pretrained'}"
 
 
-def best_weights(task: str) -> Path:
-    weights = run_dir(task) / "weights" / "best.pt"
+def best_weights(task: str, scratch: bool = False) -> Path:
+    weights = run_dir(task, scratch) / "weights" / "best.pt"
+    print(f"weights: {weights.resolve()}")
     if not weights.exists():
         raise SystemExit(f"{weights} is missing: first run  python YOLO_SpaceNet.py train {task}")
     return weights
@@ -60,6 +65,8 @@ def best_weights(task: str) -> Path:
 
 def train(task: str, epochs: int, batch: int, scratch: bool) -> None:
     """Fine-tunes YOLO26n (or trains it from random weights) on the tiles."""
+    from ultralytics import YOLO
+
     data = DATA / task / "data.yaml"
     if not data.exists():
         raise SystemExit(f"{data} is missing: first run  python YOLO_SpaceNet_data.py")
@@ -90,6 +97,7 @@ def train(task: str, epochs: int, batch: int, scratch: bool) -> None:
 
 def curves(task: str, scratch: bool = False) -> None:
     """The losses and scores of results.csv at a few epochs, and where the validation loss was lowest."""
+    print(f"run: {run_dir(task, scratch).resolve()}")
     rows = list(csv.DictReader((run_dir(task, scratch) / "results.csv").open()))
     rows = [{k.strip(): float(v) for k, v in r.items()} for r in rows]
     if task == "seg":
@@ -113,11 +121,13 @@ def curves(task: str, scratch: bool = False) -> None:
 # Measuring
 # ===========================================================================================
 
-def val(task: str) -> None:
+def val(task: str, scratch: bool = False, split: str = "val") -> None:
     """The validation scores of the best weights, class by class."""
-    model = YOLO(str(best_weights(task)))
-    metrics = model.val(data=str((DATA / task / "data.yaml").resolve()), imgsz=IMGSZ, batch=BATCH, plots=True,
-                        project=str(RUNS.resolve()), name=f"{task}-val", exist_ok=True)
+    from ultralytics import YOLO
+
+    model = YOLO(str(best_weights(task, scratch)))
+    metrics = model.val(data=str((DATA / task / "data.yaml").resolve()), imgsz=IMGSZ, batch=BATCH, plots=True, split=split,
+                        project=str(RUNS.resolve()), name=f"{run_dir(task, scratch).name}-{split}", exist_ok=True)
     if task == "seg":
         for k, name in enumerate(NAMES[task]):
             print(f"{name:14s} mask AP50 {metrics.seg.ap50[k]:.3f}   AP50-95 {metrics.seg.ap[k]:.3f}   box AP50 {metrics.box.ap50[k]:.3f}")
@@ -131,32 +141,65 @@ def val(task: str) -> None:
 # Buildings and their areas on a new image
 # ===========================================================================================
 
-def metres_per_pixel(image: Path, default: float) -> tuple[float, float]:
-    """A SpaceNet tile knows its ground size (data/yolo/tiles/<name>.json); any other image gets --mpp."""
-    meta = DATA / "tiles" / f"{image.stem}.json"
-    if not meta.exists():
-        return default, default
-    m = json.loads(meta.read_text())
-    lat = (m["bounds"][1] + m["bounds"][3]) / 2
-    return abs(m["transform"][0]) * 111_320 * np.cos(np.radians(lat)), abs(m["transform"][4]) * 111_320
+def metres_per_pixel(image: Path, mpp: float | None = None, shape=None) -> tuple[float, float] | None:
+    """Only use a sidecar for a known, unmodified tile or an identical dataset copy."""
+    if mpp is not None and (not math.isfinite(mpp) or mpp <= 0):
+        raise SystemExit("--mpp must be a finite positive number")
+    explicit = (mpp, mpp) if mpp is not None else None
+    original = TILES / image.name
+    meta = original.with_suffix(".json")
+    if (image.suffix.lower() != ".jpg" or not original.is_file() or not meta.is_file()
+            or not filecmp.cmp(image, original, shallow=False)):
+        return explicit
+    try:
+        m = json.loads(meta.read_text())
+        if (m["crs"].upper() != "EPSG:4326" or m["transform"][1] != 0 or m["transform"][3] != 0
+                or image.stem != f"{m['city'].split('_', 2)[2]}_{m['img']}"
+                or (shape is not None and tuple(shape) != (m["height"], m["width"]))):
+            raise ValueError("unexpected tile, projection or dimensions")
+        lat = (m["bounds"][1] + m["bounds"][3]) / 2
+        gx = abs(m["transform"][0]) * 111_320 * math.cos(math.radians(lat))
+        gy = abs(m["transform"][4]) * 111_320
+        if not (-90 < lat < 90 and all(math.isfinite(v) and v > 0 for v in (gx, gy))):
+            raise ValueError("invalid scale")
+    except (KeyError, IndexError, ValueError, TypeError, AttributeError) as error:
+        warnings.warn(f"Ignoring invalid {meta}: {error}")
+        return explicit
+    if explicit and not all(math.isclose(mpp, v, rel_tol=1e-5) for v in (gx, gy)):
+        warnings.warn(f"--mpp {mpp} overrides tile scale {gx:.6f} x {gy:.6f} m/pixel")
+    return explicit or (gx, gy)
 
 
-def predict(image: Path, mpp: float) -> None:
-    """Finds buildings and sports fields, and turns their masks into square metres."""
-    model = YOLO(str(best_weights("seg")))
+def area_label(pixels: int, scale: tuple[float, float] | None) -> str:
+    if scale is None:
+        return f"{pixels} px"
+    gx, gy = scale
+    return f"{pixels * gx * gy:.1f} m²"
+
+
+def predict(image: Path, mpp: float | None = None, scratch: bool = False) -> None:
+    """Show a projected mask area when the ground scale is known."""
+    import cv2
+    from ultralytics import YOLO
+
+    model = YOLO(str(best_weights("seg", scratch)))
     result = model.predict(str(image), imgsz=IMGSZ, conf=CONF, retina_masks=True, verbose=False)[0]
-    gx, gy = metres_per_pixel(image, mpp)
+    scale = metres_per_pixel(image, mpp, result.orig_shape)
+    if scale:
+        print(f"one pixel = {scale[0]:.3f} m × {scale[1]:.3f} m")
+    else:
+        print("Unknown ground scale. Reporting pixel counts and ratios only.")
     h, w = result.orig_shape
     covered = np.zeros((h, w), bool)
     if result.masks is not None:
         masks = result.masks.data.cpu().numpy().astype(bool)   # retina_masks: one mask per object at the image's size
         for k, (cls, score, mask) in enumerate(zip(result.boxes.cls.tolist(), result.boxes.conf.tolist(), masks)):
-            print(f"{k + 1:3d}  {NAMES['seg'][int(cls)]:12s} score {score:.2f}  area {mask.sum() * gx * gy:8.1f} m²")
+            print(f"{k + 1:3d}  {NAMES['seg'][int(cls)]:12s} score {score:.2f}  area {area_label(mask.sum(), scale)}")
             if int(cls) == 0:
                 covered |= mask
-    built = covered.sum() * gx * gy
-    print(f"one pixel = {gx:.3f} m × {gy:.3f} m; building footprint {built:.0f} m² of {w * h * gx * gy:.0f} m²: built-up ratio {covered.mean():.1%}")
-    out = RUNS / "predict" / f"{image.stem}.jpg"
+    print(f"projected building masks {area_label(covered.sum(), scale)} of {area_label(w * h, scale)}"
+          f" (coverage {covered.mean():.1%}). Roof projections do not verify ground footprints.")
+    out = RUNS / ("predict-scratch" if scratch else "predict") / f"{image.stem}.jpg"
     out.parent.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(out), result.plot())
     print(f"drawn into {out}")
@@ -191,11 +234,13 @@ def float32_io(src: Path, dst: Path) -> None:
     onnx.save(m, str(dst))
 
 
-def export(task: str) -> None:
+def export(task: str, scratch: bool = False) -> None:
     """ONNX with the raw head (the page runs NMS itself), float16 weights on a GPU, float32 inputs and outputs."""
     import torch
 
-    model = YOLO(str(best_weights(task)))
+    from ultralytics import YOLO
+
+    model = YOLO(str(best_weights(task, scratch)))
     half = torch.cuda.is_available()                     # float16 export needs a GPU; on a CPU the file stays float32
     path = Path(model.export(format="onnx", imgsz=IMGSZ, simplify=True, opset=17, half=half, **({"device": 0} if half else {})))
     web = path.with_name(f"{task}_web.onnx")
@@ -214,11 +259,22 @@ if __name__ == "__main__":   # on Windows the data loader's workers import this 
     parser.add_argument("target", help="seg or sem; for predict, an image file")
     parser.add_argument("--epochs", type=int, default=EPOCHS)
     parser.add_argument("--batch", type=int, default=BATCH)
-    parser.add_argument("--scratch", action="store_true", help="start from random weights instead of COCO's")
-    parser.add_argument("--mpp", type=float, default=0.3, help="metres per pixel of an image that is not a SpaceNet tile")
+    parser.add_argument("--scratch", action="store_true", help="use the run initialized from random weights")
+    parser.add_argument("--mpp", type=float, help="known metres per pixel, equal in both directions")
+    parser.add_argument("--metric-masks", action="store_true", help="use the separate metric mask experiment")
+    parser.add_argument("--hold-out", choices=["Vegas", "Paris", "Shanghai", "Khartoum"],
+                        help="use the separate experiment for this city; val reports the external test split")
     args = parser.parse_args()
+    if args.metric_masks:
+        DATA = DATA / "metric"
+        RUNS = RUNS / "metric"
+    if args.hold_out:
+        DATA = DATA / "city" / args.hold_out
+        RUNS = RUNS / "city" / args.hold_out
+    if args.mpp is not None and (args.command != "predict" or not math.isfinite(args.mpp) or args.mpp <= 0):
+        parser.error("--mpp needs a positive, finite metres-per-pixel value and the predict command")
     if args.command == "predict":
-        predict(Path(args.target), args.mpp)
+        predict(Path(args.target), args.mpp, args.scratch)
     elif args.target not in NAMES:
         raise SystemExit("the target is seg or sem")
     elif args.command == "train":
@@ -226,6 +282,6 @@ if __name__ == "__main__":   # on Windows the data loader's workers import this 
     elif args.command == "curves":
         curves(args.target, args.scratch)
     elif args.command == "val":
-        val(args.target)
+        val(args.target, args.scratch, "test" if args.hold_out else "val")
     else:
-        export(args.target)
+        export(args.target, args.scratch)

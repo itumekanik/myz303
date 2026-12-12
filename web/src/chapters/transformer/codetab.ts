@@ -1109,8 +1109,8 @@ const CODE = [
       },
       {
         p: {
-          tr: R`<code>web/tools/chat_curriculum.json</code> örnek soru-cevap çiftlerini ve ayrımlarını içerir. Derlenmiş model iki ayrı sınavla ölçülür. Öğrenilen bir konunun farklı soruluşunu cevaplamak ile hiç çalışılmamış bir konuyu cevaplamak iki ayrı beceridir. GPT ve Sohbet sekmesinde her ikisini de gerçek çıktılarla sınayabilirsiniz.`,
-          en: R`<code>web/tools/chat_curriculum.json</code> contains the question-answer pairs and their splits. The packaged model is evaluated in two tests. Answering a reworded question about a taught concept and answering a question about an unseen concept are separate skills. Try both against the real model in GPT and Chat.`,
+          tr: R`<code>web/tools/chat_curriculum.json</code> örnek soru-cevap çiftlerini ve ayrımlarını içerir. Derlenmiş model iki ayrı sınavla ölçülür. Öğrenilen bir konunun farklı soruluşunu cevaplamak ile hiç çalışılmamış bir konuyu cevaplamak iki ayrı beceridir. Sohbet sekmesinde arşiv modelini seçerek iki testi tekrarlayın. İnşaat modeli için <code>web/tools/train_civil.py</code> aynı temel ağırlıklardan başlar. <code>civil_curriculum.tsv</code> tanımlarıyla ders sorularını birlikte öğretir. <code>civil_eval.json</code> geliştirme soruları eğitim ve doğrulama dışında kalır.`,
+          en: R`<code>web/tools/chat_curriculum.json</code> contains the question-answer pairs and their splits. The packaged model is evaluated in two tests. Answering a reworded question about a taught concept and answering a question about an unseen concept are separate skills. Try both in Chat with the archive model. <code>web/tools/train_civil.py</code> starts from the same base weights for civil engineering. It combines definitions from <code>civil_curriculum.tsv</code> and course questions. Prompts in <code>civil_eval.json</code> are development probes excluded from training and validation.`,
         },
       },
       { links: [{ tab: "theory", section: "gt-pretrain" }, { tab: "train", section: "tw-chat-training" }, { tab: "chat" }] },

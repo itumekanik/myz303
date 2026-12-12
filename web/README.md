@@ -101,9 +101,12 @@ dashboard all serve what is built from it.
    (`npm version 1.1.0 --no-git-tag-version`). The build takes the version and the date from the
    changelog and fails if the two differ. The pages show them at the bottom of the start page and
    of the chapter menu, with the commit the site was built from.
-5. Push to `main` of `itumekanik/myz303`: [the workflow](../.github/workflows/web.yml) runs the
-   checks in Chrome and, if they pass, publishes the site (a few minutes). If they fail, the
-   published site stays as it was. The workflow does nothing in any other repository.
+5. Branch pushes and pull requests that touch course files run checks, including in forks.
+   Only `main` of `itumekanik/myz303` can publish. The workflow builds the site, checks
+   the packaged civil model and compares the online page and ZIP build identifiers over
+   HTTP before upload. After deployment it also checks the public download.
+   To test packaging locally after `npm run build`, run `python tools/site_release.py package`
+   in `web/`. This adds the ZIP and enables its link. Rebuild to return to the unpackaged site.
 
 ### The Python dashboard
 
@@ -118,7 +121,9 @@ it through [shared/engine.ts](src/shared/engine.ts):
   `"server"`, also inside the texts of `help.js`, `tutorial.js` and the glossary; a block of the
   Coding tab takes `engine: "server"`), and the stylesheet hides the one that does not apply.
 
-`dashboard.py` prints a note when `web/src` changed after the last build. The end-to-end tests
+`dashboard.py` opens the course map by default. Use `--cnn` for the direct training shortcut.
+The console warns when the page build and checkout have different commits or a build input
+has changed since the pages were generated. The end-to-end tests
 check the server mode without Python (`tests/e2e/server.spec.ts`: Playwright marks the pages and
 answers `/api/status` as the dashboard would).
 
@@ -269,10 +274,58 @@ records stay in the export. This mode needs an existing export and does not trai
 
 ### The chat fine-tuning lab
 
-The **Chat** tab compares raw text continuation, the base model with a question/answer
-template, and a fine-tuned copy using the same template. Opening the tab loads
-`public/data/transformer-chat.js`. Both models generate in the browser. The **Training** tab calculates
-next-token losses on one example and shows which targets contribute under each objective.
+Open **Ask both models** on the course map or go to `transformer.html#sohbet/tc-question`.
+The language selector translates the interface. The tiny GPTs take Turkish questions and run locally.
+For a controlled comparison, give both models the same role markers. The prompt experiment
+also keeps the two outputs from the base weights alone. Unknown characters and collisions with
+the previous run are shown next to the input. In **Training**, change the loss mask and inspect
+the total, number of scored targets and mean without changing the underlying probabilities.
+
+#### Civil engineering models
+
+The default chat model is `transformer-civil.js`, a supervised fine-tune of the packaged base GPT
+using 56 Turkish topics, course questions, short quotations and examples with insufficient evidence.
+[The curriculum](tools/civil_curriculum.tsv) contains short teaching definitions and alternative names.
+These AI-assisted examples have automated checks and no independent engineering review.
+The older `transformer-chat.js` checkpoint remains available from the selector. The archived
+assessment buttons use the checkpoints and prompt budgets for which those results were recorded.
+
+Chapter 9's `retrieval.html#deneme/rr-civil` uses the same source panel as Chat.
+A rule-based Turkish search keeps each glossary heading together with its paragraph, handles
+common suffixes, then selects a relevant sentence. The teaching cards supply additional terms
+when the glossaries have no corresponding entry. A card that also served as a training target is
+explicitly marked. The claim worksheet below searches all paragraphs and can turn off the glossary
+boost. Its language selector is independent of the interface language.
+
+For a source that fits the context and vocabulary, a separate GPT checkpoint
+(`transformer-quotation.js`) tries to reproduce the selected evidence. The source text is
+always taken directly from the document. A literal match verifies copying only. The learner
+must still check relevance, units and the substance of a claim. The unverified draft can be
+inspected alongside the actual prompt. These tools cannot establish the safety of a structure
+or fill in missing project measurements.
+
+Run these checks from the repository root, using the local Python environment and Node 22.18+.
+
+```bash
+python web/tools/train_civil.py --check
+python web/tools/train_quotation.py --check
+node web/tools/eval-civil.mjs --verbose
+node web/tools/eval-civil.mjs --postcheck
+```
+
+The Node evaluation replays quantized browser weights. It reports exact chat matches, retrieval
+rank, source type, abstentions, and literal quotation matches among prompts that fit. The
+development and transfer probes are excluded from the supervised prompt sets. These probes
+informed development. The post-check uses additional phrasings written after both models were
+frozen. Its results prompted a change in the glossary ranking only. Use `--sweep` for a
+separate template-based coverage check. These checks do not measure general engineering accuracy.
+
+To rebuild the weights, run `python web/tools/train_civil.py` followed by
+`python web/tools/train_quotation.py`. Both commands replace the corresponding packaged file.
+Training uses CUDA when available. `--device cpu` is also supported. Device and library
+differences can change the selected weights. Re-run the checks after training.
+
+#### Archived chat experiment
 
 ```bash
 python web/tools/train_transformer_chat.py
@@ -286,6 +339,13 @@ The supervised loss covers the reply tokens and end marker. Validation uses new 
 taught concepts to select the checkpoint. Separate test sets measure new questions about taught
 concepts and questions about unseen topics. The tab shows the reference-answer loss and actual
 greedy outputs so students can inspect an answer even when its format looks convincing.
+
+The [versioned provenance correction](tools/chat_provenance_v2.json) supersedes the authorship
+notes in the two original chat JSON files. Codex helped create those exercises and fictional
+records. The automated checks measure consistency with the archived examples and outputs.
+Independent expert review of the answers is undocumented. Run `python web/tools/verify_archives.py`
+from the repository root to check the archived inputs, assigned splits and linked model fingerprints.
+Keep the originals intact when preparing a new dataset version.
 
 The separate answer and abstention assessment uses `web/tools/chat_assessment.json`. Questions in
 this file come from families outside the training and validation data. The same inputs are shown to
@@ -522,7 +582,8 @@ on MNIST (as in chapter 3), both with PyTorch. Hugging Face's transformers (Apac
 downloads (dbmdz/bert-base-turkish-cased, google/vit-base-patch16-224-in21k) are used only by the
 optional `hf` commands of `Transformer_Corpus.py` and `ViT_MNIST.py` and are not part of the site.
 
-The chat and RAG material brings in no other license either. The chat models (`transformer-chat.js`,
+The chat and RAG material brings in no other license either. The chat models (`transformer-civil.js`,
+`transformer-quotation.js`, `transformer-chat.js`,
 `transformer-citations.js`) were fine-tuned from the chapter's GPT, the sentence ranker
 (`transformer-evidence-first.js`) was fitted with the tools in `web/tools/`, and the attention runs in
 `attention-train-only.js` were trained on the corpus's training documents, all with PyTorch. Their

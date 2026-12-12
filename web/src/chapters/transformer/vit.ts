@@ -320,8 +320,29 @@ function patchProbe(p: VitPass, att: NonNullable<typeof attention>): HTMLElement
   run.id = "tv-blank-patch";
   const showSwap = () => {
     const first = state.probe;
-    const second = Math.floor(first / v.side) * v.side + ((first + 1) % v.side);
+    const neighbor = Math.floor(first / v.side) * v.side + ((first + 1) % v.side);
+    const distance = (i: number) =>
+      Math.abs(Math.floor(i / v.side) - Math.floor(first / v.side)) + Math.abs((i % v.side) - (first % v.side));
+    const candidates = [
+      neighbor,
+      ...Array.from({ length: v.n }, (_, i) => i)
+        .filter((i) => i !== first && i !== neighbor)
+        .sort((a, b) => distance(a) - distance(b)),
+    ];
+    const second = candidates.find((i) => swapPatches(v, input, first, i).some((p, j) => p !== input[j]));
+    if (second === undefined) {
+      exchanged.replaceChildren(
+        h("p", {
+          text: T({
+            tr: "Tüm yamalar aynı. Girdi değişmedi. Başka bir rakam seçin.",
+            en: "All patches are identical. The input did not change. Choose a different digit.",
+          }),
+        }),
+      );
+      return;
+    }
     const swapped = swapPatches(v, input, first, second);
+    const changed = swapped.reduce((n, p, j) => n + Number(p !== input[j]), 0);
     const withoutPositions = { ...v, positions: null };
     const withPositions = vitForward(v, swapped, 1);
     const before = vitForward(withoutPositions, input, 1);
@@ -330,6 +351,16 @@ function patchProbe(p: VitPass, att: NonNullable<typeof attention>): HTMLElement
     const positioned = largestDifference(p.scores, withPositions.scores);
     const unpositioned = largestDifference(before.scores, after.scores);
     exchanged.replaceChildren(
+      second !== neighbor
+        ? h("p", {
+            class: "sub",
+            text: T({
+              tr: "İlk çiftin pikselleri aynıydı, girdi değişmedi. Deney için içeriği farklı en yakın yama kullanıldı.",
+              en: "The initial pair was identical and left the input unchanged. The experiment uses the nearest different patch.",
+            }),
+          })
+        : null,
+      h("p", { class: "sub", text: T({ tr: `Değişen piksel sayısı · ${changed}`, en: `Changed pixels · ${changed}` }) }),
       h("p", {
         class: "eb-count",
         text: T({
@@ -553,8 +584,8 @@ function positionsCard(): HTMLElement {
     h("h2", { text: T({ tr: "Konum vektörleri ızgarayı biliyor mu?", en: "Do the position vectors know the grid?" }) }),
     intro(
       T({
-        tr: "Her yamanın yerine bir vektör eklenir ve bu vektörler eğitimle öğrenilir: kimse ViT'ye yamaların bir ızgarada durduğunu söylemez. Bir yama seçin: renk, onun konum vektörünün öbür yamalarınkine kosinüs benzerliği. Komşu yamalar uzaktakilerden daha benzer; kenar yamaları birbirine benziyor (MNIST'te kenarlar hep boş). Izgara var, ama büyük veriyle eğitilen ViT'lerdeki kadar belirgin değil.",
-        en: "A vector is added for each patch's place, and these vectors are learned: nobody tells the ViT that the patches lie on a grid. Pick a patch: the colour is the cosine similarity of its position vector with the others'. Neighbouring patches are more alike than far ones; the edge patches are alike (the edges of MNIST digits are always empty). The grid is there, but less clear than in ViTs trained on much more data.",
+        tr: "Her yamanın yerine bir vektör eklenir ve bu vektörler eğitimle öğrenilir: kimse ViT'ye yamaların bir ızgarada durduğunu söylemez. Bir yama seçin: renk, onun konum vektörünün öbür yamalarınkine kosinüs benzerliği. Komşu yamalar uzaktakilerden daha benzer; kenar yamaları birbirine benziyor (MNIST testinde dış halka yamalarının yaklaşık %93’ü tamamen boş). Izgara var, ama büyük veriyle eğitilen ViT'lerdeki kadar belirgin değil.",
+        en: "A vector is added for each patch's place, and these vectors are learned: nobody tells the ViT that the patches lie on a grid. Pick a patch: the colour is the cosine similarity of its position vector with the others'. Neighbouring patches are more alike than far ones; the edge patches are alike (about 93% of outer-ring patches in the MNIST test set are entirely blank). The grid is there, but less clear than in ViTs trained on much more data.",
       }),
     ),
     h("p", {

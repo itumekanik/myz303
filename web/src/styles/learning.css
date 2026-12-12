@@ -1,0 +1,57 @@
+/* Bookmark controls live in the sticky chapter menu, leaving the reading area clear. */
+.chm-bookmark {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  margin-bottom: 6px;
+  border-block: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.chm-bookmark > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chm-bookmark p,
+.lesson-place-hint {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+#experiment-info:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  margin: 0 0 12px;
+  padding-inline: 3px;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+#experiment-info > div {
+  display: flex;
+  gap: 0.4em;
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+#experiment-info dt {
+  color: var(--text-2);
+}
+#experiment-info dd {
+  margin: 0;
+  font-weight: 600;
+}
+@media (max-width: 780px) {
+  #experiment-info:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+    font-size: 0.8rem;
+  }
+  #experiment-info > div {
+    display: block;
+  }
+}

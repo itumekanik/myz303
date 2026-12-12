@@ -41,6 +41,13 @@ export interface Coo {
   vals: Float64Array;
 }
 
+/** Distinct unordered pairs in a symmetric co-occurrence matrix, including the diagonal. */
+export function pairCounts(co: Coo): { diagonal: number; pairs: number } {
+  let diagonal = 0;
+  for (let k = 0; k < co.rows.length; k++) if (co.rows[k] === co.cols[k]) diagonal++;
+  return { diagonal, pairs: (co.vals.length + diagonal) / 2 };
+}
+
 /** How often word j occurs within `window` words of word i, in the same document. */
 export const cooccurrence = (streams: readonly Int32Array[], V: number, window = 5): Coo => finish(cooccurrenceSteps(streams, V, window));
 

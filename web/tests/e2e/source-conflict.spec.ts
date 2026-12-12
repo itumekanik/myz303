@@ -1,5 +1,24 @@
 import { expect, open, overflows, test } from "./fixtures";
 
+test("sentence order: the same evidence moves to a new ID, and citation accuracy is counted separately", async ({ page, errors }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await open(page, "retrieval.html#deneme/rr-source-conflict");
+  const lab = page.locator("#rr-position-lab");
+  await lab.locator("summary").click();
+  await lab.locator("#rr-position-0").selectOption("P1.1");
+  await lab.locator("#rr-position-1").selectOption("P1.1");
+  await lab.getByRole("button").click();
+  const score = lab.locator("[data-position-score]");
+  await expect(score).toContainText("siz 1/2, GPT 2/2", { timeout: 60_000 });
+  await expect(score).toContainText("21 yanıtın 18 tanesinde P1.1");
+  await lab.locator("#rr-position-1").selectOption("P1.2");
+  await expect(score).toContainText("siz 2/2, GPT 2/2");
+  await page.locator('#lang-switch [data-lang="en"]').click();
+  await expect(score).toContainText("you 2/2, GPT 2/2");
+  expect(await overflows(page)).toBe(false);
+  void errors;
+});
+
 test("retrieval: conflicting, approved and time-specific sources call for different judgments", async ({ page, errors }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.emulateMedia({ reducedMotion: "reduce" });

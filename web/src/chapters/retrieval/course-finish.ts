@@ -3,7 +3,7 @@ import { loadPointerModel, POINTER_REPLY_TOKENS } from "../../engines/transforme
 import { h } from "../../shared/core.js";
 import { isBusy, setBusy } from "../../shared/ui.ts";
 import { nf, T } from "../../shared/plots.ts";
-import { CASES, PASSAGES, type RagExample } from "./cases.ts";
+import { CASES, goldPassage, PASSAGES, type RagExample } from "./cases.ts";
 import { compareRetrievers, finishReply, loadWordVectors, type FinishRun, type SearchHit } from "./compare-retrievers.ts";
 
 const names = {
@@ -16,14 +16,63 @@ const conditions = ["plain", ...methods] as const;
 type Condition = (typeof conditions)[number];
 const firstExample = 1; // The label question's first query retrieves different passages in the two methods.
 
+interface Settings {
+  example: number;
+  query: string;
+  k: number;
+}
+interface Experiment extends Settings {
+  ranks: ReturnType<typeof compareRetrievers>;
+  runs: Record<Condition, FinishRun>;
+  observation: string;
+  summarized: boolean;
+}
 const progress = {
   example: firstExample,
   query: CASES[firstExample].queries[0].tr,
   k: 1,
   ranks: null as ReturnType<typeof compareRetrievers> | null,
-  runs: null as Record<Condition, FinishRun> | null,
-  observation: "",
+  last: null as Experiment | null,
 };
+
+// Keep each completed experiment separate from the editable search form. Only the
+// completion flag goes to localStorage. Student queries and notes stay in this tab.
+const experiments = new Map<string, Experiment>();
+const key = ({ example, k, query }: Settings) => JSON.stringify([example, k, query]);
+
+function experimentSummary(experiment: Experiment): string {
+  const { query, k, ranks, runs, observation } = experiment;
+  const item = CASES[experiment.example];
+  const gold = item.goldEvidence;
+  const none = T({ tr: "yok", en: "none" });
+  const ids = (items: readonly { id: string }[]) => items.map(({ id }) => id).join(", ") || none;
+  return [
+    T(item.question),
+    `GPT · ${item.question.tr}\n${query} · k=${k}`,
+    T({ tr: "Dersin kanıtı", en: "Reference evidence" }) +
+      " · " +
+      (gold ? `${gold.passageId}.${gold.sentenceIndex + 1} “${goldPassage(item)!.sentences[gold.sentenceIndex].tr}”` : none),
+    ...conditions.map((condition) => {
+      const { input, resolution, text } = runs[condition];
+      const hits = condition === "plain" ? [] : ranks[condition];
+      const ordered = hits.map(({ passage, score }) => `${passage.id} (${nf(score, 3)})`).join(" → ");
+      const cited = resolution.sentence;
+      const unavailable =
+        resolution.kind === "abstention"
+          ? T({ tr: "GPT çekimser kaldı", en: "GPT abstained" })
+          : T({ tr: "Geçerli cümle seçilmedi", en: "No valid sentence selected" });
+      return [
+        `${T(names[condition])} · ${ids(input.included)}`,
+        `${T({ tr: "Sıralı sonuçlar", en: "Ranked hits" })} · ${ordered || none}`,
+        `${T({ tr: "GPT’nin okudukları", en: "Read by GPT" })} · ${ids(input.included)}`,
+        `${T({ tr: "Bağlama sığmayanlar", en: "Outside the context window" })} · ${ids(input.omitted)}`,
+        `${T({ tr: "Çıktı", en: "Output" })} · ${text || none}`,
+        `${T({ tr: "Seçilen cümle", en: "Selected sentence" })} · ${cited ? `${cited.id} “${cited.text}”` : unavailable}`,
+      ].join("\n");
+    }),
+    `${T({ tr: "Gözlem ve gerekçe", en: "Observation and rationale" })} · ${observation.trim()}`,
+  ].join("\n\n");
+}
 
 function ranking(example: RagExample, hits: readonly SearchHit[], method: (typeof methods)[number]): HTMLElement {
   const expected = example.goldEvidence?.passageId;
@@ -131,7 +180,12 @@ export function courseFinish(): HTMLElement {
   const rankings = h("div", { class: "rag-responses" });
   const replies = h("div", { class: "rag-responses" });
   const note = h("textarea", { class: "eb-text", id: "rr-finish-observation", rows: 3, maxlength: 650 }) as HTMLTextAreaElement;
-  note.value = progress.observation;
+  const previous = h("p", { class: "sub", "data-finish-previous": "", role: "status" });
+  const restore = h("button", {
+    type: "button",
+    class: "btn small",
+    text: T({ tr: "Son deneyin ayarlarına dön", en: "Restore last experiment settings" }),
+  });
   const save = h("button", {
     type: "button",
     class: "btn small",
@@ -164,8 +218,35 @@ export function courseFinish(): HTMLElement {
     h("p", {
       class: "sub",
       text: T({
-        tr: "Önce hangi aramanın ilgili pasajı bulacağını tahmin edin. İki yöntem aynı Türkçe pasajları sıralar. TF-IDF ortak kelimeleri, word2vec mevcut kelime vektörlerinin ortalamasını kullanır.",
-        en: "Predict which search will find the relevant passage. Both methods rank the same Turkish passages. TF-IDF uses shared words and word2vec averages the available word vectors.",
+        tr: "Önce hangi aramanın ilgili pasajı bulacağını tahmin edin. İki yöntem aynı Türkçe pasajları sıralar. TF-IDF ortak sözcükleri, sayıları ve kimlikleri, word2vec ise bilinen sözcük vektörlerinin ortalamasını kullanır.",
+        en: "Predict which search will find the relevant passage. Both methods rank the same Turkish passages. TF-IDF uses shared terms, numbers and IDs. Word2vec averages the available word vectors.",
+      }),
+    }),
+    h("strong", { text: T({ tr: "Dört değerlendirme ölçütü · her biri 1 puan", en: "Four assessment criteria · 1 point each" }) }),
+    h(
+      "ol",
+      { class: "eb-hits" },
+      ...[
+        { tr: "Kanıtı gösterin veya neden yetersiz kaldığını açıklayın.", en: "Identify the evidence or explain why it is missing." },
+        {
+          tr: "Hangi pasajın bulunup hangisinin GPT’ye ulaştığını ayırın.",
+          en: "Distinguish the passages retrieved from those GPT actually read.",
+        },
+        {
+          tr: "Yanıtı kaynak cümlesiyle karşılaştırın. Sayı doğruysa bile nesne ve zaman uyuşuyor mu?",
+          en: "Compare the answer with its cited sentence. Even if the number matches, do the object and time match?",
+        },
+        {
+          tr: "Teşhisinizi sınamak için bir ayarı değiştirip ikinci bir deney önerin.",
+          en: "Propose a second run that changes one setting to test your diagnosis.",
+        },
+      ].map((item) => h("li", { text: T(item) })),
+    ),
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Özeti hazırladığınızda yalnızca bu adımı tamamladığınız kaydedilir. Gerekçenizi bu ölçütlerle kendiniz veya eğitmeniniz değerlendirebilir.",
+        en: "Preparing a summary records completion only. You or your instructor can evaluate your reasoning against these criteria.",
       }),
     }),
     h("div", { class: "eb-tools" }, h("label", { for: picker.id, text: T({ tr: "Soru", en: "Question" }) }), picker),
@@ -183,8 +264,16 @@ export function courseFinish(): HTMLElement {
     covered,
     rankings,
     h("div", { class: "eb-tools" }, generate),
+    h("div", { class: "eb-tools" }, previous, restore),
     replies,
     report,
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "İkinci turda yalnızca k değerini değiştirin. Etiket rengi örneğinde k=1 ile k=3 sonuçlarını karşılaştırın. Doğru pasajın sıralamaya girmesi GPT’nin onu okumasını garanti ediyor mu?",
+        en: "Change only k for the second run. Compare k=1 with k=3 for Label colour. Does retrieving the relevant passage guarantee that GPT reads it?",
+      }),
+    }),
   );
   let revision = 0;
   const example = () => CASES[progress.example];
@@ -192,7 +281,16 @@ export function courseFinish(): HTMLElement {
   function draw() {
     question.textContent = T(example().question);
     const ranks = progress.ranks;
-    const runs = progress.runs;
+    const last = progress.last;
+    const runs = last?.runs;
+    const stale = !!last && key(last) !== key(progress);
+    previous.hidden = restore.hidden = !stale;
+    previous.textContent = stale
+      ? T({
+          tr: `Aşağıdaki yanıtlar ve notunuz önceki deneye ait · ${T(CASES[last.example].question)} · “${last.query}” · k=${last.k}. Yeni üçlü üretim tamamlanana kadar korunurlar.`,
+          en: `The replies and note below belong to the previous run · ${T(CASES[last.example].question)} · “${last.query}” · k=${last.k}. They remain until all three new replies are ready.`,
+        })
+      : "";
     covered.textContent = ranks
       ? T({
           tr: `Gömme hesabına giren kelimeler · ${ranks.covered.join(", ") || "yok"}`,
@@ -203,21 +301,32 @@ export function courseFinish(): HTMLElement {
     generate.hidden = !ranks;
     replies.replaceChildren(...(runs ? conditions.map((condition) => replyCard(runs[condition], condition)) : []));
     report.hidden = !runs;
-    save.toggleAttribute("disabled", !progress.observation.trim());
-    summary.hidden = true;
+    note.value = last?.observation ?? "";
+    save.toggleAttribute("disabled", !note.value.trim());
+    summary.hidden = !last?.summarized;
+    summary.value = last?.summarized ? experimentSummary(last) : "";
   }
 
   function reset() {
     revision++;
-    progress.ranks = progress.runs = null;
-    progress.observation = "";
-    note.value = "";
+    const completed = experiments.get(key(progress));
+    if (completed) progress.last = completed;
+    progress.ranks = completed?.ranks ?? null;
     status.textContent = "";
     setBusy(submit, false);
     setBusy(generate, false);
     draw();
   }
 
+  restore.addEventListener("click", () => {
+    const last = progress.last;
+    if (!last) return;
+    picker.value = String((progress.example = last.example));
+    query.value = progress.query = last.query;
+    limit.value = String((progress.k = last.k));
+    reset();
+    query.focus();
+  });
   picker.addEventListener("change", () => {
     progress.example = Number(picker.value);
     query.value = progress.query = example().queries[0].tr;
@@ -233,7 +342,7 @@ export function courseFinish(): HTMLElement {
   });
   element.querySelector("form")!.addEventListener("submit", async (event: Event) => {
     event.preventDefault();
-    if (isBusy(submit)) return;
+    if (isBusy(submit) || !progress.query.trim()) return;
     const request = ++revision;
     const cancelled = () => request !== revision || !element.isConnected;
     setBusy(submit, true);
@@ -252,7 +361,7 @@ export function courseFinish(): HTMLElement {
   });
   generate.addEventListener("click", async () => {
     const ranks = progress.ranks;
-    if (!ranks || isBusy(generate)) return;
+    if (!ranks || isBusy(generate) || isBusy(submit)) return;
     const request = ++revision;
     const cancelled = () => request !== revision || !element.isConnected;
     setBusy(submit, true);
@@ -269,7 +378,17 @@ export function courseFinish(): HTMLElement {
       const semantic = await runSliced(finishReply(model, question, ranks.semantic), cancelled);
       if (cancelled()) return;
       if (!plain || !lexical || !semantic) throw new Error("Reply unavailable");
-      progress.runs = { plain, lexical, semantic };
+      const former = experiments.get(key(progress));
+      progress.last = {
+        example: progress.example,
+        k: progress.k,
+        query: progress.query,
+        ranks,
+        runs: { plain, lexical, semantic },
+        observation: former?.observation ?? "",
+        summarized: former?.summarized ?? false,
+      };
+      experiments.set(key(progress), progress.last);
       draw();
       status.textContent = T({
         tr: `Üç koşulda da aynı GPT ve ${POINTER_REPLY_TOKENS} token bütçesi kullanıldı.`,
@@ -285,20 +404,23 @@ export function courseFinish(): HTMLElement {
     }
   });
   note.addEventListener("input", () => {
-    progress.observation = note.value;
+    if (!progress.last) return;
+    progress.last.observation = note.value;
+    progress.last.summarized = false;
     save.toggleAttribute("disabled", !note.value.trim());
     summary.hidden = true;
+    summary.value = "";
   });
   save.addEventListener("click", () => {
-    const runs = progress.runs;
-    if (!runs || !note.value.trim()) return;
-    summary.value = [
-      T(example().question),
-      `${progress.query} · k=${progress.k}`,
-      ...conditions.map((id) => `${T(names[id])} · ${runs[id].input.included.map(({ id }) => id).join(", ") || "—"}\n${runs[id].text}`),
-      note.value.trim(),
-    ].join("\n\n");
+    if (!progress.last || !note.value.trim()) return;
+    summary.value = experimentSummary(progress.last);
+    progress.last.summarized = true;
     summary.hidden = false;
+    try {
+      localStorage.setItem("rag-finish-v1", "1");
+    } catch {
+      // Storage may be disabled for local files. The summary remains usable.
+    }
     summary.focus();
     summary.select();
   });

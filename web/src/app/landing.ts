@@ -6,7 +6,7 @@ import { I18N, L, applyStaticTranslations } from "../shared/i18n.js";
 import { wireSwitches } from "../shared/switches.ts";
 import { CHAPTERS, readingPlace, type Text } from "../shared/chapters.ts";
 import { onServer } from "../shared/engine.ts";
-import { chapterSummary } from "../shared/practice.ts";
+import { chapterProgress, hasCourseSummary } from "../shared/practice.ts";
 import { REPO, versionLine } from "../shared/version.ts";
 
 /** The downloadable copy of this site (put next to index.html by the deployment). */
@@ -27,7 +27,7 @@ function html(tag: string, text: Text, attrs: Record<string, string> = {}): HTML
 }
 
 function chapterCard(c: (typeof CHAPTERS)[number]): HTMLElement {
-  const practice = chapterSummary(c.id);
+  const practice = chapterProgress(c.id);
   const when = c.url ? c.year : `${c.year} · ${L({ tr: "yakında", en: "coming soon" })}`;
   const meta = practice ? `${when} · ${L({ tr: "Alıştırma", en: "Practice" })} ${practice.done}/${practice.total}` : when;
   const body = [
@@ -37,7 +37,19 @@ function chapterCard(c: (typeof CHAPTERS)[number]): HTMLElement {
       { class: "lp-text" },
       el("span", { class: "lp-title" }, L(c.title)),
       el("span", { class: "lp-sub" }, L(c.route?.question ?? c.sub)),
-      el("span", { class: "lp-meta" }, meta, practice ? ` ${L({ tr: "tamamlandı", en: "finished" })}` : null),
+      el(
+        "span",
+        { class: "lp-meta" },
+        meta,
+        practice
+          ? L({
+              tr: ` işlendi · ${practice.correct} doğru · ${practice.review} tekrar`,
+              en: ` attempted · ${practice.correct} correct · ${practice.review} to revisit`,
+            })
+          : c.id === "retrieval" && hasCourseSummary()
+            ? L({ tr: " · Özet hazırlandı", en: " · Summary prepared" })
+            : null,
+      ),
     ),
     c.url ? el("span", { class: "lp-go", "aria-hidden": "true" }, "→") : null,
   ];
@@ -121,10 +133,16 @@ function render(): void {
               L({ tr: `${L(first.title)} ile başla →`, en: `Start with ${L(first.title)} →` }),
             )
           : null,
+        el("a", { class: "btn", href: "transformer.html#sohbet/tc-question" }, L({ tr: "İki modele soru sor", en: "Ask both models" })),
+        el(
+          "a",
+          { class: "btn", href: "retrieval.html#deneme/rr-civil" },
+          L({ tr: "İnşaat sözlüğüne sor · RAG", en: "Ask the civil glossary · RAG" }),
+        ),
       ),
       html("p", {
-        tr: "Her bölümde önce bir tahmin yapın, deneyde sonucu sınayın, sonra bir soruyla öğrendiğinizi açıklayın. Matematik ve Kodlama sekmeleri ayrıntıları açar.",
-        en: "Make a prediction, test it in the experiment, then explain what you learned. Open Math and Coding to explore the details.",
+        tr: "Önce tahmin edin, deneyde sonucu sınayın, sonra gerekçenizi açıklayın. İlk sekiz bölümün Matematik ve Kodlama sekmelerinde ayrıntılara inebilirsiniz. 9. bölümde aramayı ve kanıtı Deneme alanında inceleyip Alıştırma’da bitirme deneyini yapın.",
+        en: "Predict, test and explain. In chapters 1–8, explore the details in Math and Coding. In chapter 9, inspect search and evidence in the playground and complete the final experiment in Practice.",
       }),
     ),
     el(
@@ -143,6 +161,9 @@ wireSwitches();
 applyStaticTranslations();
 render();
 document.addEventListener("lang-change", render);
+window.addEventListener("storage", (event) => {
+  if (event.key === null || ["reading-bookmark-v1", "reading-place-v1", "rag-finish-v1"].includes(event.key)) render();
+});
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) render();
 });

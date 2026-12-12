@@ -298,13 +298,17 @@ function render(): void {
   const c = state.current;
   const active = document.activeElement;
   const focusKey =
-    active instanceof HTMLButtonElement && host.contains(active)
-      ? active.dataset.sample != null
-        ? `[data-sample="${active.dataset.sample}"]`
-        : active.dataset.mode
-          ? `[data-mode="${active.dataset.mode}"]`
-          : null
-      : null;
+    active instanceof HTMLInputElement && active.id === "yd-file"
+      ? "#yd-file"
+      : active instanceof HTMLButtonElement && host.contains(active)
+        ? active.dataset.sample != null
+          ? `[data-sample="${active.dataset.sample}"]`
+          : active.dataset.mode
+            ? `[data-mode="${active.dataset.mode}"]`
+            : active.id === "yd-retry"
+              ? '[data-mode="' + state.view + '"]'
+              : null
+        : null;
   const seg = h(
     "div",
     { class: "seg", role: "group", "aria-label": T({ tr: "Gösterilen model", en: "Model shown" }) },
@@ -326,7 +330,9 @@ function render(): void {
   );
   view = new TileView(T({ tr: "Seçilen kare ve modelin bulduğu nesneler", en: "The chosen tile and what the model found" }));
   const error = c?.failed?.[state.view];
-  const retry = error ? h("button", { class: "btn small", type: "button", text: T({ tr: "Yeniden dene", en: "Retry" }) }) : null;
+  const retry = error
+    ? h("button", { id: "yd-retry", class: "btn small", type: "button", text: T({ tr: "Yeniden dene", en: "Retry" }) })
+    : null;
   retry?.addEventListener("click", () => void analyse(c!, state.view));
   const status =
     state.imageError || error

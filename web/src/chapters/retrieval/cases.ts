@@ -1,6 +1,6 @@
 import type { Text } from "../../shared/chapters.ts";
 import { search, TfIdf } from "../../engines/text/tfidf.ts";
-import { words, type Lang } from "../../engines/text/text.ts";
+import { trLower, type Lang } from "../../engines/text/text.ts";
 
 export interface Passage {
   id: string;
@@ -169,10 +169,33 @@ export function goldPassage(example: RagExample): Passage | null {
   return (example.passages ?? PASSAGES).find((p) => p.id === example.goldEvidence?.passageId) ?? null;
 }
 
+/** Keep sample IDs and measurements intact without changing the word2vec vocabulary in chapter 6. */
+export function retrievalTokens(text: string, language: Lang = "tr"): string[] {
+  const normalized = text.normalize("NFC").replace(/[‐‑−]/gu, "-");
+  const lower = language === "tr" ? trLower(normalized) : normalized.toLowerCase();
+  return lower.match(/\p{L}+(?:-?\d+(?:[/-]\d+)*|[²³])?|[+-]?\d+(?:[.,]\d+)?/gu) ?? [];
+}
+
 export function retrieve(language: Lang, query: string, limit: number, passages: readonly Passage[] = PASSAGES) {
-  const documents = passages.map((p) => words(`${p.title[language]} ${p.text[language]}`, language));
+  const tokens = retrievalTokens(query, language);
+  const identifiers = tokens.filter((token) => /\d/u.test(token));
+  // Keep the lexical baseline for word-only queries: a passage with more
+  // measurements should not lose cosine similarity just because it has more digits.
+  const documents = passages.map((p) => {
+    const terms = retrievalTokens(`${p.title[language]} ${p.text[language]}`, language);
+    return identifiers.length ? terms : terms.filter((term) => /\p{L}/u.test(term));
+  });
   const tfidf = new TfIdf(documents);
-  return search(tfidf.matrix(documents), tfidf.vector(words(query, language)), limit)
+  return search(tfidf.matrix(documents), tfidf.vector(tokens), limit)
     .filter((hit) => hit.score > 0)
-    .map(({ row, score }) => ({ passage: passages[row], score }));
+    .map(({ row, score }) => {
+      const passage = passages[row];
+      // Two readings can have identical passage scores. Show which sentence actually mentions each value.
+      const mentions = passage.sentences.flatMap((sentence, i) => {
+        const terms = retrievalTokens(sentence[language], language);
+        const matches = identifiers.filter((token) => terms.includes(token));
+        return matches.length ? [{ id: `${passage.id}.${i + 1}`, matches }] : [];
+      });
+      return { passage, score, mentions };
+    });
 }

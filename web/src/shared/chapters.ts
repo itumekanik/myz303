@@ -1,3 +1,5 @@
+import { BOOKMARK, READING_PLACE, savedPlace, type Place } from "./reading.ts";
+
 /**
  * The learning path. scripts/build.mjs reads every src/chapters/<id>/chapter.json, sorts them by
  * "order" and injects the list as __CHAPTERS__, so adding a chapter folder is enough to put it
@@ -34,25 +36,35 @@ declare const __CHAPTERS__: ChapterInfo[];
 
 export const CHAPTERS: ChapterInfo[] = __CHAPTERS__;
 
-const READING_PLACE = "reading-place-v1";
-
-export function saveReadingPlace(chapter: string, hash: string): void {
+export function saveReadingPlace(chapter: string, hash: string, pin = false): boolean {
   try {
-    localStorage.setItem(READING_PLACE, JSON.stringify({ chapter, hash }));
+    localStorage.setItem(pin ? BOOKMARK : READING_PLACE, JSON.stringify({ chapter, hash }));
+    return true;
   } catch {
-    // The course also works with storage disabled.
+    return false;
+  }
+}
+
+export function clearBookmark(): boolean {
+  try {
+    localStorage.removeItem(BOOKMARK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function storedPlace(pinnedOnly = false): Place | null {
+  try {
+    return savedPlace(localStorage, CHAPTERS, pinnedOnly);
+  } catch {
+    // Reading localStorage itself may throw on a file URL.
+    return null;
   }
 }
 
 export function readingPlace(): { title: Text; href: string } | null {
-  try {
-    const { chapter, hash } = JSON.parse(localStorage.getItem(READING_PLACE) ?? "null") ?? {};
-    const match = CHAPTERS.find((c) => c.id === chapter);
-    if (match?.url && typeof hash === "string" && /^#[a-z][a-z0-9-]*(\/[a-z][a-z0-9-]*)?$/.test(hash)) {
-      return { title: match.title, href: match.url + hash };
-    }
-  } catch {
-    // A first visit and an unreadable saved entry both start at the beginning.
-  }
-  return null;
+  const place = storedPlace();
+  const match = CHAPTERS.find((c) => c.id === place?.chapter);
+  return match?.url && place ? { title: match.title, href: match.url + place.hash } : null;
 }

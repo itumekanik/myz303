@@ -44,6 +44,7 @@ const state = {
   show: { linear: true, rnn: true, gru: true, lstm: true } as Record<Kind, boolean>,
   memory: "gru" as Kind,
   speed: 1,
+  fixedScale: false,
 };
 
 let loaded: Loaded | null = null;
@@ -143,8 +144,11 @@ class BuildingView {
     ctx.moveTo(10, base + 0.5);
     ctx.lineTo(w - 10, base + 0.5);
     ctx.stroke();
+    const limit = Math.max(0, cx - half - 10);
+    let clipped = false;
     const frame = (u: number, color: string, dash: number[], width: number) => {
-      const dx = u * this.scale;
+      const dx = Math.max(-limit, Math.min(limit, u * this.scale));
+      clipped ||= dx !== u * this.scale;
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
       ctx.setLineDash(dash);
@@ -165,11 +169,18 @@ class BuildingView {
     ctx.fillStyle = css("--muted");
     ctx.font = "11px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(T({ tr: "yer değiştirme abartılı", en: "displacement exaggerated" }), cx, hgt - 8);
+    ctx.fillText(
+      clipped ? T({ tr: "Sınır aşıldı • çizim kırpıldı", en: "Outside frame • drawing clipped" }) : `${nf(this.scale, 2)} px/cm`,
+      cx,
+      hgt - 8,
+      w - 6,
+    );
   }
 }
 
 let view: BuildingView;
+let buildingScale = 1;
+const FIXED_SCALE = 2; // CSS pixels per cm
 
 // =====================================================================
 // Rendering
@@ -299,6 +310,12 @@ function render(): void {
   ground = new SeriesPlot({ label: T({ tr: "Zemin ivmesi", en: "Ground acceleration" }), unit: "g", height: 110 });
   roof = new SeriesPlot({ label: T({ tr: "Tepe yer değiştirmesi", en: "Roof displacement" }), unit: "cm", height: 230 });
   view = new BuildingView();
+  const fixed = h("input", { type: "checkbox", id: "rq-fixed-scale" }) as HTMLInputElement;
+  fixed.checked = state.fixedScale;
+  fixed.addEventListener("change", () => {
+    state.fixedScale = fixed.checked;
+    update();
+  });
   const play = h("button", { type: "button", class: "btn small primary", id: "rq-play", text: T({ tr: "Oynat", en: "Play" }) });
   play.addEventListener("click", () => (frame ? stop() : start()));
   const speed = seg(
@@ -387,6 +404,7 @@ function render(): void {
             { class: "card rq-building-card" },
             h("h2", { text: T({ tr: "Bina", en: "The building" }) }),
             view.canvas,
+            h("label", {}, fixed, T({ tr: " Karşılaştırma için ölçeği sabitle", en: " Fix scale for comparisons" })),
             h("p", { class: "sub", id: "rq-building-note" }),
           ),
         ),
@@ -415,6 +433,24 @@ function render(): void {
         h("div", { class: "rq-buttons" }, inside),
       ),
       h("div", { class: "card rq-results", id: "rq-results" }),
+      h(
+        "div",
+        { class: "card" },
+        h("h2", { text: T({ tr: "Aynı ivme aynı tepkiyi verir mi?", en: "Same acceleration, same response?" }) }),
+        h("p", {
+          text: T({
+            tr: "Grafik okuyucularında zemin ivmesinin yaklaşık aynı olduğu iki an bulun. Çatı konumlarını karşılaştırın. Bir önceki andaki hız ve yer değiştirme bu farkı nasıl açıklıyor?",
+            en: "Use the plot readers to find two instants with nearly equal ground acceleration. Compare the roof positions. How do the preceding velocity and displacement explain the difference?",
+          }),
+        }),
+        h("a", {
+          href: "#teori/r-read",
+          text: T({
+            tr: "Alarm deneyinde ölçüm gürültüsünü artırın. Hasarsız binadaki yanlış alarmlar bize ne anlatıyor?",
+            en: "Increase measurement noise in the alarm experiment. What do false alarms on an undamaged building tell us?",
+          }),
+        }),
+      ),
     ),
   );
   update();
@@ -469,16 +505,16 @@ function update(): void {
   // the building at the largest displacement, the selected model next to it
   const peakAt = c.y.reduce((best, v, i) => (Math.abs(v) > Math.abs(c.y[best]) ? i : best), 0);
   visibleStep = peakAt;
-  const peak = Math.abs(c.y[peakAt]) || 1;
-  const scale = 45 / peak;
-  view.set(c.y[peakAt], c.preds[state.memory][peakAt], state.memory, scale);
+  const peak = Math.abs(c.y[peakAt]);
+  buildingScale = state.fixedScale ? FIXED_SCALE : 45 / (peak || 1);
+  view.set(c.y[peakAt], c.preds[state.memory][peakAt], state.memory, buildingScale);
   view.canvas.setAttribute(
     "aria-label",
     T({ tr: "Binanın en büyük yer değiştirmedeki çizimi", en: "The building at its largest displacement" }),
   );
   document.getElementById("rq-building-note")!.textContent = T({
-    tr: `Kalın çizgi Newmark simülasyonu, kesikli çizgi ${T(MODEL_NAMES[state.memory])} tahmini. En büyük yer değiştirme ${nf(peakAt * DT, 2)} s anında. "Oynat" ile depremi izleyin.`,
-    en: `The thick line is the Newmark simulation and the dashed line is the ${T(MODEL_NAMES[state.memory])} prediction. The largest displacement is at ${nf(peakAt * DT, 2)} s. Press "Play" to watch the earthquake.`,
+    tr: `Kalın çizgi Newmark simülasyonu, kesikli çizgi ${T(MODEL_NAMES[state.memory])} tahmini. ${state.fixedScale ? "Sabit" : "Otomatik"} ölçek ${nf(buildingScale, 2)} px/cm. En büyük yer değiştirme ${nf(peakAt * DT, 2)} s anında ${nf(peak, 3)} cm. "Oynat" ile depremi izleyin.`,
+    en: `The thick line is the Newmark simulation and the dashed line is the ${T(MODEL_NAMES[state.memory])} prediction. ${state.fixedScale ? "Fixed" : "Automatic"} scale of ${nf(buildingScale, 2)} px/cm. Peak displacement is ${nf(peak, 3)} cm at ${nf(peakAt * DT, 2)} s. Press "Play" to watch the earthquake.`,
   });
   // the memory of the selected model
   const m = L.models[state.building][state.memory];
@@ -564,8 +600,8 @@ function results(set: Loaded["set"]["buildings"][BuildingKey]): void {
     h("p", {
       class: "sub",
       text: T({
-        tr: "NRMSE: hatanın karekök ortalaması bölü gerçek tepkininki (0 kusursuz, 1 hep sıfır demek kadar kötü). Test ve güçlü depremlerdeki sayılar her modelin 50 kaydındaki ortalamasıdır. Modeller Python'da RNN_Earthquake.py ile eğitildi; bu sayfa aynı ağırlıklarla, aynı kayıtlarda aynı sonucu verir.",
-        en: "NRMSE: the root-mean-square error divided by that of the true response (0 is perfect, 1 as bad as always saying zero). The test and strong numbers are each model's mean over 50 records. The models were trained in Python with RNN_Earthquake.py; this page gives the same results with the same weights on the same records.",
+        tr: "NRMSE: hatanın karekök ortalaması bölü gerçek tepkininki (0 kusursuz, 1 hep sıfır demek kadar kötü). Test sütunu eğitim aralığındaki yeni kayıtları (0,05–0,4 g), Güçlü sütunu bunun dışındaki kayıtları (0,6–0,8 g) gösterir. Her biri 50 kaydın ortalamasıdır. Modeller Python'da RNN_Earthquake.py ile eğitildi; bu sayfa aynı ağırlıklarla, aynı kayıtlarda aynı sonucu verir.",
+        en: "NRMSE: the root-mean-square error divided by that of the true response (0 is perfect, 1 as bad as always saying zero). Test averages 50 unseen records within the training range (0.05–0.4 g). Strong averages 50 records outside it (0.6–0.8 g). The models were trained in Python with RNN_Earthquake.py; this page gives the same results with the same weights on the same records.",
       }),
     }),
   );
@@ -642,22 +678,16 @@ function start(): void {
   // position grows by the time since the last frame, so a new speed applies from then on.
   let pos = 0;
   let last = -1;
-  let shown: Shown | null = null;
-  let scale = 1;
   const step = (now: number) => {
     const c = current;
     if (!c) return stop();
-    if (c !== shown) {
-      shown = c;
-      scale = 45 / (Math.max(...Array.from(c.y, Math.abs)) || 1);
-    }
     pos += last < 0 ? 0 : ((now - last) / 1000 / DT) * state.speed;
     last = now;
     const i = Math.min(c.y.length - 1, Math.floor(pos));
     visibleStep = i;
     ground.setCursor(i);
     roof.setCursor(i);
-    view.set(c.y[i], c.preds[state.memory][i], state.memory, scale);
+    view.set(c.y[i], c.preds[state.memory][i], state.memory, buildingScale);
     if (i >= c.y.length - 1) {
       stop();
       return;

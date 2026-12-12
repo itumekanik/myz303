@@ -21,6 +21,19 @@ export function zOf(w: readonly number[], b: number, x: readonly number[]): numb
   return z + b;
 }
 
+/** Add the gate sliders in 0.05 ticks. Free drags and training still use continuous weights. */
+export function gateScore(w: readonly number[], b: number, x: readonly number[]): number {
+  // Binary subdivisions preserve the ×½ control without rounding a freely dragged line.
+  const scale = 20 * 2 ** 20;
+  const a = w[0]! * scale,
+    c = w[1]! * scale,
+    bias = b * scale;
+  if (Number.isSafeInteger(a) && Number.isSafeInteger(c) && Number.isSafeInteger(bias)) {
+    return (a * x[0]! + c * x[1]! + bias) / scale;
+  }
+  return zOf(w, b, x);
+}
+
 /** One step of the perceptron rule on example (x, y). Returns what happened. */
 export function ruleStep(model: Model, x: readonly number[], y: number, eta: number) {
   const z = zOf(model.w, model.b, x);

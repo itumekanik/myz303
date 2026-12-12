@@ -19,6 +19,27 @@ test.describe("chapter 3: cnn", () => {
     void errors;
   });
 
+  test("training controls and their separate help buttons can be focused by name in both languages", async ({ page }) => {
+    await open(page, "cnn.html#egitim");
+    const fields = page.locator("#train-form .fields");
+    for (const [lang, names] of [
+      ["tr", ["Epoch sayısı", "Öğrenme oranı", "Batch boyutu", "Seed"]],
+      ["en", ["Epochs", "Learning rate", "Batch size", "Seed"]],
+    ] as const) {
+      if (lang === "en") await page.locator('#lang-switch [data-lang="en"]').click();
+      for (const [i, name] of names.entries()) {
+        const number = fields.getByRole("spinbutton", { name, exact: true });
+        await expect(number).toBeVisible();
+        const help = fields.getByRole("button").nth(i);
+        await expect(help).toHaveAccessibleName(/.+/);
+        await help.focus();
+        await expect(help).toBeFocused();
+        await page.keyboard.press("Tab");
+        await expect(number).toBeFocused();
+      }
+    }
+  });
+
   test("training tab shows the run that trained the bundled model", async ({ page, errors }) => {
     await open(page, "cnn.html#egitim");
     await expect(page).toHaveTitle("CNN · Bölüm 3");

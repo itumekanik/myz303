@@ -65,6 +65,7 @@ export declare const NET: {
   predict(net: Net, x: number[]): number;
   /** A fast, allocation-free predictor for two inputs; fills hidden[l][j] when given. */
   predictor(net: Net): (x1: number, x2: number, hidden?: number[][] | null) => number;
+  bceLogit(z: number, y: number): number;
   lossOne(p: number, y: number, loss?: Loss): number;
   lossOf(net: Net, data: Example[], loss?: Loss): number;
   accuracy(net: Net, data: Example[]): number;

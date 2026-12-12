@@ -133,6 +133,30 @@ export function pairGradient(
   return loss;
 }
 
+/** A non-mutating single-pair SGD demonstration. Repeated samples contribute
+ * repeatedly to the loss but share one parameter row, just as in the full table. */
+export function previewPairStep(
+  words: ArrayLike<number>,
+  contexts: ArrayLike<number>,
+  d: number,
+  center: number,
+  positive: number,
+  noise: readonly number[],
+  lr: number,
+) {
+  const ids = Array.from(new Set([positive, ...noise]));
+  const negative = noise.map((id) => ids.indexOf(id));
+  const W = Float64Array.from({ length: d }, (_, j) => words[center * d + j]);
+  const C = Float64Array.from({ length: ids.length * d }, (_, j) => contexts[ids[Math.floor(j / d)] * d + (j % d)]);
+  const gW = new Float64Array(W.length);
+  const gC = new Float64Array(C.length);
+  const before = pairGradient(W, C, d, 0, 0, negative, gW, gC);
+  for (let j = 0; j < W.length; j++) W[j] -= lr * gW[j];
+  for (let j = 0; j < C.length; j++) C[j] -= lr * gC[j];
+  const after = pairGradient(W, C, d, 0, 0, negative, new Float64Array(W.length), new Float64Array(C.length));
+  return { before, after, rows: 1 + ids.length, wordGrad: Math.hypot(...gW), contextGrad: Math.hypot(...gC.subarray(0, d)) };
+}
+
 /** Notes that row r has a gradient in this batch. */
 function mark(touched: Uint8Array, rows: number[], r: number): void {
   if (!touched[r]) {

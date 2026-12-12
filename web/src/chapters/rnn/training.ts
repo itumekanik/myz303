@@ -1,13 +1,13 @@
 /**
  * Chapter 5, Training tab: a network trained in this browser, with the recipe of RNN_Earthquake.py
  * (engines/rnn/train.ts). The reader picks the building, the model and the settings; while it trains, the page
- * shows the losses, the prediction on test record 17, how far back in time the error reaches (the gradient
+ * shows the losses, the prediction on validation record 17, how far back in time the error reaches (the gradient
  * through time) and, for the linear RNN, its eigenvalues walking to the building's own.
  */
 import { h } from "../../shared/core.js";
 import { gradientThroughTime, KINDS, paramCount, predict, type Kind } from "../../engines/rnn/cells.ts";
 import { eigenvalueOf, eigenvalues, nrmse, periodDamping, type Complex } from "../../engines/rnn/metrics.ts";
-import { DT, ELASTIC, sample, YIELDING, type Building, type Sample } from "../../engines/rnn/quake.ts";
+import { DT, ELASTIC, sample, YIELDING, type Building } from "../../engines/rnn/quake.ts";
 import { runSliced, Trainer, type EpochResult } from "../../engines/rnn/train.ts";
 import { MODEL_NAMES, SeriesPlot, T, legend, nf, slider, unitCircle } from "./page.ts";
 
@@ -43,7 +43,6 @@ const settings: Settings = { ...DEFAULTS };
 let trainer: Trainer | null = null;
 let running = false;
 let stopAsked = false;
-let test17: Sample | null = null;
 let lossPlot: SeriesPlot;
 let predPlot: SeriesPlot;
 let gradPlot: SeriesPlot;
@@ -250,7 +249,7 @@ function render(): void {
     range: [0, 1],
   });
   predPlot = new SeriesPlot({
-    label: T({ tr: "Test kaydı 17: gerçek ve tahmin", en: "Test record 17: true and predicted" }),
+    label: T({ tr: "Doğrulama kaydı 17: gerçek ve tahmin", en: "Validation record 17: true and predicted" }),
     unit: "cm",
     height: 190,
   });
@@ -280,8 +279,8 @@ function render(): void {
               h("p", {
                 class: "sub",
                 text: T({
-                  tr: `Deprem kayıtları burada üretilir; ağ, RNN_Earthquake.py'deki tarifle (Adam, kosinüsle azalan öğrenme oranı, ortalama kare hata, gradyan kırpma) burada eğitilir. Sunucu yok, ekran kartı gerekmez. Aktivasyonsuz RNN saniyeler içinde eğitilir; GRU ve LSTM bir iki dakika sürer. Sayfa son epoch'un ağırlıklarını gösterir; "Eğitime devam et" kosinüsü baştan başlatır, bu yüzden hata önce biraz yükselebilir.`,
-                  en: `The earthquake records are made here and the network is trained here, with the recipe of RNN_Earthquake.py (Adam, a learning rate that falls along a cosine, mean squared error, gradient clipping). No server, no graphics card. The linear RNN trains in seconds; a GRU or an LSTM takes a minute or two. The page shows the last epoch's weights; "Continue training" starts the cosine again, so the error may rise a little at first.`,
+                  tr: `Deprem kayıtları burada üretilir; ağ, RNN_Earthquake.py'deki tarifle (Adam, kosinüsle azalan öğrenme oranı, ortalama kare hata, gradyan kırpma) burada eğitilir. Sunucu yok, ekran kartı gerekmez. Aktivasyonsuz RNN saniyeler içinde eğitilir; GRU ve LSTM bir iki dakika sürer. Ayarları doğrulama kümesinde karşılaştırın. Nihai test kayıtlarını burada kullanmıyoruz. Durdurursanız son tamamlanan epoch korunur. "Eğitime devam et" kosinüsü baştan başlatır, bu yüzden hata önce biraz yükselebilir.`,
+                  en: `The earthquake records are made here and the network is trained here, with the recipe of RNN_Earthquake.py (Adam, a learning rate that falls along a cosine, mean squared error, gradient clipping). No server, no graphics card. The linear RNN trains in seconds; a GRU or an LSTM takes a minute or two. Tune on validation records. The final test records are set aside. Stopping keeps the last completed epoch. "Continue training" starts the cosine again, so the error may rise a little at first.`,
                 }),
               }),
             ),
@@ -295,8 +294,8 @@ function render(): void {
           h("div", {
             class: "rq-plot-title",
             text: T({
-              tr: "Test kaydı 17: gerçek tepki ve ağın tahmini",
-              en: "Test record 17: the true response and the network's prediction",
+              tr: "Doğrulama kaydı 17: gerçek tepki ve ağın tahmini",
+              en: "Validation record 17: the true response and the network's prediction",
             }),
           }),
           predPlot.wrap,
@@ -356,27 +355,34 @@ function setStatus(text: string): void {
 function drawAll(): void {
   const hist = trainer?.history ?? [];
   // validation curve over the epochs (x = epoch)
-  const val = Float64Array.from(hist, (e) => Math.min(1, e.val));
-  lossPlot.set(val.length > 1 ? [{ values: val, style: settings.kind }] : [], [0, 1]);
-  // the prediction on test record 17
+  const val = Float64Array.from(hist, (e) => e.val);
+  lossPlot.set(val.length ? [{ values: val, style: settings.kind }] : [], [0, Math.max(1, ...val.filter(Number.isFinite)) * 1.05]);
+  // the prediction on validation record 17
   const b = building();
-  test17 = sample("test", 17, b);
-  const lines: { values: ArrayLike<number>; style: Kind | "truth" }[] = [{ values: test17.y, style: "truth" }];
-  if (trainer) lines.unshift({ values: predict(trainer.model, test17.x), style: settings.kind });
+  const validation17 = sample("val", 17, b);
+  const lines: { values: ArrayLike<number>; style: Kind | "truth" }[] = [{ values: validation17.y, style: "truth" }];
+  if (trainer) lines.unshift({ values: predict(trainer.model, validation17.x), style: settings.kind });
   predPlot.set(lines);
   // the gradient through time from second 10
   const at = 500;
   const gradNote = document.getElementById("rt-grad-note");
   if (trainer) {
-    const g = gradientThroughTime(trainer.model, test17.x, at).h;
-    const ref = g[at] || 1e-12;
-    const logs = Float64Array.from(g.slice(0, at + 1), (v) => Math.max(-8, Math.log10(Math.max(v, 1e-12) / ref)));
-    gradPlot.set([{ values: logs, style: settings.kind }], [-8, 0.5]);
+    const g = gradientThroughTime(trainer.model, validation17.x, at).h;
+    // Subtract logs to retain tiny ratios without underflow in the division.
+    const logs = Float64Array.from(g.slice(0, at + 1), (v) => Math.log10(v) - Math.log10(g[at]));
+    const finite = logs.filter(Number.isFinite);
+    gradPlot.set([{ values: logs, style: settings.kind }], [Math.min(-8, ...finite), Math.max(0.5, ...finite)]);
+    const ratio = (v: number) =>
+      Number.isFinite(v)
+        ? `\\(10^{${tex(v, 2)}}\\)`
+        : v === -Infinity
+          ? T({ tr: "sayısal sıfır", en: "numerical zero" })
+          : T({ tr: "tanımsız", en: "undefined" });
     const back = (s: number) => logs[Math.max(0, at - Math.round(s / DT))];
     if (gradNote)
       gradNote.textContent = T({
-        tr: `1 s geriye: \\(10^{${tex(back(1))}}\\); 5 s geriye: \\(10^{${tex(back(5))}}\\).`,
-        en: `1 s back: \\(10^{${tex(back(1))}}\\); 5 s back: \\(10^{${tex(back(5))}}\\).`,
+        tr: `1 s geriye: ${ratio(back(1))}; 5 s geriye: ${ratio(back(5))}.`,
+        en: `1 s back: ${ratio(back(1))}; 5 s back: ${ratio(back(5))}.`,
       });
   } else {
     gradPlot.set([], [-8, 0.5]);
@@ -385,8 +391,8 @@ function drawAll(): void {
   drawEigen();
   const status = hist.length
     ? T({
-        tr: `Epoch ${hist.length}: doğrulama NRMSE ${nf(hist[hist.length - 1].val, 3)}, test kaydı 17'de ${nf(nrmse(lines[0].values, test17.y), 3)}.`,
-        en: `Epoch ${hist.length}: validation NRMSE ${nf(hist[hist.length - 1].val, 3)}, ${nf(nrmse(lines[0].values, test17.y), 3)} on test record 17.`,
+        tr: `Epoch ${hist.length}: doğrulama NRMSE ${nf(hist[hist.length - 1].val, 3)}, doğrulama kaydı 17'de ${nf(nrmse(lines[0].values, validation17.y), 3)}.`,
+        en: `Epoch ${hist.length}: validation NRMSE ${nf(hist[hist.length - 1].val, 3)}, ${nf(nrmse(lines[0].values, validation17.y), 3)} on validation record 17.`,
       })
     : T({ tr: "Hazır. Ayarları seçip eğitimi başlatın.", en: "Ready. Pick the settings and start training." });
   if (!running) setStatus(status);
@@ -470,7 +476,7 @@ async function train(): Promise<void> {
     drawAll();
     estimate();
   }
-  // stopped before the first epoch ended: a half-trained network with no history would read as untrained
+  // Before the first completed epoch there is no trained state to display.
   if (trainer.epoch === 0) {
     trainer = null;
     eigPath = [];
@@ -492,5 +498,5 @@ document.addEventListener("tab-shown", (e) => {
   if ((e as CustomEvent).detail === "train") begin();
 });
 document.addEventListener("lang-change", () => {
-  if (started && !running) render();
+  if (started) render();
 });

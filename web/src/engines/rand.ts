@@ -10,6 +10,10 @@ export class Rand {
     this.a = seed | 0;
   }
 
+  clone(): Rand {
+    return new Rand(this.a);
+  }
+
   uniform(): number {
     this.a = (this.a + 0x6d2b79f5) | 0;
     let t = Math.imul(this.a ^ (this.a >>> 15), 1 | this.a);

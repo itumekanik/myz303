@@ -213,6 +213,20 @@ test.describe("chapter 7: attention", () => {
     void errors;
   });
 
+  test("training: the test and validation example use the same best epoch even if the last one is worse", async ({ page, errors }) => {
+    test.setTimeout(180_000);
+    await open(page, "attention.html#egitim");
+    const root = page.locator("#aw-root");
+    await root.locator('.eb-chip[data-branch="hidrolik"]').click();
+    await root.locator("#aw-epochs").fill("15");
+    await root.locator("#aw-go").click();
+    await expect(root.locator(".eb-busy")).toContainText("14. turun ağırlıkları saklandı", { timeout: 160_000 });
+    await expect(root.locator(".ei-big")).toContainText("14. tur");
+    await expect(root).toContainText('"döşeme" gizli');
+    await expect(root.locator(".at-guess-word").nth(2)).toHaveText("beton");
+    void errors;
+  });
+
   test("train-only comparison: keyboard access, shared test targets and a second model's guess", async ({ page, errors }) => {
     await open(page, "attention.html#egitim");
     const summary = page.locator("#aw-clean-toggle");
@@ -228,6 +242,11 @@ test.describe("chapter 7: attention", () => {
     await expect(page.locator("#aw-clean .at-guesses li")).toHaveCount(5);
     await page.locator('#lang-switch [data-lang="en"]').click();
     await expect(model).toHaveValue("uniform_nopos");
+    // Trigger a re-render without moving focus to a language button.
+    await model.focus();
+    await page.evaluate(() => document.querySelector<HTMLButtonElement>('#lang-switch [data-lang="tr"]')!.click());
+    await expect(model).toBeFocused();
+    await page.locator('#lang-switch [data-lang="en"]').click();
     await expect(page.locator("#aw-clean-answer")).toContainText("is at rank");
     void errors;
   });

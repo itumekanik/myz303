@@ -144,8 +144,8 @@ const CODE = [
             {
               at: "VAL_SHARE = 0.2",
               text: {
-                tr: "Her şehrin karelerinin beşte biri doğrulamaya ayrılır (Bölüm 2'deki gibi).",
-                en: "A fifth of every city's tiles is kept for validation (as in chapter 2).",
+                tr: "Referans koşuda her şehrin karelerinin yaklaşık beşte biri doğrulamaya ayrılır. Şehirlerin tümü eğitimde de görülür.",
+                en: "The reference run reserves about a fifth of each city's tiles for validation. All cities also appear in training.",
               },
             },
             {
@@ -371,6 +371,28 @@ const CODE = [
         },
       },
       {
+        callout: "tip",
+        title: { tr: "Model hiç görmediği bir şehirde ne yapar?", en: "How well does the model transfer to an unseen city?" },
+        text: {
+          tr: "Önbellekteki aynı kareler ve OSM kayıtlarıyla Paris’i son teste ayırın. Diğer üç şehrin doğrulama sonuçlarıyla ayarları seçin. Ardından Paris’i bir kez ölçün. Vegas, Shanghai ve Khartoum için baştan eğiterek tekrarlayın. Dört skoru ayrı raporlayın. Bu deneyin sonuçları paketli modelin skorlarından ayrıdır.",
+          en: "Use the cached tiles and OSM records. Reserve Paris for the final test, choose settings on validation tiles from the other three cities and measure Paris once. Retrain for each of Vegas, Shanghai and Khartoum in turn. Report all four scores separately from the bundled model.",
+        },
+      },
+      {
+        term: "PowerShell",
+        lines: [
+          "$ python YOLO_SpaceNet_data.py --hold-out Paris",
+          "$ python YOLO_SpaceNet.py train seg --hold-out Paris",
+          "$ python YOLO_SpaceNet.py val seg --hold-out Paris",
+        ],
+      },
+      {
+        p: {
+          tr: "Ayrı bir deneyde tüm komutlara <code>--metric-masks</code> ekleyin. Yol genişliklerini metreyle hesaplayıp anlamsal maskelerde çokgen boşluklarını ve adacıkları korur. Nesne etiketleri dış sınırı izler. Önce yalnızca şehir ayrımını, sonra aynı ayrımda maske değişimini karşılaştırın. Deney dizinleri <code>city</code> ve <code>metric</code> altındadır.",
+          en: "In a separate experiment add <code>--metric-masks</code> to every command. This buffers roads in metres and preserves holes and islands in semantic masks. Instance labels follow the outer outline. Compare the city split first, then change the masks on that same split. Experiments use separate <code>city</code> and <code>metric</code> folders.",
+        },
+      },
+      {
         file: {
           source: D,
           from: "def make_datasets(",
@@ -379,8 +401,8 @@ const CODE = [
             {
               at: "rng.shuffle(ms)",
               text: {
-                tr: "Ayrım şehir şehir yapılır: her şehir hem eğitimde hem doğrulamada yer alır.",
-                en: "The split is made city by city: every city appears in both training and validation.",
+                tr: "Varsayılan ayrımda her şehir hem eğitimde hem doğrulamada yer alır. --hold-out ile bir şehir yalnızca son teste ayrılır.",
+                en: "By default, every city appears in training and validation. With --hold-out, one city is reserved for the final test.",
               },
             },
             {
@@ -518,6 +540,12 @@ const CODE = [
     id: "yc-val",
     title: { tr: "Ölçmek", en: "Measuring" },
     blocks: [
+      {
+        p: {
+          tr: "Ölçüm çıktısının başında ağırlık dosyasının yolunu kontrol edin. Sıfırdan eğitim koşusu için <code>val seg --scratch</code> kullanın. Aynı seçenek <code>curves</code>, <code>predict</code> ve <code>export</code> için de geçerlidir.",
+          en: "Check the weights path printed before the metrics. Use <code>val seg --scratch</code> for the run trained from scratch. The same flag works for <code>curves</code>, <code>predict</code> and <code>export</code>.",
+        },
+      },
       { file: { source: M, from: "def val(task", to: '    print(f"confusion matrix' } },
       {
         term: "PowerShell",
@@ -548,8 +576,8 @@ const CODE = [
     blocks: [
       {
         p: {
-          tr: R`<code>retina_masks=True</code> maskeleri görüntünün kendi boyunda verir; böylece alan doğrudan görüntü pikseli × yer örnekleme aralığı (GSD) ile hesaplanır. SpaceNet kareleri GSD'lerini JSON'larından bilir; başka bir görüntü için <code>--mpp</code> verin.`,
-          en: R`<code>retina_masks=True</code> gives the masks at the image's own size, so the area is simply image pixels × the ground sampling distance (GSD). SpaceNet tiles know their GSD from their JSON; for another image pass <code>--mpp</code>.`,
+          tr: R`<code>retina_masks=True</code> maskeleri görüntünün kendi boyunda verir. Maskede N piksel, yatay ve düşey yer örnekleme aralıkları gₓ ve gᵧ (m/piksel) ise alan <b>N × gₓ × gᵧ</b> olur. 100 piksel için 0,2 × 0,3 ölçekte 6 m², 0,3 × 0,3 ölçekte 9 m², 0,6 × 0,6 ölçekte 36 m² buluruz. Çatı izdüşümü gerçek bina tabanından farklı olabilir. Özgün SpaceNet karesinin JSON kaydı kullanılır. Başka bir görüntüde iki eksenin ölçeği aynı ve biliniyorsa bu değeri <code>--mpp</code> ile verin. Ölçeksiz görüntüde piksel sayısını ve kaplama oranını okuyun.`,
+          en: R`<code>retina_masks=True</code> returns masks at the original size. For N mask pixels and horizontal and vertical ground sampling distances gₓ and gᵧ in metres per pixel, area is <b>N × gₓ × gᵧ</b>. For 100 pixels, 0.2 × 0.3 gives 6 m², 0.3 × 0.3 gives 9 m², and 0.6 × 0.6 gives 36 m². Projected roofs can differ from actual building footprints. Original SpaceNet tiles use their JSON metadata. For other images pass <code>--mpp</code> only if both axes have the same known scale. Without scale, report pixel counts and coverage.`,
         },
       },
       { file: { source: M, from: "def metres_per_pixel(", to: '    print(f"drawn into {out}")' } },
@@ -557,11 +585,12 @@ const CODE = [
         term: "PowerShell",
         lines: [
           `$ .venv\\Scripts\\python.exe ${M} predict data/yolo/seg/images/val/Paris_img637.jpg`,
-          "  1  building     score 0.84  area     83.8 m²",
-          "  2  building     score 0.82  area     78.4 m²",
+          "one pixel = 0.197 m × 0.301 m",
+          "  1  building     score 0.84  area 83.8 m²",
+          "  2  building     score 0.82  area 78.4 m²",
           "…",
-          " 47  building     score 0.26  area     67.5 m²",
-          "one pixel = 0.197 m × 0.301 m; building footprint 4659 m² of 25048 m²: built-up ratio 18.6%",
+          " 47  building     score 0.26  area 67.5 m²",
+          "projected building masks … (coverage 18.6%). Roof projections do not verify ground footprints.",
         ],
       },
       { links: [{ tab: "detect" }, { tab: "math", section: "ym-area" }] },

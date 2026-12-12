@@ -249,6 +249,32 @@ describe("rnn: what the linear network says about the building", () => {
     assert.ok(Math.abs(pd.zeta - 0.05) < 0.003, `ζ = ${pd.zeta}`);
   });
 
+  it("retains the last completed epoch on cancellation, including Adam and the next shuffle", () => {
+    const create = () =>
+      new Trainer({
+        kind: "linear",
+        H: 2,
+        building: ELASTIC,
+        records: 100,
+        options: { lr: 0.01, batch: 8, clip: 1, window: 0 },
+        seed: 7,
+      });
+    const control = create();
+    const resumed = create();
+    finish(control.epochSteps());
+    finish(resumed.epochSteps());
+    for (const interruptedAt of [81, 113]) {
+      const interrupted = resumed.epochSteps();
+      for (let i = 0; i < interruptedAt; i++) assert.equal(interrupted.next().done, false);
+      assert.equal(resumed.epoch, 1);
+      assert.equal(resumed.history.length, 1);
+      assert.deepEqual(resumed.model.params, control.model.params);
+      assert.deepEqual(resumed.opt, control.opt);
+    }
+    assert.equal(finish(resumed.epochSteps()).val, finish(control.epochSteps()).val);
+    assert.deepEqual(resumed.model.params, control.model.params);
+  });
+
   it("trains a linear RNN in the browser's way and it finds the period", () => {
     const trainer = new Trainer({
       kind: "linear",

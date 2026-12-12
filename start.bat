@@ -42,7 +42,16 @@ if errorlevel 1 goto fail
 
 :run
 rem Panel, web\ klasorunden derlenen sayfalari (web\dist) sunar; ilk seferde derlenir
-if exist "web\dist\index.html" goto serve
+if not exist "web\dist\index.html" goto missing
+"%VENV_PY%" web\tools\site_release.py check
+if not errorlevel 1 goto serve
+where npm >nul 2>nul
+if errorlevel 1 goto serve
+choice /C EH /T 15 /D H /M "Sayfalar yeniden derlensin mi? E = yeniden derle, H = mevcut surumu ac"
+if errorlevel 2 goto serve
+goto build
+
+:missing
 echo Sayfalar henuz derlenmemis (web\dist). Derleniyor, ilk seferde bir iki dakika surer...
 where npm >nul 2>nul
 if errorlevel 1 (
@@ -51,6 +60,7 @@ if errorlevel 1 (
     echo icindekileri dogrudan web\dist klasorune acin: index.html web\dist icinde olmali.
     goto fail
 )
+:build
 pushd web
 call npm ci
 if errorlevel 1 goto buildfail
@@ -59,7 +69,7 @@ if errorlevel 1 goto buildfail
 popd
 
 :serve
-echo SimpleCNN paneli baslatiliyor... Kapatmak icin bu pencerede Ctrl+C tuslarina basin.
+echo Ders haritasi baslatiliyor... CNN kisayolu: start.bat --cnn. Kapatmak icin Ctrl+C tuslarina basin.
 echo.
 "%VENV_PY%" dashboard.py %*
 if errorlevel 1 goto fail

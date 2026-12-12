@@ -97,3 +97,22 @@ it("does not verify an unavailable or malformed citation and preserves explicit 
 it("deliberately leaves relevance to the question outside the literal check", () => {
   assert.equal(draft("9", "Arşivde 9 klasör kaldı.", "Arşivde kaç rozet kaldı?").verdict, "pass");
 });
+
+it("checks the entire quantity including grouping, separated signs and engineering units", () => {
+  for (const space of [" ", "\u00a0", "\u202f"]) {
+    const source = `Yük 1${space}500 kg.`;
+    const partial = draft("500 kg", source, "Kaç kg?");
+    assert.equal(partial.verdict, "block");
+    assert.deepEqual(partial.sourceAmounts, [`1${space}500 kg`]);
+    assert.equal(draft("1500 kg", source, "Kaç kg?").verdict, "pass");
+    assert.equal(draft("8 m", `Kot −${space}8 m.`, "Kaç m?").verdict, "block");
+    assert.equal(draft("-8 m", `Kot −${space}8 m.`, "Kaç m?").verdict, "pass");
+  }
+  assert.equal(draft("8", "Basınç 8 MPa.", "Kaç kPa?").verdict, "block");
+  assert.equal(draft("8 mPa", "Basınç 8 MPa.", "Kaç MPa?").verdict, "block");
+  assert.equal(draft("8 MPa", "Basınç 8 MPa.", "Kaç MPa?").verdict, "pass");
+  assert.equal(draft("8", "Basınç 8 psi.", "Kaç psi?").verdict, "review");
+  assert.equal(draft("8", "Basınç 8 psi.", "Basınç neydi?").verdict, "review");
+  assert.equal(draft("500 g", "Kütle 500 kg.", "Kaç kg?").verdict, "block");
+  assert.equal(draft("500 kg", "Kütle 500 kg.", "Kaç kg?").verdict, "pass");
+});

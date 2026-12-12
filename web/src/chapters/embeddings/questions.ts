@@ -270,17 +270,14 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
               },
             },
             {
-              text: { tr: "Onları sözlüğe ekleyip hemen öğrenir", en: "It adds them to the vocabulary and learns them at once" },
+              text: { tr: "Her biri için sözlüğe yeni bir vektör ekleyip öğrenir", en: "It adds and learns a new vector for each word" },
               why: {
                 tr: "Sözlük ve vektör tablosu eğitimden önce sabitlenir: görülmemiş bir kelimenin satırı yoktur.",
                 en: "The vocabulary and the table of vectors are fixed before training: a word never seen has no row.",
               },
             },
             {
-              text: {
-                tr: 'Hepsini tek bir "bilinmeyen" token\'ına (UNK) çevirir; aralarındaki fark kaybolur',
-                en: 'It turns them all into one "unknown" token (UNK); the difference between them is lost',
-              },
+              text: { tr: "Tümünü aynı bilinmeyen kelime simgesine (UNK) eşler", en: "It maps them all to the same unknown token (UNK)" },
             },
           ],
           answer: 3,
@@ -520,7 +517,10 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Türkçe metinde daha çok kelime var", en: "The Turkish text has more words" },
+              text: {
+                tr: "Türkçe metin aynı içeriği daha çok kelimeyle anlatır",
+                en: "The Turkish text uses more words to express the same content",
+              },
               why: {
                 tr: "Tersine: aynı içerik Türkçede 28.934, İngilizcede 43.132 kelime. Türkçe kelimeler uzun ama sayıca az.",
                 en: "The other way round: the same content is 28,934 words in Turkish and 43,132 in English. Turkish words are long but fewer.",
@@ -528,19 +528,25 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
             },
             {
               text: {
-                tr: "İngilizce metinden öğrenilen birleştirmeler Türkçe köklere ve eklere uymaz; Türkçe kelimeler küçük parçalara bölünür",
-                en: "The merges learned from English text do not fit Turkish roots and suffixes; Turkish words are cut into small pieces",
+                tr: "İngilizce BPE’nin öğrendiği parçalar Türkçe eklere iyi uymaz",
+                en: "The merges learned by English BPE are a poor fit for Turkish suffixes",
               },
             },
             {
-              text: { tr: "İngilizce BPE ş, ğ, ı gibi harfleri atar", en: "The English BPE drops letters like ş, ğ and ı" },
+              text: {
+                tr: "İngilizce BPE ş, ğ, ı gibi harfleri metinden çıkarır",
+                en: "English BPE removes letters such as ş, ğ and ı from the text",
+              },
               why: {
                 tr: "Tanımadığı harfler atılmaz, tek başına bir parça olur. Maliyetin asıl kaynağı tanımadığı harf dizileridir.",
                 en: "Letters it does not know are not dropped; they become pieces of their own. The cost comes mainly from runs of letters it does not know.",
               },
             },
             {
-              text: { tr: "Türkçe alfabede daha çok harf var", en: "The Turkish alphabet has more letters" },
+              text: {
+                tr: "Türkçe alfabenin daha çok harf içermesi yeterlidir",
+                en: "The larger Turkish alphabet accounts for the difference",
+              },
               why: {
                 tr: "29 harfe karşı 26: bu fark token sayısını iki katına çıkaramaz.",
                 en: "29 letters against 26: that cannot double the number of tokens.",
@@ -782,7 +788,7 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
               },
             },
             {
-              text: { tr: "Sık kelimeler atılır", en: "Frequent words are dropped" },
+              text: { tr: "En sık geçen kelimeler sözlükten çıkarılır", en: "The most frequent words are removed from the vocabulary" },
               why: {
                 tr: "Satırlar, yani kelimeler aynı kalır; azalan sütunlardır, yani boyutlar.",
                 en: "The rows, that is the words, stay; what shrinks are the columns, that is the dimensions.",
@@ -790,12 +796,12 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
             },
             {
               text: {
-                tr: "Benzer bağlamlarda geçen kelimeler, hiç birlikte geçmeseler de yakın vektörler alır",
-                en: "Words that occur in similar contexts get close vectors, even if they never occur together",
+                tr: "Benzer bağlamlar, birlikte geçmeyen kelimeleri de yakınlaştırabilir",
+                en: "Similar contexts can bring words closer even if they never co-occur",
               },
             },
             {
-              text: { tr: "Her boyut bir dala karşılık gelir", en: "Every dimension stands for a branch" },
+              text: { tr: "Her boyut tek bir mühendislik dalını temsil eder", en: "Each dimension represents one branch of engineering" },
               why: {
                 tr: "SVD dalları bilmez: ilk yön bile kelimelerin sıklığını taşır. Dallar haritada sonradan ayrışır.",
                 en: "SVD does not know the branches: even the first direction carries the words' frequency. The branches part later, on the map.",
@@ -1067,7 +1073,10 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
           },
           options: [
             {
-              text: { tr: "Eğitimlerden biri başarısız olmuş", en: "One of the trainings failed" },
+              text: {
+                tr: "Eğitimlerden biri kelime ilişkilerini öğrenememiştir",
+                en: "One training run failed to learn word relationships",
+              },
               why: {
                 tr: "Hizalandıktan sonra 0,91 ve komşuların %58'i ortak: ikisi de anlamlı bir uzay kurmuş.",
                 en: "After the alignment it is 0.91, and 58% of the neighbours are shared: both built a meaningful space.",
@@ -1081,7 +1090,7 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
               },
             },
             {
-              text: { tr: "Tohum değişince derlem de değişmiş", en: "With the seed, the corpus changed too" },
+              text: { tr: "Tohum değişince eğitim derlemi de değişmiştir", en: "Changing the seed also changed the training corpus" },
               why: {
                 tr: "Derlem aynı; yalnızca başlangıç vektörleri ve çekilen rastgele sayılar değişti.",
                 en: "The corpus is the same; only the starting vectors and the random numbers drawn changed.",
@@ -1089,8 +1098,8 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
             },
             {
               text: {
-                tr: "İki uzay farklı yönlere dönük; vektörler doğrudan karşılaştırılamaz",
-                en: "The two spaces face different ways; the vectors cannot be compared directly",
+                tr: "Vektörler farklı koordinat sistemlerinde ifade edilmiştir",
+                en: "The vectors are expressed in different coordinate systems",
               },
             },
           ],
@@ -1110,19 +1119,22 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
           options: [
             {
               text: {
-                tr: "Her kelimeye tek vektör düşer; iki anlamın bağlamları o tek vektörde karışır",
-                en: "Every word gets a single vector; the contexts of both meanings mix in it",
+                tr: "İki anlamın bağlamları aynı kelime vektöründe birleşir",
+                en: "The contexts of both senses mix in a single word vector",
               },
             },
             {
-              text: { tr: "Model hatalı eğitilmiş", en: "The model was trained badly" },
+              text: {
+                tr: "Eğitim hataları iki farklı kelime grubunu karıştırmıştır",
+                en: "Training errors have mixed two distinct groups of words",
+              },
               why: {
                 tr: "Komşular iki anlamın her biri için anlamlı; sorun modelde değil, kelime başına tek vektörde.",
                 en: "The neighbours make sense for each of the two meanings; the problem is not the model but one vector per word.",
               },
             },
             {
-              text: { tr: 'Derlemde "şerit" çok az geçiyor', en: '"şerit" occurs too rarely in the corpus' },
+              text: { tr: "Derlemde “şerit” güvenilir bir vektör için az geçer", en: "“Şerit” occurs too rarely for a reliable vector" },
               why: {
                 tr: "127 kez geçiyor: 47'si Ölçme bilgisinde, 41'i Ulaştırma ve trafikte.",
                 en: "It occurs 127 times: 47 in surveying, 41 in transport and traffic.",
@@ -1130,8 +1142,8 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
             },
             {
               text: {
-                tr: "Bu yalnızca word2vec'te olur; sayım modeli iki anlamı ayırır",
-                en: "This happens only with word2vec; the counting model separates the two meanings",
+                tr: "Sayım modeli iki anlamı ayırır, word2vec onları birleştirir",
+                en: "The count model separates both senses and word2vec merges them",
               },
               why: {
                 tr: "Sayım modeli de kelime başına tek vektör verir; onun komşularında da iki anlam karışık (taşıt, gerginlik).",

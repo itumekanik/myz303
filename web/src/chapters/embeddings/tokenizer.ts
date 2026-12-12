@@ -42,6 +42,7 @@ const EXAMPLES: { text: string; label: { tr: string; en: string }; lang: Lang }[
     label: { tr: "Aynı cümle İngilizce", en: "The same in English" },
     lang: "en",
   },
+  { text: "kür kürü kürünün", label: { tr: "Kür ve ekleri", en: "Curing and suffixes" }, lang: "tr" },
   { text: "şantiyedeki betonarme kolonlarımızdakilerden", label: { tr: "Uzun kelimeler", en: "Long words" }, lang: "tr" },
   { text: "m² 14,5 αβ 𐐀", label: { tr: "Sayılar ve seyrek harfler", en: "Numbers and rare letters" }, lang: "tr" },
 ];

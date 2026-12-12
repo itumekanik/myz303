@@ -12,6 +12,7 @@ import {
   forward,
   lastState,
   mseGrad,
+  partsOf,
   X_SCALE,
   Y_SCALE,
   zeroState,
@@ -133,13 +134,13 @@ export interface EpochResult {
 export class Trainer {
   readonly setup: TrainSetup;
   readonly model: Model;
-  readonly opt: Adam;
+  opt: Adam;
   readonly train: Sample[];
   readonly val: Sample[];
   readonly history: EpochResult[] = [];
   epoch = 0;
   private readonly data: Scaled[];
-  private readonly rand: Rand;
+  private rand: Rand;
 
   constructor(setup: TrainSetup) {
     this.setup = setup;
@@ -162,8 +163,18 @@ export class Trainer {
 
   *epochSteps(): Generator<void, EpochResult> {
     const started = performance.now();
-    const loss = yield* trainEpoch(this.model, this.opt, this.data, this.setup.options, this.rand);
-    const score = yield* scoreSteps(this.model, this.val);
+    // A cancelled generator can be abandoned at any yield, even during validation.
+    // Publish weights, Adam moments, shuffle state and metrics together only when complete.
+    const { kind, H } = this.model;
+    const params = this.model.params.slice();
+    const candidate = { kind, H, params, p: partsOf(params, kind, H) };
+    const opt = this.opt.clone();
+    const rand = this.rand.clone();
+    const loss = yield* trainEpoch(candidate, opt, this.data, this.setup.options, rand);
+    const score = yield* scoreSteps(candidate, this.val);
+    this.model.params.set(params);
+    this.opt = opt;
+    this.rand = rand;
     this.epoch++;
     const result = { epoch: this.epoch, loss, val: score.nrmse, seconds: (performance.now() - started) / 1000 };
     this.history.push(result);

@@ -13,6 +13,12 @@ interface PlaygroundPoint extends Point {
   validation?: boolean;
 }
 
+/** Same square for the samples, hidden maps and keyboard coordinates, with room for markers. */
+export function playgroundRadius(points: readonly Point[]): number {
+  const extent = points.reduce((r, p) => Math.max(r, Math.abs(p.x[0]), Math.abs(p.x[1])), 0);
+  return Math.max(1.5, Math.ceil(extent * 1.12 * 4) / 4);
+}
+
 function makePreset(kind: PlaygroundPreset, seed: number): Point[] {
   const rand = new Rand(seed * 7919 + kind.length);
   const points: Point[] = [];

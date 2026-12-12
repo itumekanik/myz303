@@ -1,0 +1,74 @@
+.tf-architecture-body #gt-family-predict {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.tf-architecture-body #gt-family-feedback:empty {
+  display: none;
+}
+
+.tf-architecture-flow .tf-architecture-branch {
+  grid-template-rows: auto;
+  align-content: space-between;
+}
+
+.tf-architecture-flow .tf-arch-locked {
+  background: repeating-linear-gradient(135deg, var(--surface) 0 4px, var(--surface-2) 4px 8px);
+  border: 1px dashed var(--border);
+  color: var(--text-2);
+}
+
+.tf-cross {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.tf-cross svg,
+.tf-cross-labels {
+  width: min(100%, 34rem);
+}
+
+.tf-cross-labels {
+  display: grid;
+  grid-template-columns: 30% 10% 10% 50%;
+  font-family: var(--mono);
+}
+
+.tf-cross-k {
+  color: var(--accent-strong);
+}
+
+.tf-cross-v {
+  color: var(--good-text);
+}
+
+.tf-cross-q {
+  color: var(--text);
+  grid-column: 4;
+}
+
+.tf-cross path {
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  fill: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tf-cross-path {
+    stroke-dasharray: 100;
+    animation: tf-cross-enter 440ms ease-out both;
+  }
+}
+
+@keyframes tf-cross-enter {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

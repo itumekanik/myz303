@@ -89,11 +89,17 @@ function predictor(net) {
 /** The loss of one prediction. */
 function lossOne(p, y, loss = "bce") {
   if (loss === "mse") return 0.5 * (p - y) ** 2;
-  const e = 1e-12;
-  return -(y * Math.log(Math.max(p, e)) + (1 - y) * Math.log(Math.max(1 - p, e)));
+  return y === 1 ? -Math.log(p) : -Math.log1p(-p);
+}
+// Keep the logit: sigmoid can round to exactly 1 for a very confident wrong answer.
+function bceLogit(z, y) {
+  return Math.max(z, 0) - z * y + Math.log1p(Math.exp(-Math.abs(z)));
 }
 const lossOf = (net, data, loss = "bce") =>
-  data.length ? data.reduce((s, d) => s + lossOne(predict(net, d.x), d.y, loss), 0) / data.length : 0;
+  data.length ? data.reduce((s, d) => {
+    const { zs, out } = forward(net, d.x);
+    return s + (loss === "bce" ? bceLogit(zs.at(-1)[0], d.y) : lossOne(out[0], d.y, loss));
+  }, 0) / data.length : 0;
 const accuracy = (net, data) =>
   data.length ? data.filter((d) => (predict(net, d.x) > 0.5 ? 1 : 0) === d.y).length / data.length : 0;
 
@@ -191,7 +197,7 @@ function trainEpoch(net, data, { lr = 0.1, batch = data.length, loss = "bce", op
 
 /** Central differences: ∂L/∂θ ≈ (L(θ + ε) − L(θ − ε)) / 2ε, for every parameter. */
 function numericGradient(net, batch, loss = "bce", eps = 1e-5) {
-  const L0 = () => batch.reduce((s, d) => s + lossOne(predict(net, d.x), d.y, loss), 0) / batch.length;
+  const L0 = () => lossOf(net, batch, loss);
   return net.layers.map((L) => {
     const nudge = (get, set) => {
       const old = get();
@@ -210,5 +216,5 @@ function numericGradient(net, batch, loss = "bce", eps = 1e-5) {
 const paramCount = (sizes) => sizes.slice(1).reduce((s, n, l) => s + n * sizes[l] + n, 0);
 
 return { ACT, sigmoid, create, clone, forward, predict, predictor, backward, gradient, apply, trainEpoch,
-  lossOne, lossOf, accuracy, numericGradient, paramCount };
+  bceLogit, lossOne, lossOf, accuracy, numericGradient, paramCount };
 })();

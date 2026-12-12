@@ -50,8 +50,8 @@ const INTRO = {
       en: R`This chapter's model is a small [[gpt|GPT]]: four blocks, 1.07 million parameters. It reads chapter 6's corpus as running text and learns to predict the next token at every place; it writes by making that prediction again and again. Its tokens come from chapter 6's BPE algorithm, this time on the raw text: spaces, digits and punctuation are part of the text too. Next to it a small ViT shows that the same blocks can read images of digits as well.`,
     },
     {
-      tr: R`İlk durak <a href="#" data-go="theory:gt-family">2017'nin çeviri modeli</a>. Bir hedef parçasının hangi bilgiyi okuyabildiğini izleyin ve GPT ile BERT'e geçin. Ardından <a href="#" data-go="generate">Üretim</a>'de kendi başlangıcınızı devam ettirin. <a href="#" data-go="chat">GPT ve Sohbet</a>'te ham GPT ile soru-cevap için ince ayarlanmış kopyasını karşılaştırın.`,
-      en: R`Start with <a href="#" data-go="theory:gt-family">the 2017 translation model</a>. Follow what each target piece can read, then switch to GPT and BERT. Continue your own prompt in <a href="#" data-go="generate">Generate</a>. In <a href="#" data-go="chat">GPT and Chat</a>, compare the base GPT with a copy fine-tuned for question answering.`,
+      tr: R`İlk durak <a href="#" data-go="theory:gt-family">2017'nin çeviri modeli</a>. Bir hedef parçasının hangi bilgiyi okuyabildiğini izleyin ve GPT ile BERT'e geçin. Ardından <a href="#" data-go="generate">Üretim</a>'de kendi başlangıcınızı devam ettirin. <a href="#" data-go="chat">Sohbet</a>'te ham GPT ile soru-cevap için ince ayarlanmış kopyasını karşılaştırın.`,
+      en: R`Start with <a href="#" data-go="theory:gt-family">the 2017 translation model</a>. Follow what each target piece can read, then switch to GPT and BERT. Continue your own prompt in <a href="#" data-go="generate">Generate</a>. In <a href="#" data-go="chat">Chat</a>, compare the base GPT with a copy fine-tuned for question answering.`,
     },
   ],
   compare: {

@@ -257,8 +257,27 @@ export function createProgress(chapter: string, ids: readonly string[], store: S
 
 /** For the start page, which does not load the questions. Null until something is finished. */
 export function chapterSummary(chapter: string, store: Store | null = browserStore()): { total: number; done: number } | null {
+  const summary = chapterProgress(chapter, store);
+  return summary && { total: summary.total, done: summary.done };
+}
+
+export function chapterProgress(chapter: string, store: Store | null = browserStore()) {
   const saved = readAll(store)[chapter];
   if (!saved || !Number.isInteger(saved.total) || saved.total <= 0 || !saved.answers || typeof saved.answers !== "object") return null;
   const done = Math.min(saved.total, Object.values(saved.answers).filter(validAnswer).length);
-  return done ? { total: saved.total, done } : null;
+  const correct = Math.min(
+    done,
+    Object.values(saved.answers)
+      .filter(validAnswer)
+      .filter((a) => a.status === "correct").length,
+  );
+  return done ? { total: saved.total, done, correct, review: done - correct } : null;
+}
+
+export function hasCourseSummary(store: Store | null = browserStore()): boolean {
+  try {
+    return store?.getItem("rag-finish-v1") === "1";
+  } catch {
+    return false;
+  }
 }

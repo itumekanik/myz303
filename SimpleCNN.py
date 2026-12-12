@@ -225,13 +225,13 @@ def train_epoch(model: nn.Module,
         optimizer.step()
 
         # Training accuracy calculation
-        total_train_loss += loss.item()
+        total_train_loss += loss.item() * labels.size(0)
         _, predicted = outputs.max(1)
         correct_train += predicted.eq(labels).sum().item()
         total_train += labels.size(0)
 
     epoch_accuracy = 100 * correct_train / total_train
-    epoch_loss = total_train_loss / len(data_loader)
+    epoch_loss = total_train_loss / total_train
 
     return epoch_accuracy, epoch_loss
 

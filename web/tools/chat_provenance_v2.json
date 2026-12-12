@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "supersedes": ["chat_curriculum.json#provenance", "chat_assessment.json#provenance"],
+  "scope": "This correction applies to the archived conversation exercises and their assessment. Original files and trained checkpoints are retained for reproducibility.",
+  "creation": "The Turkish questions, reference replies and fictional records were generated with Codex for the course. The historical claim of manual authorship is inaccurate.",
+  "technicalReview": "Automated checks compare archived file fingerprints, assigned splits, model dependencies and evaluation identifiers. No independent expert review of the answers is documented.",
+  "evaluation": "Course rubrics and archived model outputs provide task-specific measurements on the listed cases. They do not establish general construction expertise or independent validation.",
+  "sha256Lf": {
+    "chat_curriculum.json": "e209ea2b3f8dd51c7f4c46f01844e65ddf3b6f71806dfd06274e4c675e64e9b2",
+    "chat_assessment.json": "779d4c77e5e08977f65c540a211ac9c5b6a62b6013abc81371645a412ee76c38",
+    "chat_assessment_previous.json": "fdcba1af93142398105340849aa5b5e4ac3259bb534e394254bd5134ddc36e25",
+    "chat_evidence_previous.json": "bfeacb63b29ece5fbb937ecd6d164ac4422b3ef61030d03174cc66fc855a25c1",
+    "transformer-chat.js": "275e9ef2c176b9977c4ea369e1d7b3653fd93a0192791e5db582e8d55930fa51",
+    "transformer-citations.js": "16b775fea58933dd193d20e24f46c0861f34565b0ce82f435bcf7f16164a8fa4",
+    "transformer-evidence-first.js": "c31a32e92c51954529288930dd1045f2b5620331fbbfbb65d250ce762d6347d9"
+  }
+}
