@@ -10,10 +10,15 @@ The site shows the newest version here at the bottom of the start page and of th
 page title, top left). To release one, add a section below with the version and the date, set the
 same version in `web/package.json`, and push to `main`. The build fails if the two differ.
 
-## [Unreleased]
+## [1.11.0] - 2026-12-13
 
 ### Added
 
+- Each of the nine chapters now links to a worked calculation. Pause, rewind or step through
+  the model's intermediate values, from a perceptron update to the terms behind a passage score.
+  The new playback controls also support arrow keys, Home and End.
+- A two-input AND and XOR experiment on the course map, a prediction to check in each chapter
+  and a direct link to the corresponding practice activity.
 - **Chapter 9, retrieval and evidence-based answers (RAG):** fictional field notes searched with
   TF-IDF and word2vec; the same GPT answers with no source, with the retrieved passages and with the
   known relevant passage. A claim is checked against its source sentence: a sentence-ID model, a
@@ -40,6 +45,9 @@ same version in `web/package.json`, and push to `main`. The build fails if the t
 
 ### Fixed
 
+- Corrected worked examples and clarified the Turkish and English explanations of loss,
+  normalization, attention, causal masking and source evidence. Search now distinguishes a
+  zero cosine score from an undefined similarity.
 - Pages no longer freeze while the GPT reads a long prompt; results, predictions and nested labs
   survive a language switch; run buttons keep the keyboard focus; double clicks no longer start and
   stop a run at once.
