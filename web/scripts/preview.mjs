@@ -189,7 +189,9 @@ export function list() {
   if (!all.length) console.log("No previews. Build one with: npm run stage -- build main");
   for (const p of all) {
     const mark = chosen?.name === p.name ? "  ← approved" : "";
-    console.log(`${p.name.padEnd(36)} ${p.version ?? "?"}  ${p.builtAt.slice(0, 16).replace("T", " ")}  ${p.subject}${mark}`);
+    console.log(
+      `${p.name.padEnd(36)} ${p.version ?? "?"}  ${new Date(p.builtAt).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })}  ${p.subject}${mark}`,
+    );
   }
   console.log(`\n${PUBLISH}/main (what GitHub Pages publishes, as last fetched): ${live}`);
 }
