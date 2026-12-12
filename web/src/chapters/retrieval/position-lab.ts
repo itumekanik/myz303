@@ -3,6 +3,7 @@ import { loadEvidenceFirstFile } from "../../engines/transformer/evidence-first.
 import { loadPointerModel } from "../../engines/transformer/evidence-pointer.ts";
 import { h } from "../../shared/core.js";
 import { T } from "../../shared/plots.ts";
+import { isBusy, setBusy } from "../../shared/ui.ts";
 import { CASES, PASSAGES } from "./cases.ts";
 import { finishReply, type FinishRun } from "./compare-retrievers.ts";
 
@@ -100,6 +101,7 @@ export function positionLab(): HTMLElement {
   }
 
   run.addEventListener("click", async () => {
+    if (isBusy(run)) return;
     const missing = controls.find((control) => !control.value);
     if (missing) {
       feedback.textContent = T({ tr: "Önce her iki dizilişte de kanıtı seçin.", en: "First choose the evidence in both orders." });
@@ -107,7 +109,7 @@ export function positionLab(): HTMLElement {
       return;
     }
     const cancelled = () => !panel.isConnected;
-    run.disabled = true;
+    setBusy(run, true); // keeps the keyboard focus while it runs
     feedback.textContent = T({ tr: "Cümle sıraları karşılaştırılıyor…", en: "Comparing sentence orders…" });
     try {
       const [{ model }, { assessment }] = await Promise.all([loadPointerModel(), loadEvidenceFirstFile()]);
@@ -131,7 +133,7 @@ export function positionLab(): HTMLElement {
           en: "The comparison could not finish. Try again.",
         });
     } finally {
-      run.disabled = false;
+      setBusy(run, false);
     }
   });
   render();

@@ -7,9 +7,11 @@ test("sentence order: the same evidence moves to a new ID, and citation accuracy
   await lab.locator("summary").click();
   await lab.locator("#rr-position-0").selectOption("P1.1");
   await lab.locator("#rr-position-1").selectOption("P1.1");
-  await lab.getByRole("button").click();
+  await lab.getByRole("button").focus();
+  await page.keyboard.press("Enter");
   const score = lab.locator("[data-position-score]");
   await expect(score).toContainText("siz 1/2, GPT 2/2", { timeout: 60_000 });
+  await expect(lab.getByRole("button")).toBeFocused(); // aria-disabled while it ran, not disabled (reviews/13)
   await expect(score).toContainText("21 yanıtın 18 tanesinde P1.1");
   await lab.locator("#rr-position-1").selectOption("P1.2");
   await expect(score).toContainText("siz 2/2, GPT 2/2");

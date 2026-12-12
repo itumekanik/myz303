@@ -1,6 +1,9 @@
 import { withEvidence, type CivilAnswer } from "../engines/transformer/civil.ts";
 import { h } from "./core.js";
 import { T } from "./plots.ts";
+import { doublePress } from "./ui.ts";
+
+const secondPress = doublePress();
 
 export const CURE = "Beton kürünün amacı nedir?";
 export const civilNotice = () =>
@@ -51,8 +54,8 @@ export function evidenceCard(result: CivilAnswer) {
                 })
               : exact
                 ? T({
-                    tr: "GPT’ye pasaj verildi. Ürettiği metin alıntıyla birebir eşleşti.",
-                    en: "GPT received the passage and reproduced the quotation verbatim.",
+                    tr: "GPT’ye pasaj verildi ve ürettiği metin alıntıyla birebir eşleşti. Model bu cümleyi eğitimde görmüş olabilir; ayrıntısı aşağıda.",
+                    en: "GPT received the passage and its text matched the quotation verbatim. The model may have seen this sentence in training; see below.",
                   })
                 : input
                   ? T({
@@ -74,8 +77,8 @@ export function evidenceCard(result: CivilAnswer) {
                 h("p", {
                   class: "sub",
                   text: T({
-                    tr: "Arama kuralı kaynak cümlesini seçer. İnşaat GPT’sinden ayrıca eğitilen alıntı modeli bu cümleyi yeniden yazmayı dener. Kopyalama başarısı ile doğru kaynağı bulma başarısını ayrı değerlendirin.",
-                    en: "Search rules select the sentence. A copy of the civil GPT, further tuned for quotations, tries to reproduce it. Assess copying and retrieval separately.",
+                    tr: "Arama kuralı kaynak cümlesini seçer. İnşaat GPT’sinden ayrıca eğitilen alıntı modeli bu cümleyi yeniden yazmayı dener. Bu model sözlük cümlelerinin çoğunu eğitimde hedef olarak gördü: değerlendirmede, eğitimde görmediği sekiz cümlenin yalnızca ikisini birebir yazdı; pasajdaki kelimeleri değiştirdiğimiz bir denemede de eğitimdeki kelimeleri yazdı. Birebir eşleşme, cümleyi pasajdan okuduğunu göstermez. Kopyalamayı ve doğru kaynağı bulmayı ayrı değerlendirin.",
+                    en: "Search rules select the sentence. A copy of the civil GPT, further tuned for quotations, tries to reproduce it. This model saw most glossary sentences as training targets: in the evaluations it copied only two of eight sentences it had not seen, and in a test where we changed words in the passage it wrote the trained words. A verbatim match does not show that it read the sentence from the passage. Assess copying and retrieval separately.",
                   }),
                 }),
                 h("p", {
@@ -165,6 +168,7 @@ export function civilPanel() {
   });
   form.addEventListener("submit", async (event: SubmitEvent) => {
     event.preventDefault();
+    if (secondPress()) return; // a double click is one press, not a start and a stop
     const id = ++current;
     if (busy || !query.trim()) {
       busy = false;

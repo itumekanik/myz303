@@ -25,6 +25,24 @@ it("passes literal counts and preserves the actual cited sentence and draft punc
   });
 });
 
+it("passes the chapter's own cited answers: 'ne kadar' asks for an amount, and days are a unit", () => {
+  // the first two RAG cases (review 13, P1): a correct, cited draft must not go to manual review
+  for (const [question, answer, text] of [
+    ["K-17 ikinci okumada ne kadar yer değiştirdi?", "18 mm", "K-17 ikinci okumada 18 mm yer değiştirdi."],
+    ["K-17 ilk okumada ne kadar yer değiştirdi?", "12 mm", "K-17 ilk okumada 12 mm yer değiştirdi."],
+    ["Numune kaç gün bekletildi?", "2 gün", "Numune 2 gün bekletildi."],
+  ]) {
+    assert.equal(draft(answer, text, question).verdict, "pass", question);
+  }
+  assert.equal(
+    draft("18 cm", "K-17 ikinci okumada 18 mm yer değiştirdi.", "K-17 ikinci okumada ne kadar yer değiştirdi?").verdict,
+    "block",
+  );
+  assert.equal(draft("2 hafta", "Numune 2 gün bekletildi.", "Numune kaç gün bekletildi?").verdict, "block");
+  // an unknown word after "kaç" may still be a unit the rule does not know
+  assert.equal(draft("3", "Depoda 3 varil kaldı.", "Depoda kaç varil kaldı?").verdict, "review");
+});
+
 it("requires the cited sentence to contain the number and unit together", () => {
   const text = "İlk ölçüm 8 kg, ikinci ölçüm 5 cm.";
   const wrong = draft("8 cm", text, "Kaç cm ölçüldü?");

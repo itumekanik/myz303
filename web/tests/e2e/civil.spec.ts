@@ -60,7 +60,7 @@ test("civil source, raw TF-IDF and corpus language remain distinct", async ({ pa
   await page.setViewportSize({ width: 360, height: 800 });
   await open(page, "retrieval.html#deneme/rr-civil");
   const panel = page.locator("#rr-civil");
-  await panel.locator("button[type=submit]").click();
+  await panel.locator("button[type=submit]").dblclick(); // a double click is one press, not a start and a stop
   await expect(panel.locator("blockquote")).toContainText("hidratasyonu", { timeout: 35000 });
   await panel.locator("input").fill("Projemde kaç kg çimento gerekir?");
   await panel.locator("button[type=submit]").click();

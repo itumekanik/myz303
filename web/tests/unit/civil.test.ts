@@ -54,6 +54,26 @@ it("does not offer a definition as a site decision, a measurement or an unrelate
     assert.equal(answer(q), undefined, q);
   assert.equal(answer("Kolon nedir?")!.entry.supplemental, true);
 });
+it("keeps the letters a reader typed: kur, kura and kuru are no kür (reviews/13)", () => {
+  // other words that fold to kur: exchange rates, a lottery, dry ground
+  for (const q of [
+    "Kurlar neden yükseldi?",
+    "Sterlin kuru nedir?",
+    "Altın kuru nedir?",
+    "Kura nedir?",
+    "Kuru zemin nedir?",
+    "Kuru karışım nedir?",
+  ])
+    assert.equal(answer(q), undefined, q);
+  // the same questions without Turkish letters still find kür, and the accusative works when the ü is typed
+  for (const q of ["kur nedir", "beton kurunun amaci nedir", "Kürü nasıl yaparız?", "Kür yapılmazsa ne olur?"])
+    assert.equal(answer(q)?.entry.term, "Kür", q);
+  assert.equal(answer("kiriste donati nedir")?.entry.term, "donatı");
+  // a heading that contains a request word is a concept, not a request
+  for (const term of ["Güvenlik katsayısı", "Birim fiyat", "Uygunluk denklemi"])
+    assert.equal(answer(`${term} nedir?`)?.entry.term.toLocaleLowerCase("tr"), term.toLocaleLowerCase("tr"));
+  assert.equal(answer("Birim fiyat kaç TL?"), undefined);
+});
 it("keeps raw TF-IDF products additive and explicitly counts words outside the index", () => {
   const words = [
     ["beton", "kürü"],

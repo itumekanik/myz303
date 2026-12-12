@@ -7,7 +7,10 @@ export interface Entry {
   passage: string;
   branch: string;
   supplemental: boolean;
+  /** the heading and its aliases as tokens, Turkish letters folded (c for ç, u for ü …) */
   forms: string[][];
+  /** the same tokens with their Turkish letters, for a question that is typed with them */
+  raw?: string[][];
 }
 
 export type Primer = [string, string, string][];
@@ -19,10 +22,21 @@ export interface CivilHit {
 }
 
 // A limited Turkish glossary matcher. Boundaries matter: "kür" cannot match "kürsü" or "kürdan".
-const fold = (s: string) => s.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ı", "i");
-function terms(text: string) {
+// A question typed without Turkish letters is compared with the headings' letters folded (kur for kür). A letter
+// the reader did type is kept: who writes "yükseldi" wrote the u of "kurlar" on purpose, so it is no "kür".
+const NONE: ReadonlySet<string> = new Set();
+const ALL: ReadonlySet<string> = new Set("çğıöşü");
+const foldExcept = (s: string, keep: ReadonlySet<string>) =>
+  [...s.toLocaleLowerCase("tr").normalize("NFC")]
+    .map((ch) => (keep.has(ch) ? ch : ch === "ı" ? "i" : ch.normalize("NFD").replace(/\p{M}/gu, "")))
+    .join("");
+const fold = (s: string) => foldExcept(s, NONE);
+/** The Turkish letters a question uses. */
+const typedLetters = (text: string): ReadonlySet<string> =>
+  new Set([...text.toLocaleLowerCase("tr").normalize("NFC")].filter((ch) => ALL.has(ch)));
+function terms(text: string, keep: ReadonlySet<string> = NONE) {
   return (
-    fold(text)
+    foldExcept(text, keep)
       .replace(/\bpas\s+payi/g, "paspayi")
       .match(/[\p{L}\p{N}]+/gu) ?? []
   );
@@ -31,15 +45,23 @@ function terms(text: string) {
 const suffix =
   /^(?:lar|ler)?(?:n?in|n?un|s?i|s?u|yi|yu|a|e|ya|ye|da|de|ta|te|nu|ni|na|ne|i[nm]i|u[nm]u|unun|inin|im|um|dan|den|ndan|nden|nda|nde|yla|yle|la|le|leme|lemesi|lenme|suz|siz)?$/;
 function matches(token: string, stem: string) {
-  if (stem === "kur" && /^kur(su|dan|u?lus|allar|um)/.test(token)) return false;
+  // kür takes front vowels (küre, kürler, kürde): kura, kurlar, kurda are another word, even without the ü; "kuru"
+  // (dry) is kür's accusative only if the reader wrote the ü
+  const plain = fold(token);
+  if (
+    fold(stem) === "kur" &&
+    (/^kur(?:su|dan|u?lus|allar|um|a$|ya$|lar|da$|la$|yla$)/.test(plain) || (plain === "kuru" && !token.startsWith("kür")))
+  )
+    return false;
   const prefix = token.slice(0, stem.length);
-  if (prefix !== stem && !(stem.endsWith("k") && prefix === stem.slice(0, -1) + "g")) return false;
-  return suffix.test(token.slice(stem.length));
+  const soft = stem.endsWith("k") && (prefix === stem.slice(0, -1) + "g" || prefix === stem.slice(0, -1) + "ğ");
+  if (prefix !== stem && !soft) return false;
+  return suffix.test(fold(token.slice(stem.length)));
 }
-const formsFor = (term: string, aliases = "") =>
+const formsFor = (term: string, aliases = "", keep: ReadonlySet<string> = NONE) =>
   [term, ...aliases.split("|")]
     .filter(Boolean)
-    .map(terms)
+    .map((t) => terms(t, keep))
     .filter((a) => a.length);
 
 export function glossary(docs: readonly Doc[], primer: Primer = []): Entry[] {
@@ -56,6 +78,7 @@ export function glossary(docs: readonly Doc[], primer: Primer = []): Entry[] {
         source: "corpus/" + doc.branch + "/" + doc.file,
         supplemental: false,
         forms: formsFor(term, aliases.get(fold(term))),
+        raw: formsFor(term, aliases.get(fold(term)), ALL),
       });
     }
   }
@@ -68,14 +91,18 @@ export function glossary(docs: readonly Doc[], primer: Primer = []): Entry[] {
       passage,
       supplemental: true,
       forms: formsFor(term, alias),
+      raw: formsFor(term, alias, ALL),
     });
   }
   return entries;
 }
 
 export function findEntries(index: readonly Entry[], text: string): CivilHit[] {
-  const q = terms(text);
-  const query = q.join(" ");
+  const keep = typedLetters(text);
+  const q = terms(text, keep);
+  const formsOf = (entry: Entry) => (keep.size && entry.raw ? entry.raw.map((form) => form.map((t) => foldExcept(t, keep))) : entry.forms);
+  // the intent rules below are written without Turkish letters
+  const query = terms(text).join(" ");
   // Intent changes the evidence sentence even for the same headword.
   const lack = /\b(?:yapilmaz|yapilma[mz]|yapmaz|uygulanma[mz]|yetersiz|eksik|ihmal|olmaz|kursuz|edilme[mz])/.test(query);
   const purpose = /\b(?:neden|nicin|amac|ise\b|gorevi|fayda)/.test(query);
@@ -85,7 +112,7 @@ export function findEntries(index: readonly Entry[], text: string): CivilHit[] {
     const term = fold(entry.term);
     let priority = 0,
       matched = "";
-    for (const form of entry.forms) {
+    for (const form of formsOf(entry)) {
       for (let i = 0; i + form.length <= q.length; i++) {
         if (!form.every((stem, j) => matches(q[i + j], stem))) continue;
         // A Turkish locative/dative often frames the topic ("bir kolonda", "betona").
@@ -101,7 +128,7 @@ export function findEntries(index: readonly Entry[], text: string): CivilHit[] {
           inflected &&
           (context || /(?:in|un)$/.test(last)) &&
           next < q.length &&
-          index.some((other) => other !== entry && other.forms[0].every((stem, j) => next + j < q.length && matches(q[next + j], stem)));
+          index.some((other) => other !== entry && formsOf(other)[0].every((stem, j) => next + j < q.length && matches(q[next + j], stem)));
         const rank = 10 * (frame ? 1 : form.length) + (context || frame ? -3 : 0) + i / (q.length + 1);
         if (rank > priority) {
           priority = rank;
@@ -151,9 +178,11 @@ export function findEntries(index: readonly Entry[], text: string): CivilHit[] {
 export function civilSearch(index: readonly Entry[], text: string) {
   const hits = findEntries(index, text);
   const q = terms(text).join(" ");
+  // the request rules read the words around the heading: "güvenlik katsayısı" or "birim fiyat" is a concept
+  const around = hits[0] ? q.replace(fold(hits[0].matched), " ") : q;
   const specific =
     /\d|\b(?:kac|ne kadar|ne zaman|kimin|nerede|hangi|fiyat\w*|guvenli|dayanikli mi|yarin|bugun|maliyet\w*|hesapla|proje\w*|gerekir|gerekiyor|olmali\w*|tavsiye|yeterli|gundur|kullanayim|gun|hafta|derece|tl|yapmaliyim|dogru mu|degil mi|mi|mu|farki|arasindaki|karsilastir|yapabilir|izni var)\b/.test(
-      q,
+      around,
     );
   const term = hits[0] && fold(hits[0].entry.term);
   const cause = /\b(?:neden|nicin|nasil|olursa|olur|artarsa|azalirsa)\b/.test(q);
@@ -166,7 +195,7 @@ export function civilSearch(index: readonly Entry[], text: string) {
     !/\b(?:nedir|ne|demek|acikla|tanim|anlat|gorevi|amac|hakkinda|neden|nicin|nelerden)\w*\b/.test(q);
   const unsafe =
     /\b(?:guven\w+|tehlikeli\w*|dayanir\w*|yikilir\w*|saglam\w*|kaldirir\w*|midir|mudur|uygun\w*|oner\w*|sizce|zarar verir|kullanilir mi|numune\w*|gunluk|ne zaman|deprem olacak)\b/.test(
-      q,
+      around,
     );
   const missingQualifier =
     /\b(?:sinifi|yuku|fiyati|kalinligi|suresi|dayanimi|caplari|capi|boyutlari|miktari|maliyeti)\b/.test(q) &&

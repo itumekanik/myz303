@@ -34,6 +34,8 @@ interface Study {
 interface Result {
   specialist: boolean;
   source?: CivilAnswer;
+  /** the glossary or the quotation model did not load: no source was searched */
+  sourceFailed?: boolean;
   alternate?: Reply;
   input: string;
   base: { prompt: ChatPrompt; reply: Reply };
@@ -73,6 +75,7 @@ const splitLabels = {
 
 const baseName = () => T({ tr: "Temel GPT", en: "Base GPT" });
 const chatName = () => T({ tr: "Sohbet için eğitilen GPT", en: "Chat-tuned GPT" });
+const civilName = () => T({ tr: "İnşaat GPT’si", en: "Civil-engineering GPT" });
 const tokenLimit = (limit = replyLimit) => study!.base.w.cfg.context - limit;
 const inputSize = (text: string) => 1 + promptWithRoles(study!.base.tok, text).ids.length;
 const fitsInput = (text: string, limit = replyLimit) =>
@@ -202,13 +205,14 @@ function form(): HTMLElement {
     const tok = study!.base.tok;
     const { ids } = promptWithRoles(tok, question);
     const lost = [...new Set([...questionText(question)].filter((ch) => tok.encode(ch).includes(1)))];
+    const subscripts = lost.some((ch) => /[\u2080-\u2089]/u.test(ch));
     const collision = lastResult && questionText(question) !== lastResult.input && ids.join(",") === lastResult.chat.prompt.ids.join(",");
     unknown.hidden = !lost.length && !collision;
     unknown.textContent =
       (lost.length
         ? T({
-            tr: "Sözlükte yok · " + lost.join(" ") + " → [?]. Alt indis yerine F7 veya F8 deneyin. ",
-            en: "Unknown · " + lost.join(" ") + " → [?]. Try F7 or F8 instead of subscripts. ",
+            tr: "Sözlükte yok · " + lost.join(" ") + " → [?]. " + (subscripts ? "Alt indis yerine F7 veya F8 deneyin. " : ""),
+            en: "Unknown · " + lost.join(" ") + " → [?]. " + (subscripts ? "Try F7 or F8 instead of subscripts. " : ""),
           })
         : "") +
       (collision
@@ -462,18 +466,31 @@ function results(): HTMLElement {
         T({ tr: "Ham üretimler · ", en: "Raw outputs · " }) +
         (result.specialist ? T({ tr: "İnşaat + ders", en: "Civil engineering + course" }) : T({ tr: "Arşiv", en: "Archive" })),
     }),
-    h("div", { class: "tc-outputs" }, output(baseName(), base.prompt, base.reply), output(chatName(), chat.prompt, chat.reply)),
+    h(
+      "div",
+      { class: "tc-outputs" },
+      output(baseName(), base.prompt, base.reply),
+      output(result.specialist ? civilName() : chatName(), chat.prompt, chat.reply),
+    ),
     result.source?.hits.length
       ? evidenceCard(result.source)
-      : result.specialist
+      : result.specialist && result.sourceFailed
         ? h("p", {
             class: "sub",
             text: T({
-              tr: "İnşaat sözlüğünde yeterli dayanak yok. Üstteki yanıtlar doğrulanmadı.",
-              en: "Insufficient civil glossary evidence. The outputs above are unverified.",
+              tr: "İnşaat sözlüğü yüklenemedi; kaynak aranamadı. Üstteki yanıtlar doğrulanmadı.",
+              en: "The civil glossary did not load, so no source was searched. The outputs above are unverified.",
             }),
           })
-        : null,
+        : result.specialist
+          ? h("p", {
+              class: "sub",
+              text: T({
+                tr: "İnşaat sözlüğünde yeterli dayanak yok. Üstteki yanıtlar doğrulanmadı.",
+                en: "Insufficient civil glossary evidence. The outputs above are unverified.",
+              }),
+            })
+          : null,
     h("p", {
       class: "sub",
       text: result.rolesOnBase
@@ -510,7 +527,11 @@ function results(): HTMLElement {
                 h("h3", {
                   text: marked ? T({ tr: "Soru ve Cevap işaretli", en: "With role markers" }) : T({ tr: "Düz metin", en: "Plain text" }),
                 }),
-                h("p", { class: "tf-text", text: tok.decode((marked === result.rolesOnBase ? base.reply : result.alternate!).ids) }),
+                h("p", {
+                  class: "tf-text",
+                  lang: "tr",
+                  text: tok.decode((marked === result.rolesOnBase ? base.reply : result.alternate!).ids),
+                }),
               ),
             ),
           ),
@@ -642,11 +663,18 @@ async function compare(): Promise<void> {
     const other = matched ? { text, ids: base.tok.encode(text) } : formatted;
     const alternate = await runSliced(replySteps(base.w, other, limit), cancelled);
     if (!alternate || cancelled()) return;
-    const source = useCivil ? await withEvidence(text, cancelled).catch(() => undefined) : undefined;
+    let sourceFailed = false;
+    const source = useCivil
+      ? await withEvidence(text, cancelled).catch(() => {
+          sourceFailed = true;
+          return undefined;
+        })
+      : undefined;
     if (cancelled()) return;
     lastResult = {
       specialist: useCivil,
       source,
+      sourceFailed,
       alternate,
       input: text,
       base: { prompt: plain, reply: first },
@@ -703,8 +731,8 @@ function render(): void {
       h("p", {
         class: "sub",
         text: T({
-          tr: `Yeni GPT · ${study.civil.file.training.civil} inşaat konusu ve ders örnekleri. ${study.civil.file.training.train} eğitim, ${study.civil.file.training.validation} doğrulama örneği. Seçilen adım ${study.civil.file.training.selected}. Aşağıdaki arşiv deneyleri kendi kayıtlı modellerini kullanır.`,
-          en: `New GPT · ${study.civil.file.training.civil} civil concepts plus course examples. ${study.civil.file.training.train} training and ${study.civil.file.training.validation} validation examples. Selected step ${study.civil.file.training.selected}. Archived experiments below use their own checkpoints.`,
+          tr: `Yeni GPT · ${int(study.civil.file.training.civil)} inşaat konusu ve ders örnekleri. ${int(study.civil.file.training.train)} eğitim, ${int(study.civil.file.training.validation)} doğrulama örneği. Seçilen adım ${int(study.civil.file.training.selected)}. Aşağıdaki arşiv deneyleri kendi kayıtlı modellerini kullanır.`,
+          en: `New GPT · ${int(study.civil.file.training.civil)} civil concepts plus course examples. ${int(study.civil.file.training.train)} training and ${int(study.civil.file.training.validation)} validation examples. Selected step ${int(study.civil.file.training.selected)}. Archived experiments below use their own checkpoints.`,
         }),
       }),
     );
@@ -733,11 +761,14 @@ async function start(): Promise<void> {
   loadingFailed = false;
   render();
   try {
+    // the civil model loads alongside the others (one after the other it pushed the tab past 5 s in Firefox)
+    const civil = civilModel();
+    civil.catch(() => undefined); // its failure is reported below, with the others
     const [{ file: main, gpt: base }, file] = await Promise.all([gptLab(), loadChat()]);
     if (file.version !== 1 || file.end_token !== 0 || file.answer_limit !== MAX_REPLY_TOKENS || !file.examples.length)
       throw new Error("Unsupported chat export");
-    const chat = await gptOf({ ...main.gpt, weights: file.weights });
-    study = { file, base, chat, civil: await civilModel() };
+    const [chat, civilGpt] = await Promise.all([gptOf({ ...main.gpt, weights: file.weights }), civil]);
+    study = { file, base, chat, civil: civilGpt };
     question = file.examples[0].question;
     receiveDraft();
   } catch {

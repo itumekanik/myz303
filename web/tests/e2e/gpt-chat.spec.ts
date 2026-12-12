@@ -72,6 +72,7 @@ test("GPT chat compares sentence IDs and free quotations and replays a held-out 
   await page.setViewportSize({ width: 320, height: 780 });
   await open(page, "transformer.html#sohbet");
   const panel = page.locator("#tc-pointer");
+  await expect(panel).toBeVisible({ timeout: 60_000 }); // three models load first (slower in Firefox and WebKit)
   await expect(panel).not.toHaveAttribute("open");
   await panel.locator("summary").first().click();
   const table = panel.getByRole("table", { name: "Ortak test sorularında iki model" });
@@ -154,6 +155,7 @@ test("GPT chat replays evidence selection before asking the same model for an an
   await page.setViewportSize({ width: 320, height: 780 });
   await open(page, "transformer.html#sohbet");
   const panel = page.locator("#tc-evidence-first");
+  await expect(panel).toBeVisible({ timeout: 60_000 }); // three models load first (slower in Firefox and WebKit)
   await expect(panel).not.toHaveAttribute("open");
   await panel.locator("summary").first().click();
 
@@ -228,6 +230,7 @@ test("GPT chat checks units before releasing a draft and shows what a matching n
   await page.setViewportSize({ width: 320, height: 780 });
   await open(page, "transformer.html#sohbet/tc-answer-check");
   const panel = page.locator("#tc-evidence-first");
+  await expect(panel).toBeVisible({ timeout: 60_000 }); // three models load first (slower in Firefox and WebKit)
   await expect(panel).toHaveAttribute("open");
   const picker = panel.getByRole("combobox", { name: "Dayanak sıralama sorusu" });
   await expect(picker).toHaveValue("missing-telescope");

@@ -20,7 +20,7 @@ const RANGE_OPERATOR = "(?:[-–—/×]|\\bila\\b)";
 const BEFORE_AMOUNT = new RegExp(`\\d(?:\\s*${UNIT_WORD})?\\s*${RANGE_OPERATOR}\\s*$`, "u");
 const AFTER_AMOUNT = new RegExp(`^\\s*${RANGE_OPERATOR}\\s*${NUMBER}`, "u");
 const REQUESTED_UNIT = new RegExp(
-  `(?<![\\p{L}\\p{M}\\p{N}])(?:kaç|ne\\s+kadar|how\\s+many)\\s+(${UNIT_WORD})(?![\\p{L}\\p{M}\\p{N}/^])`,
+  `(?<![\\p{L}\\p{M}\\p{N}])(kaç|ne\\s+kadar|how\\s+many)\\s+(${UNIT_WORD})(?![\\p{L}\\p{M}\\p{N}/^])`,
   "giu",
 );
 // SI prefixes are case-sensitive. In particular, mPa and MPa are not interchangeable.
@@ -62,6 +62,9 @@ const UNIT_ALIASES = new Map(
     dk: "dk",
     dakika: "dk",
     saat: "saat",
+    gün: "gün",
+    hafta: "hafta",
+    yıl: "yıl",
   }),
 );
 
@@ -121,10 +124,13 @@ export function checkSourceAnswer(question: string, resolution: PointerResolutio
   const sameNumber = amounts.filter((amount) => amount.number === normalizeNumber(number));
   if (!sameNumber.length) return { ...compared, verdict: "block", reason: "number" };
   const requested = new Set<string>();
-  for (const [, requestedWord] of question.normalize("NFC").matchAll(REQUESTED_UNIT)) {
+  for (const [, asked, requestedWord] of question.normalize("NFC").matchAll(REQUESTED_UNIT)) {
     const requestedUnit = unitOf(requestedWord);
     if (requestedUnit) requested.add(requestedUnit);
-    else if (!COUNT_WORDS.has(trLower(requestedWord))) return { ...compared, verdict: "review", reason: "text" };
+    // "ne kadar" is followed by a verb or a noun that is no unit ("ne kadar yer değiştirdi?"): it asks for an amount.
+    // After "kaç", an unknown word may be a unit the rule does not know, so a person reads the draft.
+    else if (!/^ne\s+kadar$/iu.test(asked) && !COUNT_WORDS.has(trLower(requestedWord)))
+      return { ...compared, verdict: "review", reason: "text" };
   }
   if (requested.size > 1 || sameNumber.some((amount) => amount.uncertain)) return { ...compared, verdict: "review", reason: "text" };
   if ((requested.size && (!unit || !requested.has(unit))) || !sameNumber.some((amount) => amount.unit === unit)) {
