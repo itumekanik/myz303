@@ -137,7 +137,7 @@ export function createPractice({ main, toc, summary, sections }) {
     const reveal = h("button", { type: "button", class: "btn small", text: say("Cevabı göster", "Show the answer") });
     const again = h("button", { type: "button", class: "btn small", text: say("Yeniden çöz", "Try again") });
     const feedback = h("div", { class: "px-feedback", role: "status", tabindex: "-1" });
-    const form = h("form", { class: "px-q", "data-q": q.id, novalidate: true },
+    const form = h("form", { id: `exercise-${q.id}`, class: "px-q", "data-q": q.id, novalidate: true },
       h("fieldset", {},
         h("legend", {}, h("span", { class: "px-qnum", text: `${say("Soru", "Question")} ${numberOf.get(q.id)}` }), lessonHTML("span", { class: "px-qtext" }, q.q)),
         body),
@@ -248,10 +248,15 @@ export function createPractice({ main, toc, summary, sections }) {
       const button = list.querySelector(`[data-step="${section.id}"]`);
       if (!button) continue;
       const done = section.questions.every((q) => progress.get(q.id));
+      const review = section.questions.some((q) => {
+        const answer = progress.get(q.id);
+        return answer && answer.status !== "correct";
+      });
       const num = button.querySelector(".toc-num");
-      button.classList.toggle("px-done", done);
-      num.textContent = done ? "✓" : String(sections.indexOf(section) + 1);
-      if (done) button.setAttribute("aria-label", `${L(section.title)} (${say("tamamlandı", "finished")})`);
+      button.classList.toggle("px-done", done && !review);
+      num.textContent = review ? "↻" : done ? "✓" : String(sections.indexOf(section) + 1);
+      if (review) button.setAttribute("aria-label", `${L(section.title)} (${say("tekrar gerekiyor", "needs review")})`);
+      else if (done) button.setAttribute("aria-label", `${L(section.title)} (${say("tamamlandı", "finished")})`);
       else button.removeAttribute("aria-label");
     }
   }
@@ -260,7 +265,8 @@ export function createPractice({ main, toc, summary, sections }) {
     const { total, done, correct } = progress.summary();
     const count = h("p", { class: "px-count", tabindex: "-1" },
       h("strong", { text: `${say("Tamamlanan", "Finished")}: ${done} / ${total}` }),
-      h("span", { text: ` · ${say("Doğru", "Correct")}: ${correct}` }));
+      h("span", { text: ` · ${say("Doğru", "Correct")}: ${correct}` }),
+      done > correct ? h("span", { text: ` · ↻ ${say("Tekrar", "Review")}: ${done - correct}` }) : null);
     const bar = h("div", {
       class: "px-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(total), "aria-valuenow": String(done),
       "aria-label": say("Tamamlanan sorular", "Questions finished"),
@@ -284,6 +290,17 @@ export function createPractice({ main, toc, summary, sections }) {
       tools.append(h("span", { text: say("Bu bölümdeki tüm cevaplar silinsin mi?", "Delete all answers in this chapter?") }), yes, no);
       if (focus === "confirm") target = no;
     } else if (done) {
+      const jump = (q, label) => {
+        if (!q) return;
+        const id = `exercise-${q.id}`;
+        tools.append(h("a", { href: `#alistirma/${id}`, "data-go": `practice:${id}`, class: "btn small",
+          text: `${label} · ${numberOf.get(q.id)} →` }));
+      };
+      jump(questions.find((q) => {
+        const answer = progress.get(q.id);
+        return answer && answer.status !== "correct";
+      }), say("Tekrar gereken ilk soru", "First to review"));
+      jump(questions.find((q) => !progress.get(q.id)), say("İlk boş soru", "First unanswered"));
       const reset = h("button", { type: "button", class: "btn small", text: say("İlerlemeyi sıfırla", "Reset progress") });
       reset.addEventListener("click", () => {
         confirming = true;
@@ -296,8 +313,8 @@ export function createPractice({ main, toc, summary, sections }) {
       h("div", { class: "px-sum-text" },
         h("h2", { text: say("Kendinizi sınayın", "Test yourself") }),
         h("p", { text: say(
-          "Sorular Teori sekmesinin sırasını izler. Cevaplarınız yalnızca bu tarayıcıda saklanır, hiçbir yere gönderilmez.",
-          "The questions follow the order of the Theory tab. Your answers stay in this browser and are not sent anywhere.",
+          "Cevabını açtığınız veya tahmininizin tutmadığı soruları ↻ işaretli kısımlarda yeniden çözün. ✓ tüm cevapların doğru olduğunu gösterir. Cevaplarınız bu tarayıcıda kalır.",
+          "Revisit sections marked ↻ for missed predictions and answers you revealed. A ✓ means every answer in that section is correct. Your answers stay in this browser.",
         ) })),
       h("div", { class: "px-sum-state" }, count, bar, tools));
     if (focus) target.focus({ preventScroll: true });

@@ -261,8 +261,8 @@ export const GLOSSARY = {
     name: { tr: "Yerel minimum", en: "Local minimum" },
     aka: ["local minimum", "yerel en küçük", "plato", "plateau", "takılmak", "stuck"],
     def: {
-      tr: "Kaybın, yakınındaki bütün noktalardakinden küçük olduğu ama en küçük değerin (global minimum) olmadığı bir nokta. Orada gradyan sıfırdır ve [[gradient-descent|gradyan inişi]] durur. Küçük ağlarda eğitim bazen böyle bir yere ya da düz bir bölgeye (plato) takılır; XOR için 2 gizli nöronlu ağda görülen takılma, nöronların doyduğu çok düz bir bölgedir; farklı bir rastgele başlangıç ya da daha fazla nöron genelde çözer. Büyük ağlarda kötü yerel minimumlar daha az sorun olur.",
-      en: "A point where the loss is smaller than at every nearby point but is not the smallest value (the global minimum). The gradient is zero there and [[gradient-descent|gradient descent]] stops. In small networks training sometimes gets stuck at such a place or on a flat region (a plateau); the stuck runs of the XOR network with 2 hidden neurons sit in a very flat region where the neurons saturate; a different random start or more neurons usually fixes it. In large networks bad local minima are less of a problem.",
+      tr: "Yakın çevresinde daha düşük kayıp bulunmayan nokta. Bu nokta tüm uzayın da en iyisi olabilir. Kayıp türevlenebilirse bir iç minimumda gradyan sıfırdır. Tersi her zaman doğru değildir. Örneğin f(x) = x³ için x = 0’da eğim sıfırdır ama solda daha küçük değerler vardır. XOR deneyinde kaybın yavaş değişmesi de tek başına minimuma ulaşıldığını göstermez.",
+      en: "A point with no lower loss in some neighbourhood. It may also be a global minimum. At an interior minimum of a differentiable loss the gradient is zero. The converse can fail. For example, f(x) = x³ has zero slope at x = 0 but smaller values to the left. Slow progress on XOR alone does not prove a minimum has been reached.",
     },
     link: { chapter: "mlp", tab: "theory", section: "ml-hidden" },
   },
@@ -1353,8 +1353,8 @@ export const GLOSSARY = {
       en: "Gated Recurrent Unit (Cho and colleagues 2014): an RNN cell with two gates (update and reset) that merges the LSTM's cell state and hidden state. It has a quarter fewer parameters than an LSTM of the same size and does as well on many tasks.",
     },
     model: {
-      tr: "Akan binada en iyi sonucu GRU verdi (NRMSE 0,074; LSTM 0,11); doğrusal binada LSTM biraz önde (0,021'e karşı 0,030).",
-      en: "On the yielding building the GRU did best (NRMSE 0.074; LSTM 0.11); on the linear building the LSTM is a little ahead (0.021 against 0.030).",
+      tr: "50 test kaydında en düşük ortalama [[nrmse|NRMSE]] akma gösteren binada GRU’ya (0,074), doğrusal binada aktivasyonsuz RNN’e (0,0023) ait. Doğrusal binada LSTM’nin hatası 0,021, GRU’nunki 0,030.",
+      en: "Across 50 test records, the GRU had the lowest mean [[nrmse|NRMSE]] on the yielding building (0.074). The linear RNN led on the linear building (0.0023), where the LSTM scored 0.021 and the GRU 0.030.",
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["lstm"],
@@ -1387,8 +1387,8 @@ export const GLOSSARY = {
     name: { tr: "Özdeğer", en: "Eigenvalue" },
     aka: ["eigenvalue", "özdeğer", "spektral yarıçap", "spectral radius", "lambda"],
     def: {
-      tr: "Bir kare matris W için W v = λ v sağlayan sayı λ. Bir yineleme matrisinin özdeğerleri sistemin bir adımda nasıl büyüdüğünü ya da söndüğünü ve nasıl döndüğünü (salındığını) söyler: |λ| < 1 sönme, |λ| > 1 büyüme; karmaşık bir çiftin açısı salınımın frekansı. Taban değişiminden etkilenmez.",
-      en: "A number λ with W v = λ v for a square matrix W. The eigenvalues of a recurrent matrix tell how the system grows or fades and how it turns (oscillates) in one step: |λ| < 1 fades, |λ| > 1 grows; the angle of a complex pair is the frequency of the oscillation. A change of basis does not change them.",
+      tr: "Kare bir W matrisi için sıfırdan farklı bir v vektörü Wv = λv eşitliğini sağlıyorsa λ bir özdeğerdir. Dış girdi olmadan hₜ = Whₜ₋₁ biçiminde ilerlerken ilgili bileşen |λ| < 1 ise söner, |λ| > 1 ise büyür. Karmaşık bir özdeğerin açısı adım başına faz değişimini radyan cinsinden verir.",
+      en: "A number λ is an eigenvalue of a square matrix W if Wv = λv for some nonzero vector v. In the unforced recurrence hₜ = Whₜ₋₁, the corresponding mode decays for |λ| < 1 and grows for |λ| > 1. The angle of a complex eigenvalue gives the phase change in radians per step.",
     },
     model: {
       tr: "Aktivasyonsuz RNN'in W'sinin özdeğerleri 0,9680 ± 0,2054i: T = 0,6001 s, ζ = %5,00.",
@@ -1422,8 +1422,8 @@ export const GLOSSARY = {
     name: { tr: "En büyük yer ivmesi (PGA)", en: "Peak ground acceleration (PGA)" },
     aka: ["pga", "peak ground acceleration", "yer ivmesi", "ground acceleration", "deprem şiddeti"],
     def: {
-      tr: "Bir deprem kaydında zemin ivmesinin en büyük mutlak değeri, g cinsinden. Depremin şiddetinin en basit ölçüsüdür.",
-      en: "The largest absolute value of the ground acceleration in an earthquake record, in g. The simplest measure of how strong an earthquake is.",
+      tr: "Bir kayıtta yer ivmesinin en büyük mutlak değeri. Bu derste yerçekimi ivmesinin (g) katı olarak gösterilir. Örneğin −0,3 g ve +0,2 g uç değerlerine sahip bir kaydın PGA’sı 0,3 g’dir. PGA tek başına sarsıntının süresini veya binanın tepkisini vermez.",
+      en: "The largest absolute ground acceleration in a record. Here it is expressed in multiples of gravitational acceleration (g). A record with extremes of −0.3 g and +0.2 g has a PGA of 0.3 g. PGA alone does not tell us the duration of shaking or the building’s response.",
     },
     model: {
       tr: "Eğitim kayıtları 0,05–0,4 g; güçlü test kayıtları 0,6–0,8 g.",
@@ -1437,12 +1437,12 @@ export const GLOSSARY = {
     name: { tr: "Dışkestirim", en: "Extrapolation" },
     aka: ["extrapolation", "dış kestirim", "eğitim aralığı", "out of distribution", "dağılım dışı"],
     def: {
-      tr: "Bir modeli eğitim verisinin aralığı dışında kullanmak: eğitimde görülmemiş büyüklükte bir girdi, başka bir yapı, başka bir zemin. Veriden öğrenen modeller burada genellikle kötüleşir; [[tanh|tanh]] ve [[sigmoid|sigmoid]] doyar. Fizikten gelen bir model (doğrusal bir binanın hareket denklemi gibi) dışkestirimde de doğru kalır.",
-      en: "Using a model outside the range of its training data: an input larger than any seen in training, another structure, another soil. Models that learn from data usually do worse there; [[tanh|tanh]] and [[sigmoid|sigmoid]] saturate. A model from physics (such as a linear building's equation of motion) stays right when extrapolating.",
+      tr: "Modeli eğitimde gördüğü aralığın dışında kullanmak. Örneğin en çok 0,4 g ile eğitilen bir modeli 0,7 g’de denemek. Hata artarsa nedenini ayrıca araştırmak gerekir. Hücrelerin doyup doymadığını anlamak için aktivasyonları inceleyin. Fiziksel bir modelin de geçerliliği varsayımlarına bağlıdır.",
+      en: "Using a model outside the range seen in training. For example, train up to 0.4 g and test at 0.7 g. If the error rises, investigate why. Inspect the activations to check for saturation. A physics model also depends on its assumptions remaining valid.",
     },
     model: {
-      tr: "0,6–0,8 g'lik depremlerde GRU'nun NRMSE'si 0,030'dan 0,19'a çıkıyor; aktivasyonsuz RNN 0,002'de kalıyor.",
-      en: "On 0.6–0.8 g earthquakes the GRU's NRMSE goes from 0.030 to 0.19; the linear RNN stays at 0.002.",
+      tr: "Doğrusal bina simülasyonunda 0,6–0,8 g’lik kayıtlara geçince GRU’nun ortalama NRMSE’si 0,030’dan 0,19’a çıkıyor. Aktivasyonsuz RNN’inki yaklaşık 0,002’de kalıyor.",
+      en: "In the linear building simulation, moving to records at 0.6–0.8 g raises the GRU’s mean NRMSE from 0.030 to 0.19. The linear RNN stays near 0.002.",
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["generalization"],
@@ -1466,14 +1466,14 @@ export const GLOSSARY = {
   nrmse: {
     group: "sequence",
     name: { tr: "NRMSE", en: "NRMSE" },
-    aka: ["normalized rmse", "rmse", "karekök ortalama hata", "root mean square error", "hata"],
+    aka: ["normalized rmse", "rmse", "kök ortalama kare hata", "root mean square error", "hata"],
     def: {
-      tr: "Normalleştirilmiş karekök ortalama hata: hatanın karekök ortalaması bölü gerçek sinyalinki. 0 kusursuz, 1 her an sıfır demek kadar kötü. Birimden bağımsız olduğu için farklı depremlerin sonuçları karşılaştırılabilir.",
-      en: "Normalised root-mean-square error: the root mean square of the error divided by that of the true signal. 0 is perfect, 1 as bad as always saying zero. It has no unit, so the results of different earthquakes can be compared.",
+      tr: "Normalleştirilmiş kök ortalama kare hata. Önce her an için tahmin ile referansın farkını alın. Bu farkların karelerinin ortalamasının karekökü RMSE’dir. Bu derste RMSE’yi referansın karelerinin ortalamasının kareköküne böleriz. Referans tümüyle sıfırsa oran tanımsızdır. Diğer durumlarda kusursuz tahminin hatası 0, sürekli sıfır tahmin etmenin hatası 1’dir. Hata 1’i aşabilir.",
+      en: "Normalised root-mean-square error. Subtract the reference from the prediction at each instant. The square root of the mean of the squared differences is the RMSE. Here we divide it by the root mean square of the reference. The ratio is undefined for an all-zero reference. Otherwise a perfect prediction scores 0 and predicting zero throughout scores 1. Values above 1 are possible.",
     },
     model: {
-      tr: "Bu bölümün tablolarındaki NRMSE, 50 test kaydının her birinin NRMSE'sinin ortalamasıdır.",
-      en: "The NRMSE in this chapter's tables is the mean of the NRMSE of each of the 50 test records.",
+      tr: "Deprem sekmesinde seçtiğiniz kaydın hatasını okuyun. 50 kayıtlık test özetinde önce her kayıt için ayrı NRMSE hesaplanır, sonra bu 50 oran toplanıp 50’ye bölünür.",
+      en: "The Earthquake tab shows the error for the selected record. In the 50-record test summary we compute NRMSE separately for each record, then average the 50 ratios.",
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     link: [{ chapter: "rnn", tab: "theory", section: "r-seq" }, { chapter: "rnn", tab: "math", section: "rm-metrics" }],

@@ -10,6 +10,9 @@ test("retrieval: change the query, quote evidence or report that it is missing",
 
   await expect(results.getByText("P2 · Saha özeti")).toBeVisible();
   await expect(results.getByText("P1 · Ölçüm fişi")).toHaveCount(0);
+  await results.getByRole("radio", { name: /P2 · Saha özeti/ }).check();
+  await check.click();
+  await expect(results).toContainText("Bu pasajlar iddiayı doğrulamaya veya çürütmeye yetmiyor.");
   await results.getByRole("radio", { name: "Eldeki pasajlar yetersiz" }).check();
   await check.click();
   await expect(results.getByText(/Sorguyu veya k değerini değiştirip/)).toBeVisible();
@@ -92,12 +95,17 @@ test("retrieval: resubmitting a translated preset keeps the same language, score
   await page.locator("#rr-case").selectOption({ label: "Missing documentation" });
   await page.locator("#rr-limit").selectOption("2");
   await page.getByRole("button", { name: "second reading measurement date" }).click();
+  await expect(page.locator("#rr-query")).toHaveValue("ikinci okumada ölçüm günü");
   const found = page.locator("#rr-results .px-opt-text");
   await expect(found).toHaveText([/^P1/, /^P3/]);
   const original = await found.allTextContents();
   await page.locator("#rr-query").press("Enter");
   await expect(found).toHaveText(original);
   await page.locator("#rr-source-lang").selectOption("en");
+  await expect(page.locator("#rr-query")).toHaveValue("second reading measurement date");
+  await page.getByRole("button", { name: "K-17 field summary" }).click();
+  await expect(page.locator("#rr-source-lang")).toHaveValue("en");
+  await page.getByRole("button", { name: "second reading measurement date" }).click();
   await expect(found).toHaveText([/^P1/, /^P2/]);
   await page.locator("#rr-query").fill("12 mm");
   await page.locator("#rr-query").press("Enter");

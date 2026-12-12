@@ -13,7 +13,7 @@ const predictions: Record<Architecture, string> = { both: "", encoder: "", decod
 const paths = {
   decoder: { tr: "Yalnızca o ana kadarki önek", en: "Only the prefix so far" },
   both: { tr: "Tüm kaynak ve hedef öneki", en: "The whole source and the target prefix" },
-  encoder: { tr: "Maskenin iki yanındaki metin", en: "Text on both sides of the mask" },
+  encoder: { tr: "Maskenin sağında ve solunda bulunan tüm parçalar", en: "All available context to the left and right of the mask" },
 };
 
 const label = {
@@ -299,8 +299,8 @@ export function familyDemo(): HTMLElement {
       h("p", {
         class: "sub rq-caption",
         text: T({
-          tr: "Şema, hangi bilginin hangi adıma ulaşabildiğini gösterir. Parçalar okunabilirlik için kelime düzeyinde ve hedefler örnek çeviriden alınmıştır.",
-          en: "The diagram shows what information can reach each step. Pieces are displayed at word level, and targets come from the example translation.",
+          tr: "Şemada her kelime ve nokta bir parça sayılır. Hedefi siz görebilirsiniz, modelden ise gizlenir. Hedefler önceden yazılmış örneklerden gelir. Modelin gerçek tahminlerini Üretim sekmesinde görebilirsiniz.",
+          en: "The diagram treats each word and the full stop as one piece. You can see the target, which is hidden from the model. Targets come from prepared examples. The Generate tab shows actual model predictions.",
         }),
       }),
     );

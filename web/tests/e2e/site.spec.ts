@@ -367,6 +367,15 @@ test.describe("perceptron: the Practice tab", () => {
     await expect(q.locator(".px-verdict")).toHaveText("Doğru cevap: 1");
     await expect(page.locator(".px-count")).toContainText("1 / 20");
     await expect(page.locator(".px-count")).toContainText("Doğru: 0");
+    await expect(page.locator('#px-toc [data-step="px-boundary"] .toc-num')).toHaveText("↻");
+    await page.getByRole("link", { name: "Tekrar gereken ilk soru" }).click();
+    await expect(q).toBeFocused();
+    await page.reload();
+    await expect(q).toHaveAttribute("data-state", "revealed");
+    await page.getByRole("link", { name: "İlk boş soru" }).click();
+    await expect(page.locator(".px-q").first()).toBeFocused();
+    await q.getByRole("button", { name: "Yeniden çöz" }).click();
+    await expect(page.getByRole("link", { name: "Tekrar gereken ilk soru" })).toHaveCount(0);
     void errors;
   });
 

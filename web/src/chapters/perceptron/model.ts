@@ -47,6 +47,18 @@ export function ruleStep(model: Model, x: readonly number[], y: number, eta: num
   return { x, y, z, yHat, e, before, after: { w: [...model.w], b: model.b } };
 }
 
+/** The gate lesson starts on the 0.05 grid and only adds multiples of 0.05.
+ * Keep every update on that grid so exact ties still give class 0 after many steps. */
+export function gateRuleStep(model: Model, x: readonly number[], y: number, eta: number) {
+  const ticks = (v: number) => Math.round(20 * v);
+  const scaled = { w: model.w.map(ticks), b: ticks(model.b) };
+  const step = ruleStep(scaled, x, y, ticks(eta));
+  const before = { w: [...model.w], b: model.b };
+  model.w = scaled.w.map((v) => v / 20);
+  model.b = scaled.b / 20;
+  return { ...step, z: step.z / 20, before, after: { w: [...model.w], b: model.b } };
+}
+
 /** Trains from zero weights, in the given order, until an epoch without a mistake or the limit. */
 export function trainFromZero(points: readonly Example[], eta: number, maxEpochs: number) {
   const model: Model = { w: new Array<number>(points[0]!.x.length).fill(0), b: 0 };

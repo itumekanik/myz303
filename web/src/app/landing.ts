@@ -12,6 +12,7 @@ import { REPO, versionLine } from "../shared/version.ts";
 
 /** The downloadable copy of this site (put next to index.html by the deployment). */
 const ZIP = "ai-learning-path.zip";
+const inputs = [1, 0];
 
 type Child = Node | string | null | false;
 function el(tag: string, attrs: Record<string, string> = {}, ...children: Child[]): HTMLElement {
@@ -25,6 +26,46 @@ function html(tag: string, text: Text, attrs: Record<string, string> = {}): HTML
   const node = el(tag, attrs);
   node.innerHTML = L(text); // static, author-written markup
   return node;
+}
+
+/** Two target rules for the same inputs. No model or training is involved yet. */
+function firstExample(): HTMLElement {
+  const buttons = inputs.map((_, i) => {
+    const button = el("button", { type: "button", class: "lp-input" });
+    button.addEventListener("click", () => {
+      inputs[i] = 1 - inputs[i]!;
+      update();
+    });
+    return button;
+  });
+  const output = el("div", { class: "lp-output", role: "status", "aria-atomic": "true" });
+  function update(): void {
+    buttons.forEach((button, i) => {
+      const value = inputs[i]!;
+      button.setAttribute("aria-pressed", String(value === 1));
+      button.replaceChildren(L({ tr: `Girdi ${i + 1}`, en: `Input ${i + 1}` }), el("b", {}, String(value)));
+    });
+    const sum = inputs[0]! + inputs[1]!;
+    const rule = (name: string, condition: Text, on: boolean) =>
+      el(
+        "div",
+        { class: "lp-rule" },
+        el("span", {}, el("strong", {}, name), el("span", {}, L(condition))),
+        el("b", { class: on ? "lp-on" : "" }, on ? "1" : "0"),
+      );
+    output.replaceChildren(
+      rule("AND", { tr: "İkisi de 1 mi?", en: "Are both inputs 1?" }, sum === 2),
+      rule("XOR", { tr: "Yalnızca biri 1 mi?", en: "Is exactly one input 1?" }, sum === 1),
+    );
+  }
+  update();
+  return el(
+    "div",
+    { class: "lp-example", role: "group", "aria-labelledby": "lp-example-title" },
+    html("h3", { tr: "İki girdi, iki kural", en: "Two inputs, two rules" }, { id: "lp-example-title" }),
+    el("div", { class: "lp-switches" }, ...buttons),
+    output,
+  );
 }
 
 function chapterCard(c: (typeof CHAPTERS)[number]): HTMLElement {
@@ -64,8 +105,8 @@ function offlineCard(offline: boolean, hasArchive: boolean): HTMLElement {
     { class: "card lp-offline" },
     html("h2", { tr: "Kurulum gerekmez", en: "Nothing to install" }),
     html("p", {
-      tr: "Her şey tarayıcınızda çalışır: sunucu, Python ya da internet bağlantısı gerekmez. Hesaplar bu bilgisayarda yapılır, hiçbir veri bir yere gönderilmez.",
-      en: "Everything runs in your browser: no server, no Python and no internet connection needed. All computations happen on this computer; no data is sent anywhere.",
+      tr: "Deneyler tarayıcınızda çalışır. Python kurmanız gerekmez. Sayfaları ve model dosyalarını indirdikten sonra dersi internetsiz de kullanabilirsiniz.",
+      en: "Experiments run in your browser without installing Python. Once you download the pages and model files, you can also use the course offline.",
     }),
     offline
       ? html("p", {
@@ -112,44 +153,59 @@ function render(): void {
     el(
       "section",
       { class: "card lp-hero" },
-      html("h2", { tr: "Tek bir nörondan derin ağlara", en: "From a single neuron to deep networks" }),
-      html("p", {
-        tr: "Bir çizginin hangi noktaları ayırabildiğini test edin. Sonra bir ağın bir rakamı nasıl tanıdığına ve bir dil modelinin bir sonraki token’ı nasıl seçtiğine bakın.",
-        en: "Test which points a line can separate. Then see how a network recognizes a digit and how a language model chooses its next token.",
-      }),
       el(
         "div",
-        { class: "lp-actions" },
-        last
-          ? el(
-              "a",
-              { class: "btn primary lp-resume", href: last.href },
-              L({ tr: `${L(last.title)} bölümüne dön →`, en: `Return to ${L(last.title)} →` }),
-            )
-          : null,
-        first?.url
-          ? el(
-              "a",
-              { class: `btn ${last ? "" : "primary "}lp-start`, href: first.url },
-              L({ tr: `${L(first.title)} ile başla →`, en: `Start with ${L(first.title)} →` }),
-            )
-          : null,
-        el("a", { class: "btn", href: "transformer.html#sohbet/tc-question" }, L({ tr: "İki modele soru sor", en: "Ask both models" })),
+        { class: "lp-intro" },
+        el("span", { class: "lp-course" }, "MYZ303E"),
+        html("h2", { tr: "Tek bir nöron hangi kuralı öğrenebilir?", en: "Which rule can a single neuron learn?" }),
+        html("p", {
+          tr: "Girdi düğmeleriyle dört olasılığı da deneyin. Her kural için 1 “evet”, 0 “hayır” demek. AND ve XOR hangi durumda aynı sonucu veriyor?",
+          en: "Use the input buttons to try all four combinations. Each rule answers with 1 for yes or 0 for no. When do AND and XOR give the same result?",
+        }),
         el(
-          "a",
-          { class: "btn", href: "retrieval.html#deneme/rr-civil" },
-          L({ tr: "İnşaat sözlüğüne sor · RAG", en: "Ask the civil glossary · RAG" }),
+          "div",
+          { class: "lp-actions" },
+          last
+            ? el(
+                "a",
+                { class: "btn primary lp-resume", href: last.href },
+                L({ tr: `${L(last.title)} bölümüne dön →`, en: `Return to ${L(last.title)} →` }),
+              )
+            : null,
+          first?.url
+            ? el(
+                "a",
+                { class: `btn ${last ? "" : "primary "}lp-start`, href: first.url },
+                L({ tr: `${L(first.title)} ile başla →`, en: `Start with ${L(first.title)} →` }),
+              )
+            : null,
         ),
       ),
-      html("p", {
-        tr: "Önce tahmin edin, deneyde sonucu sınayın, sonra gerekçenizi açıklayın. İlk sekiz bölümün Matematik ve Kodlama sekmelerinde ayrıntılara inebilirsiniz. 9. bölümde aramayı ve kanıtı Deneme alanında inceleyip Alıştırma’da bitirme deneyini yapın.",
-        en: "Predict, test and explain. In chapters 1–8, explore the details in Math and Coding. In chapter 9, inspect search and evidence in the playground and complete the final experiment in Practice.",
-      }),
+      firstExample(),
     ),
     el(
       "section",
       { class: "lp-path" },
       html("h2", { tr: "Öğrenme yolu", en: "Learning path" }),
+      html("p", {
+        tr: "Her bölümde <b>Deneyi aç</b> düğmesiyle başlayın. Sonucu önce tahmin edin. Deneyde gördüğünüzü kendi sözlerinizle anlatıp örnek açıklamayla karşılaştırın. Ardından ilgili alıştırmayı çözün.",
+        en: "On your first pass, choose <b>Open the experiment</b> in each chapter. Predict the result, explain what you saw in your own words and compare with the worked explanation. Then try the related exercise.",
+      }),
+      el(
+        "div",
+        { class: "lp-actions lp-shortcuts" },
+        el("span", {}, L({ tr: "İnşaat örnekleri", en: "Civil engineering examples" })),
+        el(
+          "a",
+          { class: "btn small", href: "transformer.html#sohbet/tc-question" },
+          L({ tr: "İki modele soru sor", en: "Ask both models" }),
+        ),
+        el(
+          "a",
+          { class: "btn small", href: "retrieval.html#deneme/rr-civil" },
+          L({ tr: "İnşaat sözlüğüne sor · RAG", en: "Ask the civil glossary · RAG" }),
+        ),
+      ),
       el("ol", { class: "lp-list" }, ...CHAPTERS.map(chapterCard)),
     ),
     onServer ? serverCard() : offlineCard(offline, main.hasAttribute("data-offline-archive")),

@@ -228,7 +228,11 @@ export function weightMatrix(
           h("th", { scope: "row", text: w }),
           ...ws.map((_, j) => {
             const a = A[(head * L + i) * L + j];
-            return h("td", { style: `--w: ${Math.round(a * 100)}%`, title: `${w} → ${ws[j]}: ${pcs(a)}`, text: pc(a) });
+            return h("td", {
+              style: `--w: ${Math.round(a * 100)}%`,
+              title: `${w} → ${ws[j]}: ${a === 0 ? pct(0) : pcs(a)}`,
+              text: a === 0 ? "0" : pc(a),
+            });
           }),
         ),
       ),

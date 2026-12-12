@@ -59,7 +59,9 @@ describe("chapter discovery (scripts/chapters.mjs)", () => {
     [{ ...ok, title: { tr: "x" } }, /title/],
     [{ ...ok, page: undefined }, /needs "page"/],
     [{ ...ok, page: { ...ok.page, tabs: ["nope"] } }, /tabs/],
-    [{ ...ok, route: { question: ok.title, task: ok.title, takeaway: ok.title, tab: "math" } }, /route\.tab/],
+    [{ ...ok, route: { question: ok.title, task: ok.title, takeaway: ok.title, answer: ok.title, tab: "math" } }, /route\.tab/],
+    [{ ...ok, route: { question: ok.title, task: ok.title, takeaway: ok.title, answer: ok.title, tab: "theory" } }, /route\.practice/],
+    [{ ...ok, route: { question: ok.title, task: ok.title, takeaway: ok.title, answer: { tr: " ", en: "A" } } }, /route\.answer/],
   ];
   wrong.forEach(([chapter, message], k) => {
     it(`rejects a wrong chapter.json (${k + 1}: ${message.source})`, () => {

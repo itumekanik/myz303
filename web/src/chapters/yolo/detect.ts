@@ -235,8 +235,8 @@ function picker(): HTMLElement {
         h("p", {
           class: "sub",
           text: T({
-            tr: "Eğitimdeki dört şehirden sekiz ayrı doğrulama karesi. Önce bir bina seçin. Kutunun konumu ile maskenin sınırı aynı şeyi mi anlatır?",
-            en: "Eight held-out validation tiles from the same four cities as training. Pick a building first. Do its box and mask tell you the same thing?",
+            tr: "Bu sekiz doğrulama karesi, eğitimdeki dört şehirden geliyor. Sonuç listesinden bir bina seçin. Beyaz kutunun içindeki hangi pikselleri model binaya katmış?",
+            en: "These eight validation tiles come from the four training cities. Select a building in the results. Which pixels inside the white box did the model assign to the building?",
           }),
         }),
       ),
@@ -246,8 +246,8 @@ function picker(): HTMLElement {
     h("p", {
       class: "sub yo-note",
       text: T({
-        tr: "Kendi görüntünüz bilgisayarınızdan çıkmaz; model tarayıcıda çalışır. Model 0,3 m/piksel çözünürlükte, tepeden çekilmiş uydu görüntüleriyle eğitildi; başka ölçekte ya da açıda sonuç kötüleşir.",
-        en: "Your image never leaves your computer; the model runs in the browser. The model was trained on top-down satellite images at 0.3 m per pixel; at another scale or angle it does worse.",
+        tr: "Görüntünüz bilgisayarınızda kalır. Model, kuş bakışı uydu görüntüleriyle eğitildi (yaklaşık 0,3 m/piksel). Ölçek veya açı değişirse başarı düşebilir.",
+        en: "Your image stays on your computer. The model trained on overhead satellite images at about 0.3 m per pixel. Performance can drop at other scales or angles.",
       }),
     }),
   );
@@ -289,6 +289,15 @@ function controls(): HTMLElement {
       objects ? !state.current?.truths : !state.current?.trueClasses,
     ),
     h("div", { class: "yo-pipeline", id: "yd-pipeline", role: "status", "aria-atomic": "true" }),
+    objects
+      ? h("p", {
+          class: "sub",
+          text: T({
+            tr: "Önce yalnızca güven eşiğini artırın. Sadece puanı eşiği aşan adaylar kalır. Ardından NMS, aynı sınıfta daha önce seçilen bir kutuyla örtüşmesi (IoU) ikinci eşiği aşan kutuları eler.",
+            en: "First raise only the confidence threshold. Only scores above it pass. Next, NMS drops a box when its overlap (IoU) with a previously kept box of the same class exceeds the second threshold.",
+          }),
+        })
+      : null,
   );
 }
 
@@ -450,9 +459,11 @@ function inspectObjects(tile: Current, shown: Shown[], layer: Layer): HTMLElemen
       : tile.truths
         ? T({ tr: "Eşleşen referans yok.", en: "No matching reference." })
         : T({ tr: "Bu görüntü için referans etiket yok.", en: "This image has no reference annotations." });
+    const boxPixels = item.mask.width * item.mask.height;
+    const size = tile.instances!.letterbox.size;
     detail.textContent = `${select.selectedOptions[0]?.textContent}. ${match} ${T({
-      tr: `Kutu: soldan ${nf(x)}, üstten ${nf(y)}, ${nf(right - x)} × ${nf(bottom - y)} piksel.`,
-      en: `Box: ${nf(x)} from the left, ${nf(y)} from the top, ${nf(right - x)} × ${nf(bottom - y)} pixels.`,
+      tr: `Kutu: görüntüde soldan ${nf(x)}, üstten ${nf(y)}, ${nf(right - x)} × ${nf(bottom - y)} piksel. Modelin ${size} × ${size} girişinde bu kutuda ${nf(boxPixels)} piksel var. Maske bunların ${nf(item.mask.area)} tanesini nesneye katıyor.`,
+      en: `Box: ${nf(x)} from the left, ${nf(y)} from the top, ${nf(right - x)} × ${nf(bottom - y)} image pixels. On the model’s ${size} × ${size} input grid, the box contains ${nf(boxPixels)} pixels. The mask assigns ${nf(item.mask.area)} of them to the object.`,
     })}`;
   };
   select.addEventListener("change", () => {
@@ -544,14 +555,15 @@ function showObjects(c: Current, legend: HTMLElement, results: HTMLElement, pipe
     line({ tr: "maske alanı", en: "mask coverage" }, (p) => areaText(p.coverage)),
   ];
   if (c.truths) {
+    const ratio = (hits: number, total: number) => (total ? `${nf(hits)}/${nf(total)} (${pct(hits / total, 0)})` : "–");
     rows.push(
       line({ tr: "referans", en: "reference" }, (p) => nf(p.truths)),
       line({ tr: "referans alanı", en: "reference coverage" }, (p) => areaText(p.referenceCoverage)),
       line({ tr: "eşleşen (TP)", en: "matched (TP)" }, (p) => nf(p.hits)),
       line({ tr: "fazladan (FP)", en: "unmatched prediction (FP)" }, (p) => nf(p.found - p.hits)),
       line({ tr: "kaçan (FN)", en: "missed reference (FN)" }, (p) => nf(p.truths - p.hits)),
-      line({ tr: "kesinlik", en: "precision" }, (p) => (p.found ? pct(p.hits / p.found, 0) : "–")),
-      line({ tr: "duyarlılık", en: "recall" }, (p) => (p.truths ? pct(p.hits / p.truths, 0) : "–")),
+      line({ tr: "kesinlik", en: "precision" }, (p) => ratio(p.hits, p.found)),
+      line({ tr: "duyarlılık", en: "recall" }, (p) => ratio(p.hits, p.truths)),
     );
   }
   const head = [T({ tr: "ölçü", en: "measure" }), ...SEG_CLASSES.map((name) => T(name))];
@@ -568,6 +580,15 @@ function showObjects(c: Current, legend: HTMLElement, results: HTMLElement, pipe
         h("tbody", {}, ...rows),
       ),
     ),
+    c.truths
+      ? h("p", {
+          class: "sub",
+          text: T({
+            tr: "Kesinlik, tahminlerin ne kadarının bir referansla eşleştiğini gösterir. Duyarlılık, referansların ne kadarını bulduğunuzu gösterir. Payda sıfırsa oran tanımsızdır (–).",
+            en: "Precision asks what fraction of predictions matched a reference. Recall asks what fraction of references were found. A dash (–) means the denominator is zero.",
+          }),
+        })
+      : null,
     h(
       "p",
       { class: "yo-big" },
@@ -578,8 +599,8 @@ function showObjects(c: Current, legend: HTMLElement, results: HTMLElement, pipe
       class: "sub",
       text: mpp
         ? T({
-            tr: `Alan, görüntüdeki ${nf(mpp[0], 2)} m × ${nf(mpp[1], 2)} m boyutlu piksellerden kestirilir. Çatı izdüşümü parsel taban alanından farklıdır. Sayımda her tahmin, aynı sınıftan bir referansla en fazla bir kez eşleşir (maske IoU ≥ ${nf(MATCH_IOU, 2)}).`,
-            en: `Area is estimated from image pixels of ${nf(mpp[0], 2)} m × ${nf(mpp[1], 2)} m. Roof projection and parcel footprint are different quantities. Each prediction can match only one unused label of its class (mask IoU ≥ ${nf(MATCH_IOU, 2)}).`,
+            tr: `Eşleşme için tahmin ve referans aynı sınıfta olmalı. Maskelerin ortak alanının birleşim alanına oranı (IoU) en az ${nf(MATCH_IOU, 2)} olmalı. Her ikisi de yalnızca bir kez eşleşebilir. Alan hesabında aynı sınıfın örtüşen pikselleri bir kez sayılır. Görüntüde bir piksel yaklaşık ${nf(mpp[0], 2)} m × ${nf(mpp[1], 2)} m’dir. Çatı izdüşümü bina tabanından farklı olabilir.`,
+            en: `A match requires the same class and a mask IoU (intersection area divided by union area) of at least ${nf(MATCH_IOU, 2)}. Each prediction and each reference can match only once. Area counts overlapping pixels of one class once. Each image pixel spans about ${nf(mpp[0], 2)} m × ${nf(mpp[1], 2)} m. A roof projection may differ from the building footprint.`,
           })
         : T({
             tr: "Yüklenen görüntü için maske kaplaması görüntü yüzdesi olarak verilir. Zemindeki alan için görüntünün ölçeği ve çekim geometrisi gerekir.",

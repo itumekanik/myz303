@@ -67,6 +67,10 @@ test.describe("chapter 7: attention", () => {
     const main = root.locator(".at-model").first();
     await expect(main.locator(".at-guesses li").first()).toHaveClass(/right/, { timeout: 60_000 });
     await expect(main.locator(".at-guesses li").first()).toContainText("zayıf");
+    const reading = root.locator("#aa-reading");
+    await expect(reading).toContainText("0. başlık →");
+    await expect(reading).toContainText("1. başlık →");
+    await expect(reading).toContainText("Seçili modelin ilk tahmini “zayıf”");
     await expect(root.locator(".at-model").nth(1)).toContainText('"zayıf": 5. sırada');
     // both heads' weights add up to 100% over the sentence
     const rows = root.locator(".at-sentence").filter({ has: page.locator(".at-word-w") });
@@ -76,12 +80,15 @@ test.describe("chapter 7: attention", () => {
     await expect(root.locator(".at-matrix").first().locator("tbody tr")).toHaveCount(6);
     // another word: "kolon" without hiding it
     await root.getByLabel("Seçilen kelimeyi gizle").uncheck();
+    await expect(reading).toHaveCount(0);
     await root.locator(".at-sentence button", { hasText: /^kolon$/ }).click();
     await expect(root.getByText('0. başlık: "kolon" nereye bakıyor?')).toBeVisible();
     await expect(root.locator(".at-models")).toHaveCount(0);
     // the same weight for every word: 1/5 each
     await root.getByRole("button", { name: "Eşit ağırlık" }).click();
     await expect(root).toContainText("her öbür kelime 1/5 = %20,0 alır");
+    const firstRow = root.locator(".at-matrix").first().locator("tbody tr").first();
+    await expect(firstRow.locator("td")).toHaveText(["0", "20", "20", "20", "20", "20"]);
     // a sentence of one's own, with a blank
     await root.locator("input[type=text]").fill("kanaldaki suyun [MASK] manning formülüyle hesaplanır");
     await root.getByRole("button", { name: "Göster" }).click();

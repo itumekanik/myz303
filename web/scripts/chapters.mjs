@@ -47,10 +47,13 @@ export function validateChapter(c, folder) {
     if (!Array.isArray(p.tabs) || !p.tabs.length || p.tabs.some((t) => !TAB_IDS.includes(t)))
       fail(`"page.tabs" must list tabs from ${TAB_IDS.join(", ")}`);
     if (c.route !== undefined) {
-      for (const key of ["question", "task", "takeaway"]) {
-        if (!isText(c.route?.[key])) fail(`"route.${key}" must be { "tr": …, "en": … }`);
+      for (const key of ["question", "task", "takeaway", "answer"]) {
+        const text = c.route?.[key];
+        if (!isText(text) || !text.tr.trim() || !text.en.trim()) fail(`"route.${key}" must have text in both languages`);
       }
       if (!p.tabs.includes(c.route.tab)) fail(`"route.tab" must be one of this chapter's tabs`);
+      if (!p.tabs.includes("practice") || !/^[a-z][a-z0-9-]*$/.test(c.route.practice ?? ""))
+        fail(`"route.practice" needs a section identifier and a Practice tab`);
       if (c.route.section !== undefined && !/^[a-z][a-z0-9-]*$/.test(c.route.section)) fail(`"route.section" must be a section identifier`);
     }
   }

@@ -16,7 +16,7 @@ import { TABS } from "../../shared/page.ts";
 import { L } from "../../shared/i18n.js";
 import { $, PLACE_TITLES, clamp, fmtNum, fmtPct, h, hideTip, lineChart, linearTicks, lutColor, niceStep, showTip, svg, svgText } from "../../shared/core.js";
 import { KIT } from "../../shared/kit.js";
-import { gateScore, ruleStep, stepFn, zOf } from "./model.ts";
+import { gateRuleStep, gateScore, ruleStep, stepFn, zOf } from "./model.ts";
 
 Object.assign(TABS, {
   theory: { tab: "#tab-theory", panel: "#panel-theory", hash: "#teori" },
@@ -94,8 +94,8 @@ const TEXT = {
     p: [
       { tr: R`1958'de psikolog Frank Rosenblatt, sinir hücresinden esinlenen [[perceptron|perceptron]] modelini tanıttı. Girdileri [[weight|ağırlıklarla]] çarpıp toplar. Puan eşiği aşarsa 1, diğer durumlarda 0 der. Yanlış cevap verdiğinde ağırlıklarını değiştirerek o örneğin puanını doğru sınıfın tarafına yaklaştırır. Böylece ağırlıkları <b>örneklerden öğrenir</b>.`,
         en: R`In 1958 the psychologist Frank Rosenblatt introduced the [[perceptron|perceptron]], inspired by the nerve cell. It multiplies inputs by [[weight|weights]] and adds them up. A score above the threshold gives class 1, otherwise class 0. After a wrong answer, a weight update moves that example's score toward the correct side. This is how the perceptron <b>learns from examples</b>.` },
-      { tr: R`Bugünkü derin ağların her nöronu hâlâ aynı hesabı yapar: ağırlıklı toplam, [[bias|bias]] ve bir [[activation|aktivasyon fonksiyonu]]. Bu bölümde tek bir nöronun neler yapabildiğini ve en az onun kadar öğretici olan, neleri <b>yapamadığını</b> göreceğiz. Kısımlar sırayla okunmak üzere yazıldı; her birinin sağındaki örnekle oynayın.`,
-        en: R`Every neuron of today's deep networks still does the same computation: a weighted sum, a [[bias|bias]] and an [[activation|activation function]]. In this chapter we will see what a single neuron can do and, just as instructive, what it <b>cannot</b> do. The sections are meant to be read in order; play with the example on the right of each.` },
+      { tr: R`Modern ağlarda da pek çok nöron önce ağırlıklı toplamı ve [[bias|bias]] terimini hesaplar, sonra bir [[activation|aktivasyon fonksiyonu]] uygular. Tek nöronun sınırını dört örnek üzerinde keşfedeceğiz.`,
+        en: R`Many neurons in modern networks also compute a weighted sum plus a [[bias|bias]] and then apply an [[activation|activation function]]. We will use four examples to find the limits of a single neuron.` },
       { tr: R`<b>Bu bölümün sonunda</b> şunları yapabileceksiniz: bir perceptronun çıktısını elle hesaplamak; ağırlıkların ve bias'ın karar sınırını nasıl döndürüp kaydırdığını açıklamak; öğrenme kuralını adım adım uygulamak; öğrenmenin neden ancak veri doğrusal ayrılabilirse bittiğini ve tek bir perceptronun XOR'u neden öğrenemediğini açıklamak.`,
         en: R`<b>By the end of this chapter</b> you will be able to: compute a perceptron's output by hand; explain how the weights and the bias turn and shift the decision boundary; apply the learning rule step by step; explain why learning ends only when the data is linearly separable, and why a single perceptron cannot learn XOR.` },
     ],
@@ -117,23 +117,23 @@ const TEXT = {
   },
   neuron: {
     h: PLACE_TITLES["p-neuron"],
-    p1: { tr: R`Perceptron her girdiyi kendi ağırlığıyla çarpar, çarpımları toplar ve [[bias|bias]] ekler. Bu sayıya \(z\) diyelim:`,
-      en: R`The perceptron multiplies each input by its own weight, adds the products up and adds a [[bias|bias]]. Call this number \(z\):` },
-    p2: { tr: R`Sonra bir [[step-function|basamak fonksiyonu]] karar verir: \(z\) pozitifse çıktı 1, değilse 0.`,
-      en: R`Then a [[step-function|step function]] decides: if \(z\) is positive the output is 1, otherwise 0.` },
-    p3: { tr: R`[[weight|Ağırlık]] bir girdinin ne kadar önemli olduğunu ve hangi yöne ittiğini söyler: büyük pozitif ağırlık girdiyi "evet" tarafına, negatif ağırlık "hayır" tarafına iter. Bias eşiği belirler: \(b = -0{,}7\) ise ağırlıklı toplamın 0,7'yi aşması gerekir. Yani bias, nöronun ne kadar kolay ateşlendiğini ayarlar.`,
-      en: R`A [[weight|weight]] says how much an input matters and which way it pushes: a large positive weight pushes the input towards "yes", a negative one towards "no". The bias sets the threshold: with \(b = -0.7\) the weighted sum has to exceed 0.7. So the bias sets how easily the neuron fires.` },
-    p4: { tr: R`<b>Deneyin:</b> Sağdaki perceptronun girdilerine tıklayarak 0 ya da 1 yapın, kaydırıcılarla ağırlıkları ve bias'ı değiştirin. Hedef, tablonun dört satırını da doğru yapan değerleri bulmak, yani perceptronu bir [[logic-gate|mantık kapısına]] dönüştürmek. Başlangıçtaki ağırlıklar AND'in 2 satırını yanlış yapıyor. İpucu: ağırlıklara dokunmadan yalnızca \(b\)'yi azaltmak yeter; \(b\) hangi aralıkta olmalı? AND'den sonra OR ve NAND'ı deneyin.`,
-      en: R`<b>Try it:</b> click the inputs of the perceptron on the right to make them 0 or 1, and change the weights and the bias with the sliders. The goal is to find values that make all four rows of the table right, that is, to turn the perceptron into a [[logic-gate|logic gate]]. The starting weights get 2 rows of AND wrong. Hint: leave the weights alone and only lower \(b\); in what range must \(b\) be? After AND, try OR and NAND.` },
+    p1: { tr: R`İki düğmeyle çalışan bir lamba düşünün. Bir düğmenin değeri basılıyken 1, bırakıldığında 0 olsun. Lamba yalnızca iki düğmeye de basıldığında yansın. Bu kurala [[logic-gate|AND (VE) kapısı]] denir. Perceptron her girdi değerini kendi ağırlığıyla çarpar, çarpımları toplar ve sabit bir terim olan [[bias|bias]] değerini ekler. Böylece bir puan elde ederiz.`,
+      en: R`Imagine a lamp with two buttons. A button is 1 when pressed and 0 when released. We want the lamp to light only when both buttons are pressed. This rule is called an [[logic-gate|AND gate]]. The perceptron multiplies each input by its weight, adds the products and adds a constant term called the [[bias|bias]]. The result is a score.` },
+    p2: { tr: R`Tabloda \(y\) istenen cevap, \(\hat y\) ise tahmindir. [[step-function|Basamak fonksiyonu]] puanı tahmine çevirir. Eşitliğe dikkat edin. Puan tam sıfırken çıktı 0 olur.`,
+      en: R`In the table, \(y\) is the target and \(\hat y\) is the prediction. A [[step-function|step function]] turns the score into a prediction. Watch what happens at the threshold. An exact zero gives output 0.` },
+    p3: { tr: R`<b>İlk hesabı birlikte yapalım.</b> Başlangıçta \((1,0)\) için puan \(0{,}5\cdot 1+0{,}5\cdot 0-0{,}2=0{,}3\). Puan pozitif, dolayısıyla tahmin 1. Oysa ikinci düğmeye basılmadığı için hedef 0. Diğer hatalı satırı bulun.`,
+      en: R`<b>Work through the first prediction.</b> At the starting settings the score for \((1,0)\) is \(0.5\cdot 1+0.5\cdot 0-0.2=0.3\). The score is positive, so the prediction is 1. The second button is released, so the target is 0. Find the other incorrect row.` },
+    p4: { tr: R`Bir düğmeye basmak, puana o girdinin [[weight|ağırlığını]] ekler. Bias ise <b>her satırın</b> puanına eklenir. İki ağırlığı da 0,5’te tutun. \(b\) değerini −0,5 yapmadan önce hangi satırların değişeceğini tahmin edin. Sonra −1’i deneyin. Hangi değerlerde dört tahmin de tutuyor?`,
+      en: R`Pressing one button adds its [[weight|weight]] to the score. The bias is added to <b>every row</b>. Keep both weights at 0.5. Predict which rows will change when you set \(b\) to −0.5, then try it. Try −1 as well. Which values give four correct predictions?` },
     model: { tr: R`<b>Bugünkü ağlarda:</b> Rosenblatt'ın perceptronunda girdiler bir görüntüden, 400 ışık algılayıcısından geliyordu; burada anlaşılır olsun diye iki girdi kullanıyoruz. CNN bölümündeki (3. bölüm) SimpleCNN'in son katmanındaki her nöron da aynı ağırlıklı toplamı 512 girdiyle hesaplar.`,
       en: R`<b>In today's networks:</b> the inputs of Rosenblatt's perceptron came from an image, from 400 light sensors; here we use two inputs to keep things clear. Every neuron in the last layer of SimpleCNN (the CNN chapter, chapter 3) computes the same weighted sum, over 512 inputs.` },
   },
   boundary: {
     h: PLACE_TITLES["p-boundary"],
-    p1: { tr: R`İki girdiyi düzlemdeki bir \(\mathbf x = (x_1, x_2)\) noktasının koordinatları gibi düşünün. \(z = 0\) olan noktalar bir <b>doğru</b> oluşturur:`,
-      en: R`Think of the two inputs as the coordinates of a point \(\mathbf x = (x_1, x_2)\) in the plane. The points where \(z = 0\) form a <b>straight line</b>:` },
-    p2: { tr: R`Bu doğru düzlemi ikiye böler: bir yanda \(z > 0\) (çıktı 1, yeşil bölge), öbür yanda \(z < 0\) (çıktı 0). Buna [[decision-boundary|karar sınırı]] denir. Perceptron bu yüzden bir <b>doğrusal sınıflandırıcıdır</b>: ne kadar eğitilirse eğitilsin, sınırı hep düz bir çizgidir.`,
-      en: R`The line splits the plane in two: on one side \(z > 0\) (output 1, the green region), on the other \(z < 0\) (output 0). It is called the [[decision-boundary|decision boundary]]. That is why the perceptron is a <b>linear classifier</b>: however long it is trained, its boundary is always a straight line.` },
+    p1: { tr: R`Tablodaki her satırı düzlemde bir nokta olarak çizin. İki girdi, noktanın \((x_1,x_2)\) koordinatlarıdır. Ağırlıklardan en az biri sıfırdan farklıysa puanı sıfır olan noktalar bir doğru oluşturur.`,
+      en: R`Plot each row of the table as a point with coordinates \((x_1,x_2)\). If at least one weight is nonzero, the points with a score of zero form a straight line.` },
+    p2: { tr: R`Bu doğru [[decision-boundary|karar sınırıdır]]. \(z>0\) olan tarafta çıktı 1’dir. Öbür tarafta ve <b>doğrunun üzerinde</b> çıktı 0’dır. İki ağırlık da sıfırsa her noktada \(z=b\) olur. O zaman noktaları birbirinden ayıran bir sınır yoktur.`,
+      en: R`This line is the [[decision-boundary|decision boundary]]. The output is 1 on the side where \(z>0\). It is 0 on the other side and <b>on the line itself</b>. If both weights are zero, every point has \(z=b\). In that case there is no boundary separating points.` },
     p3: { tr: R`Ağırlık vektörü \(\mathbf w = (w_1, w_2)\) sınıra <b>diktir</b> ve 1 tarafını gösterir: \(\mathbf w\)'yi döndürmek sınırı döndürür. Bias ise sınırı kendine paralel kaydırır; sınırın orijine uzaklığı \(|b| / \lVert \mathbf w \rVert\)'dir (\(\lVert \mathbf w \rVert = \sqrt{w_1^2 + w_2^2}\), \(\mathbf w\)'nin uzunluğu). \(\mathbf w\) ile \(b\)'yi aynı pozitif sayıyla çarpmak sınırı yerinden oynatmaz, yalnızca \(z\)'nin büyüklüğünü değiştirir.`,
       en: R`The weight vector \(\mathbf w = (w_1, w_2)\) is <b>perpendicular</b> to the boundary and points to the 1 side: turning \(\mathbf w\) turns the boundary. The bias shifts the boundary parallel to itself; its distance from the origin is \(|b| / \lVert \mathbf w \rVert\) (\(\lVert \mathbf w \rVert = \sqrt{w_1^2 + w_2^2}\), the length of \(\mathbf w\)). Multiplying \(\mathbf w\) and \(b\) by the same positive number does not move the boundary; it only changes the size of \(z\).` },
     p4: { tr: R`<b>Deneyin:</b> Sağda sınırın ortasındaki tutamağı sürükleyerek sınırı kaydırın (\(b\) değişir), \(\mathbf w\) okunun ucunu sürükleyerek döndürün (\(\mathbf w\) değişir). Fareyle düzlemin üzerinde gezinince her noktanın \(z\) değeri görünür. Sonra <b>w ve b'yi 2 ile çarp</b>'a basın: sınır kıpırdamaz, yalnızca \(\lVert\mathbf w\rVert\) ve \(z\) değerleri iki katına çıkar. İkiden fazla girdide fikir aynıdır: 3 girdide sınır bir düzlem, \(n\) girdide bir [[hyperplane|hiper düzlemdir]].`,
@@ -188,7 +188,8 @@ const TEXT = {
 // =====================================================================
 // Theory 1 · the neuron (shared state with section 2)
 // =====================================================================
-const P = { w: [0.5, 0.5], b: -0.2, gate: "and", x: [1, 0] };
+const initialGate = () => ({ w: [0.5, 0.5], b: -0.2, gate: "and", x: [1, 0] });
+const P = initialGate();
 const neuronViews = new Set();   // sections 1 and 2 redraw together
 const neuronChanged = () => { for (const view of neuronViews) view(); };
 
@@ -277,13 +278,18 @@ function buildNeuronDemo() {
   const demo = h("div", { class: "t-demo" });
   const diagram = neuronDiagram();
   const sliders = [
-    slider("", { min: -2, max: 2, step: 0.05, value: P.w[0], onInput: (v) => { P.w[0] = v; neuronChanged(); } }),
-    slider("", { min: -2, max: 2, step: 0.05, value: P.w[1], onInput: (v) => { P.w[1] = v; neuronChanged(); } }),
-    slider("", { min: -2, max: 2, step: 0.05, value: P.b, onInput: (v) => { P.b = v; neuronChanged(); } }),
+    slider("w₁", { min: -2, max: 2, step: 0.05, value: P.w[0], onInput: (v) => { P.w[0] = v; neuronChanged(); } }),
+    slider("w₂", { min: -2, max: 2, step: 0.05, value: P.w[1], onInput: (v) => { P.w[1] = v; neuronChanged(); } }),
+    slider("b", { min: -2, max: 2, step: 0.05, value: P.b, onInput: (v) => { P.b = v; neuronChanged(); } }),
   ];
-  sliders[0].querySelector(".pc-slider-name").innerHTML = "w<sub>1</sub>";
-  sliders[1].querySelector(".pc-slider-name").innerHTML = "w<sub>2</sub>";
-  sliders[2].querySelector(".pc-slider-name").textContent = "b";
+  const reset = h("button", { type: "button", class: "btn small", text: L({ tr: "Başlangıçtaki AND", en: "Reset to initial AND" }) });
+  reset.addEventListener("click", () => { Object.assign(P, initialGate()); neuronChanged(); });
+  const check = h("details", {},
+    h("summary", { text: L({ tr: "AND için b aralığını kontrol et", en: "Check the range of b for AND" }) }),
+    h("p", { text: L({
+      tr: "İki ağırlık da 0,5 iken tek düğmeye basınca 0,5 + b ≤ 0 olmalı. İkisine de basınca 1 + b > 0 olmalı. Bu iki koşul birlikte −1 < b ≤ −0,5 verir. Hiçbirine basılmadığında puan b olduğu için bu satır da doğru çıkar.",
+      en: "With both weights at 0.5, pressing one button requires 0.5 + b ≤ 0. Pressing both requires 1 + b > 0. Together these give −1 < b ≤ −0.5. With both buttons released the score is b.",
+    }) }));
   const seg = gateSeg(P.gate, (g) => { P.gate = g; neuronChanged(); });
   const solve = h("button", { type: "button", class: "btn small", text: L({ tr: "Bir çözüm göster", en: "Show a solution" }) });
   solve.addEventListener("click", () => {
@@ -296,11 +302,11 @@ function buildNeuronDemo() {
   const table = h("table", { class: "data-table compact pc-truth" });
   const msg = h("p", { class: "pc-msg", role: "status" });
   demo.append(
-    h("div", { class: "t-controls" }, h("span", { class: "mini-title pc-inline", text: L({ tr: "Hedef kapı", en: "Target gate" }) }), seg, solve),
+    h("div", { class: "t-controls" }, h("span", { class: "mini-title pc-inline", text: L({ tr: "Hedef kapı", en: "Target gate" }) }), seg, reset, solve),
     diagram,
     h("div", { class: "t-controls" }, ...sliders),
     h("div", { class: "table-wrap" }, table),
-    msg);
+    msg, check);
 
   const update = () => {
     diagram.update();
@@ -320,7 +326,11 @@ function buildNeuronDemo() {
         h("td", { text: String(x[0]) }), h("td", { text: String(x[1]) }), h("td", { text: nf(z) }),
         h("td", { text: String(yHat) }), h("td", { text: String(gate.y[i]) }),
         h("td", { class: ok ? "pc-ok" : "pc-bad", text: ok ? "✓" : "✗" }));
-      const pick = () => { P.x = [...x]; neuronChanged(); };
+      const pick = () => {
+        P.x = [...x];
+        neuronChanged();
+        table.tBodies[0].rows[i].focus({ preventScroll: true });
+      };
       tr.addEventListener("click", pick);
       tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
       return tr;
@@ -515,7 +525,7 @@ resetRule();
 function ruleNext() {
   if (RS.done) return;
   const k = RS.i;
-  const res = ruleStep(RS.model, INPUTS[k], GATES[RS.gate].y[k], RS.eta);
+  const res = gateRuleStep(RS.model, INPUTS[k], GATES[RS.gate].y[k], RS.eta);
   RS.last = { ...res, k, epoch: RS.epoch, eta: RS.eta };
   RS.log.push(RS.last);
   if (res.e) RS.mistakes++;
@@ -545,7 +555,7 @@ function buildRuleDemo() {
   const stage = h("div", { class: "pc-stage" });
   demo.append(status, h("div", { class: "pc-rule-grid" }, stage, h("div", { class: "pc-calc" })));
   const plane = createPlane(stage, { label: L({ tr: "Öğrenme kuralı: sınır her düzeltmede hareket eder", en: "The learning rule: the boundary moves at each correction" }) });
-  planeTooltip(plane, () => RS.model);
+  planeTooltip(plane, () => RS.model, gateScore);
   const calc = demo.querySelector(".pc-calc");
   const table = h("table", { class: "data-table compact pc-log" });
   demo.append(h("div", { class: "table-wrap pc-log-wrap" }, table));
@@ -586,10 +596,10 @@ function buildRuleDemo() {
     if (last?.e) lines.push({ w: last.before.w, b: last.before.b, ghost: true });
     lines.push({ w: m.w, b: m.b });
     plane.draw({
-      classify: (x, y) => stepFn(zOf(m.w, m.b, [x, y])),
+      classify: (x, y) => stepFn(gateScore(m.w, m.b, [x, y])),
       lines,
       normal: { w: m.w, b: m.b },
-      points: INPUTS.map((x, i) => ({ x, y: gate.y[i], current: last && last.k === i, wrong: stepFn(zOf(m.w, m.b, x)) !== gate.y[i] })),
+      points: INPUTS.map((x, i) => ({ x, y: gate.y[i], current: last && last.k === i, wrong: stepFn(gateScore(m.w, m.b, x)) !== gate.y[i] })),
       coords: true,
     });
     next.disabled = RS.done;
@@ -625,7 +635,9 @@ function buildRuleDemo() {
     const converged = RS.done && RS.history.at(-1) === 0;
     status.className = `pc-msg ${converged ? "good" : RS.done ? "bad" : ""}`;
     if (converged) status.textContent = L({ tr: `Epoch ${RS.epoch} hiç hatasız geçti: perceptron ${gate.name}'i öğrendi ✓ (toplam ${RS.log.filter((r) => r.e).length} düzeltme)`, en: `Epoch ${RS.epoch} passed without a mistake: the perceptron has learned ${gate.name} ✓ (${RS.log.filter((r) => r.e).length} corrections in all)` });
-    else if (RS.done) status.textContent = L({ tr: `30 epoch geçti, hata hâlâ sıfır değil. ${gate.name} doğrusal ayrılabilir değil (5. kısım).`, en: `30 epochs and the mistakes are still not zero. ${gate.name} is not linearly separable (section 5).` });
+    else if (RS.done) status.textContent = RS.gate === "xor"
+      ? L({ tr: "30 epoch sonunda hâlâ hata var. XOR’u tek doğruyla ayırmanın neden mümkün olmadığını 5. kısımda inceleyin.", en: "Mistakes remain after 30 epochs. Section 5 explains why a single line cannot separate XOR." })
+      : L({ tr: "30 epoch sınırına ulaştınız. Bu sonuç tek başına verinin ayrılamayacağını göstermez. Baştan başlayıp farklı bir öğrenme oranı deneyin.", en: "You reached the 30-epoch limit. That alone cannot prove the data are inseparable. Restart with a different learning rate." });
     else status.textContent = L({ tr: `Epoch ${RS.epoch} · bu epoch'ta şu ana kadar ${RS.mistakes} hata${RS.history.length ? ` · önceki epoch'lar: ${RS.history.join(", ")}` : ""}`, en: `Epoch ${RS.epoch} · ${RS.mistakes} ${RS.mistakes === 1 ? "mistake" : "mistakes"} so far in this epoch${RS.history.length ? ` · earlier epochs: ${RS.history.join(", ")}` : ""}` });
 
     // Log of the steps (latest first)

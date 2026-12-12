@@ -156,7 +156,7 @@ export const pieceText = (p: string): string => (p.endsWith(END) ? p.slice(0, -E
  * The tokens of a text as chips: neighbouring tokens alternate in shade so their borders show; a wider gap
  * separates words. `ids` adds each token's number under it.
  */
-export function chips(words: { pieces: string[]; ids?: number[] }[], o: { ids?: boolean; label: string }): HTMLElement {
+export function chips(words: { pieces: string[]; ids?: number[] }[], o: { ids?: boolean; markEnd?: boolean; label: string }): HTMLElement {
   const box = h("div", { class: "eb-tokens", role: "list", "aria-label": o.label });
   const missingId = T({ tr: "Bu sözlükte kimliği yok", en: "No ID in this vocabulary" });
   let k = 0;
@@ -171,7 +171,7 @@ export function chips(words: { pieces: string[]; ids?: number[] }[], o: { ids?: 
             class: `eb-tok t${k++ % 3}${id !== undefined && id < 0 ? " unknown" : ""}`,
             title: id !== undefined ? `${p} · ${id < 0 ? missingId : `#${id}`}` : p,
           },
-          h("span", { class: "eb-tok-text", text: pieceText(p) || "·" }),
+          h("span", { class: "eb-tok-text", text: (pieceText(p) || "·") + (o.markEnd && p.endsWith(END) ? "_" : "") }),
           o.ids && id !== undefined
             ? h("span", { class: "eb-tok-id" }, id < 0 ? h("abbr", { title: missingId, text: "?" }) : String(id))
             : null,

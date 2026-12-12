@@ -8,9 +8,23 @@
   "title": { "tr": "Tekrarlayan ağlar (RNN ve LSTM)", "en": "Recurrent networks (RNN and LSTM)" },
   "sub": { "tr": "Depremde bir binanın tepkisini öğrenen ağlar", "en": "Networks that learn a building's response to earthquakes" },
   "route": {
-    "question": {"tr":"Aynı ivmede bina neden farklı bir konumda olabilir?","en":"Why might a building be in a different position at the same acceleration?"},
-    "task": {"tr":"Bir deprem kaydını oynatın ve ivme ile tepe yer değiştirmesini zaman ekseninde karşılaştırın.","en":"Play one earthquake record and compare acceleration with roof displacement along the time axis."},
-    "takeaway": {"tr":"Bir önceki zaman adımından hangi bilginin yararlı olacağını söyleyin.","en":"Name what information would be useful to carry from the previous step."},
+    "question": {
+      "tr": "Yer ivmesi benzerken binanın tepe noktası neden farklı konumlarda olabilir?",
+      "en": "Why can similar ground accelerations correspond to different roof positions?"
+    },
+    "task": {
+      "tr": "Doğrusal bina için 17. test kaydını açın. A ve B anlarındaki yer ivmelerini karşılaştırın. Ardından her iki anda çatının zemine göre yer değiştirmesini okuyun.",
+      "en": "Choose the linear building and test record 17. Compare the ground accelerations at times A and B. Then read the roof displacement relative to the ground at each time."
+    },
+    "takeaway": {
+      "tr": "Bir sonraki adım için geçmişten hangi bilgiyi taşımak gerekir?",
+      "en": "What information from the past matters for the next step?"
+    },
+    "answer": {
+      "tr": "Doğrusal bina modelinde önceki yer değiştirme ve hız birlikte önemlidir. Örneğin tepe noktası bir anda sağa, başka bir anda sola gidiyor olabilir. O anki yer ivmesi tek başına bu farkı vermez. Tekrarlayan ağ geçmişten aldığı bilgiyi gizli durumunda taşır.",
+      "en": "In the linear building model, the previous displacement and velocity both matter. The roof could be moving right at one instant and left at another. Ground acceleration alone cannot tell these cases apart. A recurrent network carries information from earlier steps in its hidden state."
+    },
+    "practice": "rx-physics",
     "tab": "quake"
   },
   "page": {

@@ -8,9 +8,23 @@
   "title": { "tr": "Nesne tespiti ve segmentasyon (YOLO)", "en": "Object detection and segmentation (YOLO)" },
   "sub": { "tr": "Uydu görüntüsünde binalar, yollar, yeşil alanlar", "en": "Buildings, roads and green areas in satellite images" },
   "route": {
-    "question": {"tr":"Bir görüntüde neler var ve nerede?","en":"What is in an image and where is it?"},
-    "task": {"tr":"Bir uydu karesinde güven eşiğini değiştirin. Hangi nesnelerin listeden çıktığını izleyin.","en":"Change the confidence threshold on a satellite tile. Watch which objects leave the list."},
-    "takeaway": {"tr":"Kutu ve maskenin hangi sorulara cevap verdiğini açıklayın.","en":"Explain what the box and the mask each tell you."},
+    "question": {
+      "tr": "Güven eşiğini yükseltince görüntüdeki nesne sayısı değişir mi?",
+      "en": "Does raising the confidence threshold change how many objects are in the image?"
+    },
+    "task": {
+      "tr": "Nesneler görünümünde bir görüntü seçin. Diğer ayarları sabit tutup güven eşiğini 0,25’ten 0,75’e çıkarın. İki listedeki tahminleri karşılaştırın.",
+      "en": "Choose an image in Objects. Keep the other settings fixed and raise the confidence threshold from 0.25 to 0.75. Compare the two lists of predictions."
+    },
+    "takeaway": {
+      "tr": "Listeden çıkan her tahminin yanlış olduğunu söyleyebilir misiniz?",
+      "en": "Can you conclude that every prediction removed was wrong?"
+    },
+    "answer": {
+      "tr": "Örneğin 0,60 puanlı bir tahmin ilk eşiği geçer, ikinciyi geçemez. Görüntü aynı kalır. Filtre hem yanlış bir alarmı hem de gerçek bir nesneyi gösteren tahmini eleyebilir. Hangisinin elendiğini anlamak için tahminin kutusunu veya maskesini uygun referansla karşılaştırın.",
+      "en": "A prediction scored 0.60 passes the first threshold and fails the second. The image stays the same. Filtering can remove a false alarm or a detection of a real object. Compare its box or mask with the corresponding reference to tell which happened."
+    },
+    "practice": "yx-nms",
     "tab": "detect"
   },
   "page": {

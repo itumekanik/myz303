@@ -11,6 +11,7 @@ import { nrmse, percentile, residual } from "../../engines/rnn/metrics.ts";
 import { DT, FREE_SEEDS, PGA, freeSample, sample, type Building } from "../../engines/rnn/quake.ts";
 import { runSliced } from "../../engines/rnn/train.ts";
 import { showInside } from "./inside.ts";
+import { sameInputMoments } from "./lessons.ts";
 import {
   BUILDINGS,
   MODEL_NAMES,
@@ -164,7 +165,7 @@ class BuildingView {
       ctx.setLineDash([]);
     };
     const st = STYLE[this.kind];
-    frame(this.model, css(st.color), st.dash ?? [], 2);
+    frame(this.model, css(st.color), st.dash ?? [5, 3], 2);
     frame(this.truth, css("--text"), [], 3);
     ctx.fillStyle = css("--muted");
     ctx.font = "11px system-ui, sans-serif";
@@ -354,7 +355,6 @@ function render(): void {
     const { building, memory, split, index, seed, pga, damage } = state;
     showInside({ kind: memory, building, trained: true, t: visibleStep, record: { split, index, seed, pga, damage } });
   });
-  const b = loaded.set.buildings[state.building];
   root().replaceChildren(
     h(
       "div",
@@ -372,13 +372,7 @@ function render(): void {
               "div",
               {},
               h("h2", { text: T({ tr: "Bir deprem, bir bina, dört ağ", en: "One earthquake, one building, four networks" }) }),
-              h("p", {
-                class: "sub",
-                text: T({
-                  tr: `Tek katlı bina: periyot ${nf(b.building.T, 1)} s, sönüm oranı %${nf(b.building.zeta * 100, 0)}${state.building === "yielding" ? `, ağırlığının %${nf(b.building.cy * 100, 0)}'si kadar kuvvette akar, sonra rijitliğinin %${nf(b.building.alpha * 100, 0)}'u kalır` : ", her zaman elastik"}. Ağlar yalnızca zemin ivmesini görür ve tepenin yer değiştirmesini tahmin eder.`,
-                  en: `One-storey building: period ${nf(b.building.T, 1)} s, damping ratio ${nf(b.building.zeta * 100, 0)}%${state.building === "yielding" ? `, yields at a force of ${nf(b.building.cy * 100, 0)}% of its weight and then keeps ${nf(b.building.alpha * 100, 0)}% of its stiffness` : ", always elastic"}. The networks see only the ground acceleration and predict the roof's displacement.`,
-                }),
-              }),
+              h("p", { class: "sub", id: "rq-description" }),
             ),
             h("div", { class: "rq-play" }, play, speed),
           ),
@@ -393,6 +387,7 @@ function render(): void {
           }),
           roof.wrap,
           h("div", { id: "rq-legend" }),
+          h("div", { id: "rq-compare", class: "rq-alert" }),
           h("div", { class: "rq-alert", id: "rq-alert", role: "status" }),
         ),
         h(
@@ -404,6 +399,7 @@ function render(): void {
             { class: "card rq-building-card" },
             h("h2", { text: T({ tr: "Bina", en: "The building" }) }),
             view.canvas,
+            h("p", { class: "sub", id: "rq-moment" }),
             h("label", {}, fixed, T({ tr: " Karşılaştırma için ölçeği sabitle", en: " Fix scale for comparisons" })),
             h("p", { class: "sub", id: "rq-building-note" }),
           ),
@@ -422,8 +418,8 @@ function render(): void {
             h("p", {
               class: "sub",
               text: T({
-                tr: "Her satır bir gizli nöron, her sütun bir an (0,02 s). Renk nöronun değeri: kırmızı artı, mavi eksi. Ağ, binanın o andaki durumunu bu sayılarda taşır.",
-                en: "Each row is a hidden neuron, each column one instant (0.02 s). The colour is the neuron's value: red positive, blue negative. The network carries the building's state in these numbers.",
+                tr: "Her satır bir gizli nöronu, her sütun bir zaman adımını (0,02 s) gösterir. Kırmızı değerler pozitif, mavi değerler negatiftir. Ağ, geçmiş ivmelerden öğrendiği bilgiyi bu sayılarda taşır. Tek bir nöronun hızı ya da konumu temsil etmesi gerekmez.",
+                en: "Each row is a hidden neuron and each column a time step (0.02 s). Red values are positive, blue values negative. These numbers carry information from past accelerations. No single neuron has to represent velocity or position.",
               }),
             }),
           ),
@@ -436,13 +432,7 @@ function render(): void {
       h(
         "div",
         { class: "card" },
-        h("h2", { text: T({ tr: "Aynı ivme aynı tepkiyi verir mi?", en: "Same acceleration, same response?" }) }),
-        h("p", {
-          text: T({
-            tr: "Grafik okuyucularında zemin ivmesinin yaklaşık aynı olduğu iki an bulun. Çatı konumlarını karşılaştırın. Bir önceki andaki hız ve yer değiştirme bu farkı nasıl açıklıyor?",
-            en: "Use the plot readers to find two instants with nearly equal ground acceleration. Compare the roof positions. How do the preceding velocity and displacement explain the difference?",
-          }),
-        }),
+        h("h2", { text: T({ tr: "Alarm neden çalar?", en: "What triggers the alarm?" }) }),
         h("a", {
           href: "#teori/r-read",
           "data-go": "theory:r-read",
@@ -458,6 +448,58 @@ function render(): void {
   restoreFocus(root(), focus);
 }
 
+/** Playback, the two comparison buttons and the link to Inside all use the same time step. */
+function showMoment(i: number): void {
+  const c = current!;
+  visibleStep = i;
+  ground.setCursor(i);
+  roof.setCursor(i);
+  view.set(c.y[i], c.preds[state.memory][i], state.memory, buildingScale);
+  const note = T({
+    tr: `${nf(i * DT)} s · Simülasyon ${nf(c.y[i])} cm · ${T(MODEL_NAMES[state.memory])} ${nf(c.preds[state.memory][i])} cm`,
+    en: `${nf(i * DT)} s · Simulation ${nf(c.y[i])} cm · ${T(MODEL_NAMES[state.memory])} ${nf(c.preds[state.memory][i])} cm`,
+  });
+  view.canvas.setAttribute("aria-label", note);
+  document.getElementById("rq-moment")!.textContent = note;
+}
+
+function compareMoments(c: Shown): void {
+  const pair = sameInputMoments(c.x, c.y);
+  const marks = (pair ?? []).map((at, j) => ({ at, label: j ? "B" : "A" }));
+  ground.setMarks(marks);
+  roof.setMarks(marks);
+  const host = document.getElementById("rq-compare")!;
+  host.replaceChildren();
+  if (!pair) return;
+  const [a, b] = pair;
+  const gap = nf(Math.abs(c.y[a] - c.y[b]));
+  host.append(
+    h("strong", { text: T({ tr: "İvmeler birbirine yakın. Peki ya çatı?", en: "Similar accelerations. What about the roof?" }) }),
+    h(
+      "div",
+      { class: "rq-buttons" },
+      ...marks.map(({ at, label }) => {
+        const button = h("button", {
+          type: "button",
+          class: "btn small",
+          text: `${label} · ${nf(at * DT)} s · ${nf(c.x[at], 3)} g → ${nf(c.y[at])} cm`,
+        });
+        button.addEventListener("click", () => {
+          stop();
+          showMoment(at);
+        });
+        return button;
+      }),
+    ),
+    h("p", {
+      text: T({
+        tr: `A ve B’yi sırayla seçin. Simülasyonda çatının zemine göre konumu ${gap} cm değişiyor. Önceki konum ve hız da hareketi etkiler. RNN geçmiş bilgiyi hangi yolla bir sonraki adıma taşır?`,
+        en: `Select A and B in turn. The simulated roof positions relative to the ground differ by ${gap} cm. Earlier position and velocity also affect motion. How does the RNN carry information to the next step?`,
+      }),
+    }),
+  );
+}
+
 /** Recomputes the record and the predictions and redraws everything that depends on them. */
 function update(): void {
   if (!loaded) return;
@@ -465,6 +507,12 @@ function update(): void {
   const c = current!;
   const L = loaded;
   const set = L.set.buildings[state.building];
+  const b = set.building;
+  const period = nf(b.T / Math.sqrt(1 - state.damage), 3);
+  document.getElementById("rq-description")!.textContent = T({
+    tr: `Tek katlı binanın başlangıç periyodu ${period} s, sönüm oranı %${nf(b.zeta * 100, 0)}. ${state.building === "yielding" ? `Kuvvet bina ağırlığının %${nf(b.cy * 100, 0)}’sine ulaştığında akma başlar. Yükleme sürerken rijitlik başlangıç değerinin %${nf(b.alpha * 100, 0)}’una iner.` : "Bina elastik kalır."} Ağlar yapay bir depremin zemin ivmesini okuyup çatının zemine göre yer değiştirmesini tahmin eder.`,
+    en: `This one-storey building has an initial period of ${period} s and a damping ratio of ${nf(b.zeta * 100, 0)}%. ${state.building === "yielding" ? `It yields at a force of ${nf(b.cy * 100, 0)}% of its weight. Under continued loading the stiffness falls to ${nf(b.alpha * 100, 0)}% of its initial value.` : "It stays elastic."} The networks read synthetic ground acceleration and predict roof displacement relative to the ground.`,
+  });
   const drawn = {
     tr: `PGA ${nf(c.pga, 2)} g, zemin frekansı ${nf(c.fg, 1)} Hz, güçlü kısım ${nf(c.t1, 1)}–${nf(c.t2, 1)} s.`,
     en: `PGA ${nf(c.pga, 2)} g, soil frequency ${nf(c.fg, 1)} Hz, strong part ${nf(c.t1, 1)}–${nf(c.t2, 1)} s.`,
@@ -505,17 +553,13 @@ function update(): void {
   );
   // the building at the largest displacement, the selected model next to it
   const peakAt = c.y.reduce((best, v, i) => (Math.abs(v) > Math.abs(c.y[best]) ? i : best), 0);
-  visibleStep = peakAt;
   const peak = Math.abs(c.y[peakAt]);
   buildingScale = state.fixedScale ? FIXED_SCALE : 45 / (peak || 1);
-  view.set(c.y[peakAt], c.preds[state.memory][peakAt], state.memory, buildingScale);
-  view.canvas.setAttribute(
-    "aria-label",
-    T({ tr: "Binanın en büyük yer değiştirmedeki çizimi", en: "The building at its largest displacement" }),
-  );
+  compareMoments(c);
+  showMoment(frame ? visibleStep : peakAt);
   document.getElementById("rq-building-note")!.textContent = T({
-    tr: `Kalın çizgi Newmark simülasyonu, kesikli çizgi ${T(MODEL_NAMES[state.memory])} tahmini. ${state.fixedScale ? "Sabit" : "Otomatik"} ölçek ${nf(buildingScale, 2)} px/cm. En büyük yer değiştirme ${nf(peakAt * DT, 2)} s anında ${nf(peak, 3)} cm. "Oynat" ile depremi izleyin.`,
-    en: `The thick line is the Newmark simulation and the dashed line is the ${T(MODEL_NAMES[state.memory])} prediction. ${state.fixedScale ? "Fixed" : "Automatic"} scale of ${nf(buildingScale, 2)} px/cm. Peak displacement is ${nf(peak, 3)} cm at ${nf(peakAt * DT, 2)} s. Press "Play" to watch the earthquake.`,
+    tr: `Kalın çizgi Newmark simülasyonu, kesikli çizgi ${T(MODEL_NAMES[state.memory])} tahmini. ${state.fixedScale ? "Sabit" : "Otomatik"} ölçek ${nf(buildingScale, 2)} px/cm. Simülasyonda yer değiştirmenin mutlak değeri ${nf(peakAt * DT, 2)} s anında en büyük değerine ulaştı (${nf(peak, 3)} cm).`,
+    en: `The thick line is the Newmark simulation and the dashed line is the ${T(MODEL_NAMES[state.memory])} prediction. ${state.fixedScale ? "Fixed" : "Automatic"} scale of ${nf(buildingScale, 2)} px/cm. The largest absolute simulated displacement was ${nf(peak, 3)} cm at ${nf(peakAt * DT, 2)} s.`,
   });
   // the memory of the selected model
   const m = L.models[state.building][state.memory];
@@ -601,8 +645,15 @@ function results(set: Loaded["set"]["buildings"][BuildingKey]): void {
     h("p", {
       class: "sub",
       text: T({
-        tr: "NRMSE: hatanın karekök ortalaması bölü gerçek tepkininki (0 kusursuz, 1 hep sıfır demek kadar kötü). Test sütunu eğitim aralığındaki yeni kayıtları (0,05–0,4 g), Güçlü sütunu bunun dışındaki kayıtları (0,6–0,8 g) gösterir. Her biri 50 kaydın ortalamasıdır. Modeller Python'da RNN_Earthquake.py ile eğitildi; bu sayfa aynı ağırlıklarla, aynı kayıtlarda aynı sonucu verir.",
-        en: "NRMSE: the root-mean-square error divided by that of the true response (0 is perfect, 1 as bad as always saying zero). Test averages 50 unseen records within the training range (0.05–0.4 g). Strong averages 50 records outside it (0.6–0.8 g). The models were trained in Python with RNN_Earthquake.py; this page gives the same results with the same weights on the same records.",
+        tr: "NRMSE için hata kareleri toplamını simülasyondaki yer değiştirmelerin kareleri toplamına bölüp karekök alın. 0 tam uyumdur. 1, her anda sıfır tahmin etmekle aynı hata düzeyidir. Daha küçük değer daha iyidir.",
+        en: "For NRMSE, divide the sum of squared errors by the sum of squared simulated displacements and take the square root. Zero is a perfect fit. One means the same error as predicting zero at every step. Lower is better.",
+      }),
+    }),
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: `“Bu kayıtta” sütunu seçtiğiniz binaya ve rijitlik kaybına göre hesaplanır. Son iki sütun hasarsız bina için 50’şer kaydın sabit ortalamalarıdır. Test kayıtları eğitim aralığında (0,05–0,4 g), güçlü kayıtlar bu aralığın üzerindedir (0,6–0,8 g).${yielding ? " Kalıcı ötelenmeyi son saniyedeki yer değiştirmelerin ortalamasıyla kestiriyoruz." : ""}`,
+        en: `“On this record” uses your current building and stiffness loss. The final two columns are fixed averages over 50 records each for the undamaged building. Test records lie within the training range (0.05–0.4 g), strong records above it (0.6–0.8 g).${yielding ? " We estimate permanent drift by averaging displacement over the final second." : ""}`,
       }),
     }),
   );
@@ -620,8 +671,8 @@ async function alarm(): Promise<void> {
     notes.push(
       h("p", {
         text: T({
-          tr: `Bu deprem eğitimdekilerden güçlü (${nf(state.pga, 2)} g; eğitimde en çok ${nf(most, 1)} g). Ağlar görmedikleri bir aralıkta tahmin ediyor: dışkestirim. PGA'yı adım adım artırıp tanh'lı ağların hatasının nerede büyüdüğüne bakın; aktivasyonsuz RNN doğrusal bir binada yine doğrudur.`,
-          en: `This earthquake is stronger than the training records (${nf(state.pga, 2)} g; at most ${nf(most, 1)} g in training). The networks predict outside the range they saw: extrapolation. Raise the PGA step by step and see where the error of the networks with tanh grows; on a linear building the linear RNN stays right.`,
+          tr: `Bu depremin en büyük yer ivmesi ${nf(state.pga, 2)} g. Ağlar eğitimde en çok ${nf(most, 1)} g gördü. Bu aralığın dışında tahmin yapmaya dışkestirim denir. Aynı kaydın PGA değerini artırın. Hangi modelin bu kayıttaki NRMSE değeri değişiyor?`,
+          en: `Peak ground acceleration is ${nf(state.pga, 2)} g. The networks saw up to ${nf(most, 1)} g in training. Predicting outside that range is extrapolation. Increase the PGA of this same record. Which model’s NRMSE changes on this record?`,
         }),
       }),
     );
@@ -685,10 +736,7 @@ function start(): void {
     pos += last < 0 ? 0 : ((now - last) / 1000 / DT) * state.speed;
     last = now;
     const i = Math.min(c.y.length - 1, Math.floor(pos));
-    visibleStep = i;
-    ground.setCursor(i);
-    roof.setCursor(i);
-    view.set(c.y[i], c.preds[state.memory][i], state.memory, buildingScale);
+    showMoment(i);
     if (i >= c.y.length - 1) {
       stop();
       return;

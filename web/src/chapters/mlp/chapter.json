@@ -8,9 +8,23 @@
   "title": { "tr": "Çok katmanlı ağ (MLP)", "en": "Multilayer network (MLP)" },
   "sub": { "tr": "Gizli katmanlar ve geri yayılım", "en": "Hidden layers and backpropagation" },
   "route": {
-    "question": {"tr":"Aradaki nöronlar nasıl öğrenir?","en":"How do the neurons in the middle learn?"},
-    "task": {"tr":"Dört XOR noktasını gizli uzayda izleyin. Ardından bir örneğin bir ağırlığı nasıl değiştirdiğini bulun.","en":"Follow four XOR points into the hidden space. Then trace how one example changes a weight."},
-    "takeaway": {"tr":"Gizli katmanda noktaların hangi yolla ayrıldığını açıklayın.","en":"Explain how the hidden layer makes the points separable."},
+    "question": {
+      "tr": "Tek nöronun çözemediği XOR’u gizli katman nasıl çözer?",
+      "en": "How can a hidden layer solve XOR when one neuron cannot?"
+    },
+    "task": {
+      "tr": "Önce dört noktanın yerlerine bakın. Eğit’e basın. Girdi uzayı ile gizli uzayı karşılaştırın. Hangi grafikte noktalar yer değiştiriyor?",
+      "en": "Look at the four points, then press Train. Compare the input space with the hidden space. In which plot do the points move?"
+    },
+    "takeaway": {
+      "tr": "Noktalar hangi uzayda tek bir doğruyla ayrılabiliyor?",
+      "en": "In which space can one line separate the points?"
+    },
+    "answer": {
+      "tr": "Girdiler ve doğru cevaplar sabit kalır. Gizli katmandaki iki nöronun çıktıları (h₁, h₂) her noktaya yeni koordinatlar verir. Eğitim başarılı olduğunda çıktı nöronu bu yeni düzlemde iki sınıfı bir doğruyla ayırır. Bunu mümkün kılan, gizli nöronların doğrusal olmayan aktivasyonudur.",
+      "en": "The inputs and target labels stay fixed. The two hidden neurons assign new coordinates (h₁, h₂) to each point. When training succeeds, the output neuron separates the classes with a line in this new plane. The hidden neurons’ nonlinear activation makes this possible."
+    },
+    "practice": "px-hidden",
     "tab": "theory",
     "section": "ml-hidden"
   },

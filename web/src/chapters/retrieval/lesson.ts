@@ -36,15 +36,15 @@ function theory(panel: HTMLElement): void {
       h("p", {
         class: "eb-intro",
         text: T({
-          tr: "6. bölümde bir sorguya yakın paragrafları bulduk. Transformer bölümünde ön eğitimli GPT metni tamamladı ve sohbet için ince ayarlanan sürüm soruları yanıtladı. Şimdi aynı asistana yeni bir belge ekleyip neyin değiştiğini göreceğiz.",
-          en: "In chapter 6 we found passages similar to a query. In the Transformer chapter a pretrained GPT continued a text and its chat-tuned version answered questions. Now we will give the same assistant a new document and see what changes.",
+          tr: "“K-17 ikinci okumada ne kadar yer değiştirdi?” Saha özetinde ikinci okumanın planlandığını görüyorsunuz. Ölçümün yapıldığını ya da sonucu buradan öğrenebilir misiniz? Bir belge soruyla aynı kelimeleri içerse bile cevabı vermeyebilir.",
+          en: "“How far did K-17 move at the second reading?” A field summary says a second reading was planned. Can you tell whether it took place or what the result was? A document can share words with the question and still leave it unanswered.",
         }),
       }),
       h("p", {
         class: "sub",
         text: T({
-          tr: "Sonra aynı pasajla cümle kimliği modelini çalıştırın. Model P1.2 gibi bir kimlik seçer ve tarayıcı cümleyi belgeden getirir. Bir sonraki adımda seçicinin önerdiği tek cümleyle aynı GPT'yi çalıştırın. Taslaktaki sayının ve birimin dayanakta birlikte geçip geçmediğini kontrol edin.",
-          en: "Then run the sentence-ID model with the same passage. It selects an ID such as P1.2 and the browser fetches the sentence from the document. Next, run the same GPT with only the sentence proposed by the ranker. Check whether its draft number and unit appear together in the cited sentence.",
+          tr: "RAG (getirim destekli üretim) önce ilgili metinleri arar, sonra bulunan metinleri soruyla birlikte modele verir. Bu deneyde modelin ağırlıkları sabit kalır. Değişen şey, modelin cevabı yazarken okuyabildiği metindir.",
+          en: "Retrieval-augmented generation (RAG) searches for relevant passages, then gives them to the model alongside the question. In this experiment the model weights stay fixed. What changes is the text available to the model when it writes its reply.",
         }),
       }),
       h(
@@ -52,14 +52,14 @@ function theory(panel: HTMLElement): void {
         { class: "eb-hits" },
         h("li", {
           text: T({
-            tr: "Sorguyu yazın. Arama, benzerlik puanına göre ilk k pasajı getirir.",
-            en: "Enter a query. Search returns the top k passages by similarity score.",
+            tr: "Önce “K-17 saha özeti” sorgusunun getirdiği pasajı okuyun. Ardından “ikinci okumada yer değiştirdi” sorgusunu seçin. Soru aynı kaldı. Hangi pasaj değişti?",
+            en: "Read the passage found for “K-17 field summary”. Then select “moved at the second reading”. The question stayed the same. Which passage changed?",
           }),
         }),
         h("li", {
           text: T({
-            tr: "Soru ve bulunan pasajlar modele verilir. Bağlam penceresi dolarsa bazı pasajlar dışarıda kalabilir.",
-            en: "The model receives the question and the retrieved passages. Some passages can be left out if the context window fills up.",
+            tr: "Cevap için aynı numuneyi, okuma sırasını, sayıyı ve birimi birlikte arayın. k, aramanın getirebileceği en fazla pasaj sayısıdır. Modelin okuyabileceği alan dolarsa bazı pasajlar dışarıda kalır.",
+            en: "Look for the sample ID, reading number, value and unit together. The search retrieves at most k passages. Some may be left out if the model’s context window fills up.",
           }),
         }),
         h("li", {
@@ -72,8 +72,8 @@ function theory(panel: HTMLElement): void {
       h("p", {
         class: "eb-intro",
         text: T({
-          tr: "RAG (getirim destekli üretim), dış kaynakları modelin o anki girdisine ekler. Bu deneyde ağırlıklar sabit kalır. Üç hatayı ayrı arayın. Arama doğru pasajı kaçırmış olabilir. Asistan bulunan pasajı yanlış yorumlamış olabilir. Belge koleksiyonunda istenen bilgi hiç bulunmayabilir.",
-          en: "Retrieval-augmented generation (RAG) adds external sources to the model’s current input. The model’s weights stay fixed in this lab. Look for three separate failures. Search may miss the useful passage. The assistant may misread a retrieved passage. The collection may lack the requested information.",
+          tr: "Yanıt hatalıysa önce ölçümün belgelerde olup olmadığını kontrol edin. Varsa aramanın o belgeyi bulup bulmadığına, ardından modelin gördüğü tam girdiye bakın. Doğru satır girdide olduğu hâlde model sayıyı yanlış aktarabilir.",
+          en: "If an answer is wrong, first check whether the measurement exists in the documents. If so, see whether search found it, then check the exact model input. Even with the right sentence in view, the model can misreport the value.",
         }),
       }),
       h(
@@ -172,14 +172,15 @@ function play(panel: HTMLElement): void {
     h("option", { value: "en", text: "English" }),
   ) as HTMLSelectElement;
   source.value = state.source;
-  const issued = () => (typeof state.query === "string" ? state.query : T(state.query));
+  // Show the exact words being scored, even when the interface uses the other language.
+  const issued = () => (typeof state.query === "string" ? state.query : state.query[state.source]);
   query.value = state.draft ?? issued();
   query.addEventListener("input", () => (state.draft = query.value));
   const results = h("div", { class: "card eb-card", id: "rr-results" });
   const generation = generationCard(example);
 
   const draw = () => {
-    const actualQuery = typeof state.query === "string" ? state.query : state.query[state.source];
+    const actualQuery = issued();
     const ranking = retrieve(state.source, actualQuery, 3, example.passages);
     const found = ranking.slice(0, state.limit);
     const collection = example.passages ?? PASSAGES;
@@ -268,10 +269,16 @@ function play(panel: HTMLElement): void {
       if (pick === "") {
         message = { tr: "Bir pasajı veya yetersiz kanıt seçeneğini seçin.", en: "Choose a passage or select insufficient evidence." };
       } else if (!agreed) {
-        message = {
-          tr: "İddiadaki numuneyi, okuma sırasını ve ölçüyü seçtiğiniz pasajla tek tek karşılaştırın.",
-          en: "Compare the sample, reading number and measurement in the claim with the passage you selected.",
-        };
+        message =
+          !evidence && !contradiction
+            ? {
+                tr: "Bu pasajlar iddiayı doğrulamaya veya çürütmeye yetmiyor. Benzer sözcükleri bulmak ilk adım. İddiadaki ayrıntıyı açıkça veren bir cümle arayın.",
+                en: "These passages are insufficient to support or contradict the claim. Matching words are a starting point. Look for a sentence that explicitly gives the detail in the claim.",
+              }
+            : {
+                tr: "Pasajdaki bilgiyi aday cevapla karşılaştırın. Aynı olaydan mı söz ediyorlar? Ayrıntılar uyuşuyor mu, yoksa çelişiyor mu?",
+                en: "Compare the passage with the candidate answer. Do they describe the same event? Do the details agree or conflict?",
+              };
       } else if (evidence) {
         message = {
           tr: `Cevap kaynakla destekleniyor. Alıntı · ${evidence.id} (${evidence.title.tr}) “${evidence.text.tr}”`,
@@ -346,8 +353,8 @@ function play(panel: HTMLElement): void {
         h("p", {
           class: "sub",
           text: T({
-            tr: "N toplam pasaj sayısı, df ise terimi içeren pasaj sayısıdır. Her terimin tekrar sayısını ln(N / df) ile çarpıp vektörü birim uzunluğa getiririz. İki birim vektörün iç çarpımı pasajın benzerlik puanını verir.",
-            en: "N is the passage count and df counts passages containing a term. Multiply each term count by ln(N / df), then normalize the vector to unit length. The dot product of two unit vectors gives the similarity score.",
+            tr: "Her pasajın başlığı ve metni birlikte sayılır. Sorguda rakam yoksa tek başına duran sayıları dışarıda bırakırız. N toplam pasaj sayısı, df terimin geçtiği pasaj sayısıdır. Bir terimin tekrar sayısını ln(N / df) ile çarparız. Sıfırdan farklı vektörleri birim uzunluğa getiririz. Sorgu ve pasaj vektörlerinin iç çarpımı benzerlik puanıdır.",
+            en: "Each passage includes its title and body. If the query has no digits, standalone numbers are omitted. N counts all passages and df counts those containing a term. Multiply each term count by ln(N / df) and normalize nonzero vectors to unit length. The dot product of query and passage vectors gives the similarity score.",
           }),
         }),
         h(
@@ -401,7 +408,7 @@ for (const next of passages) {
       form,
     );
   };
-  const run = (value: Text | string, language: Lang = "tr") => {
+  const run = (value: Text | string, language: Lang = state.source) => {
     if (value !== state.query || language !== state.source) state.checked = null;
     state.query = value;
     state.source = language;
@@ -446,8 +453,8 @@ for (const next of passages) {
         h("p", {
           class: "sub",
           text: T({
-            tr: "Arama, görevdeki kurgu belgeleri TF-IDF ile sıralar. Önce modelin üç koşuldaki sonuçlarını karşılaştırın. Aşağıdaki ayrı alıştırmada ders için hazırlanmış bir iddiayı da kaynakla sınayabilirsiniz.",
-            en: "Search ranks the task’s fictional documents with TF-IDF. Compare the model's three conditions first. In the separate exercise below, you can also check a prepared claim against a source.",
+            tr: "Önce iki hazır sorguyu sırayla deneyin. Sorgu, kurgu belgelerde hangi kelimelerin aranacağını belirler. Görevdeki soru aynı kalır. Bulduğunuz pasajla aday cevabı kontrol edin. Sonra GPT’nin aynı soruya verdiği cevapları karşılaştırın.",
+            en: "Try the two preset queries in turn. A query controls which terms to look for in the fictional records. The task question stays fixed. Check the prepared answer against the retrieved passage, then compare GPT’s replies to the same question.",
           }),
         }),
         h(
@@ -489,14 +496,14 @@ for (const next of passages) {
         h("p", {
           class: "sub",
           text: T({
-            tr: "Hazır sorgular Türkçe belgelerde başlar. Arama dilini değiştirdiğinizde hazır sorgunun çevirisi kullanılır. Kendi yazdığınız metin aynen aranır. GPT her iki durumda da Türkçe soruyu ve seçilen kayıtların Türkçesini okur.",
-            en: "Presets start with Turkish records. Switching the search language uses the preset’s translation. Custom queries run as typed. GPT always reads the Turkish question and the Turkish versions of the selected records.",
+            tr: "Her görev Türkçe aramayla başlar. Arama dilini değiştirirseniz hazır sorgu çevrilir. Kendi sorgunuzu seçili dilde yazın. GPT her durumda soruyu ve getirilen kayıtları Türkçe okur.",
+            en: "Each task starts with Turkish search. Choose English under Search language to search in English. Presets are translated automatically. Write your own query in the selected language. GPT always reads the question and records in Turkish.",
           }),
         }),
         h("div", { class: "eb-tools" }, ...example.queries.map((q) => button(T(q), () => run(q), "btn small"))),
       ),
-      generation.element,
       results,
+      generation.element,
       sourceContrastLab(),
       sourceConflictLab(),
       civilPanel(),

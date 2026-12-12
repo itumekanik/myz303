@@ -8,9 +8,23 @@
   "title": { "tr": "Evrişimli ağ (CNN)", "en": "Convolutional network (CNN)" },
   "sub": { "tr": "Görüntüden öğrenen ağ: SimpleCNN", "en": "A network that learns from images: SimpleCNN" },
   "route": {
-    "question": {"tr":"Aynı çizgiyi farklı konumlarda nasıl tanırız?","en":"How do we recognize the same stroke in different places?"},
-    "task": {"tr":"Bir evrişim çekirdeğini kaydırın ve aynı ağırlıkların ikinci konumda nasıl kullanıldığını izleyin.","en":"Slide a convolution kernel and see how the same weights are used at a second position."},
-    "takeaway": {"tr":"Bir pikselin seçtiğiniz çıktı hücresine nasıl katkı verdiğini açıklayın.","en":"Explain how one pixel contributes to the output cell you selected."},
+    "question": {
+      "tr": "Aynı filtre iki farklı konumda neden farklı sonuç verebilir?",
+      "en": "Why can the same filter give different values at two locations?"
+    },
+    "task": {
+      "tr": "Dikey kenar filtresini seçin. Çıktı haritasında biri çizginin kenarında, diğeri boş alanda iki hücreyi inceleyin. Her seferinde girişteki 3×3 pencereye bakın.",
+      "en": "Select Vertical edge. Inspect one output cell at a stroke edge and another in a blank area. Look at the 3×3 input window each time."
+    },
+    "takeaway": {
+      "tr": "Pencere kayınca hangi sayılar değişti, hangileri aynı kaldı?",
+      "en": "Which numbers changed as the window moved? Which stayed the same?"
+    },
+    "answer": {
+      "tr": "Aynı dokuz filtre ağırlığı bu kez başka piksellerle çarpılır. Örneğin sağ ortadaki ağırlık +2’dir. Oradaki piksel 0,8 ise toplama 1,6 ekler. Piksel 0 ise katkısı sıfırdır. Hücrenin değerini bulmak için dokuz katkıyı toplarız. Bu el yapımı filtrenin sabit terimi sıfırdır.",
+      "en": "The same nine weights multiply a different patch of pixels. For instance, the middle-right weight is +2. A pixel of 0.8 there adds 1.6 to the sum. A zero pixel contributes nothing. Sum all nine contributions to get the cell value. This hand-built filter has zero bias."
+    },
+    "practice": "px-conv",
     "tab": "theory",
     "section": "t-conv"
   },

@@ -12,13 +12,16 @@ export const MAIN_RECORD = 17;
 /** Window lengths (samples) of the MLP the Theory tab compares with: 0.02 s … 5 s. */
 export const WINDOWS = [1, 10, 25, 50, 100, 150, 250];
 
-/** Two moments of a record with almost the same ground acceleration and very different displacements. */
-export function sameInputMoments(x: ArrayLike<number>, y: ArrayLike<number>): [number, number] {
-  let best: [number, number] = [0, 1];
-  let gap = -1;
+/** Maximise the displacement contrast at similar accelerations, with room for both marks on a phone. */
+export function sameInputMoments(x: ArrayLike<number>, y: ArrayLike<number>): [number, number] | null {
+  let best: [number, number] | null = null;
+  let gap = 0;
+  let peak = 0;
+  for (let i = 0; i < x.length; i++) peak = Math.max(peak, Math.abs(x[i]));
+  const minimum = Math.min(0.08, peak / 4);
   for (let i = 0; i < x.length; i++) {
-    if (Math.abs(x[i]) < 0.08) continue;
-    for (let j = i + 25; j < x.length; j++) {
+    if (Math.abs(x[i]) < minimum) continue;
+    for (let j = i + Math.ceil(1.2 / DT); j < x.length; j++) {
       if (Math.abs(x[i] - x[j]) > 0.004) continue;
       const d = Math.abs(y[i] - y[j]);
       if (d > gap) {

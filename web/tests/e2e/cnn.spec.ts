@@ -2,6 +2,26 @@ import type { Page } from "@playwright/test";
 import { expect, open, overflows, test } from "./fixtures";
 
 test.describe("chapter 3: cnn", () => {
+  test("Sobel uses nine terms and the four padding and stride combinations in the lesson", async ({ page }) => {
+    await open(page, "cnn.html#teori/t-conv");
+    await expect(page.locator("#t-conv-calc strong")).toContainText("=");
+    await page.locator("#t-conv-kernel-select").selectOption("sobelX");
+    for (const [pad, stride, size] of [
+      ["1", "1", 28],
+      ["1", "2", 14],
+      ["0", "2", 13],
+      ["0", "1", 26],
+    ] as const) {
+      await page.locator("#t-conv-pad").selectOption(pad);
+      await page.locator("#t-conv-stride").selectOption(stride);
+      await expect(page.locator("#t-conv-out-cap")).toContainText(`${size}×${size}`);
+      await expect(page.locator("#t-conv-term")).toContainText("9 çarpım");
+    }
+    await page.locator('#lang-switch [data-lang="en"]').click();
+    await expect(page.locator("[data-i18n='th.conv.try']")).toContainText("28×28 to 14×14");
+    await expect(page.locator("#t-conv-term")).toContainText("9 products");
+  });
+
   test("opens on the Theory tab, and the Training tab then draws its charts", async ({ page, errors }) => {
     await open(page, "cnn.html");
     await expect(page.locator("#tab-theory")).toHaveAttribute("aria-selected", "true");

@@ -64,9 +64,11 @@ test.describe("chapter 8: the Transformer", () => {
     ])
       await expect(page.locator(`#${id}`)).toBeVisible();
     await expect(page.locator("#panel-theory .katex").first()).toBeVisible();
+    await expect(page.locator("#gt-intro")).toContainText("2.171 token, [DOC] ve [?] dahil");
     await expect(page.locator(".katex-error")).toHaveCount(0);
     // 1: the models with one part missing, and what the one without residual connections writes
     await expect(page.locator("#gt-block")).toContainText("3,08 bit", { timeout: 60_000 });
+    await expect(page.locator("#gt-next .rq-readout")).toContainText("Hedefleri bir adım kaydırınca", { timeout: 60_000 });
     // 3: counting against the GPT
     await expect(page.locator("#gt-measure")).toContainText("1,87 bit");
     await expect(page.locator("#gt-measure")).toContainText("129.381 hedefi");
@@ -122,6 +124,7 @@ test.describe("chapter 8: the Transformer", () => {
     // A long beginning is not a run of generated tokens.
     await page.locator("#tg-prompt").fill("Ahşap, ağaç gövdesinden elde edilen doğal bir yapı malzemesidir.");
     await page.locator("#tg-use").click();
+    await expect(page.locator("#tg-root")).toContainText("Belge başlangıcı [DOC] da sayılır.");
     await page.locator("#tg-one").click();
     await expect(page.locator("#tg-copies")).toHaveAttribute("aria-disabled", "true");
     await expect(page.locator("#tg-root")).toContainText("en az 8 ardışık üretilen token");
@@ -144,6 +147,7 @@ test.describe("chapter 8: the Transformer", () => {
     await expect(page.locator("#tg-root")).toContainText("Henüz token yazılmadı.");
     await page.locator("#tg-go").click();
     await expect(text).toHaveText(/^ eğilme kapasitesine ulaşır\. Basit kirişlerde eğilme kapasitesine ulaşır/, { timeout: 60_000 });
+    await expect(page.locator("#tg-root .at-step")).toContainText("seçilme olasılığı %100,00 oldu");
     // another beginning
     await page.getByRole("button", { name: "Kanalda akım", exact: true }).click();
     await page.locator("#tg-go").click();

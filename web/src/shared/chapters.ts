@@ -15,6 +15,8 @@ export interface ChapterRoute {
   question: Text;
   task: Text;
   takeaway: Text;
+  answer: Text;
+  practice: string;
   tab: string;
   section?: string;
 }

@@ -79,21 +79,21 @@ const TEXT = {
     h: PLACE_TITLES["ml-act"],
     p1: { tr: R`1. bölümün sonunda gördüğümüz gibi, gizli katmanı öğretmek için hatayı gizli nöronlara kadar geriye taşımamız gerekir. Gradyan inişi her ağırlığı kaybı azaltan yönde biraz oynatır; bunun için "bu ağırlığı biraz değiştirirsem kayıp ne kadar değişir?" sorusunun cevabı, yani türev gerekir. Gizli bir ağırlığın etkisi kayba, gizli nöronun aktivasyonundan geçerek ulaşır. Basamak fonksiyonunun eğimi her yerde 0'dır (\(z = 0\)'da tanımsız): ağırlığı biraz oynatmak nöronun çıktısını ya hiç değiştirmez ya da birden 0'dan 1'e atlatır. Geriye taşınacak bir işaret yoktur. (Perceptron kuralı bu sorunu basamağın türevini hiç almadan, doğrudan \(z\)'ye bakarak atlıyordu; bu hile yalnızca tek katmanda işe yarar.)`,
       en: R`As we saw at the end of chapter 1, to teach the hidden layer we have to carry the error back to the hidden neurons. Gradient descent nudges every weight in the direction that lowers the loss; for that it needs the answer to "if I change this weight a little, how much does the loss change?", that is, a derivative. A hidden weight reaches the loss through the hidden neuron's activation. The slope of the step function is 0 everywhere (undefined at \(z = 0\)): nudging the weight either does not change the neuron's output at all or makes it jump from 0 to 1. There is no signal to carry back. (The perceptron rule got around this by looking at \(z\) directly, never differentiating the step; that trick works only for a single layer.)` },
-    p2: { tr: R`[[sigmoid|Sigmoid]] basamağın yumuşatılmış hâlidir: büyük negatif \(z\)'de 0'a, büyük pozitif \(z\)'de 1'e yaklaşır, arada yumuşakça geçer ve her yerde türevlidir. Çıktısı 0 ile 1 arasında olduğu için "sınıf 1 olma olasılığı" gibi okunabilir. Sağda dikliği \(k\) büyütün: \(\sigma(kz)\) basamağa yaklaşır.`,
-      en: R`The [[sigmoid|sigmoid]] is a smoothed step: it approaches 0 for large negative \(z\) and 1 for large positive \(z\), passes smoothly in between, and has a derivative everywhere. Its output lies between 0 and 1, so it reads like "the probability of class 1". On the right, raise the steepness \(k\): \(\sigma(kz)\) approaches the step.` },
-    p3: { tr: R`[[tanh|tanh]] aynı şeklin −1 ile 1 arasına gerilmiş hâlidir; [[relu|ReLU]] ise \(\max(0, z)\): pozitif tarafta eğimi hep 1'dir. Kesikli turuncu eğri her fonksiyonun türevidir. Sigmoid'in türevi en fazla 0,25'tir ve iki uçta neredeyse 0'a iner: nöron "doyduğunda" öğrenme yavaşlar. Derin ağlarda ReLU'nun tercih edilmesinin bir nedeni budur ([[vanishing-gradient|kaybolan gradyan]]). <b>Deneyin:</b> önce tahmin edin, sigmoid'in \(z = 5\)'teki türevi kabaca kaçtır? Sonra \(z\) kaydırıcısıyla kontrol edin ve aynısını tanh ile ReLU için yapın.`,
-      en: R`[[tanh|tanh]] is the same shape stretched to lie between −1 and 1; [[relu|ReLU]] is \(\max(0, z)\): its slope is always 1 on the positive side. The dashed orange curve is each function's derivative. The sigmoid's derivative is at most 0.25 and falls to almost 0 at both ends: when a neuron "saturates", learning slows down. That is one reason deep networks prefer ReLU ([[vanishing-gradient|vanishing gradient]]). <b>Try it:</b> first guess roughly what the sigmoid's derivative is at \(z = 5\). Then check with the \(z\) slider, and do the same for tanh and ReLU.` },
+    p2: { tr: R`[[sigmoid|Sigmoid]], puanı 0 ile 1 arasında bir sayıya dönüştürür. İkili sınıflandırmada bu çıkışı modelin sınıf 1 için verdiği olasılık olarak okuruz. Diklik \(k\) arttıkça \(\sigma(kz)\), sıfırın iki yanında basamağa yaklaşır. Tam sıfırda ise her zaman 0,5 verir.`,
+      en: R`The [[sigmoid|sigmoid]] maps a score to a number between 0 and 1. In binary classification we read this output as the probability the model assigns to class 1. As the steepness \(k\) increases, \(\sigma(kz)\) approaches a step on either side of zero. At zero it always gives 0.5.` },
+    p3: { tr: R`Kesikli eğri türevi, yani eğimi gösterir. <b>Önce \(z=0\) seçin.</b> Sigmoidin eğimi burada en yüksektir. \(k=1\) iken 0,25 olan bu değer \(k=4\) iken 1 olur. Genel kural \(k/4\)’tür. Şimdi \(k=1\) ve \(z=5\) seçin. Eğimin ne kadar küçüldüğüne bakın. Uçlarda eğimin sıfıra yaklaşması [[vanishing-gradient|gradyanın kaybolmasına]] yol açabilir. [[tanh|tanh]] da uçlarda doyar. [[relu|ReLU]] ise pozitif tarafta hep 1 eğimlidir.`,
+      en: R`The dashed curve shows the derivative, or slope. <b>Start at \(z=0\).</b> The sigmoid curve is steepest here. Its slope is 0.25 for \(k=1\) and 1 for \(k=4\). The general rule is \(k/4\). Now set \(k=1\) and \(z=5\). See how small the slope has become. Slopes close to zero at the extremes can lead to [[vanishing-gradient|vanishing gradients]]. [[tanh|tanh]] also saturates. [[relu|ReLU]] keeps a slope of 1 on its positive side.` },
     model: { tr: R`<b>Perceptrondan farkı:</b> basamağı sigmoidle değiştirmek tek bir nöronun karar sınırını değiştirmez: \(\sigma(z) > 0{,}5 \iff z > 0\), sınır yine bir doğrudur. Yeni olan, artık her ağırlığın kaybı nasıl etkilediğinin hesaplanabilmesi.`,
       en: R`<b>The difference from the perceptron:</b> swapping the step for the sigmoid does not change a single neuron's decision boundary: \(\sigma(z) > 0.5 \iff z > 0\), the boundary is still a line. What is new is that we can now compute how every weight affects the loss.` },
   },
   hidden: {
     h: PLACE_TITLES["ml-hidden"],
-    p1: { tr: R`XOR'a dönelim. Ağa iki nöronlu bir [[hidden-layer|gizli katman]] ekliyoruz: 2 girdi → 2 gizli nöron → 1 çıktı, hepsi sigmoid. Gizli nöronların her biri, perceptron gibi, kendi doğrusunu çizer (soldaki kesikli doğrular) ve her nokta için bir sayı üretir; ikisi birlikte her noktaya iki yeni koordinat verir: \(h_1\) ve \(h_2\). Çıktı nöronunun ağırlıklarını ayrı tutmak için \(v_1, v_2\) ve biasını \(c\) diye yazıyoruz.`,
-      en: R`Back to XOR. We add a [[hidden-layer|hidden layer]] of two neurons to the network: 2 inputs → 2 hidden neurons → 1 output, all sigmoid. Each hidden neuron, like a perceptron, draws its own line (the dashed lines on the left) and gives every point one number; together they give every point two new coordinates: \(h_1\) and \(h_2\). To keep them apart, we write the output neuron's weights as \(v_1, v_2\) and its bias as \(c\).` },
-    p2: { tr: R`Sağdaki düzlem noktaları bu yeni koordinatlarda gösterir: <b>gizli uzay</b>. <b>Eğit</b>'e basıp izleyin: ağ gizli katmanın ağırlıklarını öyle ayarlar ki dört nokta gizli uzayda yer değiştirir ve sonunda tek bir doğruyla ayrılabilir hâle gelir. Çıktı nöronu orada bir perceptron gibi çalışır; soldaki eğri sınır, o doğrunun girdi uzayındaki karşılığıdır. Gizli nöronlar çoğu zaman 1. bölümdeki OR, AND ya da NAND gibi kapılara benzeyen şeyler öğrenir: XOR'u elle kurduğumuz yapının öğrenilmiş hâli.`,
-      en: R`The plane on the right shows the points in these new coordinates: the <b>hidden space</b>. Press <b>Train</b> and watch: the network sets the hidden weights so that the four points move in the hidden space and finally become separable by a single line. The output neuron works there like a perceptron; the curved boundary on the left is that line seen in the input space. The hidden neurons often learn something like the OR, AND or NAND gates of chapter 1: a learned version of the network we built for XOR by hand.` },
-    p3: { tr: R`İşin özü bu: gizli katmanlar veriyi, sonraki katmanın işini kolaylaştıran bir gösterime çevirir. Bu gösterimi biz tasarlamayız; ağ onu [[backprop|geri yayılımla]] kendisi öğrenir. 1986 makalesinin başlığı da bunu söyler: <i>Learning representations by back-propagating errors</i>, "geri yayılan hatalarla gösterim öğrenmek".`,
-      en: R`That is the heart of it: hidden layers turn the data into a representation that makes the next layer's job easy. We do not design that representation; the network learns it by itself with [[backprop|backpropagation]]. The title of the 1986 paper says just that: <i>Learning representations by back-propagating errors</i>.` },
+    p1: { tr: R`XOR’da iki girdi farklıysa hedef 1, aynıysa 0’dır. Dört köşeyi bu hedeflere göre tek bir doğruyla ayıramadık. Peki <b>noktaların koordinatlarını değiştirsek</b>? İki nöronlu bir [[hidden-layer|gizli katman]] kuruyoruz. Her nöron iki girdiyi alır ve sigmoid ile bir sayı üretir. Bu iki sayıyı yeni koordinatlar \((h_1,h_2)\) olarak kullanırız.`,
+      en: R`XOR has target 1 when the inputs differ and 0 when they match. One straight line could not separate those four corners by target. What if we <b>change the coordinates of the points</b>? Build a [[hidden-layer|hidden layer]] with two neurons. Each takes both inputs and produces one number using a sigmoid. These two numbers become the new coordinates \((h_1,h_2)\).` },
+    p2: { tr: R`Çıktı nöronu bu yeni koordinatları \(v_1,v_2\) ağırlıkları ve \(c\) biası ile birleştirir. \(\hat y\) artık modelin sınıf 1 için verdiği olasılıktır. Karar kuralımız basit. Olasılık 0,5’i aşarsa 1, aksi hâlde 0 seçeriz. İki sınıf arasındaki sınır <b>gizli uzayda</b> bir doğrudur. Girdi uzayında aynı sınır eğri olabilir.`,
+      en: R`The output neuron combines the new coordinates using weights \(v_1,v_2\) and bias \(c\). Now \(\hat y\) is the model’s probability for class 1. We choose class 1 if that probability exceeds 0.5 and class 0 otherwise. The boundary is a straight line in <b>hidden space</b>. In the input space that same boundary can curve.` },
+    p3: { tr: R`<b>İlk başlangıçta Eğit’e basın.</b> Tabloda önce \((0,1)\) ile \((1,0)\) satırlarını karşılaştırın. İkisi de 1 olmalı. Gizli koordinatları birbirine ne kadar yaklaştı? Şimdi hedefi 0 olan iki satıra bakın. İkisinin de doğrunun aynı tarafında kalması için birbirine yakın olması gerekir mi? Bu örnekte [[backprop|geri yayılım]] ağırlıkların kaybı nasıl etkilediğini hesaplar, gradyan inişi de onları günceller.`,
+      en: R`<b>Press Train on the first start.</b> Compare rows \((0,1)\) and \((1,0)\) in the table. Both have target 1. How close did their hidden coordinates get? Now look at the two rows with target 0. Do those points have to be close to fall on the same side of the line? Here [[backprop|backpropagation]] calculates how the weights affect the loss and gradient descent updates them.` },
     model: { tr: R`<b>Bazen takılır.</b> İlk başlangıcı eğitin ve gizli katmanın gradyanını okuyun. Sonra <b>Yeni başlangıç</b>'a iki kez basıp başlangıç 3'ü eğitin. Kayıp 0,35 dolayında düzleşirse sağdaki düzlemde farklı etiketli iki noktanın birbirine yaklaşıp yaklaşmadığını inceleyin. Ölçüm, bu koşudaki küçük gradyanı ve doymaya yakın etkinleşmeleri ayrı ayrı gösterir.`,
       en: R`<b>Some runs stall.</b> Train the first start and read the hidden-layer gradient. Then press <b>New start</b> twice to train start 3. If loss levels off near 0.35, look for differently labelled points that move close together in hidden space. The readout shows the small gradient and near-saturated activations separately for this run.` },
   },
@@ -101,12 +101,12 @@ const TEXT = {
     h: PLACE_TITLES["ml-loss"],
     p1: { tr: R`1. bölümde perceptron kuralının da bir kaybı, perceptron ölçütünü azaltan bir gradyan inişi olduğunu gördük. Ama o kayıp yalnızca yanlış sınıflanan noktalara bakar: doğru taraftaki bir nokta, sınıra ne kadar yakın olursa olsun, kayba hiçbir şey katmaz. Çıktı artık 0 ile 1 arasında bir olasılık olduğuna göre daha iyisini yapabiliriz: [[loss|kayıp fonksiyonu]], modelin her örnekte doğru cevaba ne kadar olasılık verdiğini tek ve sürekli değişen bir sayıyla ölçsün. Olasılık veren bir çıktı için standart seçim [[cross-entropy|ikili çapraz entropidir]]:`,
       en: R`In chapter 1 we saw that the perceptron rule, too, is gradient descent on a loss, the perceptron criterion. But that loss looks only at the misclassified points: a point on the right side adds nothing to it, however close to the boundary it is. Now that the output is a probability between 0 and 1, we can do better: let the [[loss|loss function]] measure, with a single number that changes smoothly, how much probability the model gives the right answer on every example. For an output that gives a probability, the standard choice is the [[cross-entropy|binary cross-entropy]]:` },
-    p2: { tr: R`Doğru sınıfa verilen olasılık 1'e yaklaştıkça kayıp 0'a iner; emin olunan yanlış bir cevap ise çok pahalıdır (\(y = 1\) iken \(\hat y \to 0\) ise \(L \to \infty\)). Eğitimde bütün örneklerin ortalaması alınır.`,
-      en: R`As the probability given to the right class approaches 1, the loss falls to 0; a confident wrong answer is very expensive (if \(y = 1\) and \(\hat y \to 0\), then \(L \to \infty\)). Training uses the average over all examples.` },
+    p2: { tr: R`Örneğin hedef 1 ise yalnızca \(-\ln(\hat y)\) kalır. Model 0,9 olasılık verdiğinde kayıp yaklaşık 0,105, 0,1 verdiğinde yaklaşık 2,303 olur. Hedef 0 ise bu kez \(-\ln(1-\hat y)\) kullanırız. Eğitimde bir adım için seçilen örneklerin kayıplarının ortalamasını alırız.`,
+      en: R`For example, if the target is 1, only \(-\ln(\hat y)\) remains. A prediction of 0.9 gives a loss of about 0.105, while 0.1 gives about 2.303. For target 0 we use \(-\ln(1-\hat y)\). Training averages the losses for the examples selected for each step.` },
     p3: { tr: R`Sağdaki örnekte modelin tek bir ağırlığı var: \(\hat y = \sigma(w x)\). Üstteki grafik ortalama kaybı \(w\)'nin fonksiyonu olarak çizer. [[gradient-descent|Gradyan inişi]] her adımda, 1. bölümdeki gibi, eğimin tersine gider: \(w \leftarrow w - \eta\, L'(w)\). Önce <b>Bir adım</b>'a basın: \(w\) hangi yöne gidecek? Sonra [[learning-rate|öğrenme oranı]] \(\eta\)'yı büyütüp <b>Baştan</b> ile yeniden deneyin: adımlar uzar; çok büyükse minimumun üstünden atlar.`,
       en: R`In the example on the right the model has a single weight: \(\hat y = \sigma(w x)\). The top graph plots the average loss as a function of \(w\). [[gradient-descent|Gradient descent]], as in chapter 1, steps against the slope every time: \(w \leftarrow w - \eta\, L'(w)\). First press <b>One step</b>: which way will \(w\) go? Then raise the [[learning-rate|learning rate]] \(\eta\) and try again with <b>Restart</b>: the steps get longer; too large and they jump over the minimum.` },
-    model: { tr: R`<b>MSE'ye geçin:</b> ortalama kare hata da çalışır, ama \(w\) çok yanlışken (solda) eğri neredeyse düzdür: sigmoid doyduğunda MSE'nin gradyanı da küçülür ve öğrenme yavaşlar. Çapraz entropide bu olmaz, çünkü çıktıdaki gradyan sadece \(\hat y - y\)'dir (Matematik, 3. kısım).`,
-      en: R`<b>Switch to MSE:</b> the mean squared error works too, but when \(w\) is very wrong (on the left) its curve is almost flat: when the sigmoid saturates, the MSE gradient shrinks too and learning slows down. Cross-entropy does not have this problem, because its gradient at the output is just \(\hat y - y\) (Math, section 3).` },
+    model: { tr: R`<b>MSE’yi deneyin.</b> Bu deneyde kolay türev almak için kare hatanın yarısını kullanıyoruz. Sigmoid çok yanlış bir tahminde doymuşsa \(\hat y(1-\hat y)\) çarpanı eğimi küçültür. Sigmoid ve çapraz entropi birlikte kullanıldığında tek örnekte \(\partial L/\partial z=\hat y-y\) olur. Ağırlığın gradyanını bulmak için bunu ayrıca \(x\) ile çarparız.`,
+      en: R`<b>Try MSE.</b> This demo uses half the squared error to simplify the derivative. If the sigmoid saturates on a very wrong prediction, the factor \(\hat y(1-\hat y)\) shrinks the slope. With a sigmoid and cross-entropy, one example gives \(\partial L/\partial z=\hat y-y\). Multiply this by \(x\) to get the gradient of the weight.` },
   },
   backprop: {
     h: PLACE_TITLES["ml-backprop"],
@@ -153,8 +153,8 @@ const TEXT = {
       en: R`[[convolution|Convolution]] solves both problems at once: a small filter (5×5 = 25 weights in the first convolution layer of SimpleCNN) looks only at neighbouring pixels, and the same weights are used everywhere in the image. Because it looks for the same pattern everywhere with the same weights, the two convolution layers that extract SimpleCNN's features need only 52,096 parameters in all. That is the subject of the next chapter.` },
     model: { tr: R`<b>SimpleCNN'in sonu zaten bir MLP:</b> [[fully-connected|FC1]] (1024 → 512, ReLU) ve FC2 (512 → 10). Evrişim katmanları görüntüden özellikleri çıkarır, MLP de bu özelliklerden sınıfa karar verir. Parametrelerin çoğu da bu kısımdadır: FC1 tek başına 524.800 parametre, bütün modelin %90'ı. Bu yüzden SimpleCNN'in toplamı (582 bin), yukarıdaki tek katmanlı MLP'den (402 bin) az değildir; evrişimin kazancı parametre sayısında değil, komşuluğu kullanması ve aynı deseni her konumda tanımasındadır.`,
       en: R`<b>SimpleCNN ends with an MLP:</b> [[fully-connected|FC1]] (1024 → 512, ReLU) and FC2 (512 → 10). The convolution layers extract features from the image and the MLP decides the class from those features. Most of the parameters are there too: FC1 alone has 524,800, 90% of the whole model. So SimpleCNN's total (582 thousand) is not smaller than the one-layer MLP above (402 thousand); what convolution gains is not a smaller parameter count but using the neighbours and recognizing the same pattern at every position.` },
-    recap: { tr: R`<b>Özet:</b> Gizli katmanlar veriyi, bir doğrunun ayırabileceği yeni bir gösterime çevirir. Bunu öğrenmek için türevlenebilir bir aktivasyon, çapraz entropi gibi her örneği ölçen bir kayıp ve bütün gradyanları bir geri hesapta bulan geri yayılım gerekir. Yeterince nöronla bir MLP her sürekli fonksiyona yaklaşabilir; ama eğitim noktalarına fazla uyarsa genellemesi bozulur, bunu da ancak eğitimde kullanılmayan doğrulama ve test verisi gösterir. Görüntülerde ise komşuluğu bilmez ve aynı deseni her konumda yeniden öğrenir. CNN bu eğitim düzeneğini aynen kullanır, yalnızca katmanları değişir.`,
-      en: R`<b>Recap:</b> hidden layers turn the data into a new representation that a line can separate. Learning it takes a differentiable activation, a loss that measures every example, such as cross-entropy, and backpropagation, which finds all the gradients in one backward pass. With enough neurons an MLP can approximate any continuous function; but if it fits its training points too closely it generalizes worse, and only validation and test data the network did not train on can show that. On images, moreover, it knows nothing about neighbours and learns the same pattern again at every position. The CNN keeps exactly this training machinery; only its layers change.` },
+    recap: { tr: R`<b>Özet.</b> Gizli katmanlar doğrusal olmayan aktivasyonlarla noktaları bir doğrunun ayırabileceği yeni koordinatlara taşıyabilir. Geri yayılım kaybın gradyanlarını hesaplar, gradyan inişi ağırlıkları günceller. Eğitimde daha az hata yapmak yeni örneklerde başarıyı garanti etmez. Ayarları doğrulama verisiyle seçer, sabitlediğimiz modeli en son ayrı bir test kümesinde ölçeriz. Sıradaki bölümde CNN’in aynı ağırlıkları görüntünün farklı yerlerinde nasıl kullandığını göreceğiz.`,
+      en: R`<b>Recap.</b> With nonlinear activations, hidden layers can map points to coordinates where a line separates the classes. Backpropagation computes gradients of the loss and gradient descent updates the weights. Fewer training errors do not guarantee better results on new examples. Choose settings on validation data, then evaluate the fixed model on a separate test set. The next chapter shows how a CNN uses the same weights at different image locations.` },
   },
 };
 
@@ -199,6 +199,10 @@ function buildActDemo() {
     const z = AS.z;
     const fz = f(z);
     const dz = d(z);
+    // Keep the full positive ReLU branch and the peak k/4 visible.
+    const top = AS.fn === "relu" ? 6 : Math.max(1.5, Math.ceil(k / 2) / 2);
+    graph.y = [-1.25, top + 0.15];
+    graph.yTicks = AS.fn === "relu" ? [-1, 0, 1, 2, 3, 4, 5, 6] : Array.from({ length: 2 * top + 3 }, (_, i) => i / 2 - 1);
     const tangent = dz == null ? [] : [{ from: [z - 1.3, fz - 1.3 * dz], to: [z + 1.3, fz + 1.3 * dz], color: COLORS.text, width: 1.4, dash: true }];
     graph.draw({
       curves: [{ f, color: COLORS.lineB, width: 2.8 }, { f: d, color: COLORS.line, width: 2, dash: true }],
@@ -250,9 +254,14 @@ function buildHiddenDemo() {
   const status = msg("");
   const lossHost = chartHost(150);
   const net = h("div", { class: "ml-mini-net" });
+  const rows = h("tbody");
+  const titles = ["(x₁, x₂)", "h₁", "h₂", "ŷ", L({ tr: "Sınıf", en: "Class" }), L({ tr: "Hedef y", en: "Target y" })];
+  const trace = h("div", { class: "table-wrap" }, h("table", { id: "ml-hidden-values", class: "data-table compact",
+    "aria-label": L({ tr: "XOR girdileri, gizli koordinatlar ve tahminler", en: "XOR inputs, hidden coordinates and predictions" }) },
+    h("thead", {}, h("tr", {}, ...titles.map((text) => h("th", { scope: "col", text })))), rows));
   const probeReadout = h("p", { class: "sub", id: "ml-hidden-gradient" });
   const probe = h("details", {}, h("summary", { text: L({ tr: "Gizli katmandaki gradyanı ölç", en: "Measure the hidden-layer gradient" }) }), probeReadout);
-  host.append(h("div", { class: "t-controls" }, play, again), two, status,
+  host.append(h("div", { class: "t-controls" }, play, again), two, status, trace,
     h("div", { class: "mini-title", text: L({ tr: "Kayıp (ortalama çapraz entropi)", en: "Loss (mean cross-entropy)" }) }), lossHost, probe, net,
     h("a", { href: "#teori/ml-backprop", "data-go": "theory:ml-backprop",
       text: L({ tr: "Şimdi bir XOR örneği için ağırlık güncellemesini izle →", en: "Now trace a weight update for one XOR example →" }) }));
@@ -301,16 +310,23 @@ function buildHiddenDemo() {
   function update() {
     const n = HS.net;
     const [L1, L2] = n.layers;
-    const hiddenOf = (x) => NET.forward(n, x).as[1];
+    const outputs = XOR.map(({ x }) => NET.forward(n, x));
     const colors = [COLORS.lineB, COLORS.line];
     left.draw({
       prob: (x1, x2) => NET.predict(n, [x1, x2]),
       contour: true,
       lines: L1.W.map((w, j) => ({ w, b: L1.b[j], ghost: true, color: colors[j], label: `h${j ? "₂" : "₁"}` })),
-      points: XOR.map((d) => ({ ...d, wrong: (NET.predict(n, d.x) > 0.5 ? 1 : 0) !== d.y })),
+      points: XOR.map((d, i) => ({ ...d, wrong: (outputs[i].out[0] > 0.5 ? 1 : 0) !== d.y })),
       coords: true,
     });
-    const hiddenPts = XOR.map((d) => ({ x: hiddenOf(d.x), y: d.y, label: `(${d.x[0]}, ${d.x[1]})` }));
+    rows.replaceChildren(...XOR.map(({ x, y }, i) => {
+      const { as, out } = outputs[i];
+      const pred = out[0] > 0.5 ? 1 : 0;
+      return h("tr", {}, h("th", { scope: "row", text: `(${x.join(", ")})` }),
+        ...[...as[1], out[0]].map((v) => h("td", { text: nf(v, 3) })),
+        h("td", { class: pred === y ? "pc-ok" : "pc-bad", text: String(pred) }), h("td", { text: String(y) }));
+    }));
+    const hiddenPts = XOR.map((d, i) => ({ x: outputs[i].as[1], y: d.y, label: `(${d.x[0]}, ${d.x[1]})` }));
     hiddenPts.forEach((p, i) => {   // points that land on the same spot share one label
       const twin = hiddenPts.findIndex((q, k) => k < i && q.label && Math.hypot(q.x[0] - p.x[0], q.x[1] - p.x[1]) < 0.08);
       if (twin >= 0) { hiddenPts[twin].label += ` ${p.label}`; p.label = ""; }
@@ -334,6 +350,7 @@ function buildHiddenDemo() {
     setMsg(status, ...texts[HS.status]);
     measure();
     const hist = HS.history;
+    const yMax = Math.max(0.8, Math.ceil(Math.max(...hist) * 5) / 5);
     const stepX = Math.max(1, Math.ceil(hist.length / 300));
     const pts = hist.filter((_, i) => i % stepX === 0).map((v, i) => [i + 1, v]);
     const xMax = Math.max(pts.length, 5);
@@ -341,7 +358,7 @@ function buildHiddenDemo() {
     lineChart(lossHost, {
       label: L({ tr: "Kayıp", en: "Loss" }), empty: "",
       x: { min: 1, max: xMax, ticks: linearTicks(1, xMax, Math.max(1, niceStep(xMax, 5)), (v) => fmtNum(epochAt(v), 0)) },
-      y: { min: 0, max: 0.8, ticks: linearTicks(0, 0.8, 0.2, (v) => fmtNum(v, 1)) },
+      y: { min: 0, max: yMax, ticks: linearTicks(0, yMax, 0.2, (v) => fmtNum(v, 1)) },
       series: [{ points: pts, color: "var(--series-2)" }],
       tooltip: (i) => ({ title: `Epoch ${epochAt(i + 1)}`, rows: [{ value: nf(pts[i][1], 3), label: L({ tr: "kayıp", en: "loss" }), color: "var(--series-2)" }] }),
     });

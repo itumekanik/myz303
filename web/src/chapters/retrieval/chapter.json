@@ -8,9 +8,23 @@
   "title": { "tr": "Kaynak bulma ve kanıta dayalı cevap", "en": "Retrieval and evidence-based answers" },
   "sub": { "tr": "Bir iddiayı kaynakla sınayın", "en": "Check a claim against its source" },
   "route": {
-    "question": { "tr": "Bulunan paragraf cevabı destekliyor mu?", "en": "Does the retrieved passage support the answer?" },
-    "task": { "tr": "Sorguyu değiştirin ve cevabı destekleyen pasajı seçin.", "en": "Change the query and select the passage that supports the answer." },
-    "takeaway": { "tr": "Kaynak bulmakla doğru cevap vermenin neden iki ayrı ölçüm olduğunu açıklayın.", "en": "Explain why retrieving a source and answering correctly are two separate measurements." },
+    "question": {
+      "tr": "Aramada ilk sıraya çıkan belge cevabı kanıtlıyor mu?",
+      "en": "Does the top search result support the answer?"
+    },
+    "task": {
+      "tr": "“İkinci ölçüm” görevinde k = 1 seçin. Önce “K-17 saha özeti”, sonra “ikinci okumada yer değiştirdi” sorgusunu deneyin. Her belgede ölçüm değerini arayın.",
+      "en": "In “Second measurement”, set k = 1. Try “K-17 field summary”, then “moved at the second reading”. Look for the measurement in each document."
+    },
+    "takeaway": {
+      "tr": "İkinci okumayı hangi cümle doğruluyor?",
+      "en": "Which sentence supports the second reading?"
+    },
+    "answer": {
+      "tr": "Saha özeti (P2) ikinci okumanın planlandığını söylüyor. Ölçüm fişinin (P1) ilk cümlesi ise K-17’nin ikinci okumada 18 mm yer değiştirdiğini kaydediyor. Aynı fişteki 12 mm ilk okumaya ait. Bir iddiayı doğrularken numuneyi, ölçüm sırasını, sayıyı ve birimi birlikte kontrol edin.",
+      "en": "The field summary (P2) says the second reading was planned. The first sentence of the measurement slip (P1) records that K-17 moved 18 mm at the second reading. The 12 mm on the same slip belongs to the first reading. Check the sample, reading number, value and unit together."
+    },
+    "practice": "rr-course-finish",
     "tab": "play"
   },
   "page": {

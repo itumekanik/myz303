@@ -280,8 +280,8 @@ export function generationCard(example: RagExample) {
     h("p", {
       class: "sub",
       text: T({
-        tr: "Aynı Türkçe soru ve model ağırlıklarıyla çalışın. Aramanın getirdiği pasajı ve ders için önceden doğrulanan pasajı ayrı koşullarda ekleyin. Her koşulda model en olası token’ı seçer ve en çok 32 token üretir. Doğrulanmış pasajla gelen cevabı da kaynak cümlesiyle sınayın.",
-        en: "Use the same Turkish question and model weights. Add the retrieved passages and the passage verified in advance for the lesson in separate conditions. Each condition chooses the most likely token and generates at most 32 tokens. Check the verified-passage reply against the source sentence as well.",
+        tr: `Burada 8. bölümün Arşiv seçeneğindeki sohbet GPT’si çalışır. Önce yalnız soruyu, sonra aramanın getirdiği pasajlarla soruyu, son olarak ders için doğrulanmış pasajla soruyu görür. Her adımda en olası token’ı seçer ve en çok ${REPLY_TOKENS} token üretir. Son cevabı da kaynakla kontrol edin.`,
+        en: `This lab uses the chat-tuned GPT from the Archive option in chapter 8. It receives the question alone, with retrieved passages, and with a passage verified for the lesson. It chooses the most likely token at each step, up to ${REPLY_TOKENS} tokens. Check even the last reply against its source.`,
       }),
     }),
     flow,

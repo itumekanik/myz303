@@ -93,8 +93,8 @@ const S: Record<string, Section> = {
         en: R`In [[sequence-data|sequential data]] the order of samples carries meaning: an earthquake record, hourly traffic, a sentence. The [[mlp|MLP]] of chapter 2 also distinguishes input positions. For example, \(2x_0 - x_1\) gives 2 for \((1,0)\) and −1 for \((0,1)\). One MLP call uses the numbers supplied to that call. An RNN applies the same update at every step and carries a state from the previous step.`,
       },
       {
-        tr: R`Bir binanın şu anki yer değiştirmesi yalnızca şu anki zemin ivmesine bağlı değildir: bina bir an önce nerede ve ne hızla hareket ediyordu, ona da bağlıdır. Demoda aynı zemin ivmesinin iki anı var: bina birinde bir yana, ötekinde öbür yana eğilmiş. Yalnızca şu anki ivmeye bakan bir ağ bu ikisini ayıramaz.`,
-        en: R`A building's displacement now does not depend on the ground acceleration now alone: it also depends on where the building was a moment ago and how fast it was moving. The demo shows two instants with the same ground acceleration: at one the building leans one way, at the other the other way. A network that looks only at the acceleration now cannot tell the two apart.`,
+        tr: R`Çatının zemine göre konumu, önceki konumuna ve hızına da bağlıdır. A ve B anlarında zemin ivmeleri birbirine çok yakınken bina zıt yönlere eğiliyor. İvmeleri tek ondalığa yuvarlayın. Yalnızca bu yuvarlanmış değeri gören bir MLP iki anda da aynı tahmini verir.`,
+        en: R`The roof’s position relative to the ground also depends on its previous position and velocity. At A and B in the demo, the ground accelerations are very close while the building leans in opposite directions. Round the accelerations to one decimal place. An MLP given just that rounded number makes the same prediction at both times.`,
       },
       {
         tr: R`İlk çare, her adımda MLP'ye son n örneği veren kayan bir pencere. Pencere boyu sabitken kayıt daha kısa veya uzun olabilir. Model yalnızca pencerenin içini görür ve daha geniş pencere daha çok parametre gerektirir. Son 1 saniyeyi (50 örnek) gören MLP, 2.721 parametreyle 50 test kaydında NRMSE 0,61'de kaldı. 5 saniyelik pencereyle 9.121 parametreyle 0,094'e indi. 9 parametreli RNN ise 0,0023 veriyor.`,
@@ -106,8 +106,8 @@ const S: Record<string, Section> = {
       },
     ],
     model: {
-      tr: R`[[nrmse|NRMSE]]: hatanın karekök ortalaması bölü gerçek tepkininki; 0 kusursuz, 1 her an sıfır demek kadar kötü. Bu bölümdeki skorlar 50 test depremi üzerindeki ortalamalardır.`,
-      en: R`[[nrmse|NRMSE]]: the root-mean-square error divided by that of the true response; 0 is perfect, 1 as bad as always saying zero. The scores in this chapter are means over 50 test earthquakes.`,
+      tr: R`[[nrmse|NRMSE]] için hata karelerinin toplamını referans değerlerin kareleri toplamına böler, sonra karekök alırız. Her an doğru tahmin edersek 0, her an sıfır dersek 1 buluruz. Burada her bir model için 50 test kaydının NRMSE değerlerini ortalıyoruz.`,
+      en: R`For [[nrmse|NRMSE]], divide the sum of squared errors by the sum of squared reference values and take the square root. Perfect predictions give 0. Predicting zero at every step gives 1. For each model here, we average the NRMSE values of 50 test records.`,
     },
   },
   cell: {
@@ -227,8 +227,8 @@ const S: Record<string, Section> = {
         en: R`On the direct cell path, each component is multiplied by the corresponding forget-gate component. The derivative with the gates fixed is \(\operatorname{diag}(f_t)\). The full gradient also adds paths through \(h_{t-1}\) into the gates and the tanh candidate update \(g_t\). After 100 steps the direct path retains about 0.003% at \(0.9^{100}\) and about 37% at \(0.99^{100}\). The first LSTM had no forget gate. Gers, Schmidhuber and Cummins added it in 1999–2000. This chapter starts training with a forget-gate bias of 1. The two-gate [[gru|GRU]] combines the work of the cell and hidden states in one state.`,
       },
       {
-        tr: R`Akan binada fark açıktır. 50 test kaydında NRMSE: aktivasyonsuz RNN 0,92 (akmayı hiç gösteremez), tanh RNN 0,20, LSTM 0,11, GRU 0,074. Demodaki kayıtta gerçek kalıcı ötelenme −1,01 cm; GRU −1,05 cm buluyor, tanh RNN −1,36 cm (fazla), LSTM −0,60 cm (az). Akan binada GRU açıkça önde; doğrusal binada ise LSTM biraz önde (0,021'e karşı 0,030): hangisinin iyi olduğu göreve bağlıdır. İnşaat mühendisliğinde LSTM ile doğrusal olmayan sismik tepki tahmini için: Zhang ve arkadaşları (2019, Computers & Structures).`,
-        en: R`On the yielding building the difference is plain. NRMSE on 50 test records: linear RNN 0.92 (it cannot show yielding at all), tanh RNN 0.20, LSTM 0.11, GRU 0.074. In the demo's record the true permanent drift is −1.01 cm; the GRU finds −1.05 cm, the tanh RNN −1.36 cm (too much), the LSTM −0.60 cm (too little). On the yielding building the GRU is clearly ahead; on the linear building the LSTM is a little ahead (0.021 against 0.030): which one is better depends on the task. For nonlinear seismic response prediction with LSTMs in civil engineering, see Zhang and colleagues (2019, Computers & Structures).`,
+        tr: R`Akan binanın 50 test kaydında en düşük ortalama NRMSE’yi GRU verdi (0,074). Onu LSTM (0,11), tanh RNN (0,20) ve aktivasyonsuz RNN (0,92) izledi. Örnekte simülasyonun verdiği kalıcı ötelenme −1,01 cm. GRU −1,05 cm, tanh RNN −1,36 cm, LSTM −0,60 cm buldu. Doğrusal binada ise en düşük ortalama hata aktivasyonsuz RNN’de (0,0023). Burada LSTM (0,021) de GRU’dan (0,030) daha iyi. Model seçimi göreve bağlıdır. LSTM ile doğrusal olmayan sismik tepki tahmini için Zhang ve arkadaşlarının çalışmasına bakabilirsiniz (2019, Computers & Structures).`,
+        en: R`On the yielding building, the GRU had the lowest mean NRMSE over 50 test records (0.074), followed by the LSTM (0.11), tanh RNN (0.20) and linear RNN (0.92). In the example, simulated permanent drift was −1.01 cm. The GRU predicted −1.05 cm, the tanh RNN −1.36 cm and the LSTM −0.60 cm. On the linear building, the linear RNN had the lowest mean error (0.0023). Here the LSTM (0.021) also outperformed the GRU (0.030). Model choice depends on the task. For nonlinear seismic response prediction with LSTMs, see Zhang and colleagues (2019, Computers & Structures).`,
       },
     ],
     model: {

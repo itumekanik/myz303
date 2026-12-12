@@ -59,6 +59,7 @@ test.describe("chapter 4: yolo", () => {
     await expect(pipeline).toContainText("16 nesne");
     const found = page.locator("#yd-results tbody tr").first();
     await expect(found).toHaveText(/bulunan\s*12\s*4/);
+    await expect(page.locator("#yd-results tr", { hasText: "kesinlik" })).toContainText(/\d+\/12 .*\d+\/4 /);
 
     // a lower threshold keeps more candidates; NMS removes the duplicates
     await page.locator("#yd-root .yo-slider input").first().fill("0.05");
@@ -73,6 +74,7 @@ test.describe("chapter 4: yolo", () => {
     await objects.selectOption({ index: 1 });
     await expect(page.locator("#yd-object-detail")).toContainText(/^1\..*Referansla eşleşti|^1\..*Eşleşen referans yok/);
     await expect(page.locator("#yd-object-detail")).toContainText(/Kutu: .* piksel/);
+    await expect(page.locator("#yd-object-detail")).toContainText(/640 × 640 girişinde .* piksel var. Maske bunların/);
 
     // the land-cover model
     await page.getByRole("button", { name: "Arazi örtüsü" }).click();

@@ -8,9 +8,23 @@
   "title": { "tr": "Transformer", "en": "Transformer" },
   "sub": { "tr": "Modern dil modellerinin temeli", "en": "The foundation of modern language models" },
   "route": {
-    "question": { "tr": "Çeviri başlarken kaynak cümlenin sonu okunabilir mi?", "en": "Can the model read the end of the source before it starts translating?" },
-    "task": { "tr": "Çeviriyi bir adım ilerletin. Sonra GPT ve BERT'te aynı bilginin görünür olup olmadığını kontrol edin.", "en": "Advance the translation one step. Then check what information is visible in GPT and BERT." },
-    "takeaway": { "tr": "Kodlayıcının ve kod çözücünün hangi bağlamı gördüğünü ve bunun her birinin neye eğitildiğini nasıl belirlediğini açıklayın.", "en": "Explain what context an encoder and a decoder can see, and how that decides what each is trained to do." },
+    "question": {
+      "tr": "Çevirinin ilk kelimesini üretirken model hangi kelimeleri görebilir?",
+      "en": "Which words can a model see when generating the first word of a translation?"
+    },
+    "task": {
+      "tr": "“İkisi birden” görünümünde bir tahmin seçin ve “Sonraki adım”a basın. Kaynak cümleyi ve hedefte görünen kelimeleri izleyin. GPT ve BERT görünümlerini de deneyin.",
+      "en": "In “Both”, choose a prediction and press “Next step”. Watch the source sentence and the visible target words. Then try the GPT and BERT views."
+    },
+    "takeaway": {
+      "tr": "Model “The” sözcüğünden sonra hangi bilgilere erişebiliyor?",
+      "en": "What information is available after “The”?"
+    },
+    "answer": {
+      "tr": "Çeviride kod çözücü, “The” ile birlikte “Kolon yükü taşır.” cümlesinin tamamını kullanabilir. Hedefte sıradaki “column” henüz görünmez. GPT örneğinde yalnızca o ana kadar verilen metin görünür. BERT ise gizlenen kelimenin solundaki ve sağındaki kelimeleri birlikte kullanabilir.",
+      "en": "The translation decoder can use “The” and the full source “Kolon yükü taşır.” The next target, “column”, is still hidden. In the GPT example only the text so far is visible. BERT can use the words on both sides of the masked word."
+    },
+    "practice": "gx-family",
     "tab": "theory",
     "section": "gt-family"
   },

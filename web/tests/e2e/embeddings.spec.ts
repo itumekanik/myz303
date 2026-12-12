@@ -169,7 +169,12 @@ test.describe("chapter 6: embeddings", () => {
     await expect(rows.nth(2)).toContainText("kelime başına");
     await expect(rows.nth(3)).toContainText("kelime başına");
     await expect(rows.nth(2).locator(".eb-tok-text").first()).toHaveText("kolon");
+    await root.getByRole("button", { name: "Kür ve ekleri" }).click();
+    await expect(rows.nth(2).locator(".eb-tok-text")).toHaveText(["kü", "r_", "k", "ür", "ü_", "k", "ür", "ünün_"]);
+    await expect(rows.nth(2).locator(".eb-tok-id")).toHaveText(["237", "35", "20", "185", "63", "20", "185", "1074"]);
+    await expect(root.locator("#et-suffix-note")).toContainText("İkisinde de kimliği 185");
     await root.getByRole("button", { name: "Sayılar ve seyrek harfler" }).click();
+    await expect(root.locator("#et-suffix-note")).toHaveCount(0);
     await expect(root.getByText("Normalleştirilip filtrelenen metin: m αβ 𐐨", { exact: true })).toBeVisible();
     await expect(rows.nth(2).locator('.unknown abbr[title="Bu sözlükte kimliği yok"]').first()).toBeVisible();
     await expect(root.locator(".rq-readout").first()).toContainText("2.000 birleştirme");

@@ -1,4 +1,14 @@
-# AI Learning Path · Yapay zekâ öğrenme yolu
+# MYZ303E · Yapay zekâ öğrenme yolu · AI Learning Path
+
+[Türkçe etkileşimli dersi açın](https://itumekanik.github.io/myz303/). Çevrimdışı kopyada `index.html` dosyasını açın. Kaynak koddan derlediyseniz bu dosya `web/dist/` klasöründedir.
+
+**İlk deney**
+
+1. Ana sayfadaki iki girdiyi değiştirin. AND yalnızca iki girdi de 1 iken, XOR yalnızca biri 1 iken 1 verir.
+2. **Perceptron → Deneyi aç** yolunu izleyin. İki ağırlık da 0,5 iken (1, 0) girdisinin puanı 0,5 + b olur. Sabit terim b’yi −0,2’den −0,5’e indirince puan 0,3’ten 0’a düşer. Nöron yalnızca pozitif puanda 1 verdiği için tahmin de 1’den 0’a döner.
+3. Tabloda aynı anda değişen diğer satırı bulun. XOR’u seçin. Dört satırı tek bir doğruyla ayırmayı deneyin. Sonra **Çok katmanlı ağ** bölümünde gizli katmanın dört noktayı nasıl taşıdığını izleyin.
+
+Her bölümde gözleminizi örnek açıklamayla karşılaştırın. **Alıştırma** sekmesinde ↻ işareti, cevabını açtığınız veya tahmininizin tutmadığı soruları gösterir. **Matematik** ve **Kodlama** sekmelerinde ilk sekiz bölümün hesaplarını ve kodunu inceleyebilirsiniz. Son bölümde bir cevabın belgedeki ölçümle uyuşup uyuşmadığını sınayın.
 
 [Open the interactive course](https://itumekanik.github.io/myz303/) in Turkish or English. Start with the
 perceptron, then learn how neural networks recognize images, model sequences and generate text.
@@ -24,102 +34,85 @@ This repository is built for learning purposes and helps beginners get started w
 ## Convolutional Neural Network (CNN)
 A Convolutional Neural Network (CNN) can learn tasks such as classification by optimizing weights and biases. In the forward pass the layers compute feature maps and output scores from the input. The loss compares those scores with the target. [Backpropagation](https://en.wikipedia.org/wiki/Backpropagation) computes gradients, and the optimizer uses them to update the parameters.
 
-The network in this guide, referred to as the “Simple CNN”, consists of 6 layers: 2 convolutional layers, 2 pooling layers, and 2 fully-connected layers. It also employs dropout and batch normalization to improve generalization and training stability.
+[SimpleCNN.py](SimpleCNN.py) uses two convolutional blocks followed by two fully connected layers. Each block applies convolution, batch normalization, ReLU, max pooling and dropout, in that order.
 
 ### Layers
-In *Convolutional Neural Network* there are several types of layers, we will discuss the types that are relevant to our SimpleCNN model.
-#### Fully-Connected Layer
+#### Fully connected layer
 <img align="right" height="300" alt="fc_cnn" src="https://github.com/user-attachments/assets/6c781d04-a4da-4fb7-b854-7b5183e22040" />
 The Fully Connected (FC) layer consists of weights and biases, where every neuron in the output layer is connected to every neuron in the input layer through these weights.
 
 (In the image, the input layer is shown in blue, the output layer in red, and the connecting arcs represent the weights.)
 
-In this structure, each output neuron is influenced by all input neurons according to the corresponding weights. After this linear combination, a non-linear activation function is applied. The goal in this layer is to optimize both the weights and the biases. The formula below shows how to compute the $j-th$ output:
+A fully connected layer computes an affine transformation. For neuron $j$ the score is
 
-```math 
-y_{j} = h \bigg( \sum_{i=1}^n w_{ji} x_i + w_{j0} \bigg) 
+```math
+z_j = \sum_{i=1}^n w_{ji} x_i + b_j.
 ```
-A network consisting solely of *Fully-Connected Layers* is called [*Multilayer perceptron*](https://en.wikipedia.org/wiki/Multilayer_perceptron).
+
+A hidden layer can apply an activation to that score. SimpleCNN uses ReLU after the first fully connected layer and returns the ten scores from the last layer directly. Chapter 2 explores how a [multilayer perceptron](https://en.wikipedia.org/wiki/Multilayer_perceptron) uses nonlinear hidden layers to learn XOR.
 
 #### Convolutional Layer
 <img align="right" height="300" alt="conv_cnn" src="https://github.com/user-attachments/assets/916d2f0c-c225-44b1-88e3-292e53219f4f" />
 
-The convolutional layer is a fundamental building block of a CNN. It performs a dot product between two matrices: one is the kernel (or filter), which contains learnable parameters, and the other is a portion of the layer’s input. The parameters to optimize in this layer are the kernels themselves.
+A [convolutional layer](https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html) slides a filter across the input. At each location it multiplies the patch by the filter element by element, sums the products and adds the filter’s bias if present. The same weights and bias are shared across locations.
 
 For a more intuitive explanation of convolution, the [3Blue1Brown](https://www.youtube.com/watch?v=KuXjwB4LzSA) provides an excellent visual guide.
 
-During a forward pass, each filter scans the input according to its specifications ([stride](https://deepai.org/machine-learning-glossary-and-terms/stride), [padding](https://deepai.org/machine-learning-glossary-and-terms/padding) etc.). At each position, a convolution (cross-correlation) operation is applied to the corresponding portion of the input to produce a single output value (as illustrated in the image). For multi-channel inputs, the operation is applied across all channels of the input, and the results are summed to produce the final output of the filter.
+SimpleCNN uses cross-correlation, the operation called convolution in PyTorch. Each filter spans all input channels. Their contributions are summed to make one output channel per filter.
 
-The size of the output can be calculated as follows:
+With dilation 1, equal padding on both sides, kernel size $K$ and stride $S$, apply this rule separately to the height and width.
 
 ```math
-\\
-H_{out} = \left\lfloor\frac{H_{in} - h_{kernel} + 2 \cdot padding}{stride}\right\rfloor + 1  \; ;\;
-W_{out} = \left\lfloor\frac{W_{in} - w_{kernel} + 2 \cdot padding}{stride}\right\rfloor + 1
+L_{out} = \left\lfloor\frac{L_{in} + 2P - K}{S}\right\rfloor + 1
 ```
 
-
-The number of output channels is the number of filters in the layer.
+For a 28×28 input, a 3×3 filter with one pixel of padding gives 28×28 at stride 1 and 14×14 at stride 2. Without padding those outputs are 26×26 and 13×13. In the actual SimpleCNN the first filter is 5×5 with no padding and stride 1, so each output map is 24×24.
 
 #### Pooling Layer
-A pooling layer in Convolutional Neural Networks (CNNs) is used to reduce the spatial dimensions (height and width) of feature maps while retaining the most important information. The pooling operation applies a kernel that slides over the input, producing a single output value for each region, depending on the type of pooling (e.g., Max-Pooling or Average-Pooling, as illustrated in the figure below). The output size along each dimension is determined by the input size, kernel size, stride (step size), and padding (if applied).
-```math
-\\
-H_{out} = \left\lfloor\frac{H_{in} - h_{kernel} + 2 \cdot padding}{stride}\right\rfloor + 1  \; ;\;
-W_{out} = \left\lfloor\frac{W_{in} - w_{kernel} + 2 \cdot padding}{stride}\right\rfloor + 1
-```
-<br/>
+Pooling summarizes a small region of each channel. Max pooling keeps its largest value. Average pooling takes the mean. In SimpleCNN each non-overlapping 2×2 window becomes one value, halving the height and width of both even-sized inputs. The channel count stays the same. The output-size rule above also applies to the pooling layers used here.
+
 <img align="center" width="2455" height="916" alt="pooling" src="https://github.com/user-attachments/assets/98c04a7f-16ab-4017-a5c7-76d2090ba686" />
 
 ### Activation Function
-A neural network is a model used for function approximation and estimation. When non-linear activation functions are applied, even a simple two-layer network can approximate any continuous function, as stated by the [Universal approximation theorem](https://en.wikipedia.org/wiki/Universal_approximation_theorem). To enhance the expressive power of neural networks, non-linear activation functions are applied after fully connected layers and convolutional layers, since convolution itself is a linear operation. These activations introduce non-linearity, enabling the network to capture complex patterns in the data.
+Stacking affine layers alone still gives an affine map. A nonlinear activation lets the network learn more complex relationships. For example, a single sufficiently wide hidden layer with ReLU and a linear output can approximate a continuous function on a closed bounded interval to arbitrary accuracy. This [approximation result](https://www.deeplearningbook.org/contents/mlp.html) does not specify how to find the weights or how well the network will generalize.
 
 Common examples of activation functions:
 * Sigmoid - $`\sigma(x) = {1 \over {1+e^{-x}}}`$
 * Hyperbolic Tangent - $`tanh(x) = {{e^x - e^{-x}} \over {e^x + e^{-x}}}`$
 * Rectified Linear Unit (ReLU) - $`ReLU(x) = max(0,x)`$
-* Leaky rectified linear unit (Leaky ReLU) - $`LReLU(x) = \begin{cases}0.01x \; & if & x \le 0 \\\ x \; & if & x > 0\end{cases}`$
-* Softmax - $`Softmax(x)_{i} = \frac{e^{x_i}}{\sum_{j=0} e^{x_j}}`$
+* Leaky ReLU with negative slope 0.01 — $\max(0.01x,x)$
+* Softmax for $C$ class scores — $p_i = \frac{e^{x_i}}{\sum_{j=1}^{C} e^{x_j}}$
 
 
-## Loss & Loss function
-The loss measures the discrepancy between the predicted output of a model and the true target output according to a chosen criterion. It quantifies how well the model performs on a single example, reflecting the “error” or “cost” associated with that prediction. A loss function is a mathematical formulation that maps predictions and true targets to a single real number representing this cost. It serves as a guiding signal for learning, indicating how the model parameters should be updated to minimize the loss.
+## Loss functions
 
-Loss functions are task-specific measures of the discrepancy between predicted and true outputs. For example, regression tasks often use Mean Squared Error (MSE) or Mean Absolute Error (MAE), while classification tasks commonly use Cross-Entropy or Hinge Loss. They can also encode penalties for particular mistakes, such as misclassifying certain classes or emphasizing outliers. Minimizing the loss over the dataset forms the optimization objective in machine learning and provides the signal used to compute gradients and update model parameters during training.
+A loss measures a prediction against its target. Training uses gradients of this loss to update the parameters. For a digit classifier, assigning 0.9 probability to the correct digit gives a cross-entropy loss of about 0.105. Assigning only 0.1 gives about 2.303.
 
-Common examples of loss functions:
-* Mean Squared Error (MSE) - $`MSE = \frac{1}{N} \sum_{i=0} (y_i - t_i)^2`$
-* Mean Absolute Error (L1 Loss) - $`MAE = \frac{\sum_{i=0} |y_i - t_i|}{N}`$
-* Hinge (SVM) - $`H_i = \sum_{j\neq y_i} max(0, s_j - s_{y_i}+1)`$
+* Mean squared error — $\mathrm{MSE}=\frac{1}{N}\sum_{i=1}^{N}(y_i-t_i)^2$
+* Mean absolute error — $\mathrm{MAE}=\frac{1}{N}\sum_{i=1}^{N}|y_i-t_i|$
+* Multiclass hinge loss — $H_i=\sum_{j\ne t_i}\max(0,s_j-s_{t_i}+1)$
 * Cross-Entropy - $`CE = -\frac{1}{B}\sum_{n=1}^{B}\sum_{c=1}^{C}t_{nc}\ln p_{nc}`$
 
-Here $`y_i`$ is the prediction and $`t_i`$ is the target. In the hinge loss $`s_j`$ is the score for class $`j`$ and $`y_i`$ is the true class. Cross-entropy averages over $`B`$ examples and sums over $`C`$ classes. For example $`n`$, $`t_{nc}`$ marks the true class and $`p_{nc}`$ is the probability assigned to class $`c`$.
+For regression, $y_i$ is the prediction and $t_i$ the target. In the hinge loss, $s_j$ is the score for class $j$ and $t_i$ the true class index for example $i$. Cross-entropy averages over $B$ examples and sums over $C$ classes. Here $t_{nc}$ marks the true class and $p_{nc}$ is the predicted probability for class $c$.
 
 **Signed bias** is a separate diagnostic. Mean Bias Error $`MBE = \frac{1}{N}\sum_{i=1}^{N}(y_i-t_i)`$ measures the direction of a systematic error. With errors of +10 and −10, MBE is zero while MAE is 10. Opposite errors cancel, and minimizing signed MBE alone would reward ever larger underpredictions.
 
 ## Optimization
 <img align="right" height="250" alt="optimization" src="https://github.com/user-attachments/assets/dcd5cca0-916a-4ac6-b26b-c488229cc06b" />
 
-Mathematical optimization is the process of selecting the best element from a set of feasible options according to a given objective. An optimization problem is therefore the task of finding the solution that yields the minimum or maximum value of an objective function. Such problems can involve either continuous variables or discrete variables, depending on the context.
-
-In machine learning, optimization refers to the process of adjusting a model’s parameters so that its predictions better match the target outputs. This is typically framed as minimizing a loss function, which quantifies the error between predicted and true values. Because modern models have millions of parameters and highly non-linear loss surfaces, analytical solutions are infeasible. Instead, iterative algorithms like [*Gradient Descent*](https://en.wikipedia.org/wiki/Gradient_descent) and its variants are used to gradually update parameters in the direction that reduces the loss.
+Training searches for parameter values that reduce the loss. A forward pass computes the predictions and loss. Backpropagation computes the loss gradient for each parameter. The optimizer then decides how to update the parameters.
 
 Gradient descent uses the gradient of the loss to choose a local direction of steepest decrease. The learning rate (η) scales the step. With a sufficiently small step the loss can decrease. Large steps can overshoot and minibatch updates can make the full-data loss rise from one step to the next.
 
-In the forward pass, the input propagates through the network to produce an output and compute the loss. In the backward pass (backpropagation), this loss is propagated backward through the network to determine how much each parameter contributed to the error. Using the chain rule, the gradients of the loss with respect to all weights and biases are calculated layer by layer. These gradients indicate how the parameters should change to reduce the loss. The Gradient Descent algorithm then updates the parameters in the opposite direction of the gradients. Repeating this cycle gradually improves the model by minimizing the loss function.
+For example, with weight 0.5, gradient 2 and learning rate 0.01, one ordinary gradient descent step gives 0.5 − 0.01 × 2 = 0.48.
 
 [3Blue1Brown](https://www.youtube.com/watch?v=Ilg3gGewQ5U) offers a clear and intuitive visualization of backpropagation.
 
-The parameter update rule for the $i-th$ parameter at iteration $t + 1$ is:
+For component $i$ at step $t$, the derivative is evaluated at the current vector of all weights $w^{(t)}$. The learning rate is $\eta$.
 
 ```math
-w^{(t+1)}_i = w^{(t)}_i - \eta·\nabla{L(w^{(t)}_i)}
-
+w_i^{(t+1)} = w_i^{(t)} - \eta\,\frac{\partial L}{\partial w_i}\left(w^{(t)}\right).
 ```
-Where 
-* $`\eta`$ is the learning rate.
-* $L$ is the Loss function.
-* $`\nabla L`$ is gradient of the loss with respect to parameter $w_i$ 
 
 Backpropagation uses the [chain rule](https://en.wikipedia.org/wiki/Chain_rule) to compute derivatives efficiently. At a corner such as ReLU at zero, the implementation uses a specified derivative convention. A computed gradient may be zero.
 
@@ -138,25 +131,25 @@ Regularization refers to a set of techniques used to prevent a machine learning 
 In our model, Simple CNN, we use *Dropout* and *Batch Normalization* methods.
 
 #### Dropout
-During training, dropout independently zeros each activation with probability $`p`$. With $`p=0.5`$ we expect half of the activations to be dropped. The actual count varies from pass to pass. This encourages the network to rely on multiple features. <br/> To keep the expected activation unchanged, the remaining neurons are scaled by $`\frac{1}{1-p}`$ during training (*inverted dropout*, which is what PyTorch uses), so at inference time all neurons are active and no extra scaling is needed. <br/>
+During training, [Dropout](https://docs.pytorch.org/docs/stable/generated/torch.nn.Dropout.html) independently zeros each activation with probability $p$. With $p=0.5$ we expect half the activations to be dropped. The actual count varies from pass to pass. The survivors are scaled to keep the expected activation unchanged.
 
-$$
-\tilde{h_i} = \begin{cases}0 & \; & with & probability & p  \\\ \frac{h_i}{1-p} & \; & with & probability & 1-p\end{cases}
-$$
+```math
+\tilde{h}_i = \begin{cases}
+0 & \text{with probability } p \\
+h_i/(1-p) & \text{with probability } 1-p
+\end{cases}
+```
 
-During inference, all units are used as-is: $$\tilde{h_i} = h_i$$
+In evaluation mode the layer passes its input through unchanged.
 
 #### Batch Normalization
-Batch Normalization aims to stabilize and accelerate training by ensuring each channel’s activations have consistent statistics across mini‑batches. This method normalizes each feature channel’s activations to zero mean and unit variance over a mini-batch, thereby reducing internal covariate shift. It can also have a slight regularizing effect (due to batch noise). <br/> 
-For a layer’s inputs $`x`$, we compute per‑channel mean, $`μ`$, and variance, $`σ^2`$, then transform: <br/>
+During training, [BatchNorm2d](https://docs.pytorch.org/docs/stable/generated/torch.nn.BatchNorm2d.html) computes one mean and variance per channel across the examples and spatial positions. It then applies a learned scale and offset.
+
 ```math
-\hat{x} = \frac{(x - μ)}{\sqrt{σ^{2} + ε}}
+\hat{x} = \frac{x-\mu}{\sqrt{\sigma^2+\epsilon}}, \qquad y=\gamma\hat{x}+\beta
 ```
-Then we scale ($`γ`$) and shift ($`β`$):
-```math
-⇨  y = γ·\hat{x} + β
-```
-where $`γ`$ and $`β`$ are learned scale and shift parameters. This stabilizes and speeds up training and adds a bit of regularization through batch noise.
+
+The small positive $\epsilon$ prevents division by zero. In SimpleCNN, `model.eval()` uses running estimates accumulated during training. A prediction for a single digit therefore uses those stored statistics.
 
 
 ## The Dataset
@@ -173,95 +166,80 @@ This network is trained on the MNIST dataset, which consists of grayscale images
 For more information on the [MNIST Dataset](https://en.wikipedia.org/wiki/MNIST_database).
 
 ## The *Simple CNN* Model
-Our model consists of 6 layers:
-1. Convolution Layer with a kernel size of 5x5, and [ReLU](https://en.wikipedia.org/wiki/Rectifier_(neural_networks)) activation function.
-2. Max-pool Layer with a kernel size of 2x2.
-3. Convolution Layer with a kernel size of 5x5, and ReLU activation function.
-4. Max-pool Layer with a kernel size of 2x2.
-5. Fully-connected Layer with input layer of 1024 and output layer of 512 and ReLU activation function.
-6. Fully-connected Layer with input layer of 512 and output layer of 10 (classes). It outputs raw scores (logits); the [Softmax](https://en.wikipedia.org/wiki/Softmax_function) is applied inside `nn.CrossEntropyLoss`, so the model has no explicit Softmax layer.
+Follow one 28×28 grayscale digit through the network. The batch dimension is omitted. The two blocks each apply batch normalization and ReLU after convolution and dropout after pooling.
+
+| Operation | Output shape | Calculation |
+| --- | --- | --- |
+| Conv1, 32 filters | 32 × 24 × 24 | 28 − 5 + 1 = 24 |
+| MaxPool1, dropout 0.45 | 32 × 12 × 12 | 24 ÷ 2 = 12 |
+| Conv2, 64 filters | 64 × 8 × 8 | 12 − 5 + 1 = 8 |
+| MaxPool2, dropout 0.35 | 64 × 4 × 4 | 8 ÷ 2 = 4 |
+| Flatten | 1,024 | 64 × 4 × 4 = 1,024 |
+| FC1 and ReLU | 512 | One output per hidden neuron |
+| FC2 | 10 | One raw score (logit) per digit |
 
 <img width="3967" height="1296" alt="simpleCNNarchitecture" src="https://github.com/user-attachments/assets/a4b94761-60a1-4a42-a476-c9fd0642e526" />
 
-The Simple CNN also uses methods to accelerate and stabilize the convergence of the network training, and avoid overfitting. 
-After the second layer and fourth layer (Max-pool) the Simple CNN applies [*Dropout*](https://en.wikipedia.org/wiki/Dilution_(neural_networks)), and after the first layer and the third layer (Convolution) it applies [*Batch-Normalization*](https://en.wikipedia.org/wiki/Batch_normalization), before the activation.
+### The model in PyTorch
 
-### The Model with *pytorch*
-The Simple CNN is implemented with [*pytorch*](https://pytorch.org/). In order to implement the network layers and methods pytorch module [*torch.nn*](https://pytorch.org/docs/stable/nn.html) is being used. Every layer/method apart from the fully connected layers gets a 4-dimensional input *(N,C,H,W)*, where *N* is the batch size, *C* is the number of the channels and *H,W* are height and width respectively, the resolution of the images.
-There are multiple kinds of layers, methods and function that can be used from this module, and for the *Simple CNN* network we used:
+In the convolutional blocks, tensors have shape $(N,C,H,W)$ for batch size, channels, height and width. Flattening from dimension 1 keeps the batch dimension and turns the remaining axes into one feature vector per image.
 
 * [**Conv2d**](https://pytorch.org/docs/stable/generated/torch.nn.Conv2d.html) - Applies a 2D convolution over an input signal composed of several input planes. 
 * [**MaxPool2d**](https://pytorch.org/docs/stable/generated/torch.nn.MaxPool2d.html) - Applies a 2D max pooling over an input signal composed of several input planes.
-* [**Linear**](https://pytorch.org/docs/stable/generated/torch.nn.Linear.html) - Applies a linear transformation to the layer's input, $`y = xA^T+b`$. In case of 4D input we flatten it to 2D, *(N,H)* / *(N,C·H·W)* with the same notations above.
+* [**Linear**](https://docs.pytorch.org/docs/stable/generated/torch.nn.Linear.html) takes the last axis as the feature dimension. The first dense layer receives a batch of shape $(N,1024)$ and produces $(N,512)$.
 * [**Dropout**](https://pytorch.org/docs/stable/generated/torch.nn.Dropout.html) - During training, randomly zeroes some of the elements of the input tensor with a given probability *p* using samples from a Bernoulli distribution. Each element is zeroed out independently on every forward call (unlike *Dropout2d*, which drops whole channels).
 * [**BatchNorm2d**](https://pytorch.org/docs/stable/generated/torch.nn.BatchNorm2d.html) - Applies Batch Normalization over a 4D input, slicing through *C* (channel dimension), computing the mean ($`\mu`$) and variance ($`\sigma^2`$) over each *(N,H,W)* slice, and using these statistics to normalize that slice.
 
 ### Model Definition
+This compact version uses the same shapes and layer order as [SimpleCNN.py](SimpleCNN.py). Run it in a Python environment with PyTorch installed to check the output.
+
 ```python
+import torch
+from torch import nn
 
 class SimpleCNN(nn.Module):
-    """
-    A simple Convolutional Neural Network (CNN) for MNIST classification.
+    def __init__(self, num_classes=10):
+        super().__init__()
+        self.conv1 = nn.Conv2d(1, 32, kernel_size=5)
+        self.batch1 = nn.BatchNorm2d(32)
+        self.max1 = nn.MaxPool2d(2, stride=2)
+        self.dropout1 = nn.Dropout(0.45)
+        self.conv2 = nn.Conv2d(32, 64, kernel_size=5)
+        self.batch2 = nn.BatchNorm2d(64)
+        self.max2 = nn.MaxPool2d(2, stride=2)
+        self.dropout2 = nn.Dropout(0.35)
+        self.fc1 = nn.Linear(64 * 4 * 4, 512)
+        self.fc2 = nn.Linear(512, num_classes)
 
-    Architecture:
-    - 2 Convolutional layers with ReLU and Batch Normalization.
-    - 2 Max Pooling layers.
-    - 2 Fully Connected (FC) layers.
-    - Regularization:
-        - 2 Dropout.
-        - 2 Batch Normalization. 
-    - Note: No explicit Softmax (applied by nn.CrossEntropyLoss).
-    """
+    def forward(self, x):
+        x = self.dropout1(self.max1(torch.relu(self.batch1(self.conv1(x)))))
+        x = self.dropout2(self.max2(torch.relu(self.batch2(self.conv2(x)))))
+        x = torch.flatten(x, start_dim=1)
+        return self.fc2(torch.relu(self.fc1(x)))
 
-    def __init__(self, num_classes = 10):
-        super(SimpleCNN, self).__init__()
-
-        # Convolutional layers
-        self.conv1 = nn.Conv2d(in_channels=input_channels,
-                               out_channels=conv1_out_channels,
-                               kernel_size=conv_kernel_size)
-        self.conv2 = nn.Conv2d(in_channels=conv1_out_channels,
-                               out_channels=conv2_out_channels,
-                               kernel_size=conv_kernel_size)
-
-        # Max-Pooling layers
-        self.max1 = nn.MaxPool2d(kernel_size=pool_kernel_size, stride=pool_stride)
-        self.max2 = nn.MaxPool2d(kernel_size=pool_kernel_size, stride=pool_stride)
-
-        # Fully-Connected layers
-        self.fc1 = nn.Linear(in_features=fc1_in, out_features=fc2_in)
-        self.fc2 = nn.Linear(in_features=fc2_in, out_features=num_classes)
-
-        # Dropout
-        self.dropout1 = nn.Dropout(p=dropout1_rate)
-        self.dropout2 = nn.Dropout(p=dropout2_rate)
-
-        # Batch Normalization
-        self.batch1 = nn.BatchNorm2d(num_features=conv1_out_channels)
-        self.batch2 = nn.BatchNorm2d(num_features=conv2_out_channels)
+model = SimpleCNN().eval()
+with torch.no_grad():
+    assert model(torch.zeros(2, 1, 28, 28)).shape == (2, 10)
 ```
 
 ### Training Epoch
+The following function uses the model, data loader, loss function, optimizer and device from the training pipeline. It performs one pass over the training data.
+
 ```python
+def train_one_epoch(model, train_loader, criterion, optimizer, device):
+    model.train()
     for inputs, labels in train_loader:
-
-        # Reset gradients
-        optimizer.zero_grad()               
-
-        # Forward pass
-        outputs = model(inputs)
-
-        # Compute loss
-        loss = criterion(outputs, labels)   
-
-        # Backpropagation
+        inputs, labels = inputs.to(device), labels.to(device)
+        optimizer.zero_grad()
+        logits = model(inputs)
+        loss = criterion(logits, labels)
         loss.backward()
-
-        # Update parameters
         optimizer.step()
 ```
 
 ### Training Pipeline
+The entry point of [SimpleCNN.py](SimpleCNN.py) uses the helpers defined in that file. Run `python SimpleCNN.py` to train, validate and evaluate the model.
+
 ```python
 # Fix the random seed for reproducible results
 set_seed(seed)
@@ -291,42 +269,27 @@ $$
 \mathcal{L}_{CE} = - \sum_{i} y_i \log \hat{y}_i
 $$
 
-This loss penalizes confident incorrect predictions more heavily than less certain ones, encouraging the model to assign higher probabilities to the correct classes. Minimizing cross-entropy effectively maximizes the likelihood of the correct labels under the model’s predicted distribution.
+For a single correct class, this simplifies to the negative natural logarithm of its probability. In [SimpleCNN.py](SimpleCNN.py), pass the ten raw logits and the integer digit label directly to [`nn.CrossEntropyLoss`](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html). The loss computes the log probabilities internally. To display probabilities after inference, use `logits.softmax(dim=1)`.
 
 #### Adam Optimizer
-[**Adam (Adaptive Moment Estimation)**](https://pytorch.org/docs/stable/generated/torch.optim.Adam.html) is a widely used optimization algorithm in machine learning. It combines the benefits of Momentum and RMSProp, maintaining running estimates of both the mean and the uncentered variance of gradients to adaptively adjust the learning rate for each parameter.
-By using these adaptive estimates, Adam can converge faster and more reliably on complex models, handle noisy gradients, and often requires less manual tuning of the learning rate compared to standard stochastic gradient descent.
-Its adaptive nature makes Adam particularly effective for large-scale problems and deep neural networks, where gradients can vary significantly across parameters.
+[Adam](https://docs.pytorch.org/docs/stable/generated/torch.optim.Adam.html) tracks an exponential moving average of gradients and of squared gradients. The second quantity estimates the uncentred second moment. Starting with zero estimates makes early averages small, so Adam corrects for this initialization.
 
-##### Adam Algorithm:
-- $\theta_t$ : parameters at time step t.  
-- $\beta_1, \beta_2$ : exponential decay rates for moment estimates.  
-- $\alpha$ : learning rate.
-- $\epsilon$ : small constant to prevent division by zero. <br/>
+For step $t$ starting at 1, initialize $m_0=v_0=0$ and let $\theta_0$ be the starting parameters. Products, squares and division are elementwise.
 
+```math
+\begin{aligned}
+g_t &= \nabla_\theta J_t(\theta_{t-1}) \\
+m_t &= \beta_1 m_{t-1} + (1-\beta_1)g_t \\
+v_t &= \beta_2 v_{t-1} + (1-\beta_2)g_t^2 \\
+\hat m_t &= m_t/(1-\beta_1^t), \quad \hat v_t = v_t/(1-\beta_2^t) \\
+\theta_t &= \theta_{t-1} - \alpha\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon}
+\end{aligned}
+```
 
-1. Compute gradients:
-   <div align="center">
-   $$g_t = \nabla_\theta J(\theta_t)$$
-   </div>
-
-2. Update moment estimates:
-   <div align="center">
-   $$m_t = \beta_1 m_{t-1} + (1 - \beta_1) g_t \quad;\quad v_t = \beta_2 v_{t-1} + (1 - \beta_2) g_t^2$$
-   </div>
-   
-3. Bias correction: 
-   <div align="center">
-   $$\hat{m}_t = \frac{m_t}{1 - \beta_1^t} \quad;\quad \hat{v}_t = \frac{v_t}{1 - \beta_2^t}$$
-   </div>
-   
-4. Parameter update: 
-   <div align="center">
-   $$\theta_{t+1} = \theta_t - \alpha \cdot \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon}$$
-   </div>
+Here $J_t$ is the current mini-batch loss, $\beta_1$ and $\beta_2$ control the moving averages, $\alpha$ is the learning rate and $\epsilon$ stabilizes the denominator.
 
 ## Evaluation
-The model performances are evaluated mainly by the *Loss*. Loss is the key measure of how far predictions deviate from the targets, driving the optimization process to adjust model parameters and minimize this error. Training loss reflects performance on the data used for learning, while validation loss measures performance on unseen data to assess generalization; a widening gap between them often indicates overfitting.
+Use training loss to track optimization and validation loss to compare choices. Falling training loss together with rising validation loss can signal overfitting. The two curves also reflect differences between training and evaluation modes, such as dropout. After choosing a model, report accuracy and loss on the held-out test set. Using that test score to tune settings makes the final estimate less independent.
 
 ### Training & Validation Loss
 

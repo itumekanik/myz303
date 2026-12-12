@@ -486,20 +486,43 @@ export function setConvPos(index) {
 
   // The pixels under the kernel (zero where it hangs over the padding)
   const patch = [];
+  let peak = 0;
   let sum = 0;
   for (let m = 0; m < ker.k; m++) {
     for (let n = 0; n < ker.k; n++) {
       const y = r * s + m - P;
       const x = c * s + n - P;
       const v = y >= 0 && y < SIZE && x >= 0 && x < SIZE ? T.image.x[y * SIZE + x] : 0;
+      const product = v * ker.values[m * ker.k + n];
+      if (!patch.length || Math.abs(product) > Math.abs(patch[peak] * ker.values[peak])) peak = patch.length;
       patch.push(v);
-      sum += v * ker.values[m * ker.k + n];
+      sum += product;
     }
   }
+  // Keep the same +2 entry while following the Sobel lesson across the image.
+  // For other kernels, pick a term with a large absolute contribution.
+  const pixels = matrix(patch, ker.k, "gray", 1, false);
+  const weights = matrix(ker.values, ker.k, "div", maxAbs(ker.values), true);
+  if (patch[peak] * ker.values[peak] !== 0) {
+    const example = conv.kernel === "sobelX" ? 5 : peak;
+    for (const grid of [pixels, weights]) grid.children[example].style.outline = "2px solid var(--accent)";
+    const pos = `(${Math.floor(example / ker.k) + 1}, ${example % ker.k + 1})`;
+    const v = patch[example], w = ker.values[example];
+    const term = `${fmtNum(v, 4)} × (${fmtNum(w, 4)}) ≈ ${fmtNum(v * w, 4)}`;
+    $("#t-conv-term").textContent = L({
+      tr: `İki tabloda da ${pos} konumuna bakın. Pikselin toplama katkısı ${term}. Toplamda ${patch.length} çarpım var. Hesapta değerleri yuvarlamadan kullanıyoruz.`,
+      en: `Look at position ${pos} in both grids. The pixel contributes ${term} to the sum of ${patch.length} products. The calculation uses unrounded values.`,
+    });
+  } else {
+    $("#t-conv-term").textContent = L({
+      tr: `Bu penceredeki ${patch.length} çarpımın hepsi sıfır. Çıktı bias değerine eşit. Farklı bir pencere seçin.`,
+      en: `All ${patch.length} products in this window are zero. The output equals the bias. Try another window.`,
+    });
+  }
   $("#t-conv-calc").replaceChildren(
-    h("div", { class: "calc-block" }, h("span", { class: "calc-cap", text: t("th.conv.patch") }), matrix(patch, ker.k, "gray", 1, false)),
+    h("div", { class: "calc-block" }, h("span", { class: "calc-cap", text: t("th.conv.patch") }), pixels),
     h("span", { class: "op", text: "⊙" }),
-    h("div", { class: "calc-block" }, h("span", { class: "calc-cap", text: t("th.conv.kernel") }), matrix(ker.values, ker.k, "div", maxAbs(ker.values), true)),
+    h("div", { class: "calc-block" }, h("span", { class: "calc-cap", text: t("th.conv.kernel") }), weights),
     h("div", { class: "calc-result" },
       h("span", { class: "calc-cap", text: t("th.outpos", { r: r + 1, c: c + 1 }) }),
       h("span", { text: t("th.conv.sum", { v: fmtNum(sum, 3) }) }),

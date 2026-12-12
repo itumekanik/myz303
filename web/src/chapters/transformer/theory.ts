@@ -74,8 +74,8 @@ const INTRO = {
       ],
       [
         { tr: "Token", en: "Token" },
-        { tr: "kelime: 6.775 + [UNK]", en: "word: 6,775 + [UNK]" },
-        { tr: "BPE parçası: 2.171, bilinmeyen yok", en: "BPE piece: 2,171, nothing unknown" },
+        { tr: "6.775 kelime + [UNK] ve [MASK]", en: "6,775 words + [UNK] and [MASK]" },
+        { tr: "2.171 token, [DOC] ve [?] dahil", en: "2,171 tokens including [DOC] and [?]" },
       ],
       [
         { tr: "Girdi", en: "Input" },
@@ -126,8 +126,8 @@ const S: Record<string, Section> = {
         en: R`Position \(t\) sees its own input \(x_t\) and the tokens to its left, and predicts \(x_{t+1}\). The [[causal-mask|causal mask]] hides the future: positions \(j>t\) get \(-\infty\) before softmax and receive zero weight. Only the diagonal is open in the first row.`,
       },
       {
-        tr: R`Maskenin ikinci bir kazancı var: 128 token'lık bir pencere aynı anda 128 eğitim örneği verir. Her konum kendi hedefini, bir sonraki token'ı tahmin eder ve hepsinin kaybı bir ileri, bir geri geçişte hesaplanır. 5. bölümün RNN'i bir diziyi adım adım okumak zorundaydı; Transformer bütün konumları aynı anda eğitir. Büyük modellerin GPU'larda eğitilebilmesinin nedeni budur.`,
-        en: R`The mask has a second gain: a window of 128 tokens gives 128 training examples at once. Every place predicts its own target, the next token, and the loss of all of them is computed in one forward and one backward pass. Chapter 5's RNN had to read a sequence step by step; the Transformer trains all places at the same time. That is why large models can be trained on GPUs.`,
+        tr: R`Dört token alın. Girdi [A, B, C], hedef [B, C, D] olsun. İlk konum yalnız A’yı görüp B’yi tahmin eder. İkincisi A ve B’yi görüp C’yi tahmin eder. Sonuncusu üçünü görüp D’yi tahmin eder. Eğitimde bu üç tahmini aynı anda hesaplayabiliriz. Aynı kuralla akıştan alınan 129 ardışık token, 128 girdi konumu ve 128 hedef verir.`,
+        en: R`Take four tokens. Use [A, B, C] as inputs and [B, C, D] as targets. The first position sees only A and predicts B. The second sees A and B and predicts C. The last sees all three and predicts D. Training can compute these three predictions in parallel. The same shift turns 129 consecutive tokens from the stream into 128 input positions and 128 targets.`,
       },
       {
         tr: R`Eğitimde model doğru token'ları görür, kendi tahminlerini değil. Yazarken ise her yazdığı token bir sonraki adımın girdisi olur: bir hata sonraki adımlara taşınır.`,
@@ -168,8 +168,8 @@ const S: Record<string, Section> = {
         en: R`Chapter 6's BPE only merged the letters of words; punctuation and digits were dropped. A model that is to write text must also write spaces, punctuation and digits. A way much like GPT-2's: the text is first cut into rough pieces (a run of letters, one digit, a run of punctuation, line breaks), and a single space in front joins the piece: <code>▁kiriş</code>. Keeping digits one by one is this chapter's choice: GPT-2 keeps runs of digits together and merges them, models such as LLaMA cut them one by one. Then chapter 6's BPE algorithm merges inside these pieces; merges never cross a piece's border.`,
       },
       {
-        tr: R`2.000 birleştirmeyle sözlük 2.171 token: 169 karakter, 2.000 birleşik parça, belge başını gösteren [DOC] ve eğitimde hiç görülmemiş karakterler için [?]. Bilinmeyen kelime kalmaz: her kelime parçalara, en kötü ihtimalle harflerine bölünür. Rakamlar hep tek tek kalır, "30" iki token'dır. Büyük harfler korunur: metnin başındaki "Kolonlar" ile cümle içindeki " kolonlar" başka token'lara bölünür.`,
-        en: R`With 2,000 merges the vocabulary is 2,171 tokens: 169 characters, 2,000 merged pieces, [DOC] for the start of a document and [?] for characters never seen in training. No word is unknown: every word splits into pieces, at worst into its letters. Digits always stay one by one, "30" is two tokens. Capital letters are kept: "Kolonlar" at the start of a text and " kolonlar" inside a sentence split into different tokens.`,
+        tr: R`Sözlükte 169 karakter, 2.000 birleşik parça ve iki özel işaret var. Toplam 2.171 token eder. [DOC] bir belgenin başını gösterir. Yeni bir kelime bilinen karakterlerden oluşuyorsa model onu küçük parçalara ayırabilir. Eğitimde görmediği her karakterin yerine [?] koyar. Aşağıdaki metne bir emoji ekleyip deneyin. Rakamlar ayrı kalır, “30” iki token eder. Büyük harfler de korunur.`,
+        en: R`The vocabulary has 169 characters, 2,000 merged pieces and two special markers, for 2,171 tokens in total. [DOC] marks the start of a document. A new word made of known characters can be split into smaller pieces. Each character unseen in training becomes [?]. Try adding an emoji to the text below. Digits stay separate, so “30” takes two tokens. Capital letters are preserved.`,
       },
       {
         tr: R`Kaç birleştirme? Birleştirme olmadan (karakter token'ları) bir kelime ortalama 7,5 token, diziler uzun ve model 1,91 bitte kalıyor; 4.000 birleştirmede sözlük bu derlem için büyür, nadir parçalar az görülür (1,75). Bu derlemde en iyisi 2.000 birleştirme (1,72; demo). Büyük modellerin sözlükleri on binlerce token'dır, çünkü metinleri milyarlarca kelimedir.`,
@@ -248,8 +248,8 @@ const S: Record<string, Section> = {
     h: { tr: "2017'de çeviri, 2018'de GPT ve BERT", en: "Translation in 2017, GPT and BERT in 2018" },
     p: [
       {
-        tr: R`Bir çevirinin ilk kelimesini yazarken kaynak cümlenin sonunu okuyabilir misiniz? <strong>Evet, bütün kaynak elinizde.</strong> 2017'nin Transformer'ında [[encoder-decoder|kodlayıcı]] kaynak cümlede her konuma iki yönlü bir temsil verir. Kod çözücü kendi tarafında başlangıç işaretini ve o ana kadarki hedef önekini okur. Eğitimde aynı işlemin tüm hedef adımları bir anda hesaplanabilir. Nedensel maske her konumdan sonraki hedef parçalarını kapatır.`,
-        en: R`When writing the first word of a translation, can you read the end of the source sentence? <strong>Yes, the entire source is available.</strong> In the 2017 Transformer the [[encoder-decoder|encoder]] builds a bidirectional representation at each source position. On the target side, the decoder reads a start marker and the target prefix so far. Training can compute all target steps at once. A causal mask hides later target pieces from each position.`,
+        tr: R`“Kolon yükü taşır.” cümlesini İngilizceye çevirelim. Türkçe cümle <strong>kaynak</strong>, İngilizce çeviri <strong>hedef</strong>. [[encoder-decoder|Kodlayıcı]] daha ilk adımda “taşır” dahil bütün kaynağı okur. Kod çözücü hedef tarafında önce yalnız [BAŞLA] işaretini görür. Bir adım ilerleyince [BAŞLA] ve “The” görünür, sıradaki hedef “column”dır. Hedefin o ana kadar görünen kısmına <strong>önek</strong> denir.`,
+        en: R`Translate “Kolon yükü taşır.” into English. The Turkish sentence is the <strong>source</strong> and the English translation is the <strong>target</strong>. The [[encoder-decoder|encoder]] reads the entire source, including “taşır” (carries), from the start. On the target side the decoder initially sees only [START]. One step later it sees [START] and “The”, and the next target is “column”. The part of the target visible so far is called the <strong>prefix</strong>.`,
       },
       {
         tr: R`İki akış [[cross-attention|çapraz dikkatte]] buluşur. Sorgu (Q) kod çözücüden gelir. Anahtar ve değer (K, V) için kodlayıcının bütün kaynak temsilleri kullanılabilir. Şemayı bir adım ilerletin. Hedef önekinin uzadığını, kaynak temsillerinin her adımda erişilebilir olduğunu görün. <a href="https://arxiv.org/abs/1706.03762">Vaswani ve arkadaşları, 2017</a>.`,

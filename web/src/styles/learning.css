@@ -14,11 +14,49 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-.chm-bookmark p,
-.lesson-place-hint {
+.chm-bookmark p {
   font-size: 0.8rem;
   line-height: 1.4;
   color: var(--text-2);
+}
+#lesson-check:not([hidden]) {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  line-height: 1.5;
+}
+main > #lesson-check {
+  margin-bottom: 14px;
+}
+.lesson-prompt {
+  flex: 1 1 32rem;
+  min-width: 0;
+}
+.lesson-prompt p {
+  max-width: 78ch;
+  margin: 4px 0;
+}
+.lesson-prompt .lesson-task {
+  margin-top: 0;
+}
+.lesson-prompt summary {
+  cursor: pointer;
+  color: var(--accent-strong);
+  width: fit-content;
+  margin-top: 4px;
+  font-weight: 600;
+}
+#lesson-check a,
+.px-tools a {
+  text-decoration: none;
+}
+.px-q {
+  scroll-margin-top: calc(var(--topbar-h, 59px) + 16px);
 }
 #experiment-info:not([hidden]) {
   display: flex;

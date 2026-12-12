@@ -45,7 +45,7 @@ function withModels(host: HTMLElement, use: (L: Loaded) => void): void {
 
 export function seqDemo(): HTMLElement {
   const s = sample("test", MAIN_RECORD, ELASTIC);
-  const [a, b] = sameInputMoments(s.x, s.y);
+  const [a, b] = sameInputMoments(s.x, s.y)!;
   const ground = new SeriesPlot({
     label: T({ tr: "Kayıt 17'nin zemin ivmesi", en: "Ground acceleration of record 17" }),
     unit: "g",
@@ -63,8 +63,8 @@ export function seqDemo(): HTMLElement {
   ]);
   const note = caption();
   note.textContent = T({
-    tr: `A anında (${nf(a * DT, 2)} s) zemin ivmesi ${nf(s.x[a], 3)} g, tepe ${nf(s.y[a], 2)} cm; B anında (${nf(b * DT, 2)} s) ivme yine ${nf(s.x[b], 3)} g, ama tepe ${nf(s.y[b], 2)} cm. Aynı girdi, çok farklı çıktı: bina geçmişini taşıyor.`,
-    en: `At A (${nf(a * DT, 2)} s) the ground acceleration is ${nf(s.x[a], 3)} g and the roof is at ${nf(s.y[a], 2)} cm; at B (${nf(b * DT, 2)} s) the acceleration is again ${nf(s.x[b], 3)} g, but the roof is at ${nf(s.y[b], 2)} cm. The same input, a very different output: the building carries its past.`,
+    tr: `A anında (${nf(a * DT, 2)} s) zemin ivmesi ${nf(s.x[a], 3)} g, tepe yer değiştirmesi ${nf(s.y[a], 2)} cm. B anında (${nf(b * DT, 2)} s) ivme ${nf(s.x[b], 3)} g, yer değiştirme ${nf(s.y[b], 2)} cm. İvmeleri bir ondalığa yuvarlarsak ikisi de ${nf(s.x[a], 1)} g olur. Tepe iki anda zıt yönlerde. Modelin bu iki anı ayırt etmesine hangi geçmiş bilgiler yardım eder?`,
+    en: `At A (${nf(a * DT, 2)} s), ground acceleration is ${nf(s.x[a], 3)} g and roof displacement is ${nf(s.y[a], 2)} cm. At B (${nf(b * DT, 2)} s), acceleration is ${nf(s.x[b], 3)} g and displacement is ${nf(s.y[b], 2)} cm. Both accelerations round to ${nf(s.x[a], 1)} g at one decimal place. The roof is on opposite sides. What information from the past could help a model distinguish these moments?`,
   });
   const result = big();
   const host = demo(

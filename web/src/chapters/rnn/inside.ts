@@ -1061,8 +1061,8 @@ function saturationCard(): void {
       h("p", {
         class: "sub",
         text: T({
-          tr: "Aktivasyonsuz RNN'de tanh da σ da yok: hiçbir giriş doymaz. Bu yüzden 0,8 g'lik bir depremde de doğrusal binayı doğru tahmin eder.",
-          en: "The linear RNN has no tanh and no σ: no input saturates. That is why it predicts the linear building right even under an earthquake of 0.8 g.",
+          tr: "Aktivasyonsuz RNN’de tanh ve σ kullanılmadığı için hiçbir giriş doymaz. Girdi iki katına çıktığında bu ağın tahmini de iki katına çıkar. Aynı orantı doğrusal bina için geçerlidir. Ağırlıkların binayı ne kadar iyi temsil ettiğini ise tahmin hatası gösterir.",
+          en: "The linear RNN uses neither tanh nor σ, so no input saturates. Doubling the input doubles this model’s prediction. The same scaling holds for a linear building. The prediction error shows how well the weights represent the building.",
         }),
       }),
     );

@@ -227,8 +227,18 @@ export function nextDemo(): HTMLElement {
           class: "rq-readout",
           "aria-live": "polite",
           text: T({
-            tr: `Konum ${i}: model ${showToken(pieces[0])} … ${showToken(pieces[i])} token'larını görür ve “${showToken(pieces[i + 1])}” token'ını tahmin etmeyi öğrenir. Bu ${n} token'lık metin aynı anda ${n} eğitim örneği verir.`,
-            en: `Place ${i}: the model sees the tokens ${showToken(pieces[0])} … ${showToken(pieces[i])} and learns to predict “${showToken(pieces[i + 1])}”. This text of ${n} tokens gives ${n} training examples at once.`,
+            tr: `Konum ${i} · Görünen girdi ${pieces
+              .slice(0, i + 1)
+              .map(showToken)
+              .join(
+                " ",
+              )}. Sıradaki hedef “${showToken(pieces[i + 1])}”. Metnin ${n} token’ına [DOC] ekleyince ${n + 1} token olur. Hedefleri bir adım kaydırınca ${n} tahmin elde ederiz.`,
+            en: `Position ${i} · Visible input ${pieces
+              .slice(0, i + 1)
+              .map(showToken)
+              .join(
+                " ",
+              )}. Next target “${showToken(pieces[i + 1])}”. Adding [DOC] to the ${n} text tokens gives ${n + 1} tokens. Shifting the targets one step gives ${n} predictions.`,
           }),
         }),
       );
@@ -362,8 +372,8 @@ function contextTable(): HTMLElement {
     ),
     caption(
       T({
-        tr: `Her önek 0. konumdan başlar ve hedefler hep aynıdır. 1 girdiden 4 girdiye geçiş kaybı ${nf(loss[0] - loss[1], 2)} nat, 4'ten 16'ya ${nf(loss[1] - loss[2], 2)} nat düşürür; 16 girdiden sonra fark ${nf(loss[2] - loss[4], 2)} nat, ölçüm gürültüsünden küçük. Bu küçük model bağlamın çoğunu son birkaç düzine token'dan alıyor. Tablo sayfanın GPT'siyle önceden hesaplandı: ${int(targets * lengths.length)} ayrı hesap tarayıcıda bir dakikadan uzun sürerdi.`,
-        en: `Every prefix starts at position 0 and the targets are always the same. Going from 1 input to 4 lowers the loss by ${nf(loss[0] - loss[1], 2)} nats, from 4 to 16 by ${nf(loss[1] - loss[2], 2)}; after 16 inputs the difference is ${nf(loss[2] - loss[4], 2)} nats, smaller than the measurement noise. This small model takes most of its context from the last few dozen tokens. The table was computed in advance with the page's GPT: ${int(targets * lengths.length)} separate passes would take more than a minute in the browser.`,
+        tr: `Her önek 0. konumdan başlar ve hedefler aynıdır. 1 girdiden 4 girdiye geçiş ortalama kaybı ${nf(loss[0] - loss[1], 2)} nat, 4’ten 16’ya geçiş ${nf(loss[1] - loss[2], 2)} nat düşürdü. 16 ile ${lengths[4]} girdi arasındaki fark yalnızca ${nf(Math.abs(loss[2] - loss[4]), 2)} nat. Bu ortalama, uzak bir kelimenin tek bir tahmini ne kadar etkilediğini göstermez. Tablo sayfanın GPT’siyle önceden hesaplandı.`,
+        en: `Each prefix starts at position 0 with the same targets across runs. Going from 1 input to 4 reduced mean loss by ${nf(loss[0] - loss[1], 2)} nats, going from 4 to 16 by ${nf(loss[1] - loss[2], 2)} nats. The difference between 16 and ${lengths[4]} inputs was just ${nf(Math.abs(loss[2] - loss[4]), 2)} nats. This average cannot tell us how much a distant word influenced one prediction. The table was precomputed with the page’s GPT.`,
       }),
     ),
   );

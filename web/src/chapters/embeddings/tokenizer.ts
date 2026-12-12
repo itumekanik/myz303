@@ -127,7 +127,7 @@ function ownText(L: Learned): HTMLElement {
       return row(
         name,
         n,
-        chips(pieces, { ids: true, label: name }),
+        chips(pieces, { ids: true, markEnd: true, label: name }),
         ws.length
           ? T({
               tr: `${int(n)} parça, kelime başına ${nf(n / ws.length, 2)}. Kimliği olmayan: ${int(unknown)}.`,
@@ -167,6 +167,16 @@ function ownText(L: Learned): HTMLElement {
           en: `Turkish BPE (the corpus's 210 documents, ${int(MERGES)} merges)`,
         }),
       ),
+      ws.join(" ") === "kür kürü kürünün"
+        ? h("p", {
+            class: "sub",
+            id: "et-suffix-note",
+            text: T({
+              tr: `“kür” iki parçaya (kü · r_), “kürü” üç parçaya (k · ür · ü_) ayrıldı. “kürü” ve “kürünün” içinde ür parçasını bulun. İkisinde de kimliği ${L.tr.ids.get("ür")}. Bu sayı Türkçe sözlükteki satırı gösterir. Sözcüğün anlamını veya önemini ölçmez.`,
+              en: `“kür” splits into two pieces (kü · r_) and “kürü” into three (k · ür · ü_). Find ür in “kürü” and “kürünün”. It has ID ${L.tr.ids.get("ür")} in both. That number identifies a row in the Turkish vocabulary. It tells you nothing about the word’s meaning or importance.`,
+            }),
+          })
+        : null,
       bpeRow(
         L.en,
         T({ tr: `İngilizce BPE (30 çeviri, ${int(MERGES)} birleştirme)`, en: `English BPE (the 30 translations, ${int(MERGES)} merges)` }),
@@ -174,8 +184,8 @@ function ownText(L: Learned): HTMLElement {
     );
   };
   // split again once typing pauses, not at every key
-  let pause = 0;
   area.addEventListener("input", () => {
+    state.text = area.value;
     clearTimeout(pause);
     pause = window.setTimeout(draw, 120);
   });
@@ -200,12 +210,19 @@ function ownText(L: Learned): HTMLElement {
     h("h2", { text: T({ tr: "Kendi metniniz", en: "Your own text" }) }),
     intro(
       T({
-        tr: "Bu deney önce harf dizilerini çıkarır ve seçilen dile göre küçük harfe çevirir. Rakam, noktalama ve boşluklar kelimeleri ayırır. İki BPE bu kelimeleri parçalara böler. Alttaki sayı parçanın o sözlükteki kimliğidir. Soru işareti, parçanın ekranda gösterildiğini fakat o sözlükte kimliği olmadığını belirtir. Bayt düzeyi tokenizer'lar rakamları, noktalama işaretlerini ve boşlukları da kodlayabilir.",
-        en: "This demo first extracts letter sequences and lowercases them for the chosen language. Digits, punctuation and spaces separate words. The two BPEs split those words into pieces. The number below a piece is its ID in that vocabulary. A question mark means the piece can be displayed but has no ID in that vocabulary. Byte-level tokenizers can also encode digits, punctuation and spaces.",
+        tr: "“Kür ve ekleri”ni seçin. İki BPE sözlüğünün aynı kelimeleri nasıl böldüğünü karşılaştırın. Her renkli kutu bir token’dır. Altındaki sayı o sözlükteki kimliğini, ? ise kimliğinin olmadığını gösterir. Alt çizgi (_) token’ın kelimeyi bitirdiğini gösterir.",
+        en: "Select “Curing and suffixes”. Compare how the two BPE vocabularies split the same words. Each coloured box is a token. The number below gives its ID in that vocabulary. A ? means it has no ID. An underscore (_) marks the last piece of a word.",
       }),
     ),
     area,
     h("div", { class: "eb-tools" }, langs, examples),
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Dil seçimi küçük harfe çevirme kuralını belirler. Bu deneyde yalnızca harf dizilerini tutuyoruz. Örneğin C30/37’den geriye c kalır. Bayt düzeyinde çalışan tokenizer’lar rakamları, noktalamayı ve boşlukları da kodlayabilir.",
+        en: "The language setting controls lowercasing. This demo keeps only runs of letters, so C30/37 becomes c. Byte-level tokenizers can also encode digits, punctuation and spaces.",
+      }),
+    }),
     out,
   );
 }
@@ -270,7 +287,7 @@ function mergePlayer(L: Learned): HTMLElement {
           for (const s of steps) if (s.merge < k) at = s;
           return { pieces: at.pieces, ids: at.pieces.map((p) => L.tr.ids.get(p) ?? -1) };
         }),
-        { ids: true, label: T({ tr: "Kelimelerin parçaları", en: "The words' pieces" }) },
+        { ids: true, markEnd: true, label: T({ tr: "Kelimelerin parçaları", en: "The words' pieces" }) },
       ),
     );
     const from = Math.max(0, k - 6);
@@ -331,7 +348,7 @@ function mergePlayer(L: Learned): HTMLElement {
   const births = h(
     "div",
     { class: "eb-births" },
-    h("span", { text: T({ tr: "Ekler ne zaman doğdu?", en: "When were the suffixes born?" }) }),
+    h("span", { text: T({ tr: "Kelime sonları hangi adımda birleşti?", en: "When did these word endings merge?" }) }),
     ...suffixes.map((s) => button(`-${s} · ${int(born.get(s)!)}`, () => go(born.get(s)!), "btn small")),
   );
   draw();
@@ -339,8 +356,8 @@ function mergePlayer(L: Learned): HTMLElement {
     h("h2", { text: T({ tr: "BPE nasıl öğrenir?", en: "How does BPE learn?" }) }),
     intro(
       T({
-        tr: "BPE her kelimeyi harflerine ayırarak başlar; son harf kelime sonu işaretini taşır (burada _). Sonra derlemde en sık yan yana gelen iki parçayı birleştirir ve bunu tekrarlar. Hiç ek listesi verilmedi: aşağıdaki düğmeler, Türkçe eklerin yalnızca sıklıktan kaçıncı birleştirmede doğduğunu gösteriyor.",
-        en: "BPE starts with every word split into letters; the last letter carries the end-of-word mark (here _). Then it merges the two pieces that stand side by side most often in the corpus, again and again. Nobody gave it a list of suffixes: the buttons below show at which merge the Turkish suffixes were born, from frequency alone.",
+        tr: "BPE her kelimeyi harflerine ayırır ve son harfi _ ile işaretler. Her adımda kelimelerin içinde en sık yan yana gelen iki parçayı birleştirir. “-lar” düğmesine basın. Son birleştirmede la ve r_ parçalarını bulun. Sık bir kelime sonu, dilbilgisinde bir veya birkaç eke karşılık gelebilir.",
+        en: "BPE starts with individual letters and marks the last one with _. At each step it merges the most frequent neighbouring pair within words. Select “-lar”. Find la and r_ in the last merge. A frequent word ending can correspond to one or several grammatical suffixes.",
       }),
     ),
     h(
@@ -613,8 +630,11 @@ function corpusCard(L: Learned): HTMLElement {
 // The tab
 // ---------------------------------------------------------------------
 
+let pause = 0;
+
 function render(): void {
   if (!learned) return;
+  clearTimeout(pause);
   root().replaceChildren(h("div", { class: "eb-tab" }, ownText(learned), mergePlayer(learned), letterCard(), corpusCard(learned)));
 }
 

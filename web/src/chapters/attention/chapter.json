@@ -8,9 +8,23 @@
   "title": { "tr": "Dikkat mekanizması (Attention)", "en": "The attention mechanism" },
   "sub": { "tr": "Ağ, cümlenin hangi kelimesine bakacağını öğrenir", "en": "The network learns which word of a sentence to look at" },
   "route": {
-    "question": {"tr":"Gizli kelimeyi cümlede hangi ipucu ele veriyor?","en":"What clue in the sentence gives away the masked word?"},
-    "task": {"tr":"Bir kelimeyi maskeleyin ve iki başlığın en çok ağırlık verdiği sözcükleri karşılaştırın.","en":"Mask a word and compare the words given the highest weights by two heads."},
-    "takeaway": {"tr":"Yüksek dikkat ağırlığı ile doğru tahmin arasındaki farkı açıklayın.","en":"Explain how a high attention weight differs from a correct prediction."},
+    "question": {
+      "tr": "Modelin en çok dikkat ettiği kelime ile tahmin ettiği kelime aynı mı?",
+      "en": "Is the word receiving the most attention also the model’s prediction?"
+    },
+    "task": {
+      "tr": "“Seçilen kelimeyi gizle” açıkken cümleden bir kelime seçin. İki dikkat başlığının en yüksek ağırlık verdiği konumları ve modelin ilk tahminini okuyun.",
+      "en": "With “Hide the chosen word” on, select a word in the sentence. Read the top positions for the two attention heads and the model’s first prediction."
+    },
+    "takeaway": {
+      "tr": "Bir dikkat ağırlığı ile bir tahmin olasılığı neyi ölçer?",
+      "en": "What do an attention weight and a prediction probability each measure?"
+    },
+    "answer": {
+      "tr": "Bir başlık, cümledeki konumların bilgilerini karıştırırken her birine ağırlık verir. Örneğin bir konuma %60 ağırlık vermek, o kelimenin boşluğa gelme olasılığının %60 olduğu anlamına gelmez. Model iki başlığın çıktısını kullanarak sözlükteki kelimelere ayrı olasılıklar verir.",
+      "en": "A head assigns weights to positions when combining information from the sentence. A 60% weight on a position does not mean its word has a 60% chance of filling the blank. The model uses both heads’ outputs to compute a separate distribution over the vocabulary."
+    },
+    "practice": "ax-heads",
     "tab": "attend"
   },
   "page": {

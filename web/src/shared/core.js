@@ -570,6 +570,7 @@ export function showTab(name) {
   }
   showNotice(null);
   saveReadingPlace(CHAPTER, hashFor(name, nav.section));
+  if (lessonCheck) lessonCheck.hidden = name !== chapterOf(CHAPTER).route.tab;
   renderExperimentInfo();
   hideTip();
   document.dispatchEvent(new CustomEvent("tab-shown", { detail: name }));
@@ -817,20 +818,45 @@ function renderLessonRoute() {
   panel.replaceChildren(
     h("div", {},
       h("h2", { id: "lesson-route-title", text: L(route.question) }),
-      h("p", { text: L(route.task) }),
-      h("p", { class: "lesson-takeaway" },
-        h("strong", { text: L({ tr: "Deneyden sonra", en: "After the experiment" }) }),
-        " ", L(route.takeaway))),
+      h("p", { text: L(route.task) })),
     task,
   );
-  panel.firstElementChild.append(h("p", { class: "lesson-place-hint", text: L({
-    tr: "Başlığı kaydetmek için sol üstteki bölüm menüsünde “Buradan devam et”i seçin.",
-    en: "To save a heading, choose “Resume here” in the chapter menu at the top left.",
-  }) }));
   panel.hidden = false;
 }
 
 document.addEventListener("lang-change", renderLessonRoute);
+
+// Keep the question and its interpretation at the actual experiment. A chapter either
+// builds a two-column Theory section or gives the experiment a tab of its own.
+let lessonCheck;
+function renderLessonCheck() {
+  const route = chapterOf(CHAPTER)?.route;
+  if (!route) return;
+  const expanded = lessonCheck?.querySelector("details")?.open;
+  const section = route.section && document.getElementById(route.section);
+  const final = CHAPTER === "retrieval";
+  lessonCheck ??= h("aside", { id: "lesson-check", "aria-labelledby": "lesson-check-title" });
+  lessonCheck.hidden = nav.tab !== route.tab;
+  lessonCheck.replaceChildren(
+    h("div", { class: "lesson-prompt" },
+      !section ? h("p", { class: "lesson-task", text: L(route.task) }) : null,
+      h("strong", { id: "lesson-check-title", text: L(route.takeaway) }),
+      h("details", { open: expanded },
+        h("summary", { text: L({ tr: "Örnek açıklamayı göster", en: "Show a worked explanation" }) }),
+        h("p", { text: L(route.answer) }))),
+    h("a", { class: "btn small", href: hashFor("practice", route.practice), "data-go": `practice:${route.practice}`,
+      text: L(final ? { tr: "Bitirme deneyine geç →", en: "Open the final experiment →" }
+        : { tr: "İlgili alıştırmaya geç →", en: "Try a related exercise →" }) }),
+  );
+  if (section) section.append(lessonCheck);
+  else $("#lesson-route").after(lessonCheck);
+}
+
+// The chapter's document handlers build (and translate) the target section first.
+window.addEventListener("DOMContentLoaded", () => {
+  renderLessonCheck();
+  document.addEventListener("lang-change", renderLessonCheck);
+});
 /**
  * Section titles ({ id: { tr, en } }) that links can show before, or without, rendering the section.
  * The perceptron chapter's titles live here (its pages read them from here), so the CNN page can
@@ -1017,9 +1043,15 @@ function updateBookmark() {
     link.textContent = chapter.short + " · " + L({ tr: "İşareti yeni sekmede aç ↗", en: "Open bookmark in a new tab ↗" });
   } else link.removeAttribute("href");
   $("#bookmark-title").textContent = place.title;
-  $("#bookmark-status").textContent = L({
-    tr: "Ana sayfadan bu başlığa dönersiniz. Deney ayarları saklanmaz.",
-    en: "Return to this heading from Home. Experiment settings are not saved.",
+  $("#bookmark-status").textContent = L(same ? {
+    tr: "Ana sayfadaki dönüş bağlantısı bu başlığı açar. Deney ayarları saklanmaz.",
+    en: "The Home page return link opens this heading. Experiment settings are not saved.",
+  } : pin ? {
+    tr: "Bu başlığı kaydederseniz önceki yer işaretinin yerini alır. Deney ayarları saklanmaz.",
+    en: "Saving this heading replaces your previous bookmark. Experiment settings are not saved.",
+  } : {
+    tr: "Ana sayfadan bu başlığa dönmek için “Buradan devam et”i seçin. Deney ayarları saklanmaz.",
+    en: "Choose “Resume here” to return to this heading from Home. Experiment settings are not saved.",
   });
 }
 

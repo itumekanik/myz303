@@ -4,7 +4,6 @@
  * the blank, and where the blank looks. At the end, how far each head of the main model looks on average.
  */
 import { h } from "../../shared/core.js";
-import type { Text } from "../../shared/chapters.ts";
 import { Rand } from "../../engines/rand.ts";
 import { showAttentionRow } from "./inside.ts";
 import {
@@ -24,6 +23,7 @@ import {
   nf,
   pc,
   pcs,
+  pct,
   rankOf,
   run,
   seg,
@@ -61,14 +61,6 @@ let started = false;
 const root = (): HTMLElement => document.getElementById("aa-root")!;
 const card = (...children: (Node | null)[]): HTMLElement => h("section", { class: "card eb-card" }, ...children);
 const intro = (text: string): HTMLElement => h("p", { class: "eb-intro", text });
-
-const HEAD_NOTES: Text[] = [
-  {
-    tr: "Ortalamada 0. başlık kendisine ve iki yanındaki kelimelere bakar (aşağıdaki eğri). [MASK] kendine pek bakmaz. Gizlenen kelimenin kimliği saklıdır. Konumlu model özel maske işaretini ve konumunu görür.",
-    en: "On average head 0 looks at itself and the words on either side (the curve below). [MASK] pays little attention to itself. The word identity is hidden. The model with positions sees the special mask token and its position.",
-  },
-  { tr: "Ortalamada 1. başlık ağırlığını daha geniş yayar.", en: "On average head 1 spreads its weight wider." },
-];
 
 function sentence(): { words: string[]; ids: Int32Array; cut: number } {
   return encode(state.text, L!.vocab, L!.data.index, L!.models.attention.s.maxLen);
@@ -178,8 +170,18 @@ function lookCard(): HTMLElement {
       );
     else {
       const who = hiddenNow ? "[MASK]" : ws[i];
+      const peaks: string[] = [];
       for (let head = 0; head < w.heads; head++) {
         const row = pass.A.subarray((head * n + i) * n, (head * n + i + 1) * n);
+        const peak = Math.max(...row);
+        const at = row.indexOf(peak);
+        const source = x[at] === V ? "[UNK]" : x[at] === V + 1 ? "[MASK]" : ws[at];
+        const value = pct(peak, 1);
+        peaks.push(
+          row.lastIndexOf(peak) === at
+            ? T({ tr: `${head}. başlık → “${source}” (${value})`, en: `Head ${head} → “${source}” (${value})` })
+            : T({ tr: `${head}. başlık → birden çok konum (${value})`, en: `Head ${head} → tied positions (${value} each)` }),
+        );
         const inside = h("a", {
           href: "#ic-yapi/ai-row",
           "data-go": "inside:ai-row",
@@ -205,7 +207,26 @@ function lookCard(): HTMLElement {
           }),
           h("div", { class: "eb-tools" }, inside),
         );
-        if (state.model === "attention") parts.push(h("p", { class: "sub", text: T(HEAD_NOTES[head] ?? HEAD_NOTES[1]) }));
+      }
+      if (x[i] === V + 1) {
+        const best = guesses(w, pass, i, 1)[0];
+        const word = L!.vocab[best.word];
+        const weight = pct(best.p, 2);
+        parts.push(
+          h(
+            "div",
+            { class: "at-step", id: "aa-reading" },
+            state.model === "uniform"
+              ? null
+              : h("p", { text: T({ tr: "En yüksek dikkat ağırlıkları", en: "Highest attention weights" }) + " · " + peaks.join(" · ") }),
+            h("p", {
+              text: T({
+                tr: `Seçili modelin ilk tahmini “${word}” (${weight}). Her başlık, girdideki konumlara ağırlık verir. Model iki başlığın sonucunu birleştirip sözlükteki her kelimeye bir olasılık verir.`,
+                en: `The selected model’s top guess is “${word}” (${weight}). Each head assigns weights to input positions. The model combines both heads’ outputs and assigns a probability to every word in the vocabulary.`,
+              }),
+            }),
+          ),
+        );
       }
       if (state.model === "uniform")
         parts.push(
@@ -228,8 +249,8 @@ function lookCard(): HTMLElement {
           h("p", {
             class: "sub",
             text: T({
-              tr: "Konumsuz model aynı kelimeye cümlenin neresinde olursa olsun aynı ağırlığı verir: ağırlık yalnızca kelimelerin vektörlerinden gelir.",
-              en: "The model without positions gives a word the same weight wherever it stands in the sentence: the weight comes from the words' vectors alone.",
+              tr: "Konumsuz modelde aynı başlığın aynı satırına bakın. Bir kelime iki yerde geçiyorsa iki konumun anahtarları aynıdır ve aynı ağırlığı alırlar.",
+              en: "Look within one row of one head in the model without positions. Two occurrences of the same word have identical keys and receive equal weights.",
             }),
           }),
         );
@@ -315,8 +336,8 @@ function lookCard(): HTMLElement {
     h("h2", { text: T({ tr: "Dikkat haritası", en: "The attention map" }) }),
     intro(
       T({
-        tr: `İlk örnekler ana modelin ilk sırada bildiği seçilmiş cümleler. Genel testte 7.204 boşlukta ilk tahmin isabeti %6,2. Sabit tohumlu veya üç modelin de ilk beşte yanıldığı örneği de deneyin. Bu belgeler dikkat katmanının eğitiminden ayrıldı. Başlangıç gömmeleri ve sözlük ise bu belgeleri de kullandı.`,
-        en: `The first examples are selected sentences the main model got right at rank one. The full test gave 6.2% top-1 on 7,204 blanks. Try the seeded example or one all three missed in their top five. These documents were held out of attention-layer training. The initial embeddings and vocabulary used those documents too.`,
+        tr: "Model, [MASK] yerindeki kelimeyi tahmin ediyor. İki dikkat başlığını ayrı ayrı okuyun. Her satırda sayılar yüzdeyi gösterir. En büyük payı hangi kelime alıyor? Sonra modelin ilk tahminine bakın.",
+        en: "The model predicts the word at [MASK]. Read the two attention heads separately. Each row shows percentages. Which word gets the largest share in each row? Then check the model’s top guess.",
       }),
     ),
     h("div", { class: "eb-tools" }, examples),
@@ -324,8 +345,8 @@ function lookCard(): HTMLElement {
     h("p", {
       class: "sub",
       text: T({
-        tr: `Bir kelime seçip iki başlıktaki dikkat ağırlıklarına bakın. "Seçilen kelimeyi gizle" bir geçici boşluk açar. [MASK] ve _ ile yazdığınız boşluklar bu ayar kapalıyken de kalır. Başlıkların birinde en çok ağırlık alan kelimeyi değiştirin. İlk beş tahmin nasıl değişti? Cümleyi geri alıp diğer başlıkla tekrarlayın. Tek bir dikkat ağırlığı, müdahalenin tahmine etkisini ölçer mi?`,
-        en: `Select a word to inspect the two heads' attention weights. "Hide the chosen word" makes a temporary blank. Blanks typed as [MASK] or _ remain when the setting is off. Replace the word receiving the greatest weight in one head. How did the top five guesses change? Restore the sentence and repeat for the other head. Does a single attention weight measure the effect of your intervention?`,
+        tr: "Bir kelime seçerek geçici bir boşluk açabilirsiniz. Kendiniz [MASK] veya _ yazarsanız gizleme ayarını kapatsanız da o boşluk kalır.",
+        en: "Select a word to hide it temporarily. A blank you type as [MASK] or _ stays in place even if you turn hiding off.",
       }),
     }),
     h(
@@ -406,11 +427,18 @@ function guessCard(): HTMLElement {
     h("h2", { text: T({ tr: "Boşluğu doldurmak: üç modelin tahminleri", en: "Filling the blank: the three models' guesses" }) }),
     intro(
       T({
-        tr: "Eşit ağırlığı ana modelle kıyaslayınca iki modelde de konum kodları var. Konumsuz dikkati ana modelle kıyaslayınca ikisi de ağırlıkları öğreniyor. Eğitim sekmesinde sonuçların test kapsamını ve iki ayarı birlikte görün.",
-        en: "When comparing equal weights with the main model, both have position codes. When comparing position-free attention with the main model, both learn mixing weights. See both settings and the scope of the test in the Training tab.",
+        tr: "İlk örnekler ana modelin doğru bildiği cümlelerden seçildi. Tüm testte 7.204 boşluğun %6,2’sinde ilk tahmin doğruydu. Listeden üç modelin de ilk beşte yanıldığı örneği deneyin. Bu belgeler dikkat katmanının eğitiminden ayrıldı. Başlangıç gömmeleri ve sözlük ise bu belgeleri de kullandı.",
+        en: "The first examples were chosen from the main model’s successes. Its top guess was correct on 6.2% of all 7,204 test blanks. Try the example all three models missed in their top five. These documents were held out of attention-layer training but used for the initial embeddings and vocabulary.",
       }),
     ),
     guessBox,
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Aynı boşluğu koruyup ilk başlıkta en çok ağırlık alan komşu kelimeyi değiştirin. İlk beş tahmin nasıl değişti? Ağırlık tek başına bu değişimin büyüklüğünü söylemez.",
+        en: "Keep the same blank and replace the other word with the highest weight in the first head. How did the top five guesses change? The weight alone cannot tell you the size of this change.",
+      }),
+    }),
   );
 }
 
@@ -455,8 +483,8 @@ function matrixCard(): HTMLElement {
     h("h2", { text: T({ tr: "Bütün matris", en: "The whole matrix" }) }),
     intro(
       T({
-        tr: "Her satır bir kelimenin ağırlıklarını gösterir. Öğrenilen ağırlıkların toplamı %100’dür. Eşit ağırlık koşulunda da başka kelime varsa toplam %100, tek kelimede %0’dır. Seçili kelimenin satırı ve sütunu işaretli.",
-        en: "Every row shows one word's weights. Learned weights add up to 100%. In the equal-weight condition the sum is 100% if other words exist, and 0% for a single word. The selected word's row and column are marked.",
+        tr: "Satır bilgiyi alan, sütun bilgiyi veren konumu gösterir. Sayılar yüzdedir. Yuvarlamadan önce her satırın toplamı %100’dür. Eşit ağırlıklı modelde tek kelime varsa toplam %0’dır. Seçili kelimenin satırı ve sütunu işaretli.",
+        en: "Each row receives information from the positions in the columns. Values are percentages. Before rounding, each row sums to 100%, except in the equal-weight model with only one word, where it sums to 0%. The selected word’s row and column are marked.",
       }),
     ),
     matrixBox,

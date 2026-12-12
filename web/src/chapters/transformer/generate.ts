@@ -330,8 +330,8 @@ function outputBlock(): HTMLElement {
     role: "status",
     text: steps.length
       ? T({
-          tr: `${steps.length} token yazıldı. Model yazdıklarına ortalama ${pct(steps.reduce((a, s) => a + s.p, 0) / steps.length, 0)} olasılık vermişti.`,
-          en: `${steps.length === 1 ? "1 token" : `${steps.length} tokens`} written. The model had given what it wrote ${pct(steps.reduce((a, s) => a + s.p, 0) / steps.length, 0)} probability on average.`,
+          tr: `${steps.length} token yazıldı. Bir token seçerek o adımdaki adayları inceleyin.`,
+          en: `${steps.length === 1 ? "1 token" : `${steps.length} tokens`} written. Pick a token to inspect the candidates at that step.`,
         })
       : T({ tr: "Henüz token yazılmadı.", en: "No token written yet." }),
   });
@@ -343,9 +343,22 @@ function outputBlock(): HTMLElement {
         { class: "at-step" },
         h("p", {
           text: T({
-            tr: `Adım ${shown + 1}: model “${showToken(tok.vocab[step.id])}” yazdı. ${step.kept === 1 ? "Bu ayarla tek aday kaldı: en olası token." : `Bu ayarla ${int(step.kept)} aday kaldı; olasılıkları onların arasında yeniden dağıtıldı. ${step.kept > 8 ? "İlk sekizi:" : "Hepsi:"}`}`,
-            en: `Step ${shown + 1}: the model wrote “${showToken(tok.vocab[step.id])}”. ${step.kept === 1 ? "This setting kept one candidate: the most likely token." : `This setting kept ${int(step.kept)} candidates; their probabilities were shared out among them again. ${step.kept > 8 ? "The first eight:" : "All of them:"}`}`,
+            tr: `Adım ${shown + 1}: model “${showToken(tok.vocab[step.id])}” token’ına ${pct(step.p, 2)} olasılık verdi. Örnekleme ayarlarıyla bu token’ın seçilme olasılığı ${pct(step.pick, 2)} oldu. Bu yüzdeler yazılan bilginin doğruluğunu ölçmez.`,
+            en: `Step ${shown + 1}: the model assigned “${showToken(tok.vocab[step.id])}” a probability of ${pct(step.p, 2)}. With these sampling settings, its chance of being selected was ${pct(step.pick, 2)}. Neither percentage measures factual accuracy.`,
           }),
+        }),
+        h("p", {
+          class: "eb-muted",
+          text:
+            step.kept === 1
+              ? T({
+                  tr: "Tek aday kaldı, en olası token seçildi.",
+                  en: "Only one candidate remained, so the most likely token was selected.",
+                })
+              : T({
+                  tr: `Örneklemede ${int(step.kept)} aday kaldı. ${step.kept > 8 ? "İlk sekiz aday ve seçilen token gösteriliyor." : "Tüm adaylar aşağıda."}`,
+                  en: `Sampling kept ${int(step.kept)} candidates. ${step.kept > 8 ? "The top eight and the chosen token are shown." : "All candidates are shown below."}`,
+                }),
         }),
         candidateList(step.cands, tok.vocab, step.id, { id: step.id, p: step.pick, rank: step.rank }),
         h("p", {
@@ -372,8 +385,8 @@ function outputBlock(): HTMLElement {
             en: `The next prediction uses the last ${context} tokens. The first ${cut} are shown for reading.`,
           })
         : T({
-            tr: `Sonraki tahmin için ${contextUsed}/${context} bağlam token'ı.`,
-            en: `${contextUsed}/${context} context tokens for the next prediction.`,
+            tr: `Sonraki tahmin için ${contextUsed}/${context} token. ${pieces.length < context ? "Belge başlangıcı [DOC] da sayılır." : "Pencere doldu, [DOC] artık dışarıda."}`,
+            en: `${contextUsed}/${context} tokens for the next prediction. ${pieces.length < context ? "This includes the document marker [DOC]." : "The full window now excludes [DOC]."}`,
           }),
     }),
     status,

@@ -199,8 +199,6 @@ body:not([data-tab="theory"]) .lesson-route { display: none; }
 .lesson-route h2 { font-size: 1.18rem; }
 .lesson-route p { margin-top: 6px; max-width: 78ch; }
 .lesson-route a { text-decoration: none; }
-.lesson-takeaway { color: var(--text-2); }
-.lesson-takeaway strong { display: block; }
 .nav-notice { margin-bottom: 12px; color: var(--text-2); }
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;

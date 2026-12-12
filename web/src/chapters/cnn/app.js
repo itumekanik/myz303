@@ -869,7 +869,7 @@ export function galleryKey(st = lastStatus) {
 }
 
 export function validationTitle(index, label) {
-  return L({ tr: "Doğrulama", en: "Validation" }) + " #" + (index + 1) + " · " + label;
+  return L({ tr: `Doğrulama #${index + 1} · etiket ${label}`, en: `Validation #${index + 1} · label ${label}` });
 }
 
 export async function gallerySamples(count) {

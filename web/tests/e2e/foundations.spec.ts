@@ -1,5 +1,35 @@
 import { expect, open, overflows, test } from "./fixtures";
 
+test("Perceptron distinguishes the two endpoints of the AND bias range", async ({ page }) => {
+  await open(page, "perceptron.html#teori/p-neuron");
+  const demo = page.locator("#p-neuron");
+  const bias = demo.getByRole("slider", { name: "b", exact: true });
+  await bias.fill("-0.5");
+  await expect(demo.locator(".pc-msg")).toContainText("4/4");
+  await bias.fill("-1");
+  await expect(demo.locator(".pc-truth tr.wrong td")).toHaveText(["1", "1", "0,00", "0", "1", "✗"]);
+  await demo.getByRole("button", { name: "Başlangıçtaki AND" }).click();
+  await expect(bias).toHaveValue("-0.2");
+  await expect(demo.locator(".pc-truth tr.wrong")).toHaveCount(2);
+  const row = demo.locator(".pc-truth tbody tr").first();
+  await row.press("Enter");
+  await expect(row).toBeFocused();
+});
+
+test("MLP exposes the hidden coordinates and predictions for each XOR input", async ({ page }) => {
+  await open(page, "mlp.html#teori/ml-hidden");
+  const demo = page.locator("#ml-hidden");
+  const rows = demo.locator("#ml-hidden-values tbody tr");
+  await expect(rows).toHaveCount(4);
+  await expect(rows.first().locator("td").first()).toHaveText("0,500");
+  await demo.getByRole("button", { name: "▶ Eğit" }).click();
+  await expect(demo.locator(".pc-msg")).toContainText("Çözüldü", { timeout: 20_000 });
+  await expect(rows.locator("td.pc-ok")).toHaveText(["0", "1", "1", "0"]);
+  await expect(rows.nth(1).locator("td")).toHaveText(["0,971", "0,120", "0,957", "1", "1"]);
+  await page.locator('#lang-switch [data-lang="en"]').click();
+  await expect(rows.nth(1).locator("td")).toHaveText(["0.971", "0.120", "0.957", "1", "1"]);
+});
+
 test("Perceptron: the boundary handle's arrow keys stay on the slider's grid", async ({ page, errors }) => {
   await open(page, "perceptron.html");
   const handle = page.getByRole("button", { name: "Sınırı kaydır (ok tuşları)" });

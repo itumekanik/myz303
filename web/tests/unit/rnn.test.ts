@@ -39,6 +39,7 @@ import {
   type Split,
 } from "../../src/engines/rnn/quake.ts";
 import { finish, scoreSteps, Trainer } from "../../src/engines/rnn/train.ts";
+import { sameInputMoments } from "../../src/chapters/rnn/lessons.ts";
 
 const web = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -83,6 +84,19 @@ function relDiff(a: ArrayLike<number>, ref: ArrayLike<number>): number {
 const LINEAR_NAMES: Record<string, string> = { wih: "U", whh: "W", wout: "V", d: "D" };
 
 describe("rnn: the earthquake generator", () => {
+  it("compares two actual moments even below 0.08 g, without inventing a fallback pair", () => {
+    const main = sample("test", 17, ELASTIC);
+    assert.deepEqual(sameInputMoments(main.x, main.y), [346, 428]);
+    const weak = freeSample(FREE_SEEDS, 0.05, ELASTIC);
+    const pair = sameInputMoments(weak.x, weak.y);
+    assert.ok(pair);
+    const [a, b] = pair;
+    assert.ok(b - a >= 60);
+    assert.ok(Math.abs(weak.x[a] - weak.x[b]) <= 0.004);
+    assert.ok(Math.abs(weak.y[a] - weak.y[b]) > 0.1);
+    assert.equal(sameInputMoments([0, 0], [0, 1]), null);
+  });
+
   it("makes the same records as RNN_Earthquake.py (seed, soil, envelope, PGA, Newmark, bilinear spring)", () => {
     for (const r of fixture.records) {
       const [lo, hi] = PGA[r.split];

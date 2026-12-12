@@ -15,11 +15,13 @@
     "sub": { "$ref": "#/$defs/text" },
     "route": {
       "type": "object",
-      "required": ["question", "task", "takeaway", "tab"],
+      "required": ["question", "task", "takeaway", "answer", "practice", "tab"],
       "properties": {
         "question": { "$ref": "#/$defs/text" },
         "task": { "$ref": "#/$defs/text" },
         "takeaway": { "$ref": "#/$defs/text" },
+        "answer": { "$ref": "#/$defs/text", "description": "Worked interpretation, revealed on demand at the experiment." },
+        "practice": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "Related section in the Practice tab." },
         "tab": { "type": "string" },
         "section": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
       }

@@ -123,6 +123,11 @@ test.describe("chapter 5: rnn", () => {
     await expect(table.locator("tbody tr")).toHaveCount(5);
     await expect(table.locator("tbody tr").first()).toContainText("Simülasyon (Newmark)");
     await expect(page.locator("#rq-heat")).toBeVisible();
+    const comparison = page.locator("#rq-compare");
+    await comparison.getByRole("button", { name: "A · 6,92 s · 0,106 g → 2,95 cm" }).click();
+    await expect(page.locator("#rq-moment")).toContainText("6,92 s · Simülasyon 2,95 cm");
+    await comparison.getByRole("button", { name: "B · 8,56 s · 0,104 g → -3,83 cm" }).click();
+    await expect(page.locator("#rq-moment")).toContainText("8,56 s · Simülasyon -3,83 cm");
     // the yielding building has a permanent drift column
     await page.getByRole("button", { name: "Akan bina" }).click();
     await expect(table.locator("thead")).toContainText("Kalıcı ötelenme");
@@ -133,6 +138,7 @@ test.describe("chapter 5: rnn", () => {
     await expect(page.locator("#rq-alert")).toContainText("0,004181");
     await expect(page.locator("#rq-alert")).toContainText("0,004431");
     await page.getByRole("slider", { name: "Rijitlik kaybı (hasar)" }).fill("0.05");
+    await expect(page.locator("#rq-description")).toContainText("0,616 s");
     await expect(page.locator("#rq-alert")).toContainText("ALARM");
     await expect(page.locator("#rq-alert")).toContainText("0,616 s");
     // stronger earthquakes than in training
@@ -246,6 +252,8 @@ test.describe("chapter 5: rnn", () => {
     await page.getByRole("button", { name: "Yeni deprem" }).click();
     await expect(line).not.toHaveText(first!);
     await expect(page.locator("#rq-alert")).not.toContainText("dışkestirim");
+    await page.getByRole("slider", { name: "En büyük yer ivmesi (PGA)" }).fill("0.05");
+    await expect(page.locator("#rq-compare button")).toHaveCount(2);
     await page.getByRole("slider", { name: "En büyük yer ivmesi (PGA)" }).fill("0.8");
     await expect(line).toContainText("PGA 0,80 g");
     await expect(note).toContainText("Sabit ölçek 2,00 px/cm");

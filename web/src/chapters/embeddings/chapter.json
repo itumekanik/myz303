@@ -8,9 +8,23 @@
   "title": { "tr": "Tokenizasyon ve gömmeler", "en": "Tokenization and embeddings" },
   "sub": { "tr": "İnşaat mühendisliği metinlerinden kelime vektörlerine", "en": "From civil engineering texts to word vectors" },
   "route": {
-    "question": {"tr":"Bir kelimenin ekleri değişince model ne görüyor?","en":"What does the model see when a word’s suffixes change?"},
-    "task": {"tr":"Aynı Türkçe kökü iki farklı ekle yazın. Kelime ve alt parça görünümlerini karşılaştırın.","en":"Write the same Turkish root with two different suffixes. Compare the word and subword views."},
-    "takeaway": {"tr":"Bir kelime ile token kimliği arasındaki farkı örnekle açıklayın.","en":"Use an example to explain the difference between a word and a token ID."},
+    "question": {
+      "tr": "Bir kelime her zaman tek bir sayıyla mı gösterilir?",
+      "en": "Is a word always represented by one ID?"
+    },
+    "task": {
+      "tr": "“Kür ve ekleri” örneğini açın. “kür”, “kürü” ve “kürünün” için kelime ve Türkçe BPE satırlarını karşılaştırın. Tekrar eden parçaları bulun.",
+      "en": "Choose “Curing and suffixes”. Compare the word and Turkish BPE rows for “kür”, “kürü” and “kürünün”. Look for repeated pieces."
+    },
+    "takeaway": {
+      "tr": "Parça kimliklerinin birbirine yakın olması anlamların da yakın olduğunu gösterir mi?",
+      "en": "Do similar token IDs imply similar meanings?"
+    },
+    "answer": {
+      "tr": "BPE, sık yan yana gelen parçaları birleştirir. Bir kelime tek parça kalabilir veya birkaç parçaya ayrılabilir. Her parçanın kimliği o sözlükteki sıra numarasıdır. Anlam benzerliğini incelemek için modelin öğrendiği vektörleri karşılaştırırız.",
+      "en": "BPE merges pieces that often occur together. A word may stay whole or split into several tokens. Each ID is an index in that vocabulary. To study similarity in meaning, we compare the vectors learned by the model."
+    },
+    "practice": "ex-bpe",
     "tab": "tokenizer"
   },
   "page": {

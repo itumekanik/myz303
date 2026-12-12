@@ -9,7 +9,6 @@ const signal = both("Sentetik ivme", "Synthetic acceleration");
 const gpt = both("Hazır GPT", "Bundled GPT");
 const attention = both("Hazır dikkat katmanı", "Bundled attention layer");
 const text = both("Metin", "Text");
-const xor = both("XOR");
 const map = both("SpaceNet + OSM");
 const mnist = both("MNIST");
 const input = both("Girdi", "Input");
@@ -31,7 +30,12 @@ const experiments: Catalog = {
     play: [both("Seçilen noktalar", "Selected points"), train, web, learningRate],
   },
   mlp: {
-    theory: [xor, both("Canlı MLP eğitimi", "Live MLP training"), web, both("Başlangıç ağırlıkları", "Initial weights")],
+    theory: [
+      both("XOR, eğriler ve görüntüler", "XOR, curves and images"),
+      both("MLP örnekleri", "MLP examples"),
+      web,
+      both("Başlangıç ağırlıkları", "Initial weights"),
+    ],
     play: [both("Sentetik noktalar", "Synthetic points"), train, web, both("Gizli katmanlar", "Hidden layers")],
   },
   cnn: {
@@ -52,7 +56,7 @@ const experiments: Catalog = {
   },
   rnn: {
     theory: [signal, rnn, web, input],
-    quake: [signal, rnn, web, both("Tepe ivmesi", "Peak acceleration")],
+    quake: [signal, rnn, web, both("Kayıt ve bina tipi", "Record and building type")],
     inside: [signal, rnn, web, both("Zaman adımı", "Time step")],
     train: [signal, train, web, learningRate],
   },
@@ -78,7 +82,7 @@ const experiments: Catalog = {
       both("Mimari", "Architecture"),
     ],
     generate: [civil, gpt, web, both("Başlangıç metni", "Prompt")],
-    chat: [civil, both("Hazır GPT ve sohbet sürümü", "Bundled GPT and chat model"), web, both("Soru", "Question")],
+    chat: [civil, both("Temel GPT ve ince ayarlı modeller", "Base GPT and fine-tuned models"), web, both("Soru", "Question")],
     layers: [text, gpt, web, head],
     train: [
       both("Semboller / metin", "Symbols / text"),
@@ -91,8 +95,8 @@ const experiments: Catalog = {
   },
   retrieval: {
     play: [
-      both("Ders belgeleri", "Course documents"),
-      both("Hazır sohbet GPT’si + seçici", "Bundled chat GPT + selector"),
+      both("Kurgu kayıtlar ve ders sözlüğü", "Fictional records and course glossary"),
+      both("Arama, seçici ve GPT modelleri", "Search, selector and GPT models"),
       web,
       both("Soru ve kaynak", "Question and source"),
     ],

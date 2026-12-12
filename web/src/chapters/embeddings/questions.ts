@@ -248,8 +248,8 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
           id: "w-oov",
           kind: "choice",
           q: {
-            tr: "Bir kenara ayrılan 45 belgenin kelimelerinin %6,9'u öbür belgelerde hiç geçmiyor. Sözlüğü yalnızca eğitimde görülmüş kelimelerden oluşan bir model bu kelimelerle ne yapar?",
-            en: "6.9% of the words of the 45 documents set aside never occur in the other documents. What does a model whose vocabulary holds only the words seen in training do with them?",
+            tr: "Ayırdığımız 45 belgedeki kelimelerin %6,9’u eğitim belgelerinde hiç geçmiyor. Modelimiz her kelimeyi sabit sözlükten tek bir kimliğe çeviriyor. Sözlükte eğitim kelimelerine ek olarak tek bir bilinmeyen kelime simgesi var. Model yeni kelimeleri nasıl temsil eder?",
+            en: "Of the words in the 45 held-out documents, 6.9% never occur in training. Our model assigns each word one ID from a fixed vocabulary containing training words and a single symbol for unknown words. How does it represent unseen words?",
           },
           options: [
             {
@@ -258,8 +258,8 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
                 en: "It looks at their letters and uses the vector of the most similar word",
               },
               why: {
-                tr: "Bu FastText'in ya da alt-kelime tokenizer'larının yaptığıdır; bir kelime sözlüğü harflere bakmaz.",
-                en: "That is what FastText or subword tokenizers do; a vocabulary of words does not look at letters.",
+                tr: "Sözlükte tam kelimeler var. Bu örnekte harf benzerliği hesaplayan bir adım yok.",
+                en: "The vocabulary contains whole words. This example has no step for comparing spellings.",
               },
             },
             {
@@ -282,8 +282,8 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
           ],
           answer: 3,
           explain: {
-            tr: `Görülmemiş her kelime aynı UNK'ye düşer: "paslanırsa" ile "kolonlarımızdakiler" aynı token olur. Türkçede bu oran yüksektir, çünkü bir kök onlarca biçim alır. BPE bunu çözer: her kelime bildiği parçalara bölünür.`,
-            en: `Every word never seen falls into the same UNK: "paslanırsa" and "kolonlarımızdakiler" become the same token. In Turkish the share is high, because a root takes dozens of forms. BPE solves this: every word is split into pieces it knows.`,
+            tr: `Bu model “paslanırsa” ve “kolonlarımızdakiler” için aynı UNK kimliğini kullanır. Harf tabanlı BPE bu kelimeleri tanıdık parçalara ayırabilir. Bunun için kelime sonu işaretli biçimler dahil gerekli harf sembollerinin sözlükte bulunması gerekir.`,
+            en: `This model gives “paslanırsa” and “kolonlarımızdakiler” the same UNK ID. Letter-based BPE can encode these words as familiar pieces if its vocabulary includes the required letter symbols, including word-final forms.`,
           },
         },
       ],
@@ -1194,8 +1194,8 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
           }),
           tryIt: { tab: "tokenizer" },
           explain: {
-            tr: `Önce sık harf çiftleri birleşir, sonra "-lar" ve "-ler", sonra onların üstüne "-ları". Bir ekin parça olması için onu taşıyan birçok kökte geçmesi gerekir; ekler bu yüzden köklerin ilk harflerinden sonra gelir.`,
-            en: `Frequent pairs of letters merge first, then "-lar" and "-ler", then "-ları" on top of them. A suffix becomes a piece only once it occurs on many roots; that is why suffixes come after the first letters of roots.`,
+            tr: `Alt çizgi kelime sonunu gösterir. 84. adımda la + r_ → lar_ olur. 163. adımda ise kelime içindeki lar ile son harf ı_ birleşir. lar_ zaten bitmiş bir kelimenin sonundadır. Birleştirmeler yan yana gelme sıklığına bağlıdır.`,
+            en: `The underscore marks a word ending. At step 84, la + r_ → lar_. At step 163, the internal piece lar combines with the final letter ı_. The piece lar_ already ends a word. Adjacent pair counts determine these merges.`,
           },
         },
         {
@@ -1226,8 +1226,8 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
           },
           tryIt: { tab: "tokenizer" },
           explain: {
-            tr: `"kolon" derlemde 400 kez geçiyor ve tek bir parça olmuş; "larda_" da sık bir kelime sonu. Kök ve ek: burada BPE'nin parçaları dilbilgisindekilerle aynı. Her kelime bu kadar şanslı değil: "debisinin" deb · isinin_ oluyor.`,
-            en: `"kolon" occurs 400 times in the corpus and has become one piece; "larda_" is a frequent word ending too. A root and a suffix: here BPE's pieces are the grammar's. Not every word is so lucky: "debisinin" becomes deb · isinin_.`,
+            tr: `BPE, “kolonlarda” kelimesini kolon · larda_ biçiminde iki parçaya ayırır. İkinci parça iki eki bir arada taşır (çoğul -lar ve bulunma hâli -da). “debisinin” örneğinde ise deb · isinin_ ayrımı “debi” kökünü bile böler. Parça sınırları dilbilgisi sınırlarıyla her zaman örtüşmez.`,
+            en: `BPE splits “kolonlarda” into kolon · larda_. The second piece combines two suffixes, plural -lar and locative -da. In “debisinin”, the split deb · isinin_ even divides the root “debi”. Token boundaries can differ from grammatical boundaries.`,
           },
         },
         {

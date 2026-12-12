@@ -435,8 +435,8 @@ export function bpeDemo(): HTMLElement {
     h("p", {
       class: "sub",
       text: T({
-        tr: "_ kelime sonunu gösterir: kelime sonundaki n ile kelime içindeki n ayrı parçalardır. Çiftler kelimenin sayısıyla ağırlıklı sayılır; eşitlikte alfabede önce gelen seçilir. Bu küçük derlemde önce kelimelerin içi birleşir (ko, kol, kolo…). Ekler ancak çok farklı kökte tekrarlanınca öne çıkar: gerçek derlemde -lar 84. birleştirmede doğuyor.",
-        en: "_ marks a word end: an n at the end of a word and an n inside a word are different pieces. Pairs are counted with the word's count as weight; on a tie the one that sorts first wins. In this small corpus the insides of the words merge first (ko, kol, kolo…). Suffixes stand out only when they repeat after many different roots: in the real corpus -lar is born at merge 84.",
+        tr: "Alt çizgi (_) kelime sonunu gösterir. Bir kelimenin sonundaki n_ ile içindeki n ayrı parçalardır. Kelime 6 kez geçiyorsa içindeki her çift her geçtiği yerde sayaca 6 ekler. Eşitlikte Unicode sıralamasında önce gelen çift seçilir. Bu örnekte önce ko, kol, kolo oluşuyor. Büyük derlemde lar_ 84. adımda oluşuyor.",
+        en: "An underscore (_) marks a word ending. A final n_ and an internal n are separate pieces. If a word occurs 6 times, every occurrence of a pair inside it adds 6 to that pair’s count. Ties go to the first pair in Unicode order. This example starts with ko, kol and kolo. In the full corpus, lar_ forms at step 84.",
       }),
     }),
   );
