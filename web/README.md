@@ -107,6 +107,37 @@ dashboard all serve what is built from it.
    HTTP before upload. After deployment it also checks the public download.
    To test packaging locally after `npm run build`, run `python tools/site_release.py package`
    in `web/`. This adds the ZIP and enables its link. Rebuild to return to the unpackaged site.
+6. Before publishing, build a preview of the commit and approve it (below): only an approved build
+   goes live, and the live site is then compared with it.
+
+### Previewing a build and publishing it
+
+`npm run stage` (`scripts/preview.mjs`) builds any commit the way CI builds it, keeps it next to the
+others, and publishes the one that was approved. The working copy is never touched: each preview is
+checked out into a temporary git worktree with LF line endings, gets its own `npm ci`, is built and
+packaged with its ZIP, and is copied to `previews/<ref>-<commit>/` at the repository root (ignored
+by git). Built this way, a preview is CI's build of the same commit byte for byte; the build of
+d5fb864 matched the live site file for file.
+
+```bash
+npm run stage -- build main                       # or a branch, a tag, a commit
+npm run stage -- build codex/some-branch
+npm run stage -- list                             # previews, their commits, the approved one
+npm run stage -- open main-5e622d8                # http://127.0.0.1:4180/ and the file:// path
+npm run stage -- approve main-5e622d8             # the build to publish
+npm run stage -- publish                          # what it would push (dry run)
+npm run stage -- publish --yes                    # push, wait for the deployment, compare
+npm run stage -- verify main-5e622d8 [--full]     # the live site against a preview, file by file
+npm run stage -- remove main-5e622d8
+```
+
+A release then goes: write the changelog section and the version (step 4) and commit them with the
+version tag; `build main`, look at it with `open`, `approve` it; `publish --yes`. Publishing refuses
+an approval whose preview changed, a `main` that is not the approved commit, and anything that is
+not a fast-forward of `myz303/main`. It pushes the commit and its tags to `myz303` (which publishes)
+and to the mirror, waits for GitHub Pages to serve that commit, and compares the pages, scripts and
+`build.json` with the preview (`--full` also fetches the data files), then the ZIP with
+`tools/site_release.py verify`. A preview of a commit older than `tools/site_release.py` has no ZIP.
 
 ### The Python dashboard
 

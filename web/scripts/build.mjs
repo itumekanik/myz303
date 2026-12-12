@@ -183,10 +183,12 @@ const VENDOR = {
 const ORT_WASM = "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm";
 
 function ortWasmDataFile() {
-  const cache = join(ROOT, "node_modules/.cache/ort-wasm.js");
+  const cache = join(ROOT, "node_modules/.cache/ort-wasm-v2.js"); // v2: the gzip header says Unix on every system
   const source = join(ROOT, ORT_WASM);
   if (!existsSync(cache) || statSync(cache).mtimeMs < statSync(source).mtimeMs) {
-    const packed = gzipSync(readFileSync(source), { level: 9 }).toString("base64");
+    const gzip = gzipSync(readFileSync(source), { level: 9 });
+    gzip[9] = 3; // the header's OS byte (10 on Windows, 3 on Linux): a local build is then byte for byte CI's
+    const packed = gzip.toString("base64");
     mkdirSync(dirname(cache), { recursive: true });
     writeFileSync(cache, `(window.__AI_DATA__ ||= {})["ort-wasm"] = ${JSON.stringify({ gzip: packed })};\n`);
   }

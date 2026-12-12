@@ -55,3 +55,6 @@ build/
 # === VSCode (if used) ===
 .vscode/
 checkpoints/simple_cnn_run.json
+
+# === Local previews of builds (web/scripts/preview.mjs) ===
+previews/
