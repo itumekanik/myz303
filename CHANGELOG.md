@@ -10,6 +10,13 @@ The site shows the newest version here at the bottom of the start page and of th
 page title, top left). To release one, add a section below with the version and the date, set the
 same version in `web/package.json`, and push to `main`. The build fails if the two differ.
 
+## [1.11.1] - 2026-12-13
+
+### Fixed
+
+- Theory headings, math links, chart legends and digit selectors wrap on narrow screens,
+  including when the system uses wider fonts.
+
 ## [1.11.0] - 2026-12-13
 
 ### Added

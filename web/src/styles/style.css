@@ -364,7 +364,7 @@ body:not([data-tab="theory"]) .lesson-route { display: none; }
 .ri-heat-value { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .chart svg { display: block; overflow: visible; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-2); }
-.legend-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; overflow-wrap: anywhere; }
 .key-line { width: 14px; height: 2px; border-radius: 1px; display: inline-block; }
 .key-line.s1 { background: var(--series-1); }
 .key-line.s2 { background: var(--series-2); }
@@ -517,12 +517,13 @@ canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; display: b
   scroll-margin-top: calc(var(--topbar-h, 59px) + 84px);
 }
 .t-text { min-width: 0; }
-.t-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+/* Keep the section number and title together. Let the math link take the next line when needed. */
+.t-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
 .t-num {
   width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center;
   background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; font-size: 13px;
 }
-.t-head h2 { font-size: 17px; }
+.t-head h2 { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; font-size: 17px; }
 .t-text p { color: var(--text-2); margin: 8px 0; line-height: 1.6; }
 .t-text b { color: var(--text); font-weight: 600; }
 .formula {
@@ -558,7 +559,7 @@ canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; display: b
 }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
 .seg button:focus-visible { outline: 2px solid var(--accent); }
-.seg.digits { flex-wrap: nowrap; }
+.seg.digits { max-width: 100%; }
 .seg.digits button { padding: 4px 7px; font-variant-numeric: tabular-nums; }
 .mini-title { font-size: 12.5px; color: var(--text-2); margin-bottom: 6px; }
 

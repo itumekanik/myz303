@@ -37,6 +37,7 @@ for (const chapter of ["perceptron", "mlp", "cnn", "yolo", "rnn", "embeddings", 
     await page.locator('#lang-switch [data-lang="en"]').click();
     await expect(link).not.toHaveText(title);
     await expect(link).toHaveAttribute("href", href!);
+    expect(await overflows(page)).toBe(false);
     void errors;
   });
 
