@@ -176,7 +176,8 @@ export function retrievalTokens(text: string, language: Lang = "tr"): string[] {
   return lower.match(/\p{L}+(?:-?\d+(?:[/-]\d+)*|[²³])?|[+-]?\d+(?:[.,]\d+)?/gu) ?? [];
 }
 
-export function retrieve(language: Lang, query: string, limit: number, passages: readonly Passage[] = PASSAGES) {
+/** The teaching view reads the very same normalized vectors as the search. */
+export function scoreSearch(language: Lang, query: string, passages: readonly Passage[] = PASSAGES) {
   const tokens = retrievalTokens(query, language);
   const identifiers = tokens.filter((token) => /\d/u.test(token));
   // Keep the lexical baseline for word-only queries: a passage with more
@@ -186,7 +187,9 @@ export function retrieve(language: Lang, query: string, limit: number, passages:
     return identifiers.length ? terms : terms.filter((term) => /\p{L}/u.test(term));
   });
   const tfidf = new TfIdf(documents);
-  return search(tfidf.matrix(documents), tfidf.vector(tokens), limit)
+  const matrix = tfidf.matrix(documents);
+  const vector = tfidf.vector(tokens);
+  const ranking = search(matrix, vector, passages.length)
     .filter((hit) => hit.score > 0)
     .map(({ row, score }) => {
       const passage = passages[row];
@@ -198,4 +201,25 @@ export function retrieve(language: Lang, query: string, limit: number, passages:
       });
       return { passage, score, mentions };
     });
+  // One frame per distinct term. Repeated words have already been counted in vector().
+  const terms = [...new Set(tokens)].map((term) => {
+    const column = tfidf.index.get(term);
+    const weights = passages.map((_, row) => {
+      for (let pos = matrix.ptr[row]; pos < matrix.ptr[row + 1]; pos++) {
+        if (matrix.idx[pos] === column) return matrix.val[pos];
+      }
+      return 0;
+    });
+    const df = column === undefined ? 0 : tfidf.df[column];
+    const idf = column === undefined ? null : tfidf.idf[column];
+    const weight = column === undefined ? 0 : vector.val[vector.idx.indexOf(column)];
+    return { term, df, idf, weight, weights };
+  });
+  const hasQuery = vector.val.some((v) => v !== 0);
+  const comparable = passages.map((_, row) => hasQuery && matrix.val.subarray(matrix.ptr[row], matrix.ptr[row + 1]).some((v) => v !== 0));
+  return { ranking, terms, passages, comparable };
+}
+
+export function retrieve(language: Lang, query: string, limit: number, passages: readonly Passage[] = PASSAGES) {
+  return scoreSearch(language, query, passages).ranking.slice(0, Math.max(0, limit));
 }

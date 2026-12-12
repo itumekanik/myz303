@@ -10,6 +10,7 @@ import { I18N, L, t } from "../../shared/i18n.js";
 import { texNum } from "../../shared/math.js";
 import { termify } from "../../shared/glossary/terms.js";
 import { KIT } from "../../shared/kit.js";
+import { stepPlayer } from "../../shared/step-player.ts";
 import { movePixel, pixelAtPointer } from "./pixel-navigation.js";
 
 
@@ -376,11 +377,17 @@ export function setupConv() {
     conv.kernel = select.value;
     conv.picked = true;
     stopConvAnim();
+    conv.pos = null;
     updateConv();
   });
   $("#t-conv-pad").addEventListener("change", (e) => { conv.pad = Number(e.target.value); stopConvAnim(); updateConv(); });
   $("#t-conv-stride").addEventListener("change", (e) => { conv.stride = Number(e.target.value); stopConvAnim(); updateConv(); });
   $("#t-conv-play").addEventListener("click", playConv);
+  $("#t-conv-products").addEventListener("toggle", (event) => {
+    if (event.currentTarget.open) stopConvAnim();
+    else conv.steps?.stop();
+    if (conv.data && !conv.anim) setConvPos(conv.pos);
+  });
   inspectOutput("conv", conv, (index) => {
     stopConvAnim();
     setConvPos(index);
@@ -389,6 +396,7 @@ export function setupConv() {
 
 export function updateConv() {
   if (!T.image) return;
+  $("#t-conv-play").disabled = false;
   const ker = convKernel();
   const { out, oh, ow } = conv2d(T.image.x, SIZE, SIZE, ker.values, ker.k, ker.bias, conv.pad, conv.stride);
   conv.data = { ker, out, oh, ow, scale: maxAbs(out) };
@@ -503,7 +511,11 @@ export function setConvPos(index) {
   // For other kernels, pick a term with a large absolute contribution.
   const pixels = matrix(patch, ker.k, "gray", 1, false);
   const weights = matrix(ker.values, ker.k, "div", maxAbs(ker.values), true);
-  if (patch[peak] * ker.values[peak] !== 0) {
+  const tracing = $("#t-conv-products").open;
+  $("#t-conv-term").hidden = tracing;
+  if (tracing) {
+    traceProducts({ patch, ker, pixels, weights });
+  } else if (patch[peak] * ker.values[peak] !== 0) {
     const example = conv.kernel === "sobelX" ? 5 : peak;
     for (const grid of [pixels, weights]) grid.children[example].style.outline = "2px solid var(--accent)";
     const pos = `(${Math.floor(example / ker.k) + 1}, ${example % ker.k + 1})`;
@@ -531,11 +543,54 @@ export function setConvPos(index) {
   );
 }
 
+/** Replay the products of the actual selected patch, including any zero padding.
+ * A new kernel, image or cell invalidates the old partial sum. */
+function traceProducts({ patch, ker, pixels, weights }) {
+  const totals = [0];
+  patch.forEach((v, i) => totals.push(totals[i] + v * ker.values[i]));
+  const readout = $("#t-conv-step-value");
+  let marked = [];
+  conv.paintStep = (index) => {
+    for (const cell of marked) cell.style.outline = "";
+    marked = [];
+    if (index === patch.length) {
+      const sum = totals[index];
+      const eq = `${fmtNum(sum, 4)} + (${fmtNum(ker.bias, 4)}) ≈ ${fmtNum(sum + ker.bias, 3)}`;
+      readout.textContent = L({
+        tr: `${index} çarpımın toplamı + bias ≈ çıktı. ${eq}`,
+        en: `Sum of ${index} products + bias ≈ output. ${eq}`,
+      });
+      return;
+    }
+    marked = [pixels.children[index], weights.children[index]];
+    for (const cell of marked) cell.style.outline = "2px solid var(--accent)";
+    const pos = `(${Math.floor(index / ker.k) + 1}, ${index % ker.k + 1})`;
+    const product = `${fmtNum(patch[index], 4)} × (${fmtNum(ker.values[index], 4)}) ≈ ${fmtNum(patch[index] * ker.values[index], 4)}`;
+    const progress = `${fmtNum(totals[index], 4)} → ${fmtNum(totals[index + 1], 4)}`;
+    readout.textContent = L({
+      tr: `Konum ${pos} · ${product}. Ara toplam ${progress}.`,
+      en: `Position ${pos} · ${product}. Running sum ${progress}.`,
+    });
+  };
+  const key = `${I18N.lang}-${ker.k}`;
+  if (conv.stepKey === key) {
+    conv.steps.go(0);
+    return;
+  }
+  conv.steps?.stop();
+  conv.stepKey = key;
+  conv.steps = stepPlayer({ id: "t-conv-steps", count: patch.length + 1, paint: (i) => conv.paintStep(i) });
+  $("#t-conv-step-controls").replaceChildren(conv.steps.element);
+}
+
 export function playConv() {
+  if (!conv.data) return;
   if (conv.anim) {
     stopConvAnim();
     return;
   }
+  conv.steps?.stop();
+  $("#t-conv-products").open = false;
   const total = conv.data.oh * conv.data.ow;
   const perFrame = Math.max(1, Math.ceil(total / 300));   // about 5 seconds
   conv.reveal = 0;
@@ -569,8 +624,8 @@ export const tn = (value, digits) => texNum(fmtNum(value, digits));   // a numbe
 
 export const BN_TEXT = {
   lead: {
-    tr: "Batch Normalization (BatchNorm), bir katmanın çıktısını sonraki katmana vermeden önce <b>her [[channel|kanalı]] ayrı ayrı</b> standart bir ölçeğe getirir: önce değerleri ortalaması 0, standart sapması 1 olacak şekilde kaydırıp ölçekler, sonra öğrenilen iki sayıyla (γ ve β) ağın ihtiyaç duyduğu ölçeğe taşır. Aşağıda bunu adım adım, seçili filtrenin gerçek MNIST görüntülerindeki çıktısı üzerinde izleyebilirsiniz.",
-    en: "Batch normalization (BatchNorm) brings <b>each [[channel|channel]] separately</b> to a standard scale before passing a layer's output on: it first shifts and scales the values to mean 0 and standard deviation 1, then moves them to whatever scale the network needs with two learned numbers (γ and β). Below you can follow it step by step on the selected filter's real output for MNIST images.",
+    tr: "Eğitim sırasında BatchNorm <b>her [[channel|kanalı]] ayrı ayrı</b> ele alır. Gruptaki kanal ortalamasını çıkarır, sonra √(varyans + ε) ile böler. Varyans ε’ye göre büyükse standart sapma 1’e yaklaşır. Kanal sabitse tüm değerler sıfır olur. Son adımda öğrenilen γ ile çarpıp β ekleriz. Seçtiğiniz filtrenin MNIST üzerindeki çıktılarını adım adım izleyin.",
+    en: "During training BatchNorm processes <b>each [[channel|channel]] separately</b>. It subtracts the batch mean for the channel and divides by √(variance + ε). When the variance is large compared with ε, the standard deviation approaches 1. A constant channel gives all zeros. Finally we multiply by the learned scale γ and add β. Follow these steps for the selected filter on MNIST.",
   },
   "flow.x": { tr: "Conv1'in çıktısı: filtre tepkileri", en: "Conv1's output: filter responses" },
   "flow.stats": { tr: "kanalın batch ortalaması ve std. sapması", en: "the channel's batch mean and std. dev." },
@@ -838,7 +893,7 @@ export function updateBN(announce = false) {
       L({ tr: `(en geniş kanal en darın ${fmtNum(Math.max(...sds) / Math.max(Math.min(...sds), 1e-9), 1)} katı)`,
         en: `(the widest channel is ${fmtNum(Math.max(...sds) / Math.max(Math.min(...sds), 1e-9), 1)}× the narrowest)` })],
     [L({ tr: "Normalleştirme sonrası", en: "After normalizing" }),
-      L({ tr: "her kanalın ortalaması 0, std. sapması 1", en: "every channel has mean 0 and std. dev. 1" }), null],
+      L({ tr: "kanal ortalaması 0, standart sapma σ / √(σ² + ε)", en: "channel mean 0, standard deviation σ / √(σ² + ε)" }), null],
   ]);
 
   // Step 2: which axes are pooled

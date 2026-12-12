@@ -8,6 +8,11 @@
   "title": { "tr": "Kaynak bulma ve kanıta dayalı cevap", "en": "Retrieval and evidence-based answers" },
   "sub": { "tr": "Bir iddiayı kaynakla sınayın", "en": "Check a claim against its source" },
   "route": {
+    "motion": {
+      "tab": "play",
+      "section": "rr-score-trace",
+      "title": { "tr": "Pasaj puanlarının oluşumunu izle", "en": "Trace the passage scores" }
+    },
     "question": {
       "tr": "Aramada ilk sıraya çıkan belge cevabı kanıtlıyor mu?",
       "en": "Does the top search result support the answer?"

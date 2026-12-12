@@ -8,6 +8,11 @@
   "title": { "tr": "Transformer", "en": "Transformer" },
   "sub": { "tr": "Modern dil modellerinin temeli", "en": "The foundation of modern language models" },
   "route": {
+    "motion": {
+      "tab": "theory",
+      "section": "gt-next-motion",
+      "title": { "tr": "Modelin hangi parçaları görebildiğini izle", "en": "See which tokens are visible" }
+    },
     "question": {
       "tr": "Çevirinin ilk kelimesini üretirken model hangi kelimeleri görebilir?",
       "en": "Which words can a model see when generating the first word of a translation?"

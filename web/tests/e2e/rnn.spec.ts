@@ -20,7 +20,7 @@ test.describe("chapter 5: rnn", () => {
     await page.locator("#r-seq .seg button", { hasText: "5 s" }).click();
     await expect(page.locator("#r-seq .rq-readout")).toContainText("NRMSE 0,094");
     // 2: the cell, step by step
-    await page.locator("#r-cell").getByRole("button", { name: "Bir adım" }).click();
+    await page.locator("#r-cell-player .step-next").click();
     await expect(page.locator("#r-cell tr.rq-now th")).toHaveText("2");
     // 3: the exact discrete building is an RNN
     await expect(page.locator("#r-physics .rq-caption")).toContainText("yuvarlama kadar");
@@ -40,6 +40,29 @@ test.describe("chapter 5: rnn", () => {
     await expect(page.locator("#r-vanish .rq-readout")).toContainText("gradyan patlar");
     await expect(page.locator(".gl-term[data-term=lstm]").first()).toBeVisible();
     expect(await overflows(page)).toBe(false);
+    void errors;
+  });
+
+  test("lesson motion: the same RNN gives two outputs with zero current input after different histories", async ({ page, errors }) => {
+    await open(page, "rnn.html#teori/r-cell");
+    const player = page.locator("#r-cell-player");
+    const comparison = page.locator("#r-cell-comparison");
+    await expect(comparison).toContainText("t = 1");
+    await player.locator(".step-play").click();
+    await expect(comparison).not.toContainText("t = 1");
+    await player.locator(".step-reset").click();
+    await expect(player).toHaveAttribute("data-playing", "false");
+    for (let i = 0; i < 4; i++) await player.locator(".step-next").click();
+    await expect(page.locator("#r-cell tr.rq-now td").first()).toHaveText("0,0");
+    await expect(page.locator("#r-cell .rq-formula")).toContainText("t = 5");
+    await expect(page.locator("#r-cell .rq-formula")).toContainText(
+      "h₁ = tanh(z) ≈ " + (await page.locator("#r-cell tr.rq-now td").nth(1).innerText()),
+    );
+    await expect(comparison).toContainText("t = 5 · Sarsıntılı dizide y = -0,850, sıfır girdili dizide y = -0,450");
+    await page.locator("#lang-switch [data-lang=en]").click();
+    await expect(comparison).toContainText("t = 5 · With the jolt");
+    await player.locator(".step-prev").click();
+    await expect(comparison).toContainText("t = 4");
     void errors;
   });
 

@@ -47,9 +47,9 @@ export const TOY = {
 };
 
 /** h_t of the toy RNN for every step (h_0 = 0). */
-export function toySteps(): number[][] {
+export function toySteps(inputs: readonly number[] = TOY.x): number[][] {
   const hs = [[0, 0, 0]];
-  for (const xt of TOY.x) {
+  for (const xt of inputs) {
     const prev = hs[hs.length - 1];
     hs.push(TOY.W.map((row, i) => Math.tanh(row.reduce((s, w, k) => s + w * prev[k], 0) + TOY.U[i] * xt + TOY.b[i])));
   }
@@ -57,10 +57,7 @@ export function toySteps(): number[][] {
 }
 
 /** The toy RNN's output at every step: y_t = V h_t. */
-export const toyOutputs = (): number[] =>
-  toySteps()
-    .slice(1)
-    .map((hh) => TOY.V.reduce((s, v, i) => s + v * hh[i], 0));
+export const toyOutputs = (states = toySteps()): number[] => states.slice(1).map((hh) => TOY.V.reduce((s, v, i) => s + v * hh[i], 0));
 
 /** A_d = e^{AΔt} and B_d = A⁻¹(A_d − I)B for u'' + 2ζωu' + ω²u = −a (state [u, u']), exactly (ζ < 1). */
 export function discreteBuilding(T0: number, zeta: number, dt = DT): { Ad: number[][]; Bd: number[] } {

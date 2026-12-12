@@ -23,7 +23,7 @@ test.describe("chapter 6: embeddings", () => {
     await expect(page.locator("#e-words .rq-readout")).toContainText("3.923 farklı kelime");
     // 3: BPE on the toy corpus, merge by merge
     const bpe = page.locator("#e-bpe");
-    for (let i = 0; i < 8; i++) await bpe.getByRole("button", { name: "Bir birleştirme" }).click();
+    for (let i = 0; i < 8; i++) await bpe.locator(".step-next").click();
     await expect(bpe.locator(".rq-readout")).toContainText("8 birleştirme yapıldı");
     await expect(bpe.locator(".eb-tok-text", { hasText: /^kolonl$/ }).first()).toBeVisible();
     // 4: what Turkish costs, measured again on the page
@@ -62,7 +62,7 @@ test.describe("chapter 6: embeddings", () => {
     await page.locator("#e-words").getByRole("textbox", { name: "Bir kök" }).fill("kiriş");
     await expect(page.locator("#e-words")).toContainText('"kiriş" ile başlayan', { timeout: 30_000 });
     const bpe = page.locator("#e-bpe");
-    for (let i = 0; i < 3; i++) await bpe.getByRole("button", { name: "Bir birleştirme" }).click();
+    for (let i = 0; i < 3; i++) await bpe.locator(".step-next").click();
     await expect(bpe.locator(".rq-readout")).toContainText("3 birleştirme yapıldı");
     await page
       .locator("#e-tfidf")
@@ -102,6 +102,54 @@ test.describe("chapter 6: embeddings", () => {
     await expect(page.locator("#e-w2v").getByRole("button", { name: /Eğit/ })).toBeDisabled();
     await expect(page.locator("#e-w2v .rq-readout")).toContainText("Tur 5 / 5", { timeout: 60_000 });
     await expect(page.locator("#e-w2v").getByRole("button", { name: "▶ Yeniden eğit" })).toBeEnabled();
+    void errors;
+  });
+
+  test("lesson motion: BPE shows weighted counts and can seek to the next merge touching the selected word", async ({ page, errors }) => {
+    test.setTimeout(90_000);
+    await open(page, "embeddings.html#teori/e-bpe");
+    const player = page.locator("#e-bpe-player");
+    const change = page.locator("#e-bpe-change");
+    await expect(change).toContainText("169 token");
+    await player.locator(".step-next").click();
+    await expect(change).toContainText("6 + 4 + 3 = 13");
+    await expect(change).toContainText("169 − 13 = 156");
+    await expect(page.locator("#e-bpe .eb-toy").first().locator("tr.rq-now")).toHaveCount(3);
+    await player.locator(".step-prev").click();
+    await expect(change).toContainText("169 token");
+    await player.locator(".step-play").click();
+    await expect(player).toHaveAttribute("data-playing", "true");
+    await page.locator("#tab-tokenizer").click();
+    await expect(player).toHaveAttribute("data-playing", "false");
+    const corpus = page.locator("#et-merge-player");
+    await expect(corpus).toBeVisible({ timeout: 60_000 });
+    await corpus.locator(".step-reset").click();
+    await page.getByRole("textbox", { name: "Bölünecek kelimeler" }).fill("kolon");
+    await page.getByRole("button", { name: "Kelimelerimi değiştiren sonraki adım" }).click();
+    await expect(page.locator("#et-merge-note")).toContainText("parça sayısını 1 azalttı");
+    await corpus.locator(".step-play").click();
+    await expect(corpus.locator(".step-count")).toHaveAttribute("aria-live", "off");
+    await page.getByRole("button", { name: "-lar · 84" }).click();
+    await expect(corpus).toHaveAttribute("data-playing", "false");
+    await expect(corpus.locator(".step-count")).toHaveAttribute("aria-live", "polite");
+    await expect(page.getByRole("slider", { name: "Birleştirme sayısı", exact: true })).toHaveValue("84");
+    void errors;
+  });
+
+  test("lesson motion: word2vec replays stored epochs after training", async ({ page, errors }) => {
+    test.setTimeout(90_000);
+    await open(page, "embeddings.html#teori/e-w2v");
+    const demo = page.locator("#e-w2v");
+    await demo.getByRole("button", { name: /Eğit/ }).click();
+    const player = demo.locator("#e-w2v-player");
+    await expect(player).toBeVisible({ timeout: 60_000 });
+    const out = demo.locator(".rq-readout");
+    await expect(out).toContainText("Tur 5 / 5");
+    const final = await out.innerText();
+    await player.locator(".step-reset").click();
+    await expect(out).toContainText("Tur 1 / 5");
+    await player.locator(".step-next").press("End");
+    await expect(out).toHaveText(final);
     void errors;
   });
 

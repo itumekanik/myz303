@@ -12,6 +12,7 @@ export interface Text {
 }
 
 export interface ChapterRoute {
+  motion?: { tab: string; section: string; title: Text };
   question: Text;
   task: Text;
   takeaway: Text;

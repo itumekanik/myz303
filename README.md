@@ -10,9 +10,18 @@
 
 Her bölümde gözleminizi örnek açıklamayla karşılaştırın. **Alıştırma** sekmesinde ↻ işareti, cevabını açtığınız veya tahmininizin tutmadığı soruları gösterir. **Matematik** ve **Kodlama** sekmelerinde ilk sekiz bölümün hesaplarını ve kodunu inceleyebilirsiniz. Son bölümde bir cevabın belgedeki ölçümle uyuşup uyuşmadığını sınayın.
 
+**Bir hesabı adım adım izleyin**
+
+Her bölümün girişinde ▶ işaretli bağlantı sizi o bölümdeki bir hesaba götürür. Örneğin RNN’de iki dizinin de beşinci girdisi sıfırdır. **İleri** ile dördüncü adıma gelin. Beşinci adımda iki çıktının eşit olup olmayacağını tahmin edin. Ardından grafiği ve gizli durum tablosunu karşılaştırın.
+
+**Oynat** ile başlayan gösterimleri duraklatabilir, ileri veya geri alabilirsiniz. Odak oynatıcıdayken **←** ve **→** birer adım ilerletir veya geri alır. **Home** ve **End** ilk ve son adıma götürür. YOLO’da önce **Gerçek modeli çalıştır** düğmesini kullanın.
+
 [Open the interactive course](https://itumekanik.github.io/myz303/) in Turkish or English. Start with the
 perceptron, then learn how neural networks recognize images, model sequences and generate text.
 Each chapter offers an experiment to run in the browser and a question to answer from what you observe.
+Follow the ▶ link to trace a calculation. In the RNN example, both inputs are zero at step five.
+Pause at step four and predict whether the outputs will agree. With a playback control focused,
+use the arrow keys to step back or forward and Home or End to jump to the first or last step.
 See the [chapter guide and setup instructions](#interactive-learning-path) for the offline copy, Python
 dashboard and lesson details.
 

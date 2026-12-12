@@ -44,6 +44,37 @@ async function stroke(page: Page, pad: Locator, from: [number, number], to: [num
  * PyTorch step for step, so the texts below are also what Python writes (the same beginning, settings and seed).
  */
 test.describe("chapter 8: the Transformer", () => {
+  test("lesson motion: the next target becomes the input as the causal mask advances", async ({ page, errors }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 320, height: 760 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page, "transformer.html#teori/gt-next-motion");
+    const motion = page.locator("#gt-next-motion");
+    const play = motion.locator(".step-play");
+    const current = motion.locator(".tf-tok.selected");
+    await expect(current).toHaveText("[DOC]", { timeout: 60_000 });
+    const target = (await motion.locator("#gt-next-target").innerText()).split(" · ")[0];
+    await expect(motion.locator(".tf-mask tr.mark td:not(.tf-masked)")).toHaveCount(2);
+    await play.click();
+    await expect(play).toHaveText("Duraklat");
+    await expect(current).toHaveText(target, { timeout: 12_000 });
+    await play.click();
+    await expect(play).toHaveText("Oynat");
+    await expect(motion.locator(".tf-mask tr.mark td:not(.tf-masked)")).toHaveCount(3);
+    await expect(motion.locator("#gt-next-reading")).toContainText("−ln(p)");
+    await expect(motion.locator("#gt-next-guess")).toContainText("%");
+    await page.locator('#lang-switch [data-lang="en"]').click();
+    await expect(current).toHaveText(target);
+    await motion.locator(".step-next").press("End");
+    await expect(motion.locator(".tf-mask tr.mark td.tf-masked")).toHaveCount(0);
+    await expect(motion.locator("#gt-next-target")).toHaveText(/^\. · /);
+    await expect(play).toHaveText("Replay");
+    await motion.locator(".step-reset").click();
+    await expect(current).toHaveText("[DOC]");
+    expect(await overflows(page)).toBe(false);
+    void errors;
+  });
+
   test("theory: ten sections, and the demos compute on the page", async ({ page, errors }) => {
     test.setTimeout(180_000);
     await open(page, "transformer.html");

@@ -20,11 +20,31 @@ test("the two inputs demonstrate all four AND and XOR targets", async ({ page, e
 });
 
 for (const chapter of ["perceptron", "mlp", "cnn", "yolo", "rnn", "embeddings", "attention", "transformer", "retrieval"]) {
+  test(`lesson motion: ${chapter} opens its demonstration from the introduction`, async ({ page, errors }) => {
+    test.setTimeout(60000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 320, height: 760 });
+    await open(page, `${chapter}.html`);
+    const link = page.locator("#lesson-route .lesson-motion");
+    const href = await link.getAttribute("href");
+    const title = await link.innerText();
+    await link.click();
+    expect(new URL(page.url()).hash).toBe(href);
+    const target = page.locator(`#${href!.split("/")[1]}`);
+    await expect(target).toBeFocused({ timeout: 10000 });
+    if (chapter === "cnn" || chapter === "retrieval") await expect(target.locator(".step-player")).toBeVisible();
+    expect(await overflows(page)).toBe(false);
+    await page.locator('#lang-switch [data-lang="en"]').click();
+    await expect(link).not.toHaveText(title);
+    await expect(link).toHaveAttribute("href", href!);
+    void errors;
+  });
+
   test(`${chapter} connects the opening question, experiment, explanation and practice`, async ({ page, errors }) => {
     test.setTimeout(60000);
     await page.setViewportSize({ width: 375, height: 800 });
     await open(page, `${chapter}.html`);
-    const start = page.locator("#lesson-route a");
+    const start = page.locator("#lesson-route .primary");
     const experiment = await start.getAttribute("href");
     await start.click();
     expect(new URL(page.url()).hash).toBe(experiment);

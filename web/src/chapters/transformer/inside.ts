@@ -145,8 +145,8 @@ function render(): void {
       en: `2. The stream entering block ${state.block + 1}, and the normalisation.`,
     }),
     T({
-      tr: `“${showToken(pieces[i])}” konumunda akış ${vec(b.x0, i * d)}, uzunluğu ${nf(norm(b.x0, i * d, d), 2)}. Ortalaması ${nf(b.m1[i], 3)}, standart sapması ${nf(sigma, 3)}: ortalama çıkarılıp sapmaya bölünür, öğrenilen kazanç ve kaymayla ${vec(b.h1, i * d)} olur.`,
-      en: `At “${showToken(pieces[i])}” the stream is ${vec(b.x0, i * d)}, of length ${nf(norm(b.x0, i * d, d), 2)}. Its mean is ${nf(b.m1[i], 3)}, its standard deviation ${nf(sigma, 3)}: the mean is subtracted, it is divided by the deviation, and with the learned gain and shift it becomes ${vec(b.h1, i * d)}.`,
+      tr: `“${showToken(pieces[i])}” konumunda akış ${vec(b.x0, i * d)}, uzunluğu ${nf(norm(b.x0, i * d, d), 2)}. Ortalaması ${nf(b.m1[i], 3)}, standart sapması σ = ${nf(sigma, 3)}. Her sayıdan ortalamayı çıkarıp √(σ² + 10⁻⁵) ile böleriz. Küçük sabit sıfıra bölmeyi önler. Öğrenilen kazanç ve kaymayı uygulayınca ${vec(b.h1, i * d)} elde ederiz.`,
+      en: `At “${showToken(pieces[i])}” the stream is ${vec(b.x0, i * d)}, of length ${nf(norm(b.x0, i * d, d), 2)}. Its mean is ${nf(b.m1[i], 3)}, its standard deviation σ = ${nf(sigma, 3)}. Subtract the mean and divide by √(σ² + 10⁻⁵). The small constant prevents division by zero. Applying the learned gain and shift gives ${vec(b.h1, i * d)}.`,
     }),
   );
 
@@ -181,8 +181,8 @@ function render(): void {
   const s4 = step(
     T({ tr: "4. Skorlar, maske ve softmax.", en: "4. Scores, the mask and softmax." }),
     T({
-      tr: `Skor q · k / √${dh}. Sonraki token'lar maskelenir (−∞, ağırlığı 0); softmax öncekilerin skorlarını toplamı 1 olan ağırlıklara çevirir:`,
-      en: `The score is q · k / √${dh}. The tokens after it are masked (−∞, weight 0); softmax turns the scores of the ones before into weights that add up to 1:`,
+      tr: `Skor q · k / √${dh}. Gelecekteki konumların skoru −∞ olur ve ağırlığı sıfıra iner. Softmax seçili konumun kendisi ve öncekiler için toplamı 1 olan ağırlıklar üretir.`,
+      en: `The score is q · k / √${dh}. Later positions get a score of −∞ and a weight of zero. Softmax assigns weights summing to 1 across the selected position and all earlier ones.`,
     }),
     table(
       [T({ tr: "Bakılan token", en: "Token looked at" }), T({ tr: "Skor", en: "Score" }), T({ tr: "Ağırlık", en: "Weight" })],
@@ -205,8 +205,8 @@ function render(): void {
   const s6 = step(
     T({ tr: "6. İleri beslemeli ağ.", en: "6. The feed-forward network." }),
     T({
-      tr: `Akış yeniden normalize edilir ve ${int(ffn)} nörona çıkar: ${vec(b.u, i * ffn)}. GELU negatifleri neredeyse sıfıra indirir (${int(positive)} nöron pozitif): ${vec(b.g, i * ffn)}. İkinci matris 128 sayıya döner: ${vec(b.f, i * d)}, ve artık bağlantıyla eklenir: ${vec(b.x2, i * d)}; uzunluk ${nf(norm(b.x2, i * d, d), 2)}. Bu, ${state.block + 1}. bloğun çıktısı ve ${state.block + 1 < L!.gpt.w.cfg.layers ? "sonraki bloğun girdisi" : "son normalizasyonun girdisi; ardından çıkış skorları gelir"}.`,
-      en: `The stream is normalised again and goes up to ${int(ffn)} neurons: ${vec(b.u, i * ffn)}. GELU takes the negatives to almost zero (${int(positive)} neurons positive): ${vec(b.g, i * ffn)}. The second matrix goes back to 128 numbers: ${vec(b.f, i * d)}, added through the residual connection: ${vec(b.x2, i * d)}; length ${nf(norm(b.x2, i * d, d), 2)}. This is block ${state.block + 1}'s output and ${state.block + 1 < L!.gpt.w.cfg.layers ? "the next block's input" : "the input of the last normalisation; the output scores come after it"}.`,
+      tr: `Akış yeniden normalize edilir ve ${int(ffn)} nörona çıkar: ${vec(b.u, i * ffn)}. GELU her sayıyı yumuşak bir geçişle ölçekler. Negatif bir girdi küçük bir negatif çıktı verebilir. Pozitif girdi sayısı ${int(positive)}. İlk çıktılar ${vec(b.g, i * ffn)}. İkinci matris 128 sayıya döner: ${vec(b.f, i * d)}, ve artık bağlantıyla eklenir: ${vec(b.x2, i * d)}; uzunluk ${nf(norm(b.x2, i * d, d), 2)}. Bu, ${state.block + 1}. bloğun çıktısı ve ${state.block + 1 < L!.gpt.w.cfg.layers ? "sonraki bloğun girdisi" : "son normalizasyonun girdisi; ardından çıkış skorları gelir"}.`,
+      en: `The stream is normalised again and goes up to ${int(ffn)} neurons: ${vec(b.u, i * ffn)}. GELU scales each number smoothly. A negative input can produce a small negative output. There are ${int(positive)} positive inputs. First outputs ${vec(b.g, i * ffn)}. The second matrix goes back to 128 numbers: ${vec(b.f, i * d)}, added through the residual connection: ${vec(b.x2, i * d)}; length ${nf(norm(b.x2, i * d, d), 2)}. This is block ${state.block + 1}'s output and ${state.block + 1 < L!.gpt.w.cfg.layers ? "the next block's input" : "the input of the last normalisation; the output scores come after it"}.`,
     }),
   );
 

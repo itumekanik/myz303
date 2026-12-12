@@ -6,6 +6,7 @@
  * engines/text, the same code that tests/unit/text.test.ts checks against Embeddings_Corpus.py.
  */
 import { h } from "../../shared/core.js";
+import { stepPlayer } from "../../shared/step-player.ts";
 import { END } from "../../engines/text/bpe.ts";
 import type { Corpus } from "../../engines/text/corpus.ts";
 import { growth, heaps, ranked, unseenShare, zipf } from "../../engines/text/stats.ts";
@@ -61,16 +62,6 @@ const state = {
 };
 let learned: Learned | null = null;
 let started = false;
-let playing = 0;
-/** The merge player's button on the page now (the card is rebuilt on a language switch). */
-let playButton: HTMLButtonElement | null = null;
-
-/** Stops the merge player, wherever it is, and gives its button the Play label again. */
-function stopPlaying(): void {
-  if (playing) cancelAnimationFrame(playing);
-  playing = 0;
-  if (playButton) playButton.textContent = T({ tr: "▶ Oynat", en: "▶ Play" });
-}
 
 const root = (): HTMLElement => document.getElementById("et-root")!;
 const card = (...children: (Node | null)[]): HTMLElement => h("section", { class: "card eb-card" }, ...children);
@@ -231,7 +222,7 @@ function ownText(L: Learned): HTMLElement {
 // 2. How BPE learns, merge by merge
 // ---------------------------------------------------------------------
 
-/** Tokens per word of the Turkish corpus after k merges: every merge that splits a word takes a token away. */
+/** Every application of a learned merge in the corpus replaces two tokens with one. */
 function tokensAfter(L: Learned): Float64Array {
   const drop = new Float64Array(L.tr.merges.length);
   for (const [w, n] of L.counts) for (const step of L.tr.bpe.steps(w).slice(1)) drop[step.merge] += n;
@@ -264,6 +255,16 @@ function mergePlayer(L: Learned): HTMLElement {
     }),
   });
   const xs = Float64Array.from(curve, (_, i) => i);
+  let nextChange: number | undefined;
+  const jump = button(
+    T({ tr: "Kelimelerimi değiştiren sonraki adım", en: "Next merge affecting my words" }),
+    () => {
+      if (nextChange !== undefined) player.go(nextChange);
+    },
+    "btn small",
+  );
+  const note = h("p", { class: "sub", id: "et-merge-note" });
+  let traces = words(state.sample).map((w) => L.tr.bpe.steps(w));
   const draw = () => {
     const k = state.k;
     readout.replaceChildren(
@@ -278,18 +279,39 @@ function mergePlayer(L: Learned): HTMLElement {
       { x: xs, y: curve, color: "--series-1", width: 2 },
       { x: [k], y: [curve[k]], color: "--accent", dots: true, width: 5 },
     ]);
-    const ws = words(sampleInput.value);
+    nextChange = undefined;
+    let drops = 0;
     sample.replaceChildren(
       chips(
-        ws.map((w) => {
-          const steps = L.tr.bpe.steps(w);
+        traces.map((steps) => {
           let at = steps[0];
-          for (const s of steps) if (s.merge < k) at = s;
+          for (const s of steps.slice(1)) {
+            if (s.merge >= k) {
+              nextChange = Math.min(nextChange ?? Infinity, s.merge + 1);
+              break;
+            }
+            if (s.merge + 1 === k) drops++;
+            at = s;
+          }
           return { pieces: at.pieces, ids: at.pieces.map((p) => L.tr.ids.get(p) ?? -1) };
         }),
         { ids: true, markEnd: true, label: T({ tr: "Kelimelerin parçaları", en: "The words' pieces" }) },
       ),
     );
+    jump.disabled = nextChange === undefined;
+    note.textContent = !traces.length
+      ? T({ tr: "Bir kelime yazın.", en: "Enter a word." })
+      : k === 0
+        ? T({ tr: "Henüz birleştirme yapılmadı. Her harf tek başına bir parçadır.", en: "No merges yet. Each letter is a separate piece." })
+        : drops
+          ? T({
+              tr: `Bu adım kelimelerinizdeki parça sayısını ${drops} azalttı.`,
+              en: `This merge reduced the number of pieces in your words by ${drops}.`,
+            })
+          : T({
+              tr: "Bu adımda birleşen çift, yazdığınız kelimelerde yan yana bulunmuyor. Kelimeleriniz aynı kaldı.",
+              en: "The merged pair did not occur side by side in your words at this step. Their pieces stayed the same.",
+            });
     const from = Math.max(0, k - 6);
     list.replaceChildren(
       ...L.tr.merges
@@ -312,30 +334,25 @@ function mergePlayer(L: Learned): HTMLElement {
     step: 1,
     value: state.k,
     format: (v) => int(v),
-    onInput: (v) => {
+    onInput: (v) => player.go(v),
+  });
+  const player = stepPlayer({
+    id: "et-merge-player",
+    count: L.tr.merges.length + 1,
+    startAt: 0,
+    initial: state.k,
+    interval: 250,
+    liveRegion: readout,
+    paint: (v) => {
       state.k = v;
+      k.set(v);
       draw();
     },
   });
-  const go = (v: number) => {
-    state.k = Math.max(0, Math.min(L.tr.merges.length, v));
-    k.set(state.k);
-    draw();
-  };
-  const play = button(T({ tr: "▶ Oynat", en: "▶ Play" }), () => {
-    if (playing) return stopPlaying();
-    if (state.k >= L.tr.merges.length) go(0);
-    play.textContent = T({ tr: "■ Durdur", en: "■ Stop" });
-    const step = () => {
-      go(state.k + Math.max(1, Math.round(state.k / 40)));
-      playing = state.k < L.tr.merges.length ? requestAnimationFrame(step) : 0;
-      if (!playing) play.textContent = T({ tr: "▶ Oynat", en: "▶ Play" });
-    };
-    playing = requestAnimationFrame(step);
-  });
-  playButton = play;
   sampleInput.addEventListener("input", () => {
+    player.stop();
     state.sample = sampleInput.value;
+    traces = words(state.sample).map((w) => L.tr.bpe.steps(w));
     draw();
   });
   // where common suffixes were born: the first merge that made them a word end
@@ -349,9 +366,8 @@ function mergePlayer(L: Learned): HTMLElement {
     "div",
     { class: "eb-births" },
     h("span", { text: T({ tr: "Kelime sonları hangi adımda birleşti?", en: "When did these word endings merge?" }) }),
-    ...suffixes.map((s) => button(`-${s} · ${int(born.get(s)!)}`, () => go(born.get(s)!), "btn small")),
+    ...suffixes.map((s) => button(`-${s} · ${int(born.get(s)!)}`, () => player.go(born.get(s)!), "btn small")),
   );
-  draw();
   return card(
     h("h2", { text: T({ tr: "BPE nasıl öğrenir?", en: "How does BPE learn?" }) }),
     intro(
@@ -360,14 +376,15 @@ function mergePlayer(L: Learned): HTMLElement {
         en: "BPE starts with individual letters and marks the last one with _. At each step it merges the most frequent neighbouring pair within words. Select “-lar”. Find la and r_ in the last merge. A frequent word ending can correspond to one or several grammatical suffixes.",
       }),
     ),
-    h(
-      "div",
-      { class: "rq-play" },
-      k,
-      button("−1", () => go(state.k - 1), "btn small"),
-      button("+1", () => go(state.k + 1), "btn small"),
-      play,
-    ),
+    k,
+    player.element,
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Kaydırıcıyla istediğiniz adıma gidin. Yalnızca kendi kelimelerinizdeki değişimi izlemek için başa dönün ve kelimelerin altındaki düğmeyle ilgili adımlara atlayın.",
+        en: "Use the slider to seek to any step. To focus on your own words, reset and use the button below the words to jump between relevant merges.",
+      }),
+    }),
     births,
     readout,
     plot.wrap,
@@ -381,6 +398,8 @@ function mergePlayer(L: Learned): HTMLElement {
         h("h3", { class: "eb-h3", text: T({ tr: "Kelimeleriniz bu adımda", en: "Your words at this step" }) }),
         sampleInput,
         sample,
+        note,
+        jump,
       ),
     ),
   );
@@ -661,10 +680,8 @@ function begin(): void {
 
 document.addEventListener("tab-shown", (e) => {
   if ((e as CustomEvent).detail === "tokenizer") begin();
-  else stopPlaying();
 });
 document.addEventListener("lang-change", () => {
   if (!learned) return;
-  stopPlaying(); // the card is rebuilt: the old player would go on in a card that is gone
   render();
 });

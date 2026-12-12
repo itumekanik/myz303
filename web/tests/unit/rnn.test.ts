@@ -39,7 +39,7 @@ import {
   type Split,
 } from "../../src/engines/rnn/quake.ts";
 import { finish, scoreSteps, Trainer } from "../../src/engines/rnn/train.ts";
-import { sameInputMoments } from "../../src/chapters/rnn/lessons.ts";
+import { sameInputMoments, TOY, toyOutputs, toySteps } from "../../src/chapters/rnn/lessons.ts";
 
 const web = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -159,6 +159,17 @@ describe("rnn: the earthquake generator", () => {
 });
 
 describe("rnn: the cells", () => {
+  it("isolates the effect of the input history from the cell biases", () => {
+    const example = toyOutputs();
+    const baseline = toyOutputs(toySteps(TOY.x.map(() => 0)));
+    assert.equal(example[0], baseline[0]);
+    assert.notEqual(baseline[0], 0);
+    assert.equal(TOY.x[4], 0);
+    assert.equal(example[4].toFixed(3), "-0.850");
+    assert.equal(baseline[4].toFixed(3), "-0.450");
+    assert.ok(Math.abs(example[7] - baseline[7]) < Math.abs(example[4] - baseline[4]));
+  });
+
   it("backpropagation through time matches finite differences, for every cell", () => {
     for (const kind of KINDS) {
       const H = kind === "linear" ? 2 : 3;

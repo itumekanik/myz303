@@ -345,7 +345,7 @@ const ORDER: [string, Section, Formulas, () => HTMLElement][] = [
     "gt-next",
     S.next,
     {
-      0: R`a_{ij} = \mathrm{softmax}_j\!\left(\frac{q_i\cdot k_j}{\sqrt{d_h}} + M_{ij}\right), \qquad M_{ij} = \begin{cases} 0 & j \le i \\ -\infty & j > i \end{cases}`,
+      0: R`\begin{aligned} M_{ij} &= \begin{cases} 0 & j \le i \\ -\infty & j > i \end{cases} \\[4pt] s_{ij} &= \frac{q_i\cdot k_j}{\sqrt{d_h}} + M_{ij} \\[4pt] a_{ij} &= \mathrm{softmax}_j(s_{ij}) \end{aligned}`,
       1: R`L = -\frac{1}{T}\sum_{t=1}^{T} \log p\big(x_{t+1} \mid x_1, \dots, x_t\big)`,
     },
     nextDemo,

@@ -6,6 +6,7 @@
  */
 import { h } from "../../shared/core.js";
 import { scores, softmaxInPlace, topK } from "../../engines/attention/model.ts";
+import { rowMotion } from "./row-motion.ts";
 import {
   bname,
   encode,
@@ -73,7 +74,10 @@ function table(head: string[], rows: (string | number)[][], cls = ""): HTMLEleme
   );
 }
 
-function render(): void {
+let motionIndex = 0;
+
+function render(resetMotion = true): void {
+  if (resetMotion) motionIndex = 0;
   const l = L!;
   const mode = transferred?.model ?? "attention";
   const w = l.models[mode];
@@ -158,6 +162,7 @@ function render(): void {
     h("h3", { class: "eb-h3", text: T({ tr: "Bakan kelime", en: "The word that looks" }) }),
     lookChips,
     headSeg,
+    rowMotion(w, p, shown, i, m, motionIndex, (index) => (motionIndex = index)),
   );
 
   // 1. the input
@@ -272,14 +277,14 @@ function render(): void {
     h("h2", { text: T({ tr: "4. Ağırlıklı toplam, W_O ve artık bağlantı", en: "4. The weighted sum, W_O and the residual connection" }) }),
     step(
       T({
-        tr: `${m}. başlığın topladığı: c = Σ a_j v_j = ${vec(p.C, i * d + ho)}. İki başlığın c'leri yan yana ${d} sayı eder; W_O ile çarpılır: ${vec(p.O, i * d)}. Artık bağlantı kelimenin kendi vektörünü ekler: h = x + c W_O = ${vec(p.H, i * d)}.`,
-        en: `What head ${m} gathered: c = Σ a_j v_j = ${vec(p.C, i * d + ho)}. The two heads' c side by side make ${d} numbers; they are multiplied by W_O: ${vec(p.O, i * d)}. The residual connection adds the word's own vector: h = x + c W_O = ${vec(p.H, i * d)}.`,
+        tr: `${m}. başlığın sonucu c = Σ a_j v_j = ${vec(p.C, i * d + ho)}. İlk bileşeni yukarıda adım adım hesapladık. İki başlığın çıktısını yan yana koyarak ${d} sayılık C vektörünü oluştururuz. Çıkış dönüşümü C W_O = ${vec(p.O, i * d)}. Artık bağlantı, girdiyi de korur. h = x + C W_O = ${vec(p.H, i * d)}.`,
+        en: `Head ${m} gives c = Σ a_j v_j = ${vec(p.C, i * d + ho)}. The animation traces its first coordinate. Placing both heads’ outputs side by side gives a vector C with ${d} numbers. The output projection produces C W_O = ${vec(p.O, i * d)}. The residual connection adds the input back, giving h = x + C W_O = ${vec(p.H, i * d)}.`,
       }),
     ),
     step(
       T({
-        tr: `x'in uzunluğu ${nf(norm(p.X, i * d, d), 2)}, eklenen c W_O'nunki ${nf(norm(p.O, i * d, d), 2)}, h'ninki ${nf(norm(p.H, i * d, d), 2)}.`,
-        en: `The length of x is ${nf(norm(p.X, i * d, d), 2)}, that of the added c W_O ${nf(norm(p.O, i * d, d), 2)}, that of h ${nf(norm(p.H, i * d, d), 2)}.`,
+        tr: `x'in uzunluğu ${nf(norm(p.X, i * d, d), 2)}, eklenen C W_O'nunki ${nf(norm(p.O, i * d, d), 2)}, h'ninki ${nf(norm(p.H, i * d, d), 2)}.`,
+        en: `The length of x is ${nf(norm(p.X, i * d, d), 2)}, that of the added C W_O ${nf(norm(p.O, i * d, d), 2)}, that of h ${nf(norm(p.H, i * d, d), 2)}.`,
       }),
     ),
   );
@@ -321,10 +326,15 @@ function render(): void {
                 tr: `Yazılı boşlukta en olası kelime ${l.vocab[best[0].word]} (%${pc(best[0].p)}).`,
                 en: `The most likely word for the typed blank is ${l.vocab[best[0].word]} (${pc(best[0].p)}%).`,
               })
-            : T({
-                tr: `"${shown[i]}" gizli değil: model yerindeki kelimeyi görüyor; tahmin kendisine yakın çıkar (en olası: ${l.vocab[best[0].word]}, %${pc(best[0].p)}).`,
-                en: `"${shown[i]}" is not hidden: the model sees the word in place; the guess comes out near the word itself (most likely: ${l.vocab[best[0].word]}, ${pc(best[0].p)}%).`,
-              }),
+            : x[i] === V
+              ? T({
+                  tr: `“${shown[i]}” sözlükte yok. Model bu konumda [UNK] görüyor. Sözlükteki en olası kelime “${l.vocab[best[0].word]}” (${pct(best[0].p, 2)}).`,
+                  en: `“${shown[i]}” is outside the vocabulary. The model sees [UNK]. The highest-scoring vocabulary word is “${l.vocab[best[0].word]}” (${pct(best[0].p, 2)}).`,
+                })
+              : T({
+                  tr: `"${shown[i]}" gizli değil. Model bu kelimeyi girdide görüyor. Bu yüzden sonucu boşluk doldurma başarısı olarak sayamayız. En olası kelime “${l.vocab[best[0].word]}” (${pct(best[0].p, 2)}).`,
+                  en: `"${shown[i]}" is visible in the input. This result cannot measure success at filling a blank. The most likely word is “${l.vocab[best[0].word]}” (${pct(best[0].p, 2)}).`,
+                }),
     }),
   );
   keepFocus(root(), () => root().replaceChildren(h("div", { class: "eb-tab" }, top, s1, s2, s3, s4, s5)));
@@ -349,5 +359,5 @@ document.addEventListener("tab-shown", (e) => {
   if ((e as CustomEvent).detail === "inside") begin();
 });
 document.addEventListener("lang-change", () => {
-  if (L) render();
+  if (L) render(false);
 });

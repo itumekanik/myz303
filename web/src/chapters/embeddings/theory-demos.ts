@@ -4,6 +4,7 @@
  * about 1.5 MB) are loaded the first time a demo needs them.
  */
 import { h } from "../../shared/core.js";
+import { stepPlayer } from "../../shared/step-player.ts";
 import { runSliced } from "../../engines/run.ts";
 import { BPE, tokenCostSteps, trainBPE, type CostRun } from "../../engines/text/bpe.ts";
 import { times } from "../../engines/text/linalg.ts";
@@ -77,7 +78,7 @@ const kept = {
   cost: { run: null as CostRun | null, doc: 0, merges: null as number | null },
   tfidf: { query: "savak üzerinden geçen debi", result: null as Classified | null, epoch: null as { epoch: number; loss: number } | null },
   count: "count" as "count" | "ppmi",
-  w2v: { frame: null as W2vFrame | null, running: false, trained: false },
+  w2v: { frames: [] as W2vFrame[], selected: 0, running: false },
   space: "s0" as "s0" | "s1" | "before" | "after",
 };
 const onPage: { cost?: () => void; tfidf?: () => void; w2v?: () => void } = {};
@@ -324,9 +325,13 @@ export function bpeDemo(): HTMLElement {
   const pairsBox = h("div", { class: "yo-table-wrap" });
   const out = readout();
   const show = (p: string) => p.replace("</w>", "_");
-  const draw = () => {
-    const bpe = new BPE(merges.slice(0, kept.merges));
+  const draw = (index: number) => {
+    kept.merges = index;
+    const bpe = new BPE(merges.slice(0, index));
     const split = [...TOY].map(([w, n]) => ({ w, n, pieces: bpe.split(w) }));
+    const last = merges[index - 1];
+    const formed = last ? last[0] + last[1] : "";
+    const changed = split.filter((r) => r.pieces.includes(formed));
     words.replaceChildren(
       h(
         "table",
@@ -348,10 +353,10 @@ export function bpeDemo(): HTMLElement {
           ...split.map((r) =>
             h(
               "tr",
-              {},
+              { class: changed.includes(r) ? "rq-now" : "" },
               h("th", { scope: "row", text: r.w }),
               h("td", { text: String(r.n) }),
-              h("td", {}, chips([{ pieces: r.pieces }], { label: r.w })),
+              h("td", {}, chips([{ pieces: r.pieces }], { label: r.w, markEnd: true })),
             ),
           ),
         ),
@@ -396,40 +401,45 @@ export function bpeDemo(): HTMLElement {
       ),
     );
     const tokens = split.reduce((s, r) => s + r.n * r.pieces.length, 0);
+    const counts = changed.map((r) => r.n * r.pieces.filter((p) => p === formed).length);
+    const drop = counts.reduce((sum, n) => sum + n, 0);
     out.replaceChildren(
       h("p", {
         text: next
           ? T({
-              tr: `${kept.merges} birleştirme yapıldı; derlem ${int(tokens)} token. Sıradaki: en sık çift ${show(next[0])} + ${show(next[1])} (${next[2]} kez) → ${show(next[0] + next[1])}.`,
-              en: `${kept.merges} merges done; the corpus is ${int(tokens)} tokens. Next: the most frequent pair ${show(next[0])} + ${show(next[1])} (${next[2]} times) → ${show(next[0] + next[1])}.`,
+              tr: `${index} birleştirme yapıldı. Sıradaki çift ${show(next[0])} + ${show(next[1])} (${next[2]} kez). Hangi satırlar değişecek?`,
+              en: `${index} ${index === 1 ? "merge" : "merges"} done. The next pair is ${show(next[0])} + ${show(next[1])} (${next[2]} times). Which rows will change?`,
             })
           : T({
-              tr: `${kept.merges} birleştirme yapıldı; derlem ${int(tokens)} token.`,
-              en: `${kept.merges} merges done; the corpus is ${int(tokens)} tokens.`,
+              tr: `${index} birleştirme yapıldı. Deney için belirlediğimiz sınıra ulaştık. Tabloda hâlâ birleştirilebilecek çiftler var.`,
+              en: `${index} merges done. We reached this demo’s limit. The table still contains pairs we could merge.`,
+            }),
+      }),
+      h("p", {
+        id: "e-bpe-change",
+        text: last
+          ? T({
+              tr: `${show(last[0])} + ${show(last[1])} → ${show(formed)}. Bu çift işaretli satırlarda ${counts.join(" + ")}${counts.length > 1 ? ` = ${drop}` : ""} kez birleşti. Toplam token sayısı ${tokens + drop} − ${drop} = ${tokens}.`,
+              en: `${show(last[0])} + ${show(last[1])} → ${show(formed)}. The highlighted rows contributed ${counts.join(" + ")}${counts.length > 1 ? ` = ${drop}` : ""} merges. Total tokens went from ${tokens + drop} to ${tokens} (−${drop}).`,
+            })
+          : T({
+              tr: `Başlangıçta her harf bir token. Kelimelerin tekrarlarını da sayınca toplam ${tokens} token var.`,
+              en: `Each letter starts as a token. Counting repeated words gives ${tokens} tokens in all.`,
             }),
       }),
     );
   };
-  const buttons = h(
-    "div",
-    { class: "rq-buttons" },
-    button(T({ tr: "Bir birleştirme", en: "One merge" }), () => {
-      kept.merges = Math.min(merges.length, kept.merges + 1);
-      draw();
-    }),
-    button(T({ tr: "Geri", en: "Back" }), () => {
-      kept.merges = Math.max(0, kept.merges - 1);
-      draw();
-    }),
-    button(T({ tr: "Baştan", en: "Start over" }), () => {
-      kept.merges = 0;
-      draw();
-    }),
-  );
-  draw();
+  const player = stepPlayer({
+    id: "e-bpe-player",
+    count: merges.length + 1,
+    startAt: 0,
+    initial: kept.merges,
+    interval: 2300,
+    paint: draw,
+  });
   return demo(
     head(T({ tr: "Altı kelimelik bir derlem (sayılarıyla):", en: "A corpus of six words (with their counts):" })),
-    buttons,
+    player.element,
     out,
     h("div", { class: "rq-pair" }, words, pairsBox),
     h("p", {
@@ -906,6 +916,8 @@ async function trainW2v(): Promise<void> {
   const k = kept.w2v;
   if (k.running) return;
   k.running = true;
+  k.frames = [];
+  k.selected = 0;
   onPage.w2v?.();
   const c = await corpus();
   const docs = c.docs.filter((d) => THREE.includes(d.branch));
@@ -934,16 +946,16 @@ async function trainW2v(): Promise<void> {
         .slice(0, 6)
         .forEach((i) => named.add(i));
     const near = neighbours(U, 30, v.words, probe, 5);
-    k.frame = {
+    k.frames.push({
       epoch: e + 1,
       loss,
       map: { points, named, selected: probe, neighbours: near.map((n) => n.index) },
       near: near.map((n) => n.word),
-    };
+    });
+    k.selected = e;
     onPage.w2v?.();
   }
   k.running = false;
-  k.trained = true;
   onPage.w2v?.();
 }
 
@@ -951,6 +963,8 @@ export function w2vDemo(): HTMLElement {
   const k = kept.w2v;
   const map = new ScatterMap(T({ tr: "Eğitilen kelimelerin haritası", en: "A map of the trained words" }), undefined, 320);
   const out = readout();
+  const replay = h("div");
+  let player: ReturnType<typeof stepPlayer> | undefined;
   const go = button("", () => void trainW2v());
   const host = demo(
     head(
@@ -960,17 +974,21 @@ export function w2vDemo(): HTMLElement {
       }),
     ),
     go,
+    replay,
     legend(THREE),
     map.wrap,
     out,
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Eğitim bitince turları yeniden oynatın. “beton” kelimesinin ilk ve son turdaki komşularını karşılaştırın. Komşular 30 boyutta kosinüs benzerliğiyle seçilir. Haritanın iki ekseni her turda yeniden hesaplandığı için noktaların ekranda izlediği yol yanıltıcı olabilir.",
+        en: "Replay the epochs after training. Compare the neighbours of “beton” in the first and last epochs. Neighbours are chosen by cosine similarity in 30 dimensions. The map’s two axes are recomputed each epoch, so a point’s path on the screen can be misleading.",
+      }),
+    }),
   );
-  const paint = () => {
-    go.disabled = k.running;
-    go.textContent = k.trained
-      ? T({ tr: "▶ Yeniden eğit", en: "▶ Train again" })
-      : T({ tr: "▶ Eğit (3 dal, 5 tur, birkaç saniye)", en: "▶ Train (3 branches, 5 epochs, a few seconds)" });
-    const f = k.frame;
-    if (!f) return;
+  const show = (index: number) => {
+    k.selected = index;
+    const f = k.frames[index];
     map.set(f.map);
     out.replaceChildren(
       h("p", {
@@ -980,6 +998,24 @@ export function w2vDemo(): HTMLElement {
         }),
       }),
     );
+  };
+  const paint = () => {
+    go.disabled = k.running;
+    go.textContent = k.running
+      ? T({ tr: "Eğitim sürüyor…", en: "Training…" })
+      : k.frames.length
+        ? T({ tr: "▶ Yeniden eğit", en: "▶ Train again" })
+        : T({ tr: "▶ Eğit (3 dal, 5 tur, birkaç saniye)", en: "▶ Train (3 branches, 5 epochs, a few seconds)" });
+    player?.stop();
+    replay.hidden = k.running || !k.frames.length;
+    map.wrap.hidden = !k.frames.length;
+    if (!k.frames.length) {
+      out.replaceChildren();
+      return;
+    }
+    if (k.running) return show(k.selected);
+    player = stepPlayer({ id: "e-w2v-player", count: k.frames.length, initial: k.selected, paint: show });
+    replay.replaceChildren(player.element);
   };
   onPage.w2v = paint;
   paint();

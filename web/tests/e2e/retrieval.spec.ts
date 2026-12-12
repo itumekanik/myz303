@@ -1,5 +1,64 @@
 import { expect, open, overflows, test } from "./fixtures";
 
+test("lesson motion: glossary links distinguish retrieval depth from the context window", async ({ page, errors }) => {
+  await open(page, "retrieval.html");
+  await page.locator("#glossary-btn").click();
+  await expect(page.locator("#g-context-window")).toContainText("20 token");
+  await expect(page.locator("#g-retrieval-k")).toContainText("k = 3");
+  await page.locator("#g-retrieval-k a.g-place").first().click();
+  await expect(page).toHaveURL(/retrieval\.html#deneme\/rr-score-trace$/);
+  await expect(page.locator("#rr-score-player")).toBeVisible();
+  await expect(page.locator(".katex-error")).toHaveCount(0);
+  void errors;
+});
+
+test("lesson motion: trace real passage scores, replay, and change the search", async ({ page, errors }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page, "retrieval.html#deneme/rr-score-trace");
+  const trace = page.locator("#rr-score-trace");
+  const counts = trace.locator(".step-count");
+  const play = trace.locator(".step-play");
+  const scores = trace.locator(".rr-score-number");
+  await expect(counts).toHaveText("Adım 1 / 5");
+  await expect(scores).toHaveText([/^0[.,]000$/, /^0[.,]000$/, /^0[.,]000$/]);
+  await play.press("ArrowRight");
+  await expect(trace.locator("[aria-current]")).toHaveText("k-17");
+  await expect(scores.nth(0)).not.toHaveText(/^0[.,]000$/);
+  await expect(scores.nth(1)).not.toHaveText(/^0[.,]000$/);
+  await expect(scores.nth(2)).toHaveText(/^0[.,]000$/);
+  await play.press("End");
+  await expect(trace.locator(".rr-included")).toHaveAttribute("data-passage", "P2");
+  await expect(scores.nth(2)).toHaveText(/^0[.,]000$/);
+  await expect(play).toHaveText("Yeniden oynat");
+  await play.click();
+  await expect(counts).toHaveText("Adım 1 / 5");
+  await expect(counts).toHaveText("Adım 2 / 5", { timeout: 8000 });
+  await play.click();
+  await expect(play).toHaveText("Oynat");
+  await page.locator('#lang-switch [data-lang="en"]').click();
+  await expect(counts).toHaveText("Step 2 of 5");
+  await expect(trace.locator("[aria-current]")).toHaveText("k-17");
+  await page.locator('#lang-switch [data-lang="tr"]').click();
+  await page.getByRole("button", { name: "ikinci okumada yer değiştirdi" }).click();
+  await expect(counts).toHaveText("Adım 1 / 6");
+  await play.press("End");
+  await expect(trace.locator(".rr-included")).toHaveAttribute("data-passage", "P1");
+  await page.locator("#rr-query").fill("K-42");
+  await page.locator("#rr-query").press("Enter");
+  await play.press("ArrowRight");
+  await expect(trace).toContainText("dizinde yok");
+  await play.press("End");
+  await expect(trace.locator(".rr-included")).toHaveCount(0);
+  await expect(trace).toContainText("Arama sonuç vermedi");
+  await expect(scores).toHaveText(["—", "—", "—"]);
+  await play.press("Home");
+  await expect(counts).toHaveText("Adım 1 / 3");
+  expect(await overflows(page)).toBe(false);
+  void errors;
+});
+
 test("retrieval: change the query, quote evidence or report that it is missing", async ({ page, errors }) => {
   await open(page, "retrieval.html");
   await expect(page.getByRole("heading", { name: "Benzer metin ne zaman kanıttır?" })).toBeVisible();

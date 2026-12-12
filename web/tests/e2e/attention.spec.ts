@@ -7,6 +7,41 @@ import { expect, open, overflows, test } from "./fixtures";
  * in "güçlü kolon [MASK] kiriş").
  */
 test.describe("chapter 7: attention", () => {
+  test("lesson motion: the selected attention row becomes a weighted sum", async ({ page, errors }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 320, height: 760 });
+    await open(page, "attention.html#ic-yapi/ai-motion");
+    const motion = page.locator("#ai-motion");
+    const cells = motion.locator(".motion-bars li");
+    const numbers = () => cells.evaluateAll((items) => items.map((item) => Number(item.getAttribute("data-value"))));
+    const next = motion.locator(".step-next");
+    await expect(motion).toHaveAttribute("data-stage", "values", { timeout: 60_000 });
+    const values = await numbers();
+    expect(values).toHaveLength(6);
+    await next.click();
+    await expect(motion).toHaveAttribute("data-stage", "scores");
+    const scores = await numbers();
+    const ex = scores.map((s) => Math.exp(s - Math.max(...scores)));
+    const sum = ex.reduce((a, b) => a + b);
+    await next.click();
+    const weights = await numbers();
+    weights.forEach((a, j) => expect(a).toBeCloseTo(ex[j] / sum, 10));
+    await page.locator('#lang-switch [data-lang="en"]').click();
+    await expect(motion).toHaveAttribute("data-stage", "weights");
+    await expect(motion.locator('[aria-current="step"]')).toHaveText("Softmax");
+    await next.click();
+    const products = await numbers();
+    products.forEach((v, j) => expect(v).toBeCloseTo(values[j] * weights[j], 10));
+    await next.click();
+    const total = products.reduce((a, b) => a + b);
+    expect((await numbers()).at(-1)).toBeCloseTo(total, 10);
+    await expect(motion.locator(".motion-equation")).toContainText(total.toFixed(3));
+    expect(await overflows(page)).toBe(false);
+    await motion.locator(".step-reset").click();
+    await expect(motion).toHaveAttribute("data-stage", "values");
+    void errors;
+  });
+
   test("theory: eight sections, and every demo computes on the page", async ({ page, errors }) => {
     test.setTimeout(180_000);
     await open(page, "attention.html");
@@ -293,6 +328,9 @@ test.describe("chapter 7: attention", () => {
     await expect(root.getByRole("heading", { name: "3. Sabit karışım ağırlıkları" })).toBeVisible();
     const weights = root.getByRole("list", { name: "Sabit ağırlıklar" }).locator(".at-word-w");
     await expect(weights).toHaveText(["0", "33", "33", "33"]);
+    await expect(root.locator("#ai-motion .motion-stages")).not.toContainText("Softmax");
+    await root.locator("#ai-player .step-next").click();
+    await expect(root.locator("#ai-motion .motion-bars strong")).toHaveText(["%0,0", "%33,3", "%33,3", "%33,3"]);
     void errors;
   });
 

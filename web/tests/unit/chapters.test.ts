@@ -44,7 +44,10 @@ describe("chapter discovery (scripts/chapters.mjs)", () => {
       ],
     );
     assert.ok(!("dir" in runtimeList(chapters)[0]));
-    for (const chapter of runtimeList(chapters)) assert.ok(chapter.route?.question.tr, chapter.id);
+    for (const chapter of runtimeList(chapters)) {
+      assert.ok(chapter.route?.question.tr, chapter.id);
+      assert.ok(chapter.route.motion?.title.tr && chapter.route.motion.title.en, chapter.id);
+    }
   });
 
   it("accepts a valid chapter.json", () => {
@@ -60,6 +63,20 @@ describe("chapter discovery (scripts/chapters.mjs)", () => {
     [{ ...ok, page: undefined }, /needs "page"/],
     [{ ...ok, page: { ...ok.page, tabs: ["nope"] } }, /tabs/],
     [{ ...ok, route: { question: ok.title, task: ok.title, takeaway: ok.title, answer: ok.title, tab: "math" } }, /route\.tab/],
+    [
+      {
+        ...ok,
+        route: {
+          question: ok.title,
+          task: ok.title,
+          takeaway: ok.title,
+          answer: ok.title,
+          tab: "theory",
+          motion: { tab: "theory", section: "", title: ok.title },
+        },
+      },
+      /route\.motion/,
+    ],
     [{ ...ok, route: { question: ok.title, task: ok.title, takeaway: ok.title, answer: ok.title, tab: "theory" } }, /route\.practice/],
     [{ ...ok, route: { question: ok.title, task: ok.title, takeaway: ok.title, answer: { tr: " ", en: "A" } } }, /route\.answer/],
   ];

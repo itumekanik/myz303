@@ -34,7 +34,7 @@ test.describe("chapter 4: yolo", () => {
     const nms = page.locator("#y-nms .yo-big");
     await expect(nms).toContainText("103 aday", { timeout: 90_000 });
     await expect(nms).toContainText("16 nesne");
-    await page.getByRole("button", { name: "Bir adım" }).click();
+    await page.locator("#y-nms-player .step-next").click();
     await expect(nms).toContainText("Adım 1/16");
     await page.getByRole("button", { name: "Sona git" }).click();
     await expect(nms).toContainText("Adım 16/16");
@@ -45,6 +45,32 @@ test.describe("chapter 4: yolo", () => {
     await expect(page.locator("#y-metrics .yo-big")).toContainText("AP50");
     await page.locator("#y-read .yo-slider input").fill("1");
     await expect(page.locator("#y-read .yo-big")).toContainText("dışarı");
+    void errors;
+  });
+
+  test("lesson motion: NMS accounts for every candidate, rewinds and restarts after a threshold change", async ({ page, errors }) => {
+    test.setTimeout(120_000);
+    await open(page, "yolo.html#teori/y-nms");
+    const demo = page.locator("#y-nms");
+    await demo.locator(".yo-gate button").click();
+    const player = demo.locator("#y-nms-player");
+    const tally = demo.locator("#y-nms-tally");
+    await expect(tally).toHaveText("103 aday = 0 tutulan + 0 elenen + 103 bekleyen", { timeout: 90_000 });
+    await player.locator(".step-play").click();
+    await expect(player).toHaveAttribute("data-playing", "true");
+    await expect(tally).not.toContainText("= 0 tutulan");
+    await player.locator(".step-play").click();
+    await expect(player).toHaveAttribute("data-playing", "false");
+    await player.locator(".step-reset").click();
+    await player.locator(".step-next").click();
+    await expect(demo.locator("#y-nms-evidence")).toContainText("kutu IoU");
+    await player.locator(".step-next").press("End");
+    await expect(tally).toHaveText("103 aday = 16 tutulan + 87 elenen + 0 bekleyen");
+    await player.locator(".step-prev").click();
+    await expect(tally).toContainText("15 tutulan");
+    await demo.locator(".yo-slider input").nth(1).fill("0.3");
+    await expect(tally).toHaveText("103 aday = 0 tutulan + 0 elenen + 103 bekleyen");
+    await expect(player).toHaveAttribute("data-playing", "false");
     void errors;
   });
 

@@ -614,6 +614,7 @@ export function scrollWhenReady({ y = null, section = null, smooth = false, flas
       if (target && target.getClientRects().length) {
         finish();
         if (startY !== null && Math.abs(window.scrollY - startY) > 40) return;   // the reader went on meanwhile
+        if (target.matches("details[data-expand-on-jump]")) target.open = true;
         target.scrollIntoView({ behavior: scrollMode(smooth), block: "start" });
         if (focus) {   // keyboard users continue from the place they jumped to
           if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
@@ -661,7 +662,7 @@ export function scrollWhenReady({ y = null, section = null, smooth = false, flas
 export function navigate(tab, section = null, { replace = false } = {}) {
   if (!TABS[tab] || (tab === nav.tab && !section)) return;
   if (tab === nav.tab && section === nav.section) {   // already here: back to its start, no new history step
-    scrollWhenReady({ section, smooth: true });
+    scrollWhenReady({ section, smooth: true, focus: !glossaryOpenNow() });
     return;
   }
   history.replaceState({ ...history.state, tab: nav.tab, scroll: window.scrollY }, "");   // where Back returns
@@ -815,11 +816,18 @@ function renderLessonRoute() {
     "data-go": `${route.tab}:${route.section ?? ""}`,
     text: L({ tr: "Deneyi aç →", en: "Open the experiment →" }),
   });
+  const motion = route.motion;
+  const actions = h("div", { class: "lesson-actions" }, task);
+  if (motion) actions.append(h("a", {
+    class: "lesson-motion",
+    href: hashFor(motion.tab, motion.section),
+    "data-go": `${motion.tab}:${motion.section}`,
+  }, h("span", { "aria-hidden": "true", text: "▶" }), L(motion.title)));
   panel.replaceChildren(
-    h("div", {},
+    h("div", { class: "lesson-question" },
       h("h2", { id: "lesson-route-title", text: L(route.question) }),
       h("p", { text: L(route.task) })),
-    task,
+    actions,
   );
   panel.hidden = false;
 }
@@ -863,6 +871,10 @@ window.addEventListener("DOMContentLoaded", () => {
  * name them too; lesson tabs add their own sections when they start.
  */
 export const PLACE_TITLES = {
+  "rr-generation": { tr: "Kaynaklar ve bağlam penceresi", en: "Sources and the context window" },
+  "rr-score-trace": { tr: "Pasaj puanları", en: "Passage scores" },
+  "ai-motion": { tr: "Bir dikkat satırının hesabı", en: "Computing one attention row" },
+  "gt-next-motion": { tr: "Görünür girdiler ve hedef", en: "Visible inputs and target" },
   // Chapter 1: Theory, Math and Coding sections of perceptron.html
   "p-intro": { tr: "Perceptron: öğrenen ilk yapay nöron", en: "The perceptron: the first artificial neuron that learns" },
   "p-neuron": { tr: "Bir perceptron nasıl karar verir?", en: "How does a perceptron decide?" },

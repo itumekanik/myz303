@@ -18,6 +18,7 @@ import { $, PLACE_TITLES, clamp, cssVar, fmtNum, fmtPct, h, hexToRgb, hideTip, l
 import { termify } from "../../shared/glossary/terms.js";
 import { NET } from "../../engines/net.js";
 import { KIT } from "../../shared/kit.js";
+import { stepPlayer } from "../../shared/step-player.ts";
 import { sci } from "../../shared/plots.ts";
 import { BACKPROP_START } from "./backprop-example.ts";
 import { OVERFIT, advanceOverfit, startOverfit, truth } from "./overfit.ts";
@@ -114,8 +115,8 @@ const TEXT = {
       en: R`Gradient descent asks for \(\partial L / \partial w\) for every weight: with many weights we write the derivative like this, "if only \(w\) changes a little and the other weights stay fixed, how much does the loss change?" (a partial derivative). At the output layer that is easy. But how much does a hidden weight affect the loss? Its effect passes along a chain: \(w_{11} \to z_1 \to h_1 \to z_o \to \hat y \to L\) (\(z_o\) is the output neuron's sum). The [[chain-rule|chain rule]] says that if \(a\) affects \(b\) and \(b\) affects \(c\), then \(\frac{\partial c}{\partial a} = \frac{\partial c}{\partial b}\cdot\frac{\partial b}{\partial a}\): the local derivatives along the chain multiply.` },
     p2: { tr: R`[[backprop|Geri yayılım]] bunu düzenli bir sırayla yapar. Önce [[forward-pass|ileri hesapta]] her nöronun değeri bulunur. Sonra kayıptan başlayarak geriye doğru her nöronun hata sinyali \(\delta = \partial L/\partial z\) hesaplanır: bir nöronun \(\delta\)'sı, sonraki katmanın \(\delta\)'larının ağırlıklarla toplanıp nöronun kendi eğimiyle çarpılmasıdır. Her ağırlığın gradyanı da girdisiyle hedef nöronun \(\delta\)'sının çarpımıdır.`,
       en: R`[[backprop|Backpropagation]] does this in an orderly way. First the [[forward-pass|forward pass]] finds the value of every neuron. Then, starting from the loss and going backwards, it computes every neuron's error signal \(\delta = \partial L/\partial z\): a neuron's \(\delta\) is the next layer's \(\delta\)s summed through the weights, times the neuron's own slope. And every weight's gradient is its input times the \(\delta\) of the neuron it feeds.` },
-    p3: { tr: R`Sağda bir örnek için hesabın tamamını adım adım izleyin: mavi sayılar ileri hesabın değerleri, turuncu sayılar gradyanlar (yukarıdaki çarpımın altındaki etiketler bu adımların adlarıdır). Son adımda bütün ağırlıklar aynı anda güncellenir ve aynı örneğin kaybı azalır. Gitmeden önce tahmin edin: \(\mathbf x = (1, 0)\) örneğinde hangi gizli ağırlıkların gradyanı 0 çıkacak? Sonra \(y = 0\) olan bir örnek seçin: \(\delta_o\)'nun işareti ne oluyor?`,
-      en: R`On the right, follow the whole computation for one example, step by step: blue numbers are values of the forward pass, orange numbers are gradients (the labels under the product above are the names of these steps). In the last step every weight is updated at once and the loss on the same example goes down. Before you start, predict: for the example \(\mathbf x = (1, 0)\), which hidden weights will get a zero gradient? Then pick an example with \(y = 0\): what is the sign of \(\delta_o\)?` },
+    p3: { tr: R`<b>Bir örneği izleyin.</b> \((1,0)\) için önce ikinci girdiye bağlı ağırlıkların gradyanını tahmin edin. <b>Oynat</b> ile ileri hesabı, ardından geri yayılımı izleyin. Mavi sayılar ağın hesapladığı değerleri, turuncu sayılar gradyanları gösterir. Son adımda seçili örneğin kaybı ile dört örneğin ortalamasını karşılaştırın. Sonra \((0,0)\) örneğini deneyin. Hangi parametreler hâlâ değişebilir?`,
+      en: R`<b>Trace one example.</b> For \((1,0)\), predict the gradients of the weights connected to the second input. Press <b>Play</b> to follow the forward pass and then backpropagation. Blue numbers show the forward values and orange numbers show gradients. At the last step compare the loss on this example with the mean across all four. Now try \((0,0)\). Which parameters can still change?` },
     model: { tr: R`<b>Neden geriye?</b> Gradyanları sondan başa hesaplamak her ara sonucu bir kez kullanır: geri hesabın maliyeti, ağırlık sayısı ne olursa olsun, yaklaşık iki ileri hesap kadardır (Matematik, 4. kısım). Her ağırlığı tek tek oynatıp kaybı yeniden ölçmek (sayısal türev) ise en az ağırlık sayısı kadar ileri hesap ister: SimpleCNN için 582 bin.`,
       en: R`<b>Why backwards?</b> Computing the gradients from the end to the start uses every intermediate result once: the backward pass costs about two forward passes, whatever the number of weights (Math, section 4). Nudging each weight in turn and measuring the loss again (a numerical derivative) would take at least as many forward passes as there are weights: 582 thousand for SimpleCNN.` },
   },
@@ -127,8 +128,8 @@ const TEXT = {
       en: R`Add neurons: more steps, finer detail. The [[universal-approximation|universal approximation theorem]] (Cybenko 1989, Hornik 1991) makes this precise: a network with one hidden layer can, with enough neurons, approximate any continuous function on a closed and bounded region (a compact set; in one dimension, a closed interval) as closely as we like.` },
     p3: { tr: R`Ama teorem kaç nöron gerektiğini ya da gradyan inişinin o ağırlıkları bulacağını söylemez. Pratikte derin (çok katmanlı) ağlar aynı işi çoğu zaman çok daha az nöronla yapar. Ayrıca eğitim noktalarına mükemmel uymak, yeni noktalarda iyi [[generalization|genelleme]] demek değildir.`,
       en: R`But the theorem does not say how many neurons it takes, or that gradient descent will find those weights. In practice deep (many-layer) networks often do the same job with far fewer neurons. And fitting the training points perfectly does not mean good [[generalization|generalization]] to new points.` },
-    model: { tr: R`<b>Deneyin</b> (her seferinde önce tahmin edin, sonra eğitin): <b>Tepe</b>'yi seçip \(H = 1\) ve \(H = 2\) ile eğitin. Bir nöron neden yetmiyor da iki nöron yetiyor? (Biri yukarı, biri aşağı iki yumuşak basamak bir tepe yapar; Matematik, 6. kısım.) <b>Basamak</b>'ta \(H = 1\) yapın: tek nöronun kendisi basamak olur ve eğitim sürdükçe dikleşir. <b>Dalga</b>'da \(H = 1\)'den başlayıp artırın: kaç nörondan sonra iyi uyuyor?`,
-      en: R`<b>Try it</b> (each time, predict first, then train): pick the <b>Bump</b> and train with \(H = 1\) and \(H = 2\). Why is one neuron not enough while two are? (Two soft steps, one up and one down, make a bump; Math, section 6.) For the <b>Step</b>, set \(H = 1\): the single neuron itself becomes the step and gets steeper the longer it trains. For the <b>Wave</b>, start at \(H = 1\) and go up: from how many neurons on is the fit good?` },
+    model: { tr: R`<b>Tepe</b> hedefini 1 ve 2 nöronla deneyin. Tek bir tanh eğrisi önce yükselip sonra alçalabilir mi? İki nöronun katkısını izleyin. <b>Basamak</b> hedefinde ise tanh dikleşebilir ama sürekli kalır. 2 ve 3 nöronu aynı epoch sonunda karşılaştırın. H değişince başlangıç ağırlıkları da değişir. Daha geniş ağın temsil gücü artar, fakat eğitim aynı sürede daha düşük kayba ulaşamayabilir.`,
+      en: R`Try the <b>Bump</b> with 1 and 2 neurons. Can one tanh curve rise and then fall? Watch how the two contributions combine. For the <b>Step</b>, tanh can get steeper but stays continuous. Compare 2 and 3 neurons after the same number of epochs. Changing H also changes the initial weights. A wider network can represent more functions, but training may finish with higher loss in the same number of epochs.` },
   },
   general: {
     h: PLACE_TITLES["ml-general"],
@@ -552,7 +553,7 @@ function bpSteps(c, p, eta) {
   return [
     { title: { tr: "Başlangıç: ağırlıklar ve örnek", en: "Start: the weights and the example" },
       tex: R`\mathbf x = (${c.x[0]},\ ${c.x[1]}),\quad y = ${c.y}`,
-      why: { tr: "Bir eğitim örneği ve ağın şu anki ağırlıkları. İleri'ye basarak hesabı adım adım ilerletin.", en: "One training example and the network's current weights. Press Next to go through the computation step by step." } },
+      why: { tr: "Oynat’a basın veya İleri ile tek adım gidin. Mavi oklar tahmine, turuncu oklar gradyanlara giden yolu gösterir. Uygula’ya basana kadar ağırlıklar sabit kalır.", en: "Press Play or take one step with Next. Blue arrows trace the prediction and orange arrows trace the gradients. The weights stay fixed until you press Apply." } },
     { title: { tr: "İleri 1: gizli nöronların toplamı", en: "Forward 1: the hidden neurons' sums" },
       tex: j2((j) => R`z_${j + 1} = w_{${j + 1}1}x_1 + w_{${j + 1}2}x_2 + b_${j + 1} = ${tx(c.z[j], 3)}`),
       why: { tr: "Her gizli nöron, perceptron gibi, girdilerin ağırlıklı toplamını alır.", en: "Each hidden neuron takes the weighted sum of the inputs, like a perceptron." } },
@@ -584,57 +585,62 @@ function bpSteps(c, p, eta) {
       why: { tr: "Zincir kuralı: sigmoid'in eğimiyle çarp. σ'(z) = σ(z)(1 − σ(z)) en fazla 0,25: ağırlıklar büyük değilse hata geriye giderken küçülür.", en: "The chain rule: multiply by the sigmoid's slope. σ'(z) = σ(z)(1 − σ(z)) is at most 0.25: if the weights are not large, the error shrinks as it goes back." } },
     { title: { tr: "Geri 5: gizli ağırlıkların gradyanı", en: "Backward 5: the gradients of the hidden weights" },
       tex: R`\frac{\partial L}{\partial w_{ji}} = \delta_j\, x_i:\quad ${tx(c.gW[0][0], 4)},\ ${tx(c.gW[0][1], 4)},\ ${tx(c.gW[1][0], 4)},\ ${tx(c.gW[1][1], 4)}`,
-      why: { tr: "Aynı kural: girdi × δ. Girdisi 0 olan ağırlıkların gradyanı 0: bu örnek onları değiştirmez.", en: "The same rule: input × δ. Weights whose input is 0 get a zero gradient: this example does not change them." } },
-    { title: { tr: "Güncelleme", en: "The update" },
+      why: { tr: "Her ağırlık için ilgili girdiyi δ ile çarpın. Girdi sıfırsa gradyan da sıfırdır. Bias için çarpan her zaman 1’dir. Sıfır girdilerle bile bias değişebilir.", en: "For each weight multiply its input by δ. A zero input gives a zero gradient. A bias always has a multiplier of 1, so it can change even with zero inputs." } },
+    { title: { tr: "Güncellemeyi önizle", en: "Preview the update" },
       tex: R`\theta \leftarrow \theta - \eta\,\frac{\partial L}{\partial \theta}\ \ (\eta = ${tx(eta, 1)}):\qquad \hat y = ${tx(c.yh, 3)} \to ${tx(c2.yh, 3)},\quad L = ${tx(c.loss, 3)} \to ${tx(c2.loss, 3)}`,
-      why: { tr: "Bütün ağırlıklar aynı anda, gradyanlarının tersine biraz kaydırılır. Aynı örnekle yeniden hesaplayınca kayıp azaldı. Uygula'ya basarak yeni ağırlıklarla devam edebilirsiniz. Eğitimde örnekler sırayla ya da batch'ler hâlinde kullanılır; hep aynı örnekle tekrarlarsanız ağ yalnızca onu öğrenir, bu yüzden örnekler arasında sırayla dolaşın.", en: "All the weights move at once, a little against their gradients. Computing the same example again, the loss is lower. Press Apply to continue with the new weights. Training uses the examples in turn or in batches; if you repeat with the same example, the network learns only that one, so go through the examples in turn." } },
+      why: { tr: "Her parametrenin eski değerinden öğrenme oranı ile gradyanının çarpımını çıkarın. Son sütun bu değişiklikleri birlikte uygularsanız alacağınız değerleri gösterir.", en: "For each parameter subtract its gradient times the learning rate from its old value. The final column previews what you would get by applying all these changes together." } },
   ];
 }
 
 function buildBackpropDemo() {
   const host = h("div", { class: "pc-demo" });
   const exSeg = segmented(XOR.map((d, i) => [String(i), `x = (${d.x[0]}, ${d.x[1]}), y = ${d.y}`]), String(BP.ex),
-    (v) => { BP.ex = Number(v); BP.k = 0; update(); }, L({ tr: "Örnek", en: "Example" }));
+    (v) => { BP.ex = Number(v); player.go(0); }, L({ tr: "Örnek", en: "Example" }));
   exSeg.classList.add("seg-wrap");
   const diagram = h("div", { class: "ml-bp-diagram" });
   const stepTitle = h("div", { class: "ml-bp-title" });
-  const counter = h("span", { class: "m-derive-count" });
   const texBox = h("div", { class: "pc-live ml-bp-tex" });
   const why = h("p", { class: "m-why" });
-  const prev = button(L({ tr: "← Geri", en: "← Back" }));
-  const next = button(L({ tr: "İleri →", en: "Next →" }), "btn primary");
+  const comparison = h("p", { class: "m-why", id: "ml-bp-comparison" });
   const apply = button(L({ tr: "Uygula ve yeni tur", en: "Apply and go again" }));
-  const reset = button(L({ tr: "Ağırlıkları sıfırla", en: "Reset the weights" }));
+  const reset = button(L({ tr: "İlk ağırlıklara dön", en: "Restore initial weights" }));
   const table = h("div", { class: "ml-bp-table" });
+  const player = stepPlayer({ id: "ml-bp-steps", count: BP_SHOW.upd + 1, initial: BP.k, interval: 3600, paint: update });
   host.append(h("div", { class: "t-controls" }, exSeg), diagram,
-    h("div", { class: "ml-bp-step" }, h("div", { class: "ml-bp-head" }, stepTitle, counter), texBox, why),
-    h("div", { class: "t-controls" }, prev, next, apply, reset), table);
-  prev.addEventListener("click", () => { BP.k = Math.max(0, BP.k - 1); update(); });
-  next.addEventListener("click", () => { BP.k = Math.min(BP_SHOW.upd, BP.k + 1); update(); });
+    player.element, h("div", { class: "ml-bp-step" }, stepTitle, texBox, why, comparison),
+    h("div", { class: "t-controls" }, apply, reset), table);
   apply.addEventListener("click", () => {
     const d = XOR[BP.ex];
     BP.p = bpUpdated(BP.p, bpCompute(BP.p, d.x, d.y), BP.eta);
-    BP.k = 0;
-    update();
+    player.go(0);
+    player.element.querySelector(".step-play").focus({ preventScroll: true });
   });
-  reset.addEventListener("click", () => { resetBp(); update(); });
+  reset.addEventListener("click", () => { resetBp(); player.go(0); });
 
-  function update() {
+  function update(index) {
+    BP.k = index;
     const d = XOR[BP.ex];
     const c = bpCompute(BP.p, d.x, d.y);
     const steps = bpSteps(c, BP.p, BP.eta);
     const s = steps[BP.k];
     stepTitle.textContent = L(s.title);
-    counter.textContent = L({ tr: `${BP.k} / ${steps.length - 1}`, en: `${BP.k} of ${steps.length - 1}` });
     texBox.textContent = `\\(\\displaystyle ${s.tex}\\)`;
     why.innerHTML = termify(L(s.why));
-    prev.disabled = BP.k === 0;
-    next.disabled = BP.k === BP_SHOW.upd;
     apply.hidden = BP.k !== BP_SHOW.upd;
+    comparison.hidden = apply.hidden;
+    if (!comparison.hidden) {
+      const next = bpUpdated(BP.p, c, BP.eta);
+      const mean = (p) => XOR.reduce((sum, { x, y }) => sum + bpCompute(p, x, y).loss, 0) / XOR.length;
+      const single = `${nf(c.loss, 3)} → ${nf(bpCompute(next, d.x, d.y).loss, 3)}`;
+      const all = `${nf(mean(BP.p), 3)} → ${nf(mean(next), 3)}`;
+      comparison.textContent = L({
+        tr: `Seçili örneğin kaybı ${single}. Dört XOR örneğinin ortalama kaybı ${all}. Tek örnekteki iyileşme, ortalamanın da düşeceğini garanti eder mi?`,
+        en: `Selected example loss ${single}. Mean loss over all four XOR examples ${all}. Does improving one example guarantee a lower mean?`,
+      });
+    }
     diagram.replaceChildren(bpDiagram(c, BP.p, BP.k));
     table.replaceChildren(bpTable(c, BP.p, BP.k));
   }
-  update();
   return host;
 }
 
@@ -645,7 +651,17 @@ function bpDiagram(c, p, k) {
   }[k] || [];
   const pos = { x1: [52, 70], x2: [52, 200], h1: [222, 70], h2: [222, 200], o: [392, 135], L: [496, 135] };
   const root = svg("svg", { viewBox: "0 0 540 270", class: "ml-net-svg ml-bp-svg", role: "img", "aria-label": L({ tr: "Geri yayılım şeması", en: "Backpropagation diagram" }) });
-  const backEdges = k >= BP_SHOW.dh;
+  // The loss reaches each hidden unit through its own output weight. Show both
+  // paths explicitly, and stop at the weight when computing its gradient.
+  const flow = (a, b, back, t = back ? 0.28 : 0.72) => {
+    const [x, y] = pos[a];
+    const dx = pos[b][0] - x, dy = pos[b][1] - y;
+    const angle = Math.atan2(dy, dx) * 180 / Math.PI + (back ? 180 : 0);
+    const color = back ? "var(--series-2)" : "var(--series-1)";
+    root.append(svg("path", { "data-flow": back ? "backward" : "forward",
+      transform: `translate(${x + t * dx} ${y + t * dy}) rotate(${angle})`,
+      d: "M -10 -6 L 4 0 L -10 6 Z", fill: color, stroke: "var(--surface)", "stroke-width": 1.5 }));
+  };
   const edge = (a, b, w, gradient, at) => {
     const [x1, y1] = pos[a];
     const [x2, y2] = pos[b];
@@ -654,6 +670,9 @@ function bpDiagram(c, p, k) {
     const ly = y1 + (y2 - y1) * at;
     root.append(svgText(lx, ly - 6, nf(w), "ml-edge-label", "middle"));
     if (gradient != null) root.append(svgText(lx, ly + 13, nf(gradient, 3), "ml-grad", "middle"));
+    if (k === (b === "o" ? BP_SHOW.zo : BP_SHOW.z)) flow(a, b, false);
+    if (k === (b === "o" ? BP_SHOW.gv : BP_SHOW.gW)) flow(a, b, true, at + 0.06);
+    if (k === BP_SHOW.dh && b === "o") flow(a, b, true);
   };
   const gW = show("gW") ? c.gW : null;
   const gv = show("gv") ? c.gv : null;
@@ -661,7 +680,8 @@ function bpDiagram(c, p, k) {
   edge("x1", "h2", p.W[1][0], gW?.[1][0], 0.27); edge("x2", "h2", p.W[1][1], gW?.[1][1], 0.6);
   edge("h1", "o", p.v[0], gv?.[0], 0.5); edge("h2", "o", p.v[1], gv?.[1], 0.5);
   root.append(svg("line", { x1: pos.o[0] + 26, y1: 135, x2: pos.L[0] - 22, y2: 135, class: "ml-edge" }));
-  if (backEdges) root.append(svg("path", { d: "M 470 160 C 430 240, 300 250, 245 222", class: "ml-back-arrow" }));
+  if (k === BP_SHOW.loss) flow("o", "L", false, 0.60);
+  if (k === BP_SHOW.dzo) flow("o", "L", true, 0.44);
   const node = (key, label, above, below, bias) => {
     const [x, y] = pos[key];
     const r = key === "L" ? 20 : 26;

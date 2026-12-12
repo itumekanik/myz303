@@ -108,6 +108,8 @@ export function loadModels(): Promise<Loaded> {
 export interface Line {
   values: ArrayLike<number>;
   style: keyof typeof STYLE;
+  /** Override the colour's default model name when comparing two inputs to the same model. */
+  label?: string;
   /** draw only up to this sample (a line that is still being drawn) */
   upTo?: number;
 }
@@ -194,7 +196,7 @@ export class SeriesPlot {
             i < shown[k]
               ? [
                   {
-                    label: this.lines.length === 1 ? this.o.label : T(names[line.style]),
+                    label: line.label ?? (this.lines.length === 1 ? this.o.label : T(names[line.style])),
                     value: `${line.values[i] === -Infinity ? "−∞" : nf(line.values[i], 5)} ${this.o.unit}`.trim(),
                   },
                 ]

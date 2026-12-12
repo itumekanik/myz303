@@ -6,6 +6,7 @@
  * only when the reader asks. Once one demo has run the model, the others start by themselves.
  */
 import { fmtNum, fmtPct, h, paint } from "../../shared/core.js";
+import { stepPlayer } from "../../shared/step-player.ts";
 import type { Text } from "../../shared/chapters.ts";
 import { unpack } from "../../engines/data.ts";
 import { aboveConfidence, anchorOf, boxIou, candidate, STRIDES, type Box, type Candidate } from "../../engines/yolo/detect.ts";
@@ -664,27 +665,38 @@ function nmsSteps(sorted: Candidate[], iou: number): NmsStep[] {
   return steps;
 }
 
+// The language switch rebuilds the theory tab. Keep the same thresholds and frame.
+const nmsState = { conf: 0.25, iou: 0.7, at: 0 };
+
 export function nmsDemo(): HTMLElement {
   const view = new TileView(T({ tr: "Adaylar ve NMS", en: "Candidates and NMS" }));
   const status = h("p", { class: "yo-big", "aria-live": "polite" });
+  const tally = h("strong", { id: "y-nms-tally" });
+  const evidence = h("p", { class: "sub", id: "y-nms-evidence" });
+  const controls = h("div");
+  const end = h("button", { type: "button", class: "btn small", text: T({ tr: "Sona git", en: "To the end" }) });
+  let player: ReturnType<typeof stepPlayer>;
+  end.addEventListener("click", () => player.go(steps.length));
   let run: Run | null = null;
-  let conf = 0.25;
-  let iou = 0.7;
   let above: Candidate[] = [];
   let steps: NmsStep[] = [];
-  let at = 0;
-  const recompute = () => {
+  const recompute = (initial = 0) => {
     if (!run) return;
-    above = aboveConfidence(run.seg.head, NC, conf);
-    steps = nmsSteps(above, iou);
-    at = Math.min(at, steps.length);
+    player?.stop();
+    above = aboveConfidence(run.seg.head, NC, nmsState.conf);
+    steps = nmsSteps(above, nmsState.iou);
+    player = stepPlayer({ id: "y-nms-player", count: steps.length + 1, startAt: 0, initial, interval: 1700, paint: draw });
+    controls.replaceChildren(player.element);
+    end.disabled = !steps.length;
   };
   const toImage = (b: readonly number[]): Box => {
     const lb = run!.seg.letterbox;
     return [(b[0] - lb.left) / lb.gain, (b[1] - lb.top) / lb.gain, (b[2] - lb.left) / lb.gain, (b[3] - lb.top) / lb.gain];
   };
-  const draw = () => {
+  const draw = (at: number) => {
     if (!run) return;
+    nmsState.at = at;
+    const { conf, iou } = nmsState;
     const kept = steps.slice(0, at).map((s) => s.kept);
     const removed = steps.slice(0, at).flatMap((s) => s.removed);
     const decided = new Set([...kept, ...removed]);
@@ -703,24 +715,38 @@ export function nmsDemo(): HTMLElement {
         ],
       },
     ]);
-    const base = T({
-      tr: `Skoru ${nf(conf, 2)}'i geçen ${above.length} aday.`,
-      en: `${above.length} candidates score above ${nf(conf, 2)}.`,
+    tally.textContent = T({
+      tr: `${above.length} aday = ${kept.length} tutulan + ${removed.length} elenen + ${waitingBoxes.length} bekleyen`,
+      en: `${above.length} candidates = ${kept.length} kept + ${removed.length} removed + ${waitingBoxes.length} waiting`,
     });
-    status.textContent = last
-      ? `${base} ${T({
-          tr: `Adım ${at}/${steps.length}: kalanların en yükseği (${T(SEG_CLASSES[last.kept.cls])}, ${nf(last.kept.score, 2)}) tutuldu; onunla IoU'su ${nf(iou, 2)}'yi aşan ${last.removed.length} aday silindi. Şimdiye kadar ${at} nesne.`,
-          en: `Step ${at}/${steps.length}: the best of those left (${T(SEG_CLASSES[last.kept.cls])}, ${nf(last.kept.score, 2)}) is kept; ${last.removed.length} candidates overlapping it by IoU above ${nf(iou, 2)} are removed. ${at} objects so far.`,
-        })}`
-      : `${base} ${T({ tr: `NMS sonunda ${steps.length} nesne kalacak. "Bir adım"a basın.`, en: `NMS will leave ${steps.length} objects. Press "One step".` })}`;
-  };
-  const button = (label: string, fn: () => void) => {
-    const b = h("button", { type: "button", class: "btn small", text: label });
-    b.addEventListener("click", () => {
-      fn();
-      draw();
+    if (!last) {
+      status.textContent = T({
+        tr: `${above.length} aday ${nf(conf, 2)} güven eşiğini geçti. NMS sonunda ${steps.length} nesne kalacak.`,
+        en: `${above.length} candidates passed the ${nf(conf, 2)} confidence threshold. NMS will leave ${steps.length} objects.`,
+      });
+      evidence.textContent = above.length
+        ? T({
+            tr: "İlk adımda en yüksek puanlı kutuyu tutun. Onunla aynı sınıftaki hangi kutular elenecek?",
+            en: "Start by keeping the highest-scoring box. Which boxes of its class will drop out?",
+          })
+        : T({ tr: "Aday görmek için güven eşiğini düşürün.", en: "Lower the confidence threshold to see candidates." });
+      return;
+    }
+    const name = T(SEG_CLASSES[last.kept.cls]);
+    status.textContent = T({
+      tr: `Adım ${at}/${steps.length} · En yüksek puanlı aday tutuldu (${name}, ${nf(last.kept.score, 3)}). Bu adımda ${last.removed.length} kutu elendi.`,
+      en: `Step ${at}/${steps.length} · Kept the highest-scoring candidate (${name}, ${nf(last.kept.score, 3)}). Removed ${last.removed.length} boxes in this step.`,
     });
-    return b;
+    const other = last.removed[0];
+    evidence.textContent = other
+      ? T({
+          tr: `Örneğin ${nf(other.score, 3)} puanlı ${name} kutusu elendi. Seçilen kutuyla aynı sınıfta ve kutu IoU değeri ${nf(boxIou(last.kept.box, other.box), 4)} ile ${nf(iou, 2)} eşiğini aşıyor.`,
+          en: `For example, the ${name} box scoring ${nf(other.score, 3)} was removed. It has the same class and its box IoU with the chosen box is ${nf(boxIou(last.kept.box, other.box), 4)}, above ${nf(iou, 2)}.`,
+        })
+      : T({
+          tr: `Bekleyenler arasında bu kutuyla aynı sınıfta olup kutu IoU değeri ${nf(iou, 2)} eşiğini aşan aday yok.`,
+          en: `No remaining candidate of this class has box IoU above ${nf(iou, 2)} with the chosen box.`,
+        });
   };
   const body = h(
     "div",
@@ -733,13 +759,11 @@ export function nmsDemo(): HTMLElement {
         0.05,
         0.9,
         0.05,
-        conf,
+        nmsState.conf,
         (v) => nf(v, 2),
         (v) => {
-          conf = v;
-          at = 0;
+          nmsState.conf = v;
           recompute();
-          draw();
         },
       ),
       range(
@@ -747,23 +771,16 @@ export function nmsDemo(): HTMLElement {
         0.3,
         0.95,
         0.05,
-        iou,
+        nmsState.iou,
         (v) => nf(v, 2),
         (v) => {
-          iou = v;
-          at = 0;
+          nmsState.iou = v;
           recompute();
-          draw();
         },
       ),
     ),
-    h(
-      "div",
-      { class: "t-controls" },
-      button(T({ tr: "Baştan", en: "Restart" }), () => (at = 0)),
-      button(T({ tr: "Bir adım", en: "One step" }), () => (at = Math.min(steps.length, at + 1))),
-      button(T({ tr: "Sona git", en: "To the end" }), () => (at = steps.length)),
-    ),
+    controls,
+    h("div", { class: "t-controls" }, tally, end),
     view.canvas,
     h(
       "div",
@@ -778,17 +795,23 @@ export function nmsDemo(): HTMLElement {
       h(
         "span",
         { class: "yo-key" },
+        h("i", { style: "border: 2px solid #00e5ff" }),
+        T({ tr: "bu adımda tutulan", en: "kept in this step" }),
+      ),
+      h(
+        "span",
+        { class: "yo-key" },
         h("i", { style: `border: 2px dashed ${css(MATCH_RGB.wrong)}` }),
         T({ tr: "bu adımda silinen", en: "removed in this step" }),
       ),
     ),
     status,
+    evidence,
   );
   return demo(
     needsModel(MAIN_TILE, body, (r) => {
       run = r;
-      recompute();
-      draw();
+      recompute(nmsState.at);
     }),
   );
 }

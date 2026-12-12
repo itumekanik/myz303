@@ -8,6 +8,11 @@
   "title": { "tr": "Tokenizasyon ve gömmeler", "en": "Tokenization and embeddings" },
   "sub": { "tr": "İnşaat mühendisliği metinlerinden kelime vektörlerine", "en": "From civil engineering texts to word vectors" },
   "route": {
+    "motion": {
+      "tab": "theory",
+      "section": "e-bpe",
+      "title": { "tr": "BPE’nin parçaları nasıl birleştirdiğini izle", "en": "Watch BPE merge pieces" }
+    },
     "question": {
       "tr": "Bir kelime her zaman tek bir sayıyla mı gösterilir?",
       "en": "Is a word always represented by one ID?"

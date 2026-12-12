@@ -52,6 +52,12 @@ export function validateChapter(c, folder) {
         if (!isText(text) || !text.tr.trim() || !text.en.trim()) fail(`"route.${key}" must have text in both languages`);
       }
       if (!p.tabs.includes(c.route.tab)) fail(`"route.tab" must be one of this chapter's tabs`);
+      const motion = c.route.motion;
+      if (
+        motion !== undefined &&
+        (!p.tabs.includes(motion?.tab) || !/^[a-z][a-z0-9-]*$/.test(motion.section ?? "") || !isText(motion.title))
+      )
+        fail(`"route.motion" needs a tab, a section and a bilingual link title`);
       if (!p.tabs.includes("practice") || !/^[a-z][a-z0-9-]*$/.test(c.route.practice ?? ""))
         fail(`"route.practice" needs a section identifier and a Practice tab`);
       if (c.route.section !== undefined && !/^[a-z][a-z0-9-]*$/.test(c.route.section)) fail(`"route.section" must be a section identifier`);

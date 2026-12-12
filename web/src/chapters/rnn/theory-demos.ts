@@ -5,12 +5,13 @@
  * Earthquake tab.
  */
 import { h } from "../../shared/core.js";
+import { stepPlayer } from "../../shared/step-player.ts";
 import { forward, gradientThroughTime, predict, X_SCALE, type Kind, type Model } from "../../engines/rnn/cells.ts";
 import { eigenvalueOf, eigenvalues, nrmse, percentile, periodDamping, residual, type Complex } from "../../engines/rnn/metrics.ts";
 import { DT, ELASTIC, Rand, sample, YIELDING, type Building } from "../../engines/rnn/quake.ts";
 import { runSliced, Trainer } from "../../engines/rnn/train.ts";
 import { MODEL_NAMES, SeriesPlot, T, legend, loadModels, nf, slider, unitCircle, type Loaded } from "./page.ts";
-import { alarmErrors, discreteBuilding, MAIN_RECORD, sameInputMoments, TOY, toySteps, WINDOWS } from "./lessons.ts";
+import { alarmErrors, discreteBuilding, MAIN_RECORD, sameInputMoments, TOY, toyOutputs, toySteps, WINDOWS } from "./lessons.ts";
 
 export { MAIN_RECORD };
 
@@ -127,16 +128,42 @@ export function seqDemo(): HTMLElement {
 // 2. The recurrent cell, step by step
 // ---------------------------------------------------------------------
 
+let cellIndex = 0;
+
 export function cellDemo(): HTMLElement {
   const hs = toySteps();
-  let t = 1;
+  const jolted = toyOutputs(hs);
+  const quiet = toyOutputs(toySteps(TOY.x.map(() => 0)));
+  const comparison = h("p", { class: "sub", id: "r-cell-comparison", "aria-live": "polite" });
+  const names = [T({ tr: "Sarsıntı var", en: "Jolt" }), T({ tr: "Hep sıfır girdi", en: "Zero input throughout" })];
+  const limit = Math.max(...jolted.map(Math.abs), ...quiet.map(Math.abs)) * 1.1;
+  const plot = new SeriesPlot({
+    label: T({ tr: "Aynı ağın iki farklı girdi dizisine verdiği çıktılar", en: "Outputs of one network on two input sequences" }),
+    unit: "y",
+    x0: 1,
+    dt: 1,
+    xUnit: "",
+    height: 155,
+    range: [-limit, limit],
+  });
   const table = h("div", { class: "yo-table-wrap" });
   const formulaBox = h("div", { class: "rq-formula" });
-  const draw = () => {
+  const draw = (index: number) => {
+    cellIndex = index;
+    const t = index + 1;
+    plot.set([
+      { values: jolted, style: "truth", label: names[0], upTo: t },
+      { values: quiet, style: "lstm", label: names[1], upTo: t },
+    ]);
+    plot.setCursor(index);
+    const gap = nf(Math.abs(jolted[index] - quiet[index]), 3);
+    comparison.textContent = T({
+      tr: `t = ${t} · Sarsıntılı dizide y = ${nf(jolted[index], 3)}, sıfır girdili dizide y = ${nf(quiet[index], 3)}. ${t === 1 ? "İki dizi de sıfırla başlar. Başlangıç durumu sıfır olsa da hücrenin sabit terimleri (bias) çıktıyı etkiler." : t < 5 ? "Şu anda girdiler farklı. Beşinci adıma geldiğinizde ne olacağını tahmin edin." : `İki girdi de artık sıfır. Çıktılar arasındaki ${gap} fark, önceki girdilerin gizli durumdaki etkisini gösteriyor.`}`,
+      en: `t = ${t} · With the jolt, y = ${nf(jolted[index], 3)}. With zero input throughout, y = ${nf(quiet[index], 3)}. ${t === 1 ? "Both sequences start at zero. Even from a zero initial state the cell’s biases influence the output." : t < 5 ? "The inputs differ now. Predict what happens at step five." : `Both inputs are now zero. The output gap of ${gap} shows the effect of previous inputs carried in the hidden state.`}`,
+    });
     const head = ["t", "x", "h₁", "h₂", "h₃", "y"];
     const rows = TOY.x.map((xt, k) => {
       const hh = hs[k + 1];
-      const y = TOY.V.reduce((s, v, i) => s + v * hh[i], 0);
       const shown = k + 1 <= t;
       return h(
         "tr",
@@ -144,7 +171,7 @@ export function cellDemo(): HTMLElement {
         h("th", { scope: "row", text: String(k + 1) }),
         h("td", { text: nf(xt, 1) }),
         ...hh.map((v) => h("td", { text: shown ? nf(v, 3) : "·" })),
-        h("td", { text: shown ? nf(y, 3) : "·" }),
+        h("td", { text: shown ? nf(jolted[k], 3) : "·" }),
       );
     });
     table.replaceChildren(
@@ -156,44 +183,49 @@ export function cellDemo(): HTMLElement {
       ),
     );
     const prev = hs[t - 1];
-    const z = TOY.W[0].reduce((s, w, k) => s + w * prev[k], 0) + TOY.U[0] * TOY.x[t - 1] + TOY.b[0];
-    const n = (v: number) => nf(v, 3).replace(/,/g, "{,}");
+    const history = TOY.W[0].reduce((s, w, k) => s + w * prev[k], 0);
+    const input = TOY.U[0] * TOY.x[t - 1];
+    const z = history + input + TOY.b[0];
+    const number = (v: number) => (v < 0 ? `(${nf(v, 3)})` : nf(v, 3));
+    const products = TOY.W[0].map((w, k) => `${number(w)} × ${number(prev[k])}`).join(" + ");
     formulaBox.replaceChildren(
-      h("div", {
-        class: "formula small",
-        text: `\\(h_1^{(${t})} = \\tanh\\big(${n(TOY.W[0][0])}\\cdot${n(prev[0])} ${TOY.W[0][1] < 0 ? "-" : "+"} ${n(Math.abs(TOY.W[0][1]))}\\cdot${n(prev[1])} + ${n(TOY.W[0][2])}\\cdot${n(prev[2])} + ${n(TOY.U[0])}\\cdot${n(TOY.x[t - 1])} + ${n(TOY.b[0])}\\big) = \\tanh(${n(z)}) = ${n(hs[t][0])}\\)`,
-      }),
+      h("strong", { text: T({ tr: `t = ${t} · İlk gizli nöronun hesabı`, en: `t = ${t} · Computing the first hidden unit` }) }),
+      h("p", {}, h("b", { text: T({ tr: "Önceki durum", en: "Previous state" }) }), ` · ${products} ≈ ${nf(history, 3)}`),
+      h(
+        "p",
+        {},
+        h("b", { text: T({ tr: "Girdi ve sabit terim", en: "Input and bias" }) }),
+        ` · ${number(TOY.U[0])} × ${number(TOY.x[t - 1])} + ${number(TOY.b[0])} = ${nf(input + TOY.b[0], 3)}`,
+      ),
+      h("p", {}, h("b", { text: T({ tr: "Toplam", en: "Sum" }) }), ` · z ≈ ${number(history)} + ${number(input + TOY.b[0])} ≈ ${nf(z, 3)}`),
+      h("strong", { text: `h₁ = tanh(z) ≈ ${nf(hs[t][0], 3)}` }),
     );
   };
-  const step = h("button", { type: "button", class: "btn small primary", text: T({ tr: "Bir adım", en: "One step" }) });
-  const reset = h("button", { type: "button", class: "btn small", text: T({ tr: "Baştan", en: "Start over" }) });
-  step.addEventListener("click", () => {
-    t = Math.min(TOY.x.length, t + 1);
-    draw();
-  });
-  reset.addEventListener("click", () => {
-    t = 1;
-    draw();
-  });
-  draw();
+  const player = stepPlayer({ id: "r-cell-player", count: TOY.x.length, initial: cellIndex, paint: draw });
   return demo(
     h("p", {
       class: "sub",
       text: T({
-        tr: "3 gizli nöronlu küçük bir RNN; girdi kısa bir sarsıntı (t = 2'de 1, sonra 0,5 ve −0,5). Her adımda aynı W, U ve b kullanılır; h önceki adımdan gelir.",
-        en: "A small RNN with 3 hidden neurons; the input is a short jolt (1 at t = 2, then 0.5 and −0.5). Every step uses the same W, U and b; h comes from the step before.",
+        tr: "Aynı 3 nöronlu RNN’yi aynı başlangıç durumundan iki kez çalıştırın. Bir dizide t = 2, 3 ve 4’te kısa bir sarsıntı var. Diğer dizide bütün girdiler sıfır. Beşinci adımda iki çıktıyı karşılaştırın.",
+        en: "Run the same 3-neuron RNN twice from the same initial state. One input sequence has a jolt at steps 2, 3 and 4. The other is all zeros. Compare the outputs at step five.",
+      }),
+    }),
+    player.element,
+    plot.wrap,
+    legend([
+      { style: "truth", text: names[0] },
+      { style: "lstm", text: names[1] },
+    ]),
+    comparison,
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Tablo sarsıntılı diziyi gösterir. Her satırda x yeni girdi, h₁, h₂ ve h₃ güncellenen gizli durumun bileşenleri, y ise çıktıdır. Alttaki hesap h₁ için önceki satırdaki üç değeri kullanır.",
+        en: "The table follows the jolt sequence. In each row, x is the new input, h₁, h₂ and h₃ are the updated hidden state and y is the output. The calculation below uses the three hidden values of the previous row to compute h₁.",
       }),
     }),
     table,
     formulaBox,
-    h("div", { class: "rq-buttons" }, step, reset),
-    h("p", {
-      class: "sub",
-      text: T({
-        tr: "Girdi t = 5'ten sonra sıfır, ama h sıfıra hemen dönmez: ağ sarsıntıyı birkaç adım hatırlar. Bina da böyledir.",
-        en: "After t = 5 the input is zero, but h does not go back to zero at once: the network remembers the jolt for a few steps. So does the building.",
-      }),
-    }),
   );
 }
 

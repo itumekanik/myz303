@@ -8,6 +8,11 @@
   "title": { "tr": "Evrişimli ağ (CNN)", "en": "Convolutional network (CNN)" },
   "sub": { "tr": "Görüntüden öğrenen ağ: SimpleCNN", "en": "A network that learns from images: SimpleCNN" },
   "route": {
+    "motion": {
+      "tab": "theory",
+      "section": "t-conv-products",
+      "title": { "tr": "Bir çıktı hücresinin hesabını izle", "en": "Follow one output cell" }
+    },
     "question": {
       "tr": "Aynı filtre iki farklı konumda neden farklı sonuç verebilir?",
       "en": "Why can the same filter give different values at two locations?"

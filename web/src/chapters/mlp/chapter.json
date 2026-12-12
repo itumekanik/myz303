@@ -8,6 +8,11 @@
   "title": { "tr": "Çok katmanlı ağ (MLP)", "en": "Multilayer network (MLP)" },
   "sub": { "tr": "Gizli katmanlar ve geri yayılım", "en": "Hidden layers and backpropagation" },
   "route": {
+    "motion": {
+      "tab": "theory",
+      "section": "ml-backprop",
+      "title": { "tr": "Geri yayılımı izle", "en": "Trace backpropagation" }
+    },
     "question": {
       "tr": "Tek nöronun çözemediği XOR’u gizli katman nasıl çözer?",
       "en": "How can a hidden layer solve XOR when one neuron cannot?"

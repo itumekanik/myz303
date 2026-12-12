@@ -17,6 +17,15 @@
       "type": "object",
       "required": ["question", "task", "takeaway", "answer", "practice", "tab"],
       "properties": {
+        "motion": {
+          "type": "object",
+          "required": ["tab", "section", "title"],
+          "properties": {
+            "tab": { "type": "string" },
+            "section": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+            "title": { "$ref": "#/$defs/text" }
+          }
+        },
         "question": { "$ref": "#/$defs/text" },
         "task": { "$ref": "#/$defs/text" },
         "takeaway": { "$ref": "#/$defs/text" },

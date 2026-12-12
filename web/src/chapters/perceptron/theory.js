@@ -16,6 +16,7 @@ import { TABS } from "../../shared/page.ts";
 import { L } from "../../shared/i18n.js";
 import { $, PLACE_TITLES, clamp, fmtNum, fmtPct, h, hideTip, lineChart, linearTicks, lutColor, niceStep, showTip, svg, svgText } from "../../shared/core.js";
 import { KIT } from "../../shared/kit.js";
+import { stepPlayer } from "../../shared/step-player.ts";
 import { gateRuleStep, gateScore, ruleStep, stepFn, zOf } from "./model.ts";
 
 Object.assign(TABS, {
@@ -152,10 +153,10 @@ const TEXT = {
     ],
     p2: { tr: R`Değeri 0 olan bir girdinin ağırlığı değişmez, çünkü o girdi hataya katkıda bulunmamıştır. [[learning-rate|Öğrenme oranı]] \(\eta\) her düzeltmenin büyüklüğüdür. Bütün örneklerin bir kez gösterilmesine [[epoch|epoch]] denir; bir epoch boyunca hiç hata olmazsa öğrenme biter.`,
       en: R`The weight of an input that is 0 does not change, because that input did not contribute to the error. The [[learning-rate|learning rate]] \(\eta\) is the size of each correction. Showing every example once is called an [[epoch|epoch]]; when an epoch passes without a mistake, learning is over.` },
-    p3: { tr: R`<b>Deneyin:</b> <b>Sonraki örnek</b> ile kuralı adım adım uygulayın. Mavi halkalı nokta şu anki örnektir; kesikli çizgi düzeltmeden önceki sınırdır. Her adımdan önce tahmin edin: bu örnek yanlış mı sınıflanacak, yanlışsa sınır hangi yöne kayacak? \((0, 0)\) örneğinde yalnızca \(b\)'nin değiştiğine dikkat edin. Sonra XOR'u seçip ne olduğuna bakın.`,
-      en: R`<b>Try it:</b> apply the rule step by step with <b>Next example</b>. The point with the blue ring is the current example; the dashed line is the boundary before the correction. Before each step, predict: will this example be misclassified, and if so, which way will the boundary move? Notice that for the example \((0, 0)\) only \(b\) changes. Then pick XOR and see what happens.` },
-    model: { tr: R`<b>Bugünkü ağlarda:</b> SimpleCNN de aynı fikirle eğitilir: hata, ağırlıkları onu azaltacak yönde küçük adımlarla değiştirir. Fark, yönün [[gradient|gradyanla]] hesaplanması. Matematik sekmesinde perceptron kuralının da bir gradyan inişi olduğunu göreceğiz.`,
-      en: R`<b>In today's networks:</b> SimpleCNN is trained with the same idea: the error changes the weights in small steps in the direction that reduces it. The difference is that the direction is computed with the [[gradient|gradient]]. The Math tab shows that the perceptron rule is a gradient descent too.` },
+    p3: { tr: R`<b>İlk güncellemeyi izleyin.</b> AND için <b>Sonraki örnek</b> düğmesine basın. \((0,0)\) satırında iki girdi de sıfır olduğu için yalnızca bias değişir. Mavi halka işlenen örneği, kesikli doğru eski sınırı gösterir. <b>Önceki örnek</b> ile geri dönün. Öğrenme oranını 0,05 yapıp aynı örneği yeniden işleyin. Puan azalsa bile tahmin neden aynı kaldı?`,
+      en: R`<b>Watch the first update.</b> With AND selected, press <b>Next example</b>. Both inputs are zero at \((0,0)\), so only the bias changes. The blue ring marks the example and the dashed line shows the old boundary. Go back with <b>Previous example</b>, set the learning rate to 0.05, then try that row again. Why did the prediction stay the same even though the score fell?` },
+    model: { tr: R`<b>Çok katmanlı ağa geçerken</b> eğitimde neyi azaltacağımızı bir sayıyla ifade ederiz. Buna [[loss|kayıp]] denir. [[gradient|Gradyan]], her ağırlığın küçük bir değişiminin kaybı nasıl etkileyeceğini gösterir. [[gradient-descent|Gradyan inişinde]] ağırlıkları gradyanın ters yönünde değiştiririz.`,
+      en: R`<b>Moving to a multilayer network</b>, we express what we want to minimize as a number called the [[loss|loss]]. The [[gradient|gradient]] tells us how a small change in each weight would affect the loss. [[gradient-descent|Gradient descent]] moves the weights in the opposite direction to the gradient.` },
   },
   converge: {
     h: PLACE_TITLES["p-converge"],
@@ -174,10 +175,10 @@ const TEXT = {
       en: R`The XOR ("one or the other") gate gives 1 when exactly one of the inputs is 1. Look at the four points: the two green dots are on one diagonal, the two red crosses on the other. No straight line can put the greens on one side and the reds on the other: XOR is not linearly separable, and a single perceptron can <b>never</b> learn it. The rule keeps correcting forever and the mistakes never reach zero in an epoch. This is called the [[xor-problem|XOR problem]].` },
     try: { tr: R`<b>Deneyin:</b> Önce tahmin edin: epoch başına hata hiç 0'a inecek mi? Sonra sağda <b>Eğit</b>'e basın ve grafiği izleyin.`,
       en: R`<b>Try it:</b> first predict: will the mistakes per epoch ever reach 0? Then press <b>Train</b> on the right and watch the chart.` },
-    p2: { tr: R`1969'da Marvin Minsky ve Seymour Papert, <i>Perceptrons</i> kitabında tek katmanlı perceptronların bu tür sınırlarını matematiksel olarak gösterdi. Kitap, sinir ağlarına olan ilginin ve desteğin azalmasına katkıda bulundu: sinir ağı araştırmaları 1980'lerin ortasına kadar durgunlaştı. Bu dönem, bütün yapay zekâ alanını etkileyen ve 1970'lerin ortasından 1980'e kadar süren ilk "yapay zekâ kışı"yla da örtüşür.`,
-      en: R`In 1969 Marvin Minsky and Seymour Papert showed limits like this of single-layer perceptrons mathematically, in their book <i>Perceptrons</i>. The book contributed to a decline of interest in and funding for neural networks: research on them stalled until the mid-1980s. That period also overlaps with the first "AI winter", which hit the whole field of AI from the mid-1970s to 1980.` },
-    p3: { tr: R`Çıkış yolu perceptronları <b>art arda bağlamak</b>: XOR = AND(OR, NAND). İlk katmandaki iki perceptron iki ayrı doğru çizer, ikinci katmandaki perceptron bu iki cevabı birleştirir. Sağda <b>İki katman</b>'ı seçin. Ancak bu ağırlıkları biz elle seçtik: aradaki [[hidden-layer|gizli katmanın]] ağırlıkları perceptron kuralıyla öğrenilemez, çünkü gizli bir nöron için "doğru cevabı" kimse söylemez. Bunu çözen geri yayılım (1986), bir sonraki bölümün, MLP'nin konusu.`,
-      en: R`The way out is to <b>chain perceptrons</b>: XOR = AND(OR, NAND). The two perceptrons of the first layer draw two separate lines; the perceptron of the second layer combines their answers. Pick <b>Two layers</b> on the right. But we chose these weights by hand: the weights of the [[hidden-layer|hidden layer]] in between cannot be learned with the perceptron rule, because nobody tells a hidden neuron what its "right answer" is. Backpropagation (1986), which solves this, is the subject of the next chapter, the MLP.` },
+    p2: { tr: R`<b>Neden tek doğru yetmez?</b> İki yeşil noktayı birleştiren köşegenin orta noktası \((0{,}5,0{,}5)\). İki kırmızı noktanın orta noktası da aynı. İki uçta puan pozitifse orta noktada da pozitif olmalı, çünkü oradaki puan iki uçtaki puanların ortalamasıdır. Kırmızı uçların iki puanı da sıfır veya negatif olursa aynı orta noktadaki puan da sıfır veya negatif olmalı. İki koşul birlikte sağlanamaz.`,
+      en: R`<b>Why does one line fall short?</b> The two green points have midpoint \((0.5,0.5)\). The red points have the same midpoint. Its score is the average of the two endpoint scores. Two positive green scores would give a positive midpoint score. Two nonpositive red scores would give a nonpositive score at the very same point. Those two requirements are incompatible.` },
+    p3: { tr: R`<b>İki katman</b> seçeneğine geçip <b>Oynat</b> düğmesine basın. İlk katmanda OR, en az bir girdinin 1 olup olmadığını sınar. NAND, iki girdinin birden 1 olduğu durumu eler. AND, bu koşulların ikisi de sağlandığında 1 verir. Kesikli bağlantılar 0, düz bağlantılar 1 taşır. \((0,1)\) ve \((1,0)\) hangi ara sonuçları üretiyor? Burada [[hidden-layer|gizli katmanın]] görevini biz belirledik. Bir sonraki bölümde bu ara gösterimi ağın kendisi öğrenecek.`,
+      en: R`Switch to <b>Two layers</b> and press <b>Play</b>. In the first layer, OR checks that at least one input is 1. NAND rules out the case where both are 1. AND outputs 1 when both conditions hold. Dashed lines carry 0 and solid lines carry 1. What intermediate values do \((0,1)\) and \((1,0)\) produce? Here we chose the tasks of the [[hidden-layer|hidden layer]]. In the next chapter the network learns an intermediate representation itself.` },
     model: { tr: R`<b>Neden geri yayılım basamak fonksiyonuyla çalışmaz?</b> Basamak fonksiyonunun eğimi \(z = 0\) dışında her yerde 0'dır, \(z = 0\)'da ise tanımsızdır; hata sinyali ondan geriye geçemez. Bu yüzden çok katmanlı ağlar sigmoid ya da [[relu|ReLU]] gibi eğimi olan aktivasyonlar kullanır.`,
       en: R`<b>Why doesn't backpropagation work with the step function?</b> Its slope is 0 everywhere except at \(z = 0\), where it is undefined; no error signal can pass back through it. That is why multilayer networks use activations with a slope, such as the sigmoid or [[relu|ReLU]].` },
     recap: { tr: R`<b>Özet:</b> Perceptron \(z = w_1x_1 + w_2x_2 + b\) toplamını hesaplar ve \(z > 0\) ise 1, değilse 0 der. Karar sınırı \(z = 0\) doğrusudur: \(\mathbf w\) onu döndürür, \(b\) kaydırır. Öğrenme kuralı her hatada \(\mathbf w\)'ye \(\eta\,e\,\mathbf x\), \(b\)'ye \(\eta\,e\) ekler. Veri doğrusal ayrılabilirse kural sonlu sayıda düzeltmeden sonra durur; değilse, XOR'daki gibi, hiç durmaz. Perceptronları katmanlara dizmek XOR'u çözer, ama gizli katmanı eğitmek için basamak yerine türevlenebilir bir aktivasyon ve geri yayılım gerekir: sıradaki bölümün konusu.`,
@@ -547,10 +548,11 @@ function buildRuleDemo() {
   const seg = gateSeg(RS.gate, (g) => { RS.gate = g; stop(); resetRule(); update(); });
   const eta = slider("η", { min: 0.05, max: 1, step: 0.05, value: RS.eta, onInput: (v) => { RS.eta = v; } });
   const next = h("button", { type: "button", class: "btn small primary", text: L({ tr: "Sonraki örnek ›", en: "Next example ›" }) });
+  const prev = h("button", { type: "button", class: "btn small", text: L({ tr: "‹ Önceki örnek", en: "‹ Previous example" }) });
   const epochBtn = h("button", { type: "button", class: "btn small", text: L({ tr: "Epoch'u bitir »", en: "Finish the epoch »" }) });
   const play = h("button", { type: "button", class: "btn small" });
   const reset = h("button", { type: "button", class: "btn small", text: L({ tr: "Baştan", en: "Start over" }) });
-  demo.append(h("div", { class: "t-controls" }, seg, eta), h("div", { class: "t-controls" }, next, epochBtn, play, reset));
+  demo.append(h("div", { class: "t-controls" }, seg, eta), h("div", { class: "t-controls" }, prev, next, epochBtn, play, reset));
   const status = h("p", { class: "pc-msg", role: "status" });
   const stage = h("div", { class: "pc-stage" });
   demo.append(status, h("div", { class: "pc-rule-grid" }, stage, h("div", { class: "pc-calc" })));
@@ -566,6 +568,20 @@ function buildRuleDemo() {
     play.textContent = L({ tr: "▶ Oynat", en: "▶ Play" });
   }
   next.addEventListener("click", () => { stop(); ruleNext(); update(); });
+  prev.addEventListener("click", () => {
+    stop();
+    const step = RS.log.pop();
+    if (!step) return;
+    RS.model = step.before;
+    RS.epoch = step.epoch;
+    RS.i = step.k;
+    RS.eta = step.eta;
+    RS.last = RS.log.at(-1);
+    RS.history.length = RS.epoch - 1;
+    RS.mistakes = RS.log.slice(RS.history.length * INPUTS.length).filter((row) => row.e).length;
+    RS.done = false;
+    update();
+  });
   epochBtn.addEventListener("click", () => {
     stop();
     const epoch = RS.epoch;
@@ -580,7 +596,7 @@ function buildRuleDemo() {
       ruleNext();
       update();
       if (RS.done || !demo.isConnected) stop();
-    }, 650);
+    }, 2000);
   });
   reset.addEventListener("click", () => { stop(); resetRule(); update(); });
   stop();
@@ -603,6 +619,7 @@ function buildRuleDemo() {
       coords: true,
     });
     next.disabled = RS.done;
+    prev.disabled = !RS.log.length;
     epochBtn.disabled = RS.done;
 
     // The calculation for the last example
@@ -620,13 +637,16 @@ function buildRuleDemo() {
       if (!e) rows.push(h("div", { class: "pc-ok", text: L({ tr: "Doğru cevap: ağırlıklar değişmez.", en: "Right answer: the weights stay." }) }));
       else {
         const k = `${tx(last.eta)}\\cdot(${e})`;
+        const newZ = gateScore(after.w, after.b, x);
+        const changed = stepFn(newZ) === y;
         rows.push(
           h("div", { text: `\\(w_1 \\leftarrow ${tx(before.w[0])} + ${k}\\cdot ${x[0]} = ${tx(after.w[0])}\\)` }),
           h("div", { text: `\\(w_2 \\leftarrow ${tx(before.w[1])} + ${k}\\cdot ${x[1]} = ${tx(after.w[1])}\\)` }),
           h("div", { text: `\\(b \\leftarrow ${tx(before.b)} + ${k} = ${tx(after.b)}\\)` }),
-          h("div", { class: "pc-bad", text: e > 0
-            ? L({ tr: "1 olmalıydı: sınır bu noktayı yeşil tarafa almak için hareket etti.", en: "Should have been 1: the boundary moved to bring this point to the green side." })
-            : L({ tr: "0 olmalıydı: sınır bu noktayı kırmızı tarafa bırakmak için hareket etti.", en: "Should have been 0: the boundary moved to leave this point on the red side." }) }));
+          h("div", { class: changed ? "pc-ok" : "pc-bad", text: L({
+            tr: `Aynı örnekte puan ${nf(z)} → ${nf(newZ)}, tahmin ${yHat} → ${stepFn(newZ)}. ${changed ? "Bu örnek artık doğru." : "Tek güncelleme sınıfı değiştirmeye yetmedi."}`,
+            en: `On the same example the score went from ${nf(z)} to ${nf(newZ)}, prediction ${yHat} → ${stepFn(newZ)}. ${changed ? "This example is now correct." : "One update did not change the class."}`,
+          }) }));
       }
       calc.replaceChildren(...rows);
     }
@@ -759,7 +779,7 @@ function buildConvergeDemo() {
 // =====================================================================
 // Theory 5 · XOR: one perceptron fails, two layers succeed
 // =====================================================================
-const XS = { mode: "one", model: null, i: 0, mistakes: 0, history: [], timer: 0 };
+const XS = { mode: "one", model: null, i: 0, row: 0, mistakes: 0, history: [], timer: 0 };
 const XOR_START = { w: [0.3, -0.2], b: 0.1 };
 const resetXor = () => Object.assign(XS, { model: { w: [...XOR_START.w], b: XOR_START.b }, i: 0, mistakes: 0, history: [] });
 resetXor();
@@ -778,16 +798,17 @@ function buildXorDemo() {
   const reset = h("button", { type: "button", class: "btn small", text: L({ tr: "Baştan", en: "Start over" }) });
   const oneControls = h("div", { class: "t-controls" }, play, reset);
   const seg = segmented([["one", L({ tr: "Tek perceptron", en: "One perceptron" })], ["two", L({ tr: "İki katman", en: "Two layers" })]], XS.mode,
-    (m) => { XS.mode = m; stop(); update(); }, L({ tr: "Model", en: "Model" }));
+    (m) => { XS.mode = m; stop(); rows.stop(); update(); }, L({ tr: "Model", en: "Model" }));
   demo.append(h("div", { class: "t-controls" }, seg), oneControls);
   const status = h("p", { class: "pc-msg", role: "status" });
   const grid = h("div", { class: "pc-two" });
   const stage = h("div", { class: "pc-stage" });
   const side = h("div", { class: "pc-side-stack" });
   grid.append(stage, side);
-  demo.append(status, grid);
+  const twoControls = h("div");
+  demo.append(twoControls, status, grid);
   const plane = createPlane(stage, { label: L({ tr: "XOR'un dört noktası", en: "The four points of XOR" }) });
-  planeTooltip(plane, () => (XS.mode === "one" ? XS.model : null));
+  planeTooltip(plane, () => (XS.mode === "one" ? XS.model : null), gateScore);
   const chart = chartHost(150);
   const chartBox = h("div", {}, h("div", { class: "mini-title", text: L({ tr: "Epoch başına hata (tek perceptron)", en: "Mistakes per epoch (one perceptron)" }) }), chart);
   const net = h("div", { class: "pc-net" });
@@ -802,7 +823,7 @@ function buildXorDemo() {
   }
   const stepOnce = () => {
     const y = GATES.xor.y[XS.i];
-    if (ruleStep(XS.model, INPUTS[XS.i], y, 0.25).e) XS.mistakes++;
+    if (gateRuleStep(XS.model, INPUTS[XS.i], y, 0.25).e) XS.mistakes++;
     XS.i++;
     if (XS.i === 4) {
       XS.history.push(XS.mistakes);
@@ -812,27 +833,32 @@ function buildXorDemo() {
   };
   play.addEventListener("click", () => {
     if (XS.timer) { stop(); return; }
+    if (XS.history.length >= 60) resetXor();
     play.textContent = L({ tr: "❚❚ Durdur", en: "❚❚ Pause" });
     XS.timer = setInterval(() => {
       stepOnce();
-      update();
       if (XS.history.length >= 60 || !demo.isConnected) stop();
+      update();
     }, 120);
   });
   reset.addEventListener("click", () => { stop(); resetXor(); update(); });
   stop();
   XS.stop = () => { if (XS.timer) { stop(); update(); } };
 
-  // The two-layer network, drawn once per language
-  const drawNet = () => {
+  // The diagram, point and truth-table row follow the same pair of inputs.
+  const drawNet = (x, result) => {
+    const values = { x1: x[0], x2: x[1], h1: result.hdn[0], h2: result.hdn[1], o: result.out };
     const root = svg("svg", { viewBox: "0 0 360 170", role: "img", "aria-label": L({ tr: "İki katmanlı ağ: x₁ ve x₂, OR ve NAND nöronlarına, onlar da AND nöronuna bağlı", en: "Two-layer network: x₁ and x₂ feed an OR and a NAND neuron, which feed an AND neuron" }) });
     const pos = { x1: [40, 45], x2: [40, 125], h1: [170, 45], h2: [170, 125], o: [300, 85] };
     for (const [a, b] of [["x1", "h1"], ["x2", "h1"], ["x1", "h2"], ["x2", "h2"], ["h1", "o"], ["h2", "o"]]) {
-      root.append(svg("line", { x1: pos[a][0] + 20, y1: pos[a][1], x2: pos[b][0] - 24, y2: pos[b][1], class: "pc-edge thin" }));
+      root.append(svg("line", { x1: pos[a][0] + 20, y1: pos[a][1], x2: pos[b][0] - 24, y2: pos[b][1],
+        class: "pc-edge thin", style: values[a] ? "stroke:var(--accent);stroke-width:3" : "stroke-dasharray:4 3" }));
     }
     const node = (key, label, cls, sub) => {
-      root.append(svg("circle", { cx: pos[key][0], cy: pos[key][1], r: key[0] === "x" ? 18 : 24, class: `pc-net-node ${cls}` }));
-      root.append(svgText(pos[key][0], pos[key][1] + 4, label, "pc-net-label", "middle"));
+      root.append(svg("circle", { cx: pos[key][0], cy: pos[key][1], r: key[0] === "x" ? 20 : 24,
+        style: values[key] ? "fill:var(--accent-soft)" : null, class: `pc-net-node ${cls}` }));
+      root.append(svgText(pos[key][0], pos[key][1] - 2, label, "pc-net-label", "middle"),
+        svgText(pos[key][0], pos[key][1] + 13, String(values[key]), "pc-net-label", "middle"));
       if (sub) root.append(svgText(pos[key][0], pos[key][1] + 40, sub, "pc-caption", "middle"));
     };
     node("x1", "x₁", "in");
@@ -842,21 +868,38 @@ function buildXorDemo() {
     node("o", "AND", "o", L({ tr: "çıktı", en: "output" }));
     net.replaceChildren(root);
   };
-  drawNet();
+  // Keep the same DOM rows so keyboard focus survives each frame.
+  const truthRows = INPUTS.map((x, i) => {
+    const r = twoLayer(x);
+    const row = h("tr", { tabindex: 0 },
+      h("td", { text: String(x[0]) }), h("td", { text: String(x[1]) }), h("td", { text: String(r.hdn[0]) }),
+      h("td", { text: String(r.hdn[1]) }), h("td", { text: String(r.out) }), h("td", { class: "pc-ok", text: `${GATES.xor.y[i]} ✓` }));
+    const pick = () => { rows.go(i); row.focus({ preventScroll: true }); };
+    row.addEventListener("click", pick);
+    row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+    return row;
+  });
+  table.append(
+    h("thead", {}, h("tr", {}, ...["x₁", "x₂", "OR", "NAND", "AND → ŷ", "XOR"].map((c) => h("th", { text: c })))),
+    h("tbody", {}, ...truthRows));
+  const rows = stepPlayer({ id: "p-xor-steps", count: INPUTS.length, initial: XS.row, interval: 2600,
+    paint: (row) => { XS.row = row; update(); } });
+  twoControls.append(rows.element);
 
   function update() {
     seg.set(XS.mode);
     const one = XS.mode === "one";
     oneControls.hidden = !one;
+    twoControls.hidden = one;
     chartBox.hidden = !one;
     twoBox.hidden = one;
     if (one) {
       const m = XS.model;
       plane.draw({
-        classify: (x, y) => stepFn(zOf(m.w, m.b, [x, y])),
+        classify: (x, y) => stepFn(gateScore(m.w, m.b, [x, y])),
         lines: [{ w: m.w, b: m.b }],
         normal: { w: m.w, b: m.b },
-        points: INPUTS.map((x, i) => ({ x, y: GATES.xor.y[i], wrong: stepFn(zOf(m.w, m.b, x)) !== GATES.xor.y[i], current: XS.timer && XS.i === i })),
+        points: INPUTS.map((x, i) => ({ x, y: GATES.xor.y[i], wrong: stepFn(gateScore(m.w, m.b, x)) !== GATES.xor.y[i], current: XS.timer && XS.i === i })),
         coords: true,
       });
       mistakesChart(chart, XS.history, { max: 4 });
@@ -870,21 +913,26 @@ function buildXorDemo() {
       plane.draw({
         classify: (x, y) => twoLayer([x, y]).out,
         lines: HIDDEN.map((n) => ({ w: n.w, b: n.b, color: COLORS[n.color], label: n.name })),
-        points: INPUTS.map((x, i) => ({ x, y: GATES.xor.y[i] })),
+        points: INPUTS.map((x, i) => ({ x, y: GATES.xor.y[i], current: i === XS.row })),
         coords: true,
       });
       status.className = "pc-msg good";
-      status.textContent = L({ tr: "İki doğrunun arasındaki şerit (OR = 1 ve NAND = 1) tam olarak XOR'un 1 olduğu yer: 4/4 doğru ✓", en: "The band between the two lines (OR = 1 and NAND = 1) is exactly where XOR is 1: 4/4 right ✓" });
-      table.replaceChildren(
-        h("thead", {}, h("tr", {}, ...["x₁", "x₂", "OR", "NAND", L({ tr: "AND → ŷ", en: "AND → ŷ" }), "XOR"].map((c) => h("th", { text: c })))),
-        h("tbody", {}, ...INPUTS.map((x, i) => {
-          const r = twoLayer(x);
-          return h("tr", {}, h("td", { text: String(x[0]) }), h("td", { text: String(x[1]) }), h("td", { text: String(r.hdn[0]) }),
-            h("td", { text: String(r.hdn[1]) }), h("td", { text: String(r.out) }), h("td", { class: "pc-ok", text: `${GATES.xor.y[i]} ✓` }));
-        })));
+      const x = INPUTS[XS.row];
+      const result = twoLayer(x);
+      drawNet(x, result);
+      const [or, nand] = result.hdn;
+      const path = `(${x.join(", ")}) → OR = ${or}, NAND = ${nand} → AND = ${result.out}`;
+      status.textContent = path + ". " + (!or
+        ? L({ tr: "Hiçbir girdi 1 olmadığı için OR sıfır.", en: "Neither input is 1, so OR gives zero." })
+        : !nand ? L({ tr: "İki girdi de 1 olduğu için NAND sıfır.", en: "Both inputs are 1, so NAND gives zero." })
+        : L({ tr: "İki koşul da sağlanıyor. Bu nokta iki doğrunun arasında.", en: "Both conditions hold. This point lies between the two lines." }));
+      truthRows.forEach((row, i) => {
+        row.classList.toggle("current", i === XS.row);
+        if (i === XS.row) row.setAttribute("aria-current", "true");
+        else row.removeAttribute("aria-current");
+      });
     }
   }
-  update();
   return demo;
 }
 
@@ -920,7 +968,11 @@ function buildTheory() {
     sectionCard("p-boundary", 2, B, [html("p", {}, B.p1), formula(R`w_1 x_1 + w_2 x_2 + b = 0`), html("p", {}, B.p2), html("p", {}, B.p3),
       html("p", {}, B.p4), html("div", { class: "in-model" }, B.model)], buildBoundaryDemo()),
     sectionCard("p-rule", 3, Rt, [html("p", {}, Rt.p1), formula(R`\mathbf w \leftarrow \mathbf w + \eta\,(y - \hat y)\,\mathbf x \qquad b \leftarrow b + \eta\,(y - \hat y)`),
-      cases, html("p", {}, Rt.p2), buildRuleProbe(), html("p", {}, Rt.p3), html("div", { class: "in-model" }, Rt.model)], buildRuleDemo()),
+      cases, html("p", {}, Rt.p2), buildRuleProbe(), html("p", {}, Rt.p3), html("div", { class: "in-model" }, Rt.model),
+      h("details", { id: "p-loss-bridge" },
+        h("summary", { text: L({ tr: "İki tahmin de doğruysa kayıpları eşit midir?", en: "Do two correct predictions have the same loss?" }) }),
+        html("p", {}, { tr: R`Sonraki bölümde ağ, sınıf 1 için bir olasılık verir. Hedef 1 ve karar eşiği 0,5 olsun. Hem 0,6 hem 0,9 doğru sınıfı seçer. [[cross-entropy|Çapraz entropi]] kaybı ise \(-\ln(0{,}6) \approx 0{,}51\) ve \(-\ln(0{,}9) \approx 0{,}11\) olur. Doğru sınıfa daha yüksek olasılık veren tahminin kaybı daha küçüktür.`,
+          en: R`In the next chapter the network outputs a probability for class 1. Suppose the target is 1 and the decision threshold is 0.5. Both 0.6 and 0.9 give the right class. Their [[cross-entropy|cross-entropy]] losses are \(-\ln(0.6) \approx 0.51\) and \(-\ln(0.9) \approx 0.11\). Giving the correct class a higher probability lowers the loss.` }))], buildRuleDemo()),
     sectionCard("p-converge", 4, C, [html("p", {}, C.p1), html("p", {}, C.p2), formula(R`\text{${L({ tr: "düzeltme sayısı", en: "corrections" })}} \;\le\; \left(\frac{R}{\gamma}\right)^{2}`),
       html("p", {}, C.p3), html("div", { class: "in-model" }, C.model)], buildConvergeDemo()),
     sectionCard("p-xor", 5, X, [html("p", {}, X.p1), html("p", {}, X.try), html("p", {}, X.p2), html("p", {}, X.p3), html("div", { class: "in-model" }, X.model),

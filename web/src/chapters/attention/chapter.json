@@ -8,6 +8,11 @@
   "title": { "tr": "Dikkat mekanizması (Attention)", "en": "The attention mechanism" },
   "sub": { "tr": "Ağ, cümlenin hangi kelimesine bakacağını öğrenir", "en": "The network learns which word of a sentence to look at" },
   "route": {
+    "motion": {
+      "tab": "inside",
+      "section": "ai-motion",
+      "title": { "tr": "Dikkat hesabını izle", "en": "Trace attention" }
+    },
     "question": {
       "tr": "Modelin en çok dikkat ettiği kelime ile tahmin ettiği kelime aynı mı?",
       "en": "Is the word receiving the most attention also the model’s prediction?"

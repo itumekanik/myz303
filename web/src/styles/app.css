@@ -5,5 +5,6 @@
 @import "./style.css";
 @import "./landing.css";
 @import "./learning.css";
+@import "./motion.css";
 @import "../chapters/transformer/architecture.css";
 @import "./civil.css";

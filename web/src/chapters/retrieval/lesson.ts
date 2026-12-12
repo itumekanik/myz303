@@ -4,7 +4,8 @@ import { button, nf, T } from "../../shared/plots.ts";
 import type { Lang } from "../../engines/text/text.ts";
 import { keepFocus } from "../../shared/ui.ts";
 import type { Text } from "../../shared/chapters.ts";
-import { CASES, PASSAGES, retrievalTokens, retrieve } from "./cases.ts";
+import { CASES, scoreSearch } from "./cases.ts";
+import { scoreTrace, type TracePlace } from "./score-trace.ts";
 import { courseFinish } from "./course-finish.ts";
 import { evidenceTask } from "./evidence-task.ts";
 import { civilPanel } from "../../shared/civil-qa.ts";
@@ -25,6 +26,7 @@ const state = {
   source: "tr" as Lang,
   draft: null as string | null,
   checked: null as string | null,
+  trace: { open: false, step: 0 } as TracePlace,
 };
 
 function theory(panel: HTMLElement): void {
@@ -130,6 +132,7 @@ function play(panel: HTMLElement): void {
   const example = CASES[state.example];
   const chooseExample = (index: number) => {
     state.example = index;
+    state.trace = { open: state.trace.open, step: 0 };
     state.query = CASES[index].queries[0];
     state.source = "tr";
     state.draft = null;
@@ -181,16 +184,9 @@ function play(panel: HTMLElement): void {
 
   const draw = () => {
     const actualQuery = issued();
-    const ranking = retrieve(state.source, actualQuery, 3, example.passages);
+    const calculation = scoreSearch(state.source, actualQuery, example.passages);
+    const { ranking } = calculation;
     const found = ranking.slice(0, state.limit);
-    const collection = example.passages ?? PASSAGES;
-    const terms = retrievalTokens(actualQuery, state.source);
-    const counts = [...new Set(terms)].map((term) => {
-      const df = collection.filter((p) =>
-        retrievalTokens(`${p.title[state.source]} ${p.text[state.source]}`, state.source).includes(term),
-      ).length;
-      return { term, df };
-    });
     const evidence = found.find(({ passage }) => passage.id === example.evidence)?.passage;
     const contradiction = found.find(({ passage }) => passage.id === example.contradiction)?.passage;
     const expectation = evidence?.id ?? (contradiction ? `against-${contradiction.id}` : "none");
@@ -344,36 +340,7 @@ function play(panel: HTMLElement): void {
           en: `${state.source.toUpperCase()} · “${actualQuery}” retrieved ${found.length} of ${state.limit} passages. Similarity is scored for the whole passage. Check the sentence containing the value separately.`,
         }),
       }),
-      h(
-        "details",
-        { class: "rag-evidence-review" },
-        h("summary", {
-          text: T({ tr: "Matematik · Bu sorgunun sözcükleri ne kadar ayırt edici?", en: "Math · How distinctive are these query terms?" }),
-        }),
-        h("p", {
-          class: "sub",
-          text: T({
-            tr: "Her pasajın başlığı ve metni birlikte sayılır. Sorguda rakam yoksa tek başına duran sayıları dışarıda bırakırız. N toplam pasaj sayısı, df terimin geçtiği pasaj sayısıdır. Bir terimin tekrar sayısını ln(N / df) ile çarparız. Sıfırdan farklı vektörleri birim uzunluğa getiririz. Sorgu ve pasaj vektörlerinin iç çarpımı benzerlik puanıdır.",
-            en: "Each passage includes its title and body. If the query has no digits, standalone numbers are omitted. N counts all passages and df counts those containing a term. Multiply each term count by ln(N / df) and normalize nonzero vectors to unit length. The dot product of query and passage vectors gives the similarity score.",
-          }),
-        }),
-        h(
-          "ul",
-          { class: "eb-hits" },
-          ...counts.map(({ term, df }) =>
-            h("li", {
-              text: `${term} · ${df ? `ln(${collection.length} / ${df}) = ${nf(Math.log(collection.length / df), 3)}` : T({ tr: "Dizinde yok, puana katılmaz", en: "Outside the index, skipped" })}`,
-            }),
-          ),
-        ),
-        h("p", {
-          class: "sub",
-          text: T({
-            tr: "Her pasajda geçen terimlerin ağırlığı sıfırdır. Hiç ağırlık kalmadığında arama sonuç döndürmez.",
-            en: "Terms found in every passage have zero weight. If no weight remains, search returns no results.",
-          }),
-        }),
-      ),
+      scoreTrace(calculation, state.limit, state.trace),
       h(
         "details",
         { class: "rag-evidence-review" },
@@ -409,7 +376,10 @@ for (const next of passages) {
     );
   };
   const run = (value: Text | string, language: Lang = state.source) => {
-    if (value !== state.query || language !== state.source) state.checked = null;
+    if (value !== state.query || language !== state.source) {
+      state.checked = null;
+      state.trace = { open: state.trace.open, step: 0 };
+    }
     state.query = value;
     state.source = language;
     source.value = language;

@@ -8,6 +8,11 @@
   "title": { "tr": "Perceptron", "en": "Perceptron" },
   "sub": { "tr": "Tek nöronlu öğrenen makine", "en": "A learning machine with one neuron" },
   "route": {
+    "motion": {
+      "tab": "theory",
+      "section": "p-rule",
+      "title": { "tr": "Bir hatanın ağırlıkları nasıl değiştirdiğini izle", "en": "Trace one weight update" }
+    },
     "question": {
       "tr": "AND ve XOR için dört noktayı tek bir çizgiyle ayırabilir misiniz?",
       "en": "Can one line separate the four points for AND? What about XOR?"

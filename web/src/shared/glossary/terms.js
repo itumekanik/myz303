@@ -350,8 +350,8 @@ export const GLOSSARY = {
     name: { tr: "Kayıp (loss) fonksiyonu", en: "Loss function" },
     aka: ["loss", "kayıp", "maliyet", "cost", "hata", "error", "objective", "amaç fonksiyonu"],
     def: {
-      tr: "Modelin tahminlerinin ne kadar yanlış olduğunu tek bir sayıyla ölçer: küçük kayıp iyi tahmin demektir. Eğitimin amacı bu sayıyı küçültmektir; [[gradient|gradyanlar]] da bu sayıdan hesaplanır. [[accuracy|Doğruluktan]] farklı olarak modelin ne kadar emin olduğunu da hesaba katar.",
-      en: "Measures with a single number how wrong the model's predictions are: a small loss means good predictions. Training aims to make this number smaller, and the [[gradient|gradients]] are computed from it. Unlike [[accuracy|accuracy]], it also takes into account how confident the model is.",
+      tr: "Bir tahmini hedefle karşılaştırıp eğitimde küçültmek istediğimiz bir sayı üretir. Örneğin [[cross-entropy|çapraz entropi]], doğru sınıfa %90 olasılık veren tahmine %60 verenden daha küçük kayıp verir. İki tahmin de doğru sayılabilir. [[accuracy|Doğruluk]] aynı kalırken ortalama kayıp değişebilir.",
+      en: "A loss compares a prediction with its target and produces a number to minimize in training. For example, [[cross-entropy|cross-entropy]] assigns lower loss to 90% probability on the correct class than to 60%. Both predictions can be correct. Average loss can change while [[accuracy|accuracy]] stays the same.",
     },
     model: {
       tr: "Kayıp fonksiyonu [[cross-entropy|cross-entropy]]. Eğitim yaklaşık 2,3'ten başlar: rastgele tahmin yapan bir modelin kaybı (ln 10).",
@@ -418,8 +418,8 @@ export const GLOSSARY = {
     name: { tr: "Öğrenme oranı (learning rate)", en: "Learning rate" },
     aka: ["lr", "η", "eta", "adım büyüklüğü", "step size", "ogrenme orani"],
     def: {
-      tr: "[[gradient-descent|Gradyan inişinde]] her adımın ne kadar büyük olacağını belirleyen [[hyperparameter|hiperparametre]] (η). Çok küçükse eğitim çok yavaş ilerler; çok büyükse kayıp salınır ya da ıraksar. Genellikle 0,1 ile 0,0001 arasındaki değerler denenir.",
-      en: "The [[hyperparameter|hyperparameter]] (η) that sets how big each [[gradient-descent|gradient descent]] step is. Too small and training crawls; too large and the loss oscillates or diverges. Values between 0.1 and 0.0001 are typical.",
+      tr: "[[gradient-descent|Gradyan inişinde]] güncellemenin büyüklüğünü ölçekleyen sayı (η). Gradyan 2, η = 0,1 ise ağırlıktan 0,2 çıkarırız. Çok küçük bir değer öğrenmeyi yavaşlatabilir. Çok büyük bir değer minimumun ötesine atlayıp kaybı artırabilir.",
+      en: "The number η that scales each [[gradient-descent|gradient descent]] update. With gradient 2 and η = 0.1, subtract 0.2 from the weight. A small rate can slow learning. Too large a rate can overshoot the minimum and increase loss.",
     },
     model: { tr: "[[adam|Adam]] ile η = 0,001.", en: "η = 0.001 with [[adam|Adam]]." },
     link: [{ tab: "theory", section: "t-opt" }, { chapter: "perceptron", tab: "theory", section: "p-rule" }, { chapter: "mlp", tab: "theory", section: "ml-loss" }],
@@ -609,8 +609,8 @@ export const GLOSSARY = {
     name: { tr: "Erken durdurma", en: "Early stopping" },
     aka: ["early stopping", "erken durdurmak", "durdurma", "patience"],
     def: {
-      tr: "Eğitimi, [[val-set|doğrulama]] hatasının en düşük olduğu anda durdurmak ya da o andaki ağırlıklara geri dönmek. Eğitim hatası düşmeye devam ederken doğrulama hatası yükselmeye başladıysa ağ [[overfitting|aşırı uyuyordur]]; o andan sonraki epoch'lar genellemeyi bozar. Durma anı doğrulama setine bakılarak seçildiği için asıl sonuç [[test-set|test setinde]] ölçülür.",
-      en: "Stopping training when the [[val-set|validation]] error is lowest, or going back to the weights of that moment. If the validation error starts rising while the training error keeps falling, the network is [[overfitting|overfitting]]; the epochs after that make it generalize worse. Since the moment to stop is chosen by looking at the validation set, the real result is measured on the [[test-set|test set]].",
+      tr: "[[val-set|Doğrulama]] kaybı gibi bir ölçüt belirli bir süre iyileşmediğinde eğitimi bitirme yöntemi. Örneğin sabır değeri 3 ise en iyi kayıptan sonra üç epoch boyunca iyileşme olmazsa dururuz. En iyi epoch’un ağırlıklarını kaydedip geri yükleyebiliriz. Son değerlendirmeyi ayrı bir [[test-set|test kümesinde]] yaparız.",
+      en: "End training when a monitored quantity such as [[val-set|validation]] loss stops improving. With patience set to 3, three epochs without improvement after the best loss trigger a stop. We can save and restore the best weights. Final evaluation uses a separate [[test-set|test set]].",
     },
     see: ["overfitting", "val-set"],
     link: { chapter: "mlp", tab: "theory", section: "ml-general" },
@@ -821,8 +821,8 @@ export const GLOSSARY = {
     name: { tr: "Batch Normalization (BatchNorm)", en: "Batch normalization (BatchNorm)" },
     aka: ["batch norm", "bn", "normalizasyon", "normalization", "normalleştirme", "BatchNorm2d"],
     def: {
-      tr: "Her [[channel|kanalı]], [[batch|batch]] üzerinde ortalaması 0, standart sapması 1 olacak şekilde normalleştirir, sonra öğrenilen bir ölçek (γ) ve kayma (β) uygular. Eğitim hızlanır ve daha büyük öğrenme oranları kullanılabilir. Önerenler bunu katmanlara giden değerlerin dağılımını kararlı tutmasına bağladı; Santurkar ve ark. (2018) ise yararın daha çok kayıp yüzeyini düzgünleştirmesinden geldiğini öne sürdü. Eğitimde ve değerlendirmede farklı davranır ([[train-eval|eğitim ve değerlendirme modu]]).",
-      en: "Normalizes each [[channel|channel]] to mean 0 and standard deviation 1 over the [[batch|batch]], then applies a learned scale (γ) and shift (β). Training is faster and larger learning rates can be used. Its authors put this down to keeping the distribution of the values reaching each layer steady; Santurkar et al. (2018) argued that the benefit comes more from smoothing the loss surface. It behaves differently in training and in evaluation ([[train-eval|training and evaluation mode]]).",
+      tr: "SimpleCNN eğitimde her [[channel|kanal]] için [[batch|mini grubun]] ortalamasını çıkarır ve sonucu √(varyans + ε) ile böler. Küçük ε sıfıra bölmeyi önler. Kanal sabitse normalleştirilmiş değerler sıfır olur. Ardından öğrenilen γ ile çarpar ve β ekleriz. [[train-eval|Değerlendirmede]] eğitim sırasında biriken istatistikler kullanılır.",
+      en: "During training SimpleCNN subtracts the [[batch|mini-batch]] mean for each [[channel|channel]] and divides by √(variance + ε). The small ε prevents division by zero. A constant channel normalizes to zeros. A learned scale γ and offset β then transform the results. [[train-eval|Evaluation]] uses running statistics collected during training.",
     },
     model: {
       tr: "Her evrişimden sonra, ReLU'dan önce: <code>BatchNorm2d(32)</code> ve <code>BatchNorm2d(64)</code>.",
@@ -1070,8 +1070,8 @@ export const GLOSSARY = {
     name: { tr: "Veri artırma", en: "Data augmentation" },
     aka: ["augmentation", "mozaik", "mosaic", "çevirme", "flip", "döndürme", "rotation"],
     def: {
-      tr: "Eğitim görüntülerini her epoch'ta rastgele değiştirmek (döndürme, çevirme, ölçekleme, renk oynatma, birkaç görüntüyü birleştirme), böylece ağ aynı görüntüyü hiç iki kez aynı görmez. Etiketler de aynı dönüşümle değiştirilir. [[overfitting|Aşırı uyumu]] azaltır; dönüşümler görev için anlamlı olmalıdır.",
-      en: "Changing the training images at random in every epoch (rotating, flipping, scaling, changing colours, joining several images), so the network never sees the same image the same way twice. The labels are transformed the same way. It reduces [[overfitting|overfitting]]; the transformations must make sense for the task.",
+      tr: "Eğitim örneklerinden göreve uygun dönüşümlerle yeni örnekler üretme. Bir rakamı biraz kaydırınca sınıfı genellikle aynı kalır. 6’yı ters çevirmek ise 9’a benzemesine yol açabilir. Nesne tespitinde görüntüyü kaydırırsak kutuların koordinatlarını da kaydırırız. Uygun dönüşümler [[overfitting|aşırı uyumu]] azaltabilir.",
+      en: "Create additional training examples using transformations suited to the task. Moving a digit slightly usually preserves its class, but turning a 6 upside down can make it look like a 9. In object detection, translating an image also requires moving the box coordinates. Suitable transformations can reduce [[overfitting|overfitting]].",
     },
     model: { tr: "Kuş bakışında \"yukarı\" yok: kareler ±90° döndürüldü, yatay ve dikey çevrildi, dördü bir mozaikte birleştirildi.", en: "A view from above has no \"up\": tiles were rotated by up to ±90°, flipped both ways and joined four at a time in a mosaic." },
     modelLabel: { tr: "Bu bölümün modelinde", en: "In this chapter's model" },
@@ -1678,8 +1678,8 @@ export const GLOSSARY = {
     name: { tr: "TF-IDF", en: "TF-IDF" },
     aka: ["tfidf", "tf idf", "term frequency", "inverse document frequency", "idf"],
     def: {
-      tr: "Bir belgedeki kelime sayısının (tf), kelimenin kaç belgede geçtiğine göre ağırlıklandırılması: idf = log(N/df). Her belgede geçen \"ve\" hiçbir şey söylemez, az belgede geçen \"savak\" çok şey söyler. Belgeler bu vektörlerin [[cosine-similarity|kosinüs benzerliğiyle]] karşılaştırılır; arama ve sınıflandırmada kullanılır.",
-      en: "The count of a word in a document (tf), weighted by how many documents have the word: idf = log(N/df). \"ve\" (and), in every document, says nothing; \"savak\" (weir), in few, says a lot. Documents are compared by the [[cosine-similarity|cosine similarity]] of these vectors; used in search and classification.",
+      tr: "Bu derste TF, bir terimin metinde kaç kez geçtiğini sayar. N belgenin df tanesinde geçen terimin ağırlığı TF × ln(N / df) olur. Üç belgenin birinde geçen terim her tekrarında yaklaşık 1,10 puan alır. Üçünde de geçen terimin ağırlığı sıfırdır. Aramada bu vektörlerin [[cosine-similarity|kosinüs benzerliğini]] hesaplarız.",
+      en: "In this course TF counts occurrences in a text. A term found in df out of N documents gets weight TF × ln(N / df). In a collection of three documents, a term unique to one document adds about 1.10 per occurrence. A term in all three gets zero weight. Search compares the resulting vectors using [[cosine-similarity|cosine similarity]].",
     },
     model: {
       tr: "4.382 paragrafta arama; TF-IDF üzerinde eğitilen dal sınıflandırıcısı hiç görmediği 45 belgenin paragraflarının %79,4'ünü doğru dala koyuyor.",
@@ -1687,15 +1687,15 @@ export const GLOSSARY = {
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["bag-of-words", "cosine-similarity"],
-    link: [{ chapter: "embeddings", tab: "theory", section: "e-tfidf" }, { chapter: "embeddings", tab: "space" }, { chapter: "embeddings", tab: "math", section: "em-tfidf" }],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-tfidf" }, { chapter: "embeddings", tab: "space" }, { chapter: "embeddings", tab: "math", section: "em-tfidf" }, { chapter: "retrieval", tab: "play", section: "rr-score-trace" }],
   },
   "cosine-similarity": {
     group: "text",
     name: { tr: "Kosinüs benzerliği", en: "Cosine similarity" },
     aka: ["cosine", "kosinüs", "açı", "angle", "benzerlik", "similarity", "dot product"],
     def: {
-      tr: "İki vektör arasındaki açının kosinüsü: u·v / (|u| |v|). 1 aynı yön, 0 dik, −1 zıt yön. Uzunluğa değil yöne baktığı için sık ve seyrek kelimeleri, kısa ve uzun belgeleri karşılaştırabilir; [[embedding|gömme uzayında]] yakınlık böyle ölçülür.",
-      en: "The cosine of the angle between two vectors: u·v / (|u| |v|). 1 for the same direction, 0 for perpendicular, −1 for opposite. It looks at direction, not length, so it can compare frequent and rare words, short and long documents; nearness in an [[embedding|embedding space]] is measured this way.",
+      tr: "Sıfırdan farklı iki vektörün yönlerini karşılaştırır. İç çarpımı iki uzunluğun çarpımına böleriz. Aynı yön için 1, dik yönler için 0, zıt yönler için −1 elde ederiz. Örneğin (1, 2) ile (2, 4) aynı yöndedir. Vektörlerden biri sıfırsa açı tanımsızdır.",
+      en: "Compare the directions of two nonzero vectors by dividing their dot product by the product of their lengths. The result is 1 for the same direction, 0 for perpendicular directions and −1 for opposite directions. For example, (1, 2) and (2, 4) point the same way. A zero vector has no defined direction.",
     },
     see: ["embedding", "tf-idf", "word-analogy"],
     link: [{ chapter: "embeddings", tab: "theory", section: "e-space" }, { chapter: "embeddings", tab: "space" }, { chapter: "embeddings", tab: "math", section: "em-space" }],
@@ -1846,8 +1846,8 @@ export const GLOSSARY = {
     name: { tr: "Dikkat mekanizması", en: "Attention mechanism" },
     aka: ["attention", "dikkat", "bahdanau", "ağırlıklı ortalama"],
     def: {
-      tr: "Bir vektörün, başka vektörlerin ağırlıklı ortalamasıyla hesaplanması; ağırlıklar içeriğe bağlıdır ve öğrenilir. Bir [[query-key-value|sorgu]] her anahtarla karşılaştırılır, benzerlikler [[softmax|softmax]]la ağırlığa çevrilir, değerler bu ağırlıklarla toplanır. Bahdanau, Cho ve Bengio 2014'te çeviride, kod çözücünün kaynak cümlenin hangi kelimesine bakacağını öğrenmesi için önerdi; Transformer (2017) yalnızca dikkatle kuruldu.",
-      en: "Computing a vector as a weighted average of other vectors, with weights that depend on the content and are learned. A [[query-key-value|query]] is compared with every key, the similarities are turned into weights by [[softmax|softmax]], and the values are summed with these weights. Bahdanau, Cho and Bengio proposed it in 2014 for translation, so that the decoder learns which word of the source sentence to look at; the Transformer (2017) was built from attention alone.",
+      tr: "Bir konumda hangi bilgilerin ne kadar kullanılacağını hesaplar. Transformer’da [[query-key-value|sorgu]] her görünür anahtarla karşılaştırılır. [[softmax|Softmax]] bu skorları toplamı 1 olan ağırlıklara çevirir. Her değer vektörünü kendi ağırlığıyla çarpıp toplarız. Aynı modelde bile girdi değişince ağırlıklar değişebilir.",
+      en: "Attention computes how much information to take from each visible position. In a Transformer a [[query-key-value|query]] is compared with each visible key. [[softmax|Softmax]] converts the scores to weights that sum to 1. We multiply each value vector by its weight and add the results. The same model can assign different weights to different inputs.",
     },
     model: {
       tr: "Tek bir dikkat katmanı, derlemin cümlelerinde gizlenen kelimeyi tahmin ediyor: test boşluklarında ilk beş isabet %19,8 (yalnızca sıklıkla %9,4).",
@@ -1873,8 +1873,8 @@ export const GLOSSARY = {
     name: { tr: "Ölçekli iç çarpım dikkati", en: "Scaled dot-product attention" },
     aka: ["scaled dot product", "√d", "kök d", "sqrt d", "softmax sıcaklığı", "temperature"],
     def: {
-      tr: "Transformer'ın dikkati: \\(\\mathrm{softmax}(QK^{\\mathsf T}/\\sqrt d)\\,V\\). Bileşenleri bağımsız ve varyansı 1 olan vektörlerde iç çarpımın varyansı d'dir; \\(\\sqrt d\\)'ye bölmek onu 1'e indirir. Bölünmezse büyük boyutta [[softmax|softmax]] tek bir kelimeye kilitlenir ve öbür kelimelerin gradyanı sıfıra yaklaşır.",
-      en: "The Transformer's attention: \\(\\mathrm{softmax}(QK^{\\mathsf T}/\\sqrt d)\\,V\\). For vectors with independent components of variance 1, the dot product has variance d; dividing by \\(\\sqrt d\\) brings it back to 1. Undivided, at large dimensions the [[softmax|softmax]] locks onto a single word and the gradients of the others get close to zero.",
+      tr: "Bir başlıkta sorgu ile anahtarın iç çarpımını, anahtarın boyutunun kareköküne böleriz. \\(d_k=4\\) ve iç çarpım 6 ise skor 3 olur. Bu ölçekleme büyük boyutlarda [[softmax|softmax]] ağırlıklarının tek bir konumda aşırı yoğunlaşma riskini azaltır. Görünür konumların ağırlıkları ile değerleri çarpıp toplarız.",
+      en: "Each head divides a query–key dot product by the square root of the key dimension. With \\(d_k=4\\), a dot product of 6 gives a score of 3. Scaling reduces the risk that [[softmax|softmax]] concentrates almost all the weight on one position at large dimensions. The weights are used to sum the values at visible positions.",
     },
     see: ["attention", "softmax"],
     link: [{ chapter: "attention", tab: "theory", section: "a-scale" }, { chapter: "attention", tab: "math", section: "am-scale" }],
@@ -1884,19 +1884,19 @@ export const GLOSSARY = {
     name: { tr: "Öz-dikkat", en: "Self-attention" },
     aka: ["self attention", "öz dikkat", "iç dikkat", "dikkat matrisi", "attention matrix"],
     def: {
-      tr: "Bir dizinin her öğesinin aynı dizinin bütün öğelerine baktığı dikkat: sorgu, anahtar ve değer aynı cümleden gelir. Sonuç bir dikkat matrisidir; satır i, öğe i'nin nereye baktığı. Bütün öğeler aynı anda hesaplanır (tekrarlayan ağdaki gibi sırayla değil) ama maliyet uzunluğun karesiyle büyür. Sırayı kendisi görmez; [[positional-encoding|konum kodlaması]] gerekir.",
-      en: "Attention in which every element of a sequence looks at all the elements of the same sequence: the query, the keys and the values come from the same sentence. The result is an attention matrix; row i is where element i looks. All elements are computed at once (not in order, as in a recurrent network), but the cost grows with the square of the length. It does not see the order by itself; it needs [[positional-encoding|positional encoding]].",
+      tr: "[[query-key-value|Sorgular, anahtarlar ve değerler]] aynı diziden gelir. Dikkat matrisinin i. satırı, i konumunun her konuma verdiği ağırlığı gösterir. Örneğin 0,2 ve 0,8 ağırlıklarıyla çıktı 0,2 × v₁ + 0,8 × v₂ olur. [[causal-mask|Nedensel maske]] varsa gelecekteki konumların ağırlığı sıfırdır.",
+      en: "[[query-key-value|Queries, keys and values]] come from the same sequence. Row i of the attention matrix shows the weights assigned by position i. For example, weights of 0.2 and 0.8 give the output 0.2 × v₁ + 0.8 × v₂. A [[causal-mask|causal mask]] gives future positions zero weight.",
     },
     see: ["query-key-value", "multi-head-attention"],
-    link: [{ chapter: "attention", tab: "theory", section: "a-self" }, { chapter: "attention", tab: "attend" }, { chapter: "attention", tab: "inside" }],
+    link: [{ chapter: "attention", tab: "theory", section: "a-self" }, { chapter: "attention", tab: "attend" }, { chapter: "attention", tab: "inside", section: "ai-motion" }],
   },
   "multi-head-attention": {
     group: "attention",
     name: { tr: "Çok başlı dikkat", en: "Multi-head attention" },
     aka: ["multi head", "başlık", "head", "heads", "çok kafalı"],
     def: {
-      tr: "Dikkatin birkaç kez, vektörün farklı parçalarıyla yapılması: her başlık kendi sorgu, anahtar ve değer sütunlarıyla bakar; sonuçlar yan yana konup bir matrisle (\\(W_O\\)) karıştırılır. Başlıklar farklı ilişkilere bakmayı öğrenebilir: biri yakın komşulara, biri daha geniş.",
-      en: "Doing attention several times, with different parts of the vector: every head looks with its own query, key and value columns; the results are put side by side and mixed by a matrix (\\(W_O\\)). The heads can learn to look at different relations: one at the near neighbours, one wider.",
+      tr: "Her başlık girdiden kendi öğrendiği dönüşümlerle [[query-key-value|sorgu, anahtar ve değer]] vektörleri üretir. Başlıklar paralel çalışır ve farklı ilişkilere ağırlık verebilir. Örneğin iki başlığın 25’er bileşenli çıktıları yan yana gelince 50 bileşen oluşur. Çıkış matrisi \\(W_O\\) bu bileşenleri birleştirir.",
+      en: "Each head learns its own projections from the input to [[query-key-value|queries, keys and values]]. Heads work in parallel and can emphasize different relationships. For example, joining two 25-component outputs produces 50 components. The output matrix \\(W_O\\) mixes them.",
     },
     model: {
       tr: "İki başlık, her biri 25 sayıyla: 0. başlık kendisine (%25) ve komşularına, 1. başlık daha geniş bakıyor.",
@@ -2009,11 +2009,11 @@ export const GLOSSARY = {
     name: { tr: "Nedensel maske", en: "Causal mask" },
     aka: ["mask", "maske", "causal", "look-ahead mask", "üçgen maske", "triangular mask"],
     def: {
-      tr: "Dikkatte bir token'ın yalnızca kendinden öncekilere bakmasını sağlayan maske: geleceğe düşen skorlara softmax'tan önce \\(-\\infty\\) eklenir. Dikkat matrisi üçgen olur. Bir metnin her konumu aynı anda bir eğitim örneği verir; model sonrakini kopyalayamaz.",
-      en: "The mask that lets a token look only at the ones before it in attention: \\(-\\infty\\) is added to the scores of future places before the softmax. The attention matrix becomes a triangle. Every place of a text gives a training example at once; the model cannot copy what comes next.",
+      tr: "Bir konum kendisini ve önceki konumları görebilir. Örneğin A B C dizisinde B konumu A ile B’yi kullanarak C’yi tahmin eder. C’nin dikkat skoru [[softmax|softmax]] öncesinde \\(-\\infty\\) yapılır, böylece ağırlığı sıfır olur. Eğitimde tüm satırlar birlikte hesaplanırken hedef gizli kalır.",
+      en: "Each position can see itself and earlier positions. In A B C, position B uses A and B to predict C. The score for C is set to \\(-\\infty\\) before [[softmax|softmax]], giving it zero weight. This keeps the target hidden even when all training rows are computed together.",
     },
     see: ["gpt", "self-attention"],
-    link: [{ chapter: "transformer", tab: "theory", section: "gt-next" }, { chapter: "transformer", tab: "layers" }],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-next-motion" }, { chapter: "transformer", tab: "layers" }],
   },
   "language-model": {
     group: "transformer",
@@ -2042,8 +2042,8 @@ export const GLOSSARY = {
     name: { tr: "n-gram modeli", en: "n-gram model" },
     aka: ["n-gram", "ngram", "bigram", "trigram", "ikili model", "üçlü model", "kneser-ney", "sayım modeli"],
     def: {
-      tr: "Sayarak kurulan [[language-model|dil modeli]]: bir token'ın olasılığı, eğitim metninde önceki n − 1 token'dan sonra ne sıklıkla geldiğidir. Hiç görülmemiş durumlar için yumuşatma gerekir (Kneser–Ney). Yalnızca son bir iki token'a bakar; bu yüzden uzun bağlamı kullanamaz.",
-      en: "A [[language-model|language model]] built by counting: a token's probability is how often it came after the n − 1 tokens before it in the training text. What was never seen needs smoothing (Kneser–Ney). It looks only at the last one or two tokens, so it cannot use a long context.",
+      tr: "Sonraki token’ın olasılığını en fazla önceki n − 1 token’a göre tahmin eden [[language-model|dil modeli]]. Örneğin üçlü modelde “bugün hava” eğitimde 10 kez görülüp 6 kez “güzel” ile devam etmişse yumuşatma öncesinde bu devamın olasılığı 6 / 10’dur. Yumuşatma, görülmemiş devamların da pay almasını sağlar.",
+      en: "A [[language-model|language model]] that predicts the next token from at most n − 1 previous tokens. Suppose “it is” occurred 10 times in training, followed by “sunny” 6 times. A trigram model estimates 6 / 10 for this continuation before smoothing. Smoothing allocates some probability to unseen continuations.",
     },
     see: ["language-model"],
     link: [{ chapter: "transformer", tab: "theory", section: "gt-measure" }, { chapter: "transformer", tab: "generate" }],
@@ -2075,8 +2075,8 @@ export const GLOSSARY = {
     name: { tr: "Top-k ve top-p", en: "Top-k and top-p" },
     aka: ["top-k", "top-p", "nucleus sampling", "çekirdek örnekleme", "örnekleme", "sampling"],
     def: {
-      tr: "Örneklemede adayları kesmenin iki yolu. Top-k yalnızca en olası k token'ı, top-p (çekirdek örnekleme) olasılıkları toplamı p'ye ulaşan en olası token'ları bırakır; olasılıklar kalanlar arasında yeniden dağıtılır. Düşük olasılıklı, saçma token'ların seçilmesini önler.",
-      en: "Two ways to cut the candidates when sampling. Top-k keeps only the k most likely tokens, top-p (nucleus sampling) the most likely tokens whose probabilities add up to p; the probabilities are shared out again among those left. It keeps unlikely, nonsense tokens from being chosen.",
+      tr: "Metin üretiminde top-k en olası k token’ı tutar. Top-p, olasılıkları büyükten küçüğe toplarken p’ye ulaştığı ilk yerde durur. Örneğin 0,60, 0,25 ve 0,15 için p = 0,8 ilk ikisini tutar. Kalan olasılıklar toplamları 1 olacak şekilde ayarlanır. [[retrieval-k|Pasaj aramasındaki k]] ayrı bir seçimdir.",
+      en: "In generation, top-k keeps the k most likely tokens. Top-p adds probabilities in descending order until the sum first reaches or exceeds p. For 0.60, 0.25 and 0.15, setting p to 0.8 keeps the first two. Their probabilities are renormalized to sum to 1. [[retrieval-k|Retrieval k]] controls a separate choice.",
     },
     see: ["temperature"],
     link: [{ chapter: "transformer", tab: "theory", section: "gt-write" }],
@@ -2086,8 +2086,8 @@ export const GLOSSARY = {
     name: { tr: "Uydurma (halüsinasyon)", en: "Hallucination" },
     aka: ["hallucination", "halüsinasyon", "uydurma", "confabulation", "yanlış bilgi"],
     def: {
-      tr: "Bir dil modelinin akıcı ve emin görünen ama yanlış bir şey yazması. Model biçimi öğrenir, nadir geçen olguyu öğrenmeyebilir; olasılığı yüksek bir cümle doğru bir cümle değildir. Doğrulamak, kaynağa bakmak ve modele kaynak vermek (RAG) 13. haftanın konusudur.",
-      en: "A language model writing something fluent and confident-looking but wrong. The model learns the form and may not learn a rare fact; a likely sentence is not a true sentence. Checking, looking at sources and giving the model sources (RAG) are the subject of week 13.",
+      tr: "Bir dil modelinin yanlış veya dayanağı olmayan bir iddiayı gerçekmiş gibi sunması. Örneğin bir belgede yalnızca ölçümün planlandığı yazarken model bir ölçüm değeri verebilir. [[rag|Kaynak verildiğinde]] de cevabı belgedeki ilgili cümleyle karşılaştırmak gerekir.",
+      en: "A language model presents a false or unsupported claim as fact. For example, it may give a measurement when the passage only says that a reading was scheduled. Even with [[rag|retrieved sources]], compare the answer with the relevant sentence.",
     },
     model: {
       tr: "\"C30 betonda fck =\" başlangıcından 20 örnekte neredeyse her seferinde başka bir sayı; derlemde doğrusu (30) bir kez geçiyor.",
@@ -2163,6 +2163,28 @@ export const GLOSSARY = {
     see: ["gpt", "fine-tuning", "rag"],
     link: [{ chapter: "transformer", tab: "train", section: "tw-chat-training" }, { chapter: "transformer", tab: "chat" }],
   },
+  "context-window": {
+    group: "transformer",
+    name: { tr: "Bağlam penceresi", en: "Context window" },
+    aka: ["context length", "context window", "bağlam uzunluğu", "token bütçesi", "token budget"],
+    def: {
+      tr: "Modelin bir adımda kullanabildiği en fazla [[token|token]] sayısı. Bu dersteki [[rag|RAG]] deneyinde başlangıç işareti, soru, pasajlar ve cevaba ayrılan yer aynı pencereye sığmalıdır. Örneğin 100 token’lık pencerede giriş 80 token tutuyorsa cevaba en fazla 20 token kalır.",
+      en: "The maximum number of [[token|tokens]] available to the model at one step. In this [[rag|RAG]] experiment the start marker, question, passages and reply allowance must fit in one window. An input of 80 tokens in a 100-token window leaves at most 20 for the reply.",
+    },
+    see: ["retrieval-k", "causal-mask"],
+    link: { chapter: "retrieval", tab: "play", section: "rr-generation" },
+  },
+  "retrieval-k": {
+    group: "transformer",
+    name: { tr: "Getirilecek pasaj sayısı (k)", en: "Retrieval depth (k)" },
+    aka: ["top-k", "top k", "retrieval k", "getirim", "pasaj sınırı", "retrieved passages"],
+    def: {
+      tr: "Aramada sıralamadan alınacak en fazla pasaj sayısı. Bu derste k = 3 olsa bile yalnızca iki pasajın puanı pozitifse iki pasaj getirilir. [[context-window|Bağlam penceresine]] sığanlar modele girer. Bir pasajın yüksek puan alması cevabı desteklediğini göstermez.",
+      en: "The maximum number of ranked passages to retrieve. In this course, even if k = 3, only two passages are returned if just two score above zero. The model receives passages that fit the [[context-window|context window]]. A high score alone cannot establish support for the answer.",
+    },
+    see: ["tf-idf", "rag", "top-k-top-p"],
+    link: { chapter: "retrieval", tab: "play", section: "rr-score-trace" },
+  },
   rag: {
     group: "transformer",
     name: { tr: "Getirim destekli üretim (RAG)", en: "Retrieval-augmented generation (RAG)" },
@@ -2171,7 +2193,7 @@ export const GLOSSARY = {
       tr: "Soruyla ilgili pasajları bir derlemden getirip modele cevap üretirken bağlam olarak verme. Pasaj seçimi ve cevabın kaynakla desteklenmesi ayrı ayrı ölçülür. Modelin ağırlıkları her sorguda yeniden eğitilmez.",
       en: "Retrieving passages relevant to a question from a collection and giving them to the model as context when it generates an answer. Passage selection and source support are evaluated separately. The model's weights stay fixed when a question is asked.",
     },
-    see: ["embedding", "sft", "hallucination"],
+    see: ["retrieval-k", "context-window", "hallucination", "embedding", "sft"],
     link: [{ chapter: "retrieval", tab: "theory" }, { chapter: "retrieval", tab: "play" }],
   },
   pretraining: {

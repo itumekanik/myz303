@@ -6,8 +6,9 @@
  * again when the language changes (theory.ts): what the demos show is kept here.
  */
 import { h } from "../../shared/core.js";
+import { stepPlayer } from "../../shared/step-player.ts";
 import { runSliced } from "../../engines/run.ts";
-import { nextScores, trace } from "../../engines/transformer/gpt.ts";
+import { nextScores, scoresOf, softmaxInPlace, trace } from "../../engines/transformer/gpt.ts";
 import { lens } from "../../engines/transformer/read.ts";
 import { candidates, generate } from "../../engines/transformer/sample.ts";
 import { clsAttention, vitForward } from "../../engines/transformer/vit.ts";
@@ -26,6 +27,7 @@ import {
   slider,
   T,
   tokenChips,
+  topK,
   vitLab,
   XYPlot,
   type Lab,
@@ -48,7 +50,7 @@ function withData(body: HTMLElement, use: (l: Lab) => void): void {
 /** What a demo shows, kept through a language switch (the demos are built again then). */
 const kept = {
   block: "noresid",
-  next: 6,
+  next: 0,
   tokens: "Kolonlar düşey yükleri temele aktarır; C30 betonda fck = 30 MPa'dır.",
   temperature: 0.8,
   facts: 0,
@@ -161,91 +163,132 @@ export function blockDemo(): HTMLElement {
 // 2. The next token: the causal mask
 // ---------------------------------------------------------------------
 export function nextDemo(): HTMLElement {
-  const body = h("div");
+  const body = h("div", { class: "motion-board", id: "gt-next-motion" });
   withData(body, (l) => {
-    const tok = l.gpt.tok;
+    const { tok, w } = l.gpt;
     const ids = [0, ...tok.encode("Kolonlar düşey yükleri temele aktarır.")];
     const pieces = ids.map((id) => tok.vocab[id]);
-    const n = ids.length - 1; // inputs: all but the last; targets: all but the first
-    const draw = () => {
-      const i = Math.min(kept.next, n - 1);
-      const table = h(
-        "table",
-        {
-          class: "at-matrix tf-mask",
-          "aria-label": T({
-            tr: "Nedensel maske: satırdaki konum hangi konumları görür",
-            en: "The causal mask: which places the place in the row sees",
-          }),
-        },
-        h(
-          "thead",
-          {},
-          h(
-            "tr",
-            {},
-            h("td", { class: "at-corner" }),
-            ...pieces.slice(0, n).map((p) => h("th", { scope: "col" }, h("span", { text: showToken(p) }))),
-            h("th", { scope: "col", text: T({ tr: "hedef", en: "target" }) }),
-          ),
+    const n = ids.length - 1;
+    const inputs = pieces.slice(0, n);
+    // One causal pass, as in training. Playback exposes its rows, without sampling or updating the weights.
+    const pass = trace(w, ids.slice(0, n));
+    const predictions = inputs.map((_, i) => {
+      const probabilities = scoresOf(w, pass.z, i * w.cfg.dim);
+      softmaxInPlace(probabilities);
+      const best = topK(probabilities, 1)[0];
+      return { best, targetP: probabilities[ids[i + 1]] };
+    });
+    const rows = inputs.map((p, r) =>
+      h(
+        "tr",
+        {},
+        h("th", { scope: "row", text: showToken(p) }),
+        ...inputs.map((_, c) =>
+          c <= r
+            ? h("td", { style: "--w: 40%", text: "✓", "aria-label": T({ tr: "Görünür", en: "Visible" }) })
+            : h("td", { class: "tf-masked", text: "×", "aria-label": T({ tr: "Maskeli", en: "Masked" }) }),
         ),
+        h("td", { class: "eb-mono", text: showToken(pieces[r + 1]) }),
+      ),
+    );
+    const table = h(
+      "table",
+      {
+        class: "at-matrix tf-mask",
+        "aria-label": T({
+          tr: "Nedensel maske: satırdaki konum hangi konumları görür",
+          en: "Causal mask: which positions each row can see",
+        }),
+      },
+      h(
+        "thead",
+        {},
         h(
-          "tbody",
+          "tr",
           {},
-          ...pieces
-            .slice(0, n)
-            .map((p, r) =>
-              h(
-                "tr",
-                { class: r === i ? "mark" : null },
-                h("th", { scope: "row", text: showToken(p) }),
-                ...pieces
-                  .slice(0, n)
-                  .map((_, c) =>
-                    c <= r
-                      ? h("td", { style: "--w: 40%", text: "✓", "aria-label": T({ tr: "Görünür", en: "Visible" }) })
-                      : h("td", { class: "tf-masked", text: "×", "aria-label": T({ tr: "Maskeli", en: "Masked" }) }),
-                  ),
-                h("td", { class: "eb-mono", text: showToken(pieces[r + 1]) }),
-              ),
-            ),
+          h("td", { class: "at-corner" }),
+          ...inputs.map((p) => h("th", { scope: "col" }, h("span", { text: showToken(p) }))),
+          h("th", { scope: "col", text: T({ tr: "hedef", en: "target" }) }),
         ),
-      );
-      body.replaceChildren(
-        tokenChips(pieces.slice(0, n), {
-          label: T({ tr: "Bir konum seçin", en: "Pick a place" }),
-          selected: i,
-          shade: (j) => (j <= i ? 0.45 : null),
-          onPick: (j) => {
-            kept.next = j;
-            keepFocus(body, draw);
-          },
-          focus: "gt-next",
+      ),
+      h("tbody", {}, ...rows),
+    );
+    const chips = tokenChips(inputs, {
+      label: T({ tr: "Bir konum seçin", en: "Pick a position" }),
+      onPick: (j) => player.go(j),
+      focus: "gt-next",
+    });
+    const buttons = chips.querySelectorAll("button");
+    const target = h("strong", { id: "gt-next-target" });
+    const guess = h("strong", { id: "gt-next-guess" });
+    const reading = h("p", { id: "gt-next-reading" });
+    const player = stepPlayer({
+      id: "gt-next-player",
+      count: n,
+      initial: kept.next,
+      interval: 2900,
+      paint(i) {
+        kept.next = i;
+        buttons.forEach((button, j) => {
+          const hidden = j > i;
+          const token = hidden ? T({ tr: "gizli", en: "hidden" }) : showToken(inputs[j]);
+          button.title = T({ tr: `Konum ${j} · ${token}`, en: `Position ${j} · ${token}` });
+          button.setAttribute("aria-label", button.title);
+          button.setAttribute("aria-pressed", String(i === j));
+          button.classList.toggle("selected", i === j);
+          button.classList.toggle("future", hidden);
+          button.style.setProperty("--w", hidden ? "0%" : "45%");
+          rows[j].classList.toggle("mark", i === j);
+          if (i === j) rows[j].setAttribute("aria-current", "step");
+          else rows[j].removeAttribute("aria-current");
+        });
+        const { best, targetP } = predictions[i];
+        const actual = showToken(pieces[i + 1]);
+        const probability = (p: number) => (p < 0.0001 ? "<" + pct(0.0001, 2) : pct(p, 2));
+        target.textContent = `${actual} · ${probability(targetP)}`;
+        guess.textContent = `${showToken(tok.vocab[best.id])} · ${probability(best.p)}`;
+        const result =
+          best.id === ids[i + 1]
+            ? T({ tr: "Tahmin tuttu.", en: "The guess matched." })
+            : T({ tr: "Tahmin farklı.", en: "The guess differed." });
+        reading.textContent = T({
+          tr: `Konum ${i} · ${i + 1} girdi görünür. ${result} Hedefin kaybı −ln(p) = ${nf(-Math.log(targetP), 2)} nat. ${i === n - 1 ? "Bu metindeki son hedefe geldiniz." : `Bir sonraki satırda metindeki “${actual}” girdiye katılır.`}`,
+          en: `Position ${i} · ${i + 1} visible input${i === 0 ? "" : "s"}. ${result} Target loss −ln(p) = ${nf(-Math.log(targetP), 2)} nats. ${i === n - 1 ? "This is the final target in this text." : `The next row adds “${actual}” from the text to the input.`}`,
+        });
+      },
+    });
+    body.replaceChildren(
+      head(T({ tr: "Hedef ne zaman görünür?", en: "When does a target become visible?" })),
+      player.element,
+      caption(
+        T({
+          tr: "Vurgulanan satırı izleyin veya bir konum seçin. [DOC] belgeyi başlatır. Noktalı kutular o satırın göremediği sonraki girdilerdir.",
+          en: "Follow the highlighted row or pick a position. [DOC] starts the document. Dashed boxes hide later inputs from that row.",
         }),
-        h("div", { class: "at-matrix-wrap" }, table),
-        h("div", {
-          class: "rq-readout",
-          "aria-live": "polite",
-          text: T({
-            tr: `Konum ${i} · Görünen girdi ${pieces
-              .slice(0, i + 1)
-              .map(showToken)
-              .join(
-                " ",
-              )}. Sıradaki hedef “${showToken(pieces[i + 1])}”. Metnin ${n} token’ına [DOC] ekleyince ${n + 1} token olur. Hedefleri bir adım kaydırınca ${n} tahmin elde ederiz.`,
-            en: `Position ${i} · Visible input ${pieces
-              .slice(0, i + 1)
-              .map(showToken)
-              .join(
-                " ",
-              )}. Next target “${showToken(pieces[i + 1])}”. Adding [DOC] to the ${n} text tokens gives ${n + 1} tokens. Shifting the targets one step gives ${n} predictions.`,
-          }),
+      ),
+      chips,
+      h(
+        "div",
+        { "aria-live": "polite", "aria-atomic": "true" },
+        h(
+          "div",
+          { class: "motion-comparison" },
+          h("div", {}, T({ tr: "Metindeki hedef ve olasılığı", en: "Target in the text and its probability" }), target),
+          h("div", {}, T({ tr: "GPT’nin ilk tahmini ve olasılığı", en: "GPT’s top guess and its probability" }), guess),
+        ),
+        reading,
+      ),
+      h("div", { class: "at-matrix-wrap", tabindex: 0, role: "region", "aria-label": T({ tr: "Maske tablosu", en: "Mask table" }) }, table),
+      h("div", {
+        class: "rq-readout",
+        text: T({
+          tr: `Metnin ${n} token’ına [DOC] ekleyince ${n + 1} token olur. Hedefleri bir adım kaydırınca ${n} tahmin elde ederiz. Animasyon, tek geçişte birlikte hesaplanan satırları sırayla gösterir. Serbest üretimde ise bir sonraki girdiyi modelin seçtiği token belirler.`,
+          en: `Adding [DOC] to the ${n} text tokens gives ${n + 1} tokens. Shifting the targets one step gives ${n} predictions. Playback reveals the rows of a single forward pass one at a time. In free generation, the token the model selects becomes its next input.`,
         }),
-      );
-    };
-    draw();
+      }),
+    );
   });
-  return demo(head(T({ tr: "Bir metin, birçok örnek", en: "One text, many examples" })), body);
+  return demo(body);
 }
 
 // ---------------------------------------------------------------------

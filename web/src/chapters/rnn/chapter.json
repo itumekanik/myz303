@@ -8,6 +8,11 @@
   "title": { "tr": "Tekrarlayan ağlar (RNN ve LSTM)", "en": "Recurrent networks (RNN and LSTM)" },
   "sub": { "tr": "Depremde bir binanın tepkisini öğrenen ağlar", "en": "Networks that learn a building's response to earthquakes" },
   "route": {
+    "motion": {
+      "tab": "theory",
+      "section": "r-cell",
+      "title": { "tr": "Gizli durumun değişimini izle", "en": "Trace the hidden state" }
+    },
     "question": {
       "tr": "Yer ivmesi benzerken binanın tepe noktası neden farklı konumlarda olabilir?",
       "en": "Why can similar ground accelerations correspond to different roof positions?"
