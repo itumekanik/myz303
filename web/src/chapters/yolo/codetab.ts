@@ -52,8 +52,8 @@ const CODE = [
           },
           { tr: R`<b>Ölçme</b>: eğriler, mAP, karışıklık matrisi.`, en: R`<b>Measuring</b>: curves, mAP, confusion matrix.` },
           {
-            tr: R`<b>Tahmin</b>: yeni bir karede binalar, m² ve yapılaşma oranı.`,
-            en: R`<b>Prediction</b>: buildings on a new tile, m² and the built-up ratio.`,
+            tr: R`<b>Tahmin</b>: yeni bir karede binalar, m² ve maskelerin kapladığı oran.`,
+            en: R`<b>Prediction</b>: buildings on a new tile, m² and the share the masks cover.`,
           },
           {
             tr: R`<b>Dışa aktarma</b>: bu sayfanın tarayıcıda çalıştırdığı ONNX dosyası.`,
@@ -388,8 +388,8 @@ const CODE = [
       },
       {
         p: {
-          tr: "Ayrı bir deneyde tüm komutlara <code>--metric-masks</code> ekleyin. Yol genişliklerini metreyle hesaplayıp anlamsal maskelerde çokgen boşluklarını ve adacıkları korur. Nesne etiketleri dış sınırı izler. Önce yalnızca şehir ayrımını, sonra aynı ayrımda maske değişimini karşılaştırın. Deney dizinleri <code>city</code> ve <code>metric</code> altındadır.",
-          en: "In a separate experiment add <code>--metric-masks</code> to every command. This buffers roads in metres and preserves holes and islands in semantic masks. Instance labels follow the outer outline. Compare the city split first, then change the masks on that same split. Experiments use separate <code>city</code> and <code>metric</code> folders.",
+          tr: "Ayrı bir deneyde tüm komutlara <code>--metric-masks</code> ekleyin. Yol genişliklerini metreyle hesaplayıp anlamsal maskelerde çokgen boşluklarını ve adacıkları korur. Çokgenleri piksel merkezine göre boyar (varsayılan yol sınırdaki satır ve sütunu da boyar), bu yüzden bina maskeleri de yaklaşık %4 küçülür. Nesne etiketleri dış sınırı izler. Önce yalnızca şehir ayrımını, sonra aynı ayrımda maske değişimini karşılaştırın. Deney dizinleri <code>city</code> ve <code>metric</code> altındadır.",
+          en: "In a separate experiment add <code>--metric-masks</code> to every command. This buffers roads in metres and preserves holes and islands in semantic masks. It paints polygons by pixel centre (the default also paints the boundary row and column), so building masks shrink by about 4% too. Instance labels follow the outer outline. Compare the city split first, then change the masks on that same split. Experiments use separate <code>city</code> and <code>metric</code> folders.",
         },
       },
       {
@@ -542,8 +542,8 @@ const CODE = [
     blocks: [
       {
         p: {
-          tr: "Ölçüm çıktısının başında ağırlık dosyasının yolunu kontrol edin. Sıfırdan eğitim koşusu için <code>val seg --scratch</code> kullanın. Aynı seçenek <code>curves</code>, <code>predict</code> ve <code>export</code> için de geçerlidir.",
-          en: "Check the weights path printed before the metrics. Use <code>val seg --scratch</code> for the run trained from scratch. The same flag works for <code>curves</code>, <code>predict</code> and <code>export</code>.",
+          tr: "Ölçüm çıktısının başında ağırlık dosyasının yolunu kontrol edin. Sıfırdan eğitim koşusu için <code>val seg --scratch</code> kullanın. Aynı seçenek <code>curves</code>, <code>predict</code> ve <code>export</code> için de geçerlidir. Bu sekmedeki kayıtlı çıktılar, betik bu satırı yazmaya başlamadan önce alındı.",
+          en: "Check the weights path printed before the metrics. Use <code>val seg --scratch</code> for the run trained from scratch. The same flag works for <code>curves</code>, <code>predict</code> and <code>export</code>. The recorded outputs on this tab were taken before the script printed that line.",
         },
       },
       { file: { source: M, from: "def val(task", to: '    print(f"confusion matrix' } },
@@ -585,13 +585,18 @@ const CODE = [
         term: "PowerShell",
         lines: [
           `$ .venv\\Scripts\\python.exe ${M} predict data/yolo/seg/images/val/Paris_img637.jpg`,
-          "one pixel = 0.197 m × 0.301 m",
-          "  1  building     score 0.84  area 83.8 m²",
-          "  2  building     score 0.82  area 78.4 m²",
+          "  1  building     score 0.84  area     83.8 m²",
+          "  2  building     score 0.82  area     78.4 m²",
           "…",
-          " 47  building     score 0.26  area 67.5 m²",
-          "projected building masks … (coverage 18.6%). Roof projections do not verify ground footprints.",
+          " 47  building     score 0.26  area     67.5 m²",
+          "one pixel = 0.197 m × 0.301 m; building footprint 4659 m² of 25048 m²: built-up ratio 18.6%",
         ],
+      },
+      {
+        p: {
+          tr: "Bu çıktı betiğin önceki sürümüyle alındı. Güncel sürüm önce ağırlık dosyasını ve pikselin ölçeğini yazar; son satırda alanı “projected building masks … of … (coverage …)” biçiminde verir ve çatı izdüşümünün bina tabanını doğrulamadığını hatırlatır.",
+          en: "This output was recorded with an earlier version of the script. The current one first prints the weights file and the pixel scale, and its last line reads “projected building masks … of … (coverage …)” with a reminder that roof projections do not verify footprints.",
+        },
       },
       { links: [{ tab: "detect" }, { tab: "math", section: "ym-area" }] },
     ],

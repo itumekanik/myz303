@@ -420,7 +420,7 @@ function buildBoundaryDemo() {
     const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[event.key];
     if (!d) return;
     event.preventDefault();
-    P.b = clamp(P.b + 0.05 * d, -2, 2);
+    P.b = clamp(Math.round((P.b + 0.05 * d) * 20) / 20, -2, 2);   // on the slider's grid: -0.5, not -0.49999999999999994
     neuronChanged();
   });
   turnHandle.addEventListener("keydown", (event) => {

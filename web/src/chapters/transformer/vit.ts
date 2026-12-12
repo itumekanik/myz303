@@ -351,15 +351,17 @@ function patchProbe(p: VitPass, att: NonNullable<typeof attention>): HTMLElement
     const positioned = largestDifference(p.scores, withPositions.scores);
     const unpositioned = largestDifference(before.scores, after.scores);
     exchanged.replaceChildren(
-      second !== neighbor
-        ? h("p", {
-            class: "sub",
-            text: T({
-              tr: "İlk çiftin pikselleri aynıydı, girdi değişmedi. Deney için içeriği farklı en yakın yama kullanıldı.",
-              en: "The initial pair was identical and left the input unchanged. The experiment uses the nearest different patch.",
+      ...(second !== neighbor
+        ? [
+            h("p", {
+              class: "sub",
+              text: T({
+                tr: "İlk çiftin pikselleri aynıydı, girdi değişmedi. Deney için içeriği farklı en yakın yama kullanıldı.",
+                en: "The initial pair was identical and left the input unchanged. The experiment uses the nearest different patch.",
+              }),
             }),
-          })
-        : null,
+          ]
+        : []),
       h("p", { class: "sub", text: T({ tr: `Değişen piksel sayısı · ${changed}`, en: `Changed pixels · ${changed}` }) }),
       h("p", {
         class: "eb-count",

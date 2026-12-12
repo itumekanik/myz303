@@ -9,7 +9,12 @@ import { gradientThroughTime, KINDS, paramCount, predict, type Kind } from "../.
 import { eigenvalueOf, eigenvalues, nrmse, periodDamping, type Complex } from "../../engines/rnn/metrics.ts";
 import { DT, ELASTIC, sample, YIELDING, type Building } from "../../engines/rnn/quake.ts";
 import { runSliced, Trainer, type EpochResult } from "../../engines/rnn/train.ts";
-import { MODEL_NAMES, SeriesPlot, T, legend, nf, slider, unitCircle } from "./page.ts";
+import { MODEL_NAMES, SeriesPlot, T, focusKey, legend, nf, restoreFocus, slider, unitCircle } from "./page.ts";
+import { doublePress } from "../../shared/ui.ts";
+
+const secondPress = doublePress();
+/** the status line while training runs, written again in the other language after a switch */
+let progress: (() => string) | null = null;
 
 interface Settings {
   building: "elastic" | "yielding";
@@ -174,7 +179,11 @@ function controls(): HTMLElement {
   ];
   for (const s of sliders) s.input.disabled = lock;
   const start = h("button", { type: "button", class: "btn primary", id: "rt-start", text: startLabel() }) as HTMLButtonElement;
-  start.addEventListener("click", () => (running ? (stopAsked = true) : void train()));
+  start.addEventListener("click", () => {
+    if (secondPress()) return; // a double click is one press, not a start and a stop
+    if (running) stopAsked = true;
+    else void train();
+  });
   const again = h("button", {
     type: "button",
     class: "btn",
@@ -259,6 +268,7 @@ function render(): void {
     height: 150,
     range: [-8, 0],
   });
+  const focus = focusKey(root());
   root().replaceChildren(
     h(
       "div",
@@ -316,8 +326,8 @@ function render(): void {
           h("p", {
             class: "sub",
             text: T({
-              tr: "Kayıt 17'nin 10. saniyesindeki çıktının, önceki her andaki gizli duruma göre türevinin büyüklüğü (log ölçek, 10. saniyedekine göre). Eğri sola doğru ne kadar hızlı düşerse ağ o kadar kısa bir geçmişten öğrenir: kaybolan gradyan.",
-              en: "The size of the derivative of the output at second 10 of record 17 with respect to the hidden state at every earlier instant (log scale, relative to second 10). The faster the curve falls to the left, the shorter the past the network learns from: the vanishing gradient.",
+              tr: "Doğrulama kaydı 17'nin 10. saniyesindeki çıktının, önceki her andaki gizli duruma göre türevinin büyüklüğü (log ölçek, 10. saniyedekine göre). Eğri sola doğru ne kadar hızlı düşerse ağ o kadar kısa bir geçmişten öğrenir: kaybolan gradyan.",
+              en: "The size of the derivative of the output at second 10 of validation record 17 with respect to the hidden state at every earlier instant (log scale, relative to second 10). The faster the curve falls to the left, the shorter the past the network learns from: the vanishing gradient.",
             }),
           }),
           gradPlot.wrap,
@@ -329,6 +339,7 @@ function render(): void {
   );
   estimate();
   drawAll();
+  restoreFocus(root(), focus);
 }
 
 /** Throws the trained network away (new settings, or "Start over"). */
@@ -396,6 +407,7 @@ function drawAll(): void {
       })
     : T({ tr: "Hazır. Ayarları seçip eğitimi başlatın.", en: "Ready. Pick the settings and start training." });
   if (!running) setStatus(status);
+  else if (progress) setStatus(progress());
 }
 
 /** The linear RNN's eigenvalues on the unit circle, and the period and damping they stand for. */
@@ -467,7 +479,9 @@ async function train(): Promise<void> {
   const first = trainer.epoch;
   const goal = trainer.epoch + settings.epochs;
   while (trainer.epoch < goal && !stopAsked) {
-    setStatus(T({ tr: `Epoch ${trainer.epoch + 1} / ${goal} eğitiliyor…`, en: `Training epoch ${trainer.epoch + 1} of ${goal}…` }));
+    const epoch = trainer.epoch + 1;
+    progress = () => T({ tr: `Epoch ${epoch} / ${goal} eğitiliyor…`, en: `Training epoch ${epoch} of ${goal}…` });
+    setStatus(progress());
     trainer.cosine(trainer.epoch - first, settings.epochs);
     const result: EpochResult | null = await runSliced(trainer.epochSteps(), () => stopAsked);
     if (!result) break;
@@ -483,6 +497,7 @@ async function train(): Promise<void> {
   }
   running = false;
   stopAsked = false;
+  progress = null;
   render();
 }
 

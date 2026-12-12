@@ -445,6 +445,7 @@ function render(): void {
         }),
         h("a", {
           href: "#teori/r-read",
+          "data-go": "theory:r-read",
           text: T({
             tr: "Alarm deneyinde ölçüm gürültüsünü artırın. Hasarsız binadaki yanlış alarmlar bize ne anlatıyor?",
             en: "Increase measurement noise in the alarm experiment. What do false alarms on an undamaged building tell us?",

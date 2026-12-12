@@ -1,5 +1,15 @@
 import { expect, open, overflows, test } from "./fixtures";
 
+test("Perceptron: the boundary handle's arrow keys stay on the slider's grid", async ({ page, errors }) => {
+  await open(page, "perceptron.html");
+  const handle = page.getByRole("button", { name: "Sınırı kaydır (ok tuşları)" });
+  await handle.focus();
+  // b from -0.2 to -0.5 in six presses: -0.49999999999999994 used to put two corners on z = 0 (reviews/13)
+  for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowDown");
+  await expect(page.locator(".pc-ok", { hasText: "AND: her nokta doğru tarafta" })).toBeVisible();
+  void errors;
+});
+
 test("Perceptron replays the same order and starts a fresh comparison when the rate changes", async ({ page, errors }) => {
   await open(page, "perceptron.html#deneme");
   const panel = page.locator("#panel-play");

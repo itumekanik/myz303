@@ -184,11 +184,7 @@ try { testSeen = localStorage.getItem(testSeenKey) === "yes"; } catch { /* sessi
 function renderFinalTest(st) {
   const button = $("#btn-final-test");
   const reference = st.restored?.origin === "PyTorch";
-  if (!reference && st.test && !testSeen) {
-    testSeen = true;
-    try { localStorage.setItem(testSeenKey, "yes"); } catch { /* session only */ }
-  }
-  $("#test-seen").hidden = !testSeen;
+  $("#test-seen").hidden = !testSeen;   // set when the reader runs the final test (not by a run restored with its test)
   const active = finalTestRequest || st.evaluating;
   const hide = st.state !== "done" || reference || Boolean(st.test);
   if (hide && !button.hidden && document.activeElement === button) {   // the test is done: continue from its result
@@ -492,6 +488,8 @@ $("#btn-final-test").addEventListener("click", async () => {
   renderStatus(lastStatus);
   try {
     await api("/api/final-test", { run_id: lastStatus.run_id });
+    testSeen = true;
+    try { localStorage.setItem(testSeenKey, "yes"); } catch { /* session only */ }
   } catch (error) {
     finalTestError = error.message;
   } finally {
@@ -865,7 +863,8 @@ $("#btn-clear").addEventListener("click", () => {
 // A new run may have to wait for its validation images while the dataset loads.
 export function galleryKey(st = lastStatus) {
   if (!st) return "loading";
-  if (st.restored?.origin === "PyTorch" || st.state === "idle") return "reference";
+  // the dashboard restores its saved run without an origin: one whose test was already run browses test images too
+  if (st.restored?.origin === "PyTorch" || st.state === "idle" || (st.restored && st.test)) return "reference";
   return st.samples ? "validation-" + st.run_id : "loading";
 }
 

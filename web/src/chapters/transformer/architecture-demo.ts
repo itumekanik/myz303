@@ -136,8 +136,8 @@ export function familyDemo(): HTMLElement {
               en: `Correct · ${paths[mode].en}. Change the step and watch which positions are visible.`,
             })
           : T({
-              tr: `Bu mimarinin erişimi · ${paths[mode].tr}. Kapalı parçaları ve okların başlangıcını inceleyin.`,
-              en: `This architecture can access · ${paths[mode].en}. Inspect the hidden pieces and arrow origins.`,
+              tr: `Bu mimarinin erişimi · ${paths[mode].tr}. Kapalı parçaları ve açık konumları inceleyin.`,
+              en: `This architecture can access · ${paths[mode].en}. Inspect the hidden pieces and the visible positions.`,
             });
     };
     forecast.addEventListener("change", respond);
@@ -211,7 +211,7 @@ export function familyDemo(): HTMLElement {
         );
         status.textContent = T({
           tr: `Kod çözücü ${prefix.length} hedef konumunu ve çapraz dikkatle ${SOURCE.length} kaynak temsilini görür. Örnek çeviride sıradaki parça “${target}”.`,
-          en: `The decoder sees ${prefix.length} target positions plus ${SOURCE.length} source representations through cross-attention. The next piece in the example translation is “${target}”.`,
+          en: `The decoder sees ${prefix.length} target position${prefix.length === 1 ? "" : "s"} plus ${SOURCE.length} source representations through cross-attention. The next piece in the example translation is “${target}”.`,
         });
       } else {
         output.replaceChildren(
@@ -221,7 +221,7 @@ export function familyDemo(): HTMLElement {
         );
         status.textContent = T({
           tr: `GPT ${prefix.length} konumluk öneki okur. Gelecek parçalar kapalıdır. Q, K ve V aynı diziden gelir. Ayrı bir kaynak yolu yoktur. Sıradaki hedef “${target}”.`,
-          en: `GPT reads a prefix of ${prefix.length} positions. Future pieces are hidden. Q, K and V come from this sequence, with no separate source path. The next target is “${target}”.`,
+          en: `GPT reads a prefix of ${prefix.length} position${prefix.length === 1 ? "" : "s"}. Future pieces are hidden. Q, K and V come from this sequence, with no separate source path. The next target is “${target}”.`,
         });
       }
     }

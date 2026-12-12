@@ -684,7 +684,10 @@ export function buildPractice(lab: () => Promise<CnnLab>): PracticeSection[] {
               },
             },
             {
-              text: { tr: "Tahminde tüm nöronları kullanmak için", en: "To use all neurons for prediction" },
+              text: {
+                tr: "Tahmin rastgele olmasın, tüm nöronlar kullanılsın diye",
+                en: "So the prediction is not random and uses every neuron",
+              },
             },
             {
               text: { tr: "Çıkarımda ağırlık güncellemesini durdurmak için", en: "To prevent weight updates during inference" },

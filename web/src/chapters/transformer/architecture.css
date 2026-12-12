@@ -1,6 +1,13 @@
 .tf-architecture-body #gt-family-predict {
   max-width: 100%;
   min-width: 0;
+  width: 100%;
+}
+
+/* the longest option ("The whole source and the target prefix") must not widen the row on a 320 px phone */
+.tf-architecture-body .eb-tools {
+  min-width: 0;
+  flex-wrap: wrap;
 }
 
 .tf-architecture-body #gt-family-feedback:empty {

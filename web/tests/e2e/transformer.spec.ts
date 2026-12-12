@@ -274,6 +274,7 @@ test.describe("chapter 8: the Transformer", () => {
     await expect(page.locator("#tv-result")).toContainText("doğrusu 4");
     await page.getByRole("button", { name: "İki yamanın yerini değiştir" }).click();
     await expect(page.locator("#tv-patch-exchange")).toContainText("konum vektörleri çıkarılınca");
+    await expect(page.locator("#tv-patch-exchange")).not.toContainText("null"); // replaceChildren(null) wrote "null" (reviews/13)
     await expect(page.locator("#tv-patch-exchange canvas")).toBeVisible();
     await page.locator('[data-focus="tv-patch-0"]').click();
     await expect(page.locator('[data-focus="tv-patch-0"]')).toHaveAttribute("aria-pressed", "true");
