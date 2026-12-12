@@ -7,6 +7,7 @@ import { wireSwitches } from "../shared/switches.ts";
 import { CHAPTERS, readingPlace, type Text } from "../shared/chapters.ts";
 import { onServer } from "../shared/engine.ts";
 import { chapterProgress, hasCourseSummary } from "../shared/practice.ts";
+import { BOOKMARK, READING_PLACE } from "../shared/reading.ts";
 import { REPO, versionLine } from "../shared/version.ts";
 
 /** The downloadable copy of this site (put next to index.html by the deployment). */
@@ -162,7 +163,8 @@ applyStaticTranslations();
 render();
 document.addEventListener("lang-change", render);
 window.addEventListener("storage", (event) => {
-  if (event.key === null || ["reading-bookmark-v1", "reading-place-v1", "rag-finish-v1"].includes(event.key)) render();
+  // a chapter open in another tab: its bookmark, reading place, practice answers or course summary
+  if (event.key === null || [BOOKMARK, READING_PLACE, "practice-v1", "rag-finish-v1"].includes(event.key)) render();
 });
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) render();

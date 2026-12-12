@@ -8,7 +8,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryFile
 from threading import Thread
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,31 +46,49 @@ def disk_commit(site: Path) -> str | None:
     return None
 
 
+INPUTS = ["web/src", "web/public", "web/scripts", "web/package.json", "web/package-lock.json",
+          "CHANGELOG.md", "Perceptron.py", "MLP.py", "SimpleCNN.py", "YOLO_SpaceNet.py",
+          "YOLO_SpaceNet_data.py", "RNN_Earthquake.py", "Embeddings_Corpus.py",
+          "Attention_Corpus.py", "Transformer_Corpus.py", "ViT_MNIST.py"]
+
+
+def local_changes(root: Path) -> bool:
+    """Uncommitted edits to what the pages are built from (file times say nothing after unpacking a ZIP)."""
+    try:
+        return bool(subprocess.check_output(["git", "status", "--porcelain", "--", *INPUTS], cwd=root,
+                                            stderr=subprocess.DEVNULL, text=True, timeout=10).strip())
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def build_warning(site: Path, root: Path = ROOT) -> str | None:
-    """Check identity before timestamps: unpacking an old ZIP can give it a newer mtime."""
+    """The built pages against the source: the same commit and no uncommitted edits is up to date. Without git (a
+    downloaded copy, perhaps with the site's ZIP unpacked into web/dist) there is nothing to compare, so no warning."""
     disk, source = disk_commit(site), head(root)
-    if not source or (disk and source.startswith(disk)):
-        built = (site / "index.html").stat().st_mtime
-        inputs = ["web/src", "web/public", "web/scripts", "web/package.json", "web/package-lock.json",
-                  "CHANGELOG.md", "Perceptron.py", "MLP.py", "SimpleCNN.py", "YOLO_SpaceNet.py",
-                  "YOLO_SpaceNet_data.py", "RNN_Earthquake.py", "Embeddings_Corpus.py",
-                  "Attention_Corpus.py", "Transformer_Corpus.py", "ViT_MNIST.py"]
-        if not any(f.is_file() and f.stat().st_mtime > built + 1
-                   for p in (root / name for name in inputs) for f in (p.rglob("*") if p.is_dir() else [p])):
-            return None
+    if not source:
+        return None
+    if disk and source.startswith(disk) and not local_changes(root):
+        return None
     return (f"Disk {disk or '?'} / kaynak / source {(source or '?')[:12]}. "
             "Sayfalar eski olabilir. The site may be out of date. "
             "Yeniden derleyin / rebuild (web): npm run build")
 
 
-def verify_pages(index: bytes, manifest: bytes, archive, expected: str | None):
-    """Validate the HTTP responses without extracting any downloaded files."""
+def check_identity(index: bytes, manifest: bytes, expected: str | None):
+    """The page and build.json name the same build, and it is the expected commit (a prefix either way, 7+ digits)."""
     tag = META.search(index)
     info = json.loads(manifest)
     if not tag or info.get("version") != tag[1].decode() or (info.get("commit") or "local") != tag[2].decode():
         raise ValueError("The online page and build.json identify different builds")
-    if expected and not expected.startswith(tag[2].decode()):
+    built = tag[2].decode()
+    if expected and (len(min(expected, built, key=len)) < 7 or not (expected.startswith(built) or built.startswith(expected))):
         raise ValueError("Unexpected deployed commit")
+    return tag
+
+
+def verify_pages(index: bytes, manifest: bytes, archive, expected: str | None):
+    """Validate the HTTP responses without extracting any downloaded files."""
+    tag = check_identity(index, manifest, expected)
     if index.count(DOWNLOAD) != 1:
         raise ValueError("The archive link is not enabled on the landing page")
     with ZipFile(archive) as z:
@@ -88,13 +106,19 @@ def verify_pages(index: bytes, manifest: bytes, archive, expected: str | None):
     print(f"Checked online and offline pages for {tag[1].decode()}+{tag[2].decode()}")
 
 
+def fetch(url: str, timeout: int):
+    return urlopen(Request(url, headers={"Cache-Control": "no-cache"}), timeout=timeout)
+
+
 def verify_download(base: str, expected: str | None):
     base = base.rstrip("/") + "/"
-    with urlopen(base, timeout=60) as response:
+    fresh = f"?v={expected}" if expected else ""  # past a CDN copy of the previous build
+    with fetch(base + fresh, 60) as response:
         index = response.read()
-    with urlopen(base + "build.json", timeout=60) as response:
+    with fetch(base + "build.json" + fresh, 60) as response:
         manifest = response.read()
-    with urlopen(base + ARCHIVE, timeout=120) as response, TemporaryFile() as archive:
+    check_identity(index, manifest, expected)  # cheap: before downloading the 45 MB archive
+    with fetch(base + ARCHIVE + fresh, 120) as response, TemporaryFile() as archive:
         while chunk := response.read(1024 * 1024):
             archive.write(chunk)
         archive.seek(0)

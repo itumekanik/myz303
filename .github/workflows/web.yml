@@ -1,13 +1,14 @@
 # The static site in web/: checks every push and pull request, and publishes main to GitHub Pages
 # together with a ZIP that students can download and open without a server. A version tag (v1.2.3)
 # runs the slower tests in Firefox, WebKit and on emulated phones; they never hold back publishing.
-# Validation also works in forks. Only main of itumekanik/myz303 can publish.
+# Every job runs only in itumekanik/myz303, the repository that publishes the site (the mirror gets the same
+# pushes and tags; running there too would only repeat the checks, the 75-minute browser job included).
 # One-time setup on GitHub: Settings → Pages → Build and deployment → Source: "GitHub Actions".
 name: Web site
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
     tags: ["v*"]   # path filters do not apply to tags
     paths: ["web/**", "Perceptron.py", "MLP.py", "SimpleCNN.py", "YOLO_SpaceNet.py", "YOLO_SpaceNet_data.py", "test_vision.py", "RNN_Earthquake.py", "Embeddings_Corpus.py", "Attention_Corpus.py", "Transformer_Corpus.py", "ViT_MNIST.py", "corpus/**", "dashboard.py", "start.bat", "requirements.txt", "CHANGELOG.md", ".github/workflows/web.yml"]
   pull_request:
@@ -29,7 +30,7 @@ defaults:
 jobs:
   python:
     name: Python scripts and the dashboard
-    if: github.ref_type != 'tag'
+    if: github.repository == 'itumekanik/myz303' && github.ref_type != 'tag'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -113,7 +114,7 @@ jobs:
 
   check:
     name: Lint, test and build
-    if: github.ref_type != 'tag'
+    if: github.repository == 'itumekanik/myz303' && github.ref_type != 'tag'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -159,7 +160,7 @@ jobs:
 
   browsers:
     name: Firefox, WebKit and emulated phones
-    if: github.ref_type == 'tag'
+    if: github.repository == 'itumekanik/myz303' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 75   # 29 minutes for chapters 1–7 (1.9.0); chapter 8's trainings in Firefox and WebKit add more
     steps:
@@ -208,8 +209,9 @@ jobs:
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
-          for attempt in 1 2 3 4; do
+          # the Pages CDN can serve the previous copy for a few minutes: retry for about five
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
             python3 tools/site_release.py verify --url "$PAGE_URL" --commit "$GITHUB_SHA" && exit 0
-            sleep 15
+            sleep 30
           done
           exit 1

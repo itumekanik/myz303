@@ -6,6 +6,7 @@
 
 > Bu klasörü Codex, `codex/astra-learning-path` dalında yazdı. Satır numaralı bağlantılar `903cc4b`'deki kaynağı
 > gösterir. Dalın birleştirme incelemesi ve düzeltmeleri: [reviews/12_2026-12-12_astra-dali.md](../reviews/12_2026-12-12_astra-dali.md).
+> `codex/astra-civil-learning` dalının (11–15 numaralı belgeler) incelemesi: [reviews/13_2026-12-12_astra-civil-dali.md](../reviews/13_2026-12-12_astra-civil-dali.md).
 
 Dersin korunması gereken yanı, öğrencinin gerçek bir hesabı izleyebilmesi. XOR’daki bir yanlış güncellemeden CNN’de tek hücreye, RNN’de saklı duruma ve GPT’de bir sonraki token’ın adaylarına kadar aynı fikir çalışıyor. Derinleşme seçenekleri de güçlü. Bir örneğin matematiğine, gerçek Python dosyasına ve sayısal alıştırmaya geçmek mümkün. En büyük gelişim alanı ilk öğrenme rotası. Her bölüm, öğrencinin bir soruyla başlayıp tek bir gözlem yapmasını ve gördüğünden geçerli bir sonuç çıkarmasını kolaylaştırmalı. Kısa öneri, **önce yanıltıcı ölçümleri düzeltmek, sonra sekiz bölümün ana deneylerini görünür bir rotaya bağlamak**.
 

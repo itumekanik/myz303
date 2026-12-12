@@ -37,14 +37,27 @@ class SiteReleaseTest(unittest.TestCase):
                 self.assertIn("abcdef0", warning)
                 self.assertIn("npm run build", warning)
 
-    def test_matching_commit_also_checks_newer_inputs(self):
+    def test_matching_commit_warns_only_for_uncommitted_edits(self):
+        # File times say nothing once the site's ZIP is unpacked into web/dist after a checkout; git status does.
         with patch.object(release, "head", return_value="abcdef0123456789"):
-            self.assertIsNone(release.build_warning(self.site, self.root))
             source = self.root / "Transformer_Corpus.py"
             source.touch()
             newer = self.index.stat().st_mtime + 5
             os.utime(source, (newer, newer))
-            self.assertIsNotNone(release.build_warning(self.site, self.root))
+            with patch.object(release, "local_changes", return_value=False):
+                self.assertIsNone(release.build_warning(self.site, self.root))
+            with patch.object(release, "local_changes", return_value=True):
+                self.assertIsNotNone(release.build_warning(self.site, self.root))
+        with patch.object(release, "head", return_value=None):  # a downloaded copy without git
+            self.assertIsNone(release.build_warning(self.site, self.root))
+
+    def test_commit_prefix_matches_either_way(self):
+        index, manifest = self.index.read_bytes(), self.manifest.read_bytes()
+        for expected in ["abcdef0", "abcdef0123456789"]:
+            release.check_identity(index, manifest, expected)
+        for expected in ["abcdef", "abcdef1"]:
+            with self.assertRaisesRegex(ValueError, "Unexpected deployed commit"):
+                release.check_identity(index, manifest, expected)
 
     def test_http_download_has_matched_pages_and_an_offline_entry(self):
         original = self.index.read_bytes()

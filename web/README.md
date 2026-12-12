@@ -101,8 +101,8 @@ dashboard all serve what is built from it.
    (`npm version 1.1.0 --no-git-tag-version`). The build takes the version and the date from the
    changelog and fails if the two differ. The pages show them at the bottom of the start page and
    of the chapter menu, with the commit the site was built from.
-5. Branch pushes and pull requests that touch course files run checks, including in forks.
-   Only `main` of `itumekanik/myz303` can publish. The workflow builds the site, checks
+5. Pushes to `main` of `itumekanik/myz303` and pull requests to it run the checks; only that `main`
+   publishes. The mirror repository gets the same pushes but runs no jobs. The workflow builds the site, checks
    the packaged civil model and compares the online page and ZIP build identifiers over
    HTTP before upload. After deployment it also checks the public download.
    To test packaging locally after `npm run build`, run `python tools/site_release.py package`
@@ -294,12 +294,17 @@ Chapter 9's `retrieval.html#deneme/rr-civil` uses the same source panel as Chat.
 A rule-based Turkish search keeps each glossary heading together with its paragraph, handles
 common suffixes, then selects a relevant sentence. The teaching cards supply additional terms
 when the glossaries have no corresponding entry. A card that also served as a training target is
-explicitly marked. The claim worksheet below searches all paragraphs and can turn off the glossary
+explicitly marked. A question typed with Turkish letters is matched with the letters it uses (so
+"kurlar" is not "kür"); one typed without them is matched with the letters folded. The claim worksheet below searches all paragraphs and can turn off the glossary
 boost. Its language selector is independent of the interface language.
 
 For a source that fits the context and vocabulary, a separate GPT checkpoint
 (`transformer-quotation.js`) tries to reproduce the selected evidence. The source text is
-always taken directly from the document. A literal match verifies copying only. The learner
+always taken directly from the document. The quotation model was trained on most glossary
+sentences (all but six held-out concepts), so a literal match mostly shows recall of a training
+target: it reproduced only two of the eight evaluated sentences it had not seen, and when words in a
+passage were changed it wrote the trained words. A literal match therefore does not show that the
+model read the sentence from its input. The learner
 must still check relevance, units and the substance of a claim. The unverified draft can be
 inspected alongside the actual prompt. These tools cannot establish the safety of a structure
 or fill in missing project measurements.
@@ -315,8 +320,10 @@ node web/tools/eval-civil.mjs --postcheck
 
 The Node evaluation replays quantized browser weights. It reports exact chat matches, retrieval
 rank, source type, abstentions, and literal quotation matches among prompts that fit. The
-development and transfer probes are excluded from the supervised prompt sets. These probes
-informed development. The post-check uses additional phrasings written after both models were
+development and transfer probes are excluded from the supervised prompt sets word for word, but
+every development question is within one or two words of a training prompt ("Beton kürünün amacı
+nedir?" against "Beton kürünün amacı ne?"), so the exact-match score mostly measures recall of
+taught wordings. These probes informed development. The post-check uses additional phrasings written after both models were
 frozen. Its results prompted a change in the glossary ranking only. Use `--sweep` for a
 separate template-based coverage check. These checks do not measure general engineering accuracy.
 

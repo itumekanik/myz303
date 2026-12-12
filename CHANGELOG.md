@@ -12,11 +12,37 @@ same version in `web/package.json`, and push to `main`. The build fails if the t
 
 ## [Unreleased]
 
-- Added Turkish civil engineering chat, a source lookup tool, and a separate quotation model. The Chat tab keeps the raw replies and lets students compare two prompts with the same weights.
-- Added chapter bookmarks, experiment details, progress by outcome and two exercises on supervised fine-tuning.
-- Corrected numerical and visual explanations in the first seven chapters and ViT. Improved keyboard labels and model comparisons.
-- Preserved retrieval decisions, notes and evidence across changes to the experiment. Added quantity, source-order and unsupported-question checks.
-- Added checks for archived weights, training inputs, the dashboard build and the downloadable offline copy.
+### Added
+
+- **Chapter 9, retrieval and evidence-based answers (RAG):** fictional field notes searched with
+  TF-IDF and word2vec; the same GPT answers with no source, with the retrieved passages and with the
+  known relevant passage. A claim is checked against its source sentence: a sentence-ID model, a
+  selector that picks the evidence before the answer, a number-and-unit check, one-word source edits,
+  conflicting records and the order of the sources. A final experiment compares both searches on one
+  question and prepares a short report.
+- **Chapter 8, Chat tab:** copies of the GPT fine-tuned for questions and answers, compared with the
+  base GPT on the same question and with the same prompt format, and held-out assessments with the
+  models' real outputs. A Turkish civil-engineering assistant (fine-tuned on 56 topics) answers next
+  to a lookup in the course's 15 glossaries; a separate quotation model tries to copy the source
+  sentence (it reproduces sentences it was trained on, not new ones).
+- **Learning path:** every chapter opens with a question, a task and a takeaway; chapter bookmarks;
+  the data, weights and runtime of each experiment; practice progress by outcome (attempted,
+  correct, to revisit); two exercises on supervised fine-tuning.
+- **Checks:** CI verifies the archived weights, the training inputs and splits, the dashboard build
+  and the offline ZIP, and compares the published page with its ZIP after each deployment.
+
+### Changed
+
+- Chapters 1–8 revised after two course reviews (`review2/`, `reviews/12`, `reviews/13`): the
+  validation set chooses before the held-out test opens (MLP, CNN), YOLO's counts and areas use one
+  pixel grid, RNN readings keep their real values, the attention runs trained on the training
+  documents only, GPT scored over complete windows, ViT patch swaps; balanced practice options.
+
+### Fixed
+
+- Pages no longer freeze while the GPT reads a long prompt; results, predictions and nested labs
+  survive a language switch; run buttons keep the keyboard focus; double clicks no longer start and
+  stop a run at once.
 
 ## [1.10.0] - 2026-12-11
 
