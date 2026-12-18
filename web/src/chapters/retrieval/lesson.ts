@@ -12,6 +12,7 @@ import { civilPanel } from "../../shared/civil-qa.ts";
 import { generationCard } from "./generation.ts";
 import { sourceConflictLab } from "./source-conflict-lab.ts";
 import { sourceContrastLab } from "./source-contrast-lab.ts";
+import { buildRetrievalTheory } from "./theory.ts";
 
 Object.assign(TABS, {
   theory: { tab: "#tab-theory", panel: "#panel-theory", hash: "#teori" },
@@ -30,102 +31,7 @@ const state = {
 };
 
 function theory(panel: HTMLElement): void {
-  panel.replaceChildren(
-    h(
-      "article",
-      { class: "card eb-card" },
-      h("h2", { text: T({ tr: "Benzer metin ne zaman kanıttır?", en: "When is a similar passage evidence?" }) }),
-      h("p", {
-        class: "eb-intro",
-        text: T({
-          tr: "“K-17 ikinci okumada ne kadar yer değiştirdi?” Saha özetinde ikinci okumanın planlandığını görüyorsunuz. Ölçümün yapıldığını ya da sonucu buradan öğrenebilir misiniz? Bir belge soruyla aynı kelimeleri içerse bile cevabı vermeyebilir.",
-          en: "“How far did K-17 move at the second reading?” A field summary says a second reading was planned. Can you tell whether it took place or what the result was? A document can share words with the question and still leave it unanswered.",
-        }),
-      }),
-      h("p", {
-        class: "sub",
-        text: T({
-          tr: "RAG (getirim destekli üretim) önce ilgili metinleri arar, sonra bulunan metinleri soruyla birlikte modele verir. Bu deneyde modelin ağırlıkları sabit kalır. Değişen şey, modelin cevabı yazarken okuyabildiği metindir.",
-          en: "Retrieval-augmented generation (RAG) searches for relevant passages, then gives them to the model alongside the question. In this experiment the model weights stay fixed. What changes is the text available to the model when it writes its reply.",
-        }),
-      }),
-      h(
-        "ol",
-        { class: "eb-hits" },
-        h("li", {
-          text: T({
-            tr: "Önce “K-17 saha özeti” sorgusunun getirdiği pasajı okuyun. Ardından “ikinci okumada yer değiştirdi” sorgusunu seçin. Soru aynı kaldı. Hangi pasaj değişti?",
-            en: "Read the passage found for “K-17 field summary”. Then select “moved at the second reading”. The question stayed the same. Which passage changed?",
-          }),
-        }),
-        h("li", {
-          text: T({
-            tr: "Cevap için aynı numuneyi, okuma sırasını, sayıyı ve birimi birlikte arayın. k, aramanın getirebileceği en fazla pasaj sayısıdır. Modelin okuyabileceği alan dolarsa bazı pasajlar dışarıda kalır.",
-            en: "Look for the sample ID, reading number, value and unit together. The search retrieves at most k passages. Some may be left out if the model’s context window fills up.",
-          }),
-        }),
-        h("li", {
-          text: T({
-            tr: "Aynı asistanı önce kaynaksız, sonra bulunan pasajlarla, ardından doğru pasaj doğrudan verilerek çalıştırın. Doğru pasajı okuduğunda cevabı düzeltebiliyor mu?",
-            en: "Run the same assistant without sources, with retrieved passages, and with the known relevant passage supplied directly. Can it correct the answer when it reads the right source?",
-          }),
-        }),
-      ),
-      h("p", {
-        class: "eb-intro",
-        text: T({
-          tr: "Yanıt hatalıysa önce ölçümün belgelerde olup olmadığını kontrol edin. Varsa aramanın o belgeyi bulup bulmadığına, ardından modelin gördüğü tam girdiye bakın. Doğru satır girdide olduğu hâlde model sayıyı yanlış aktarabilir.",
-          en: "If an answer is wrong, first check whether the measurement exists in the documents. If so, see whether search found it, then check the exact model input. Even with the right sentence in view, the model can misreport the value.",
-        }),
-      }),
-      h(
-        "p",
-        { class: "sub" },
-        T({
-          tr: "Bir kodlayıcının ürettiği gömmeler de belge dizininde kullanılabilir. Bu deney, sözcük ağırlıklarına dayanan TF-IDF ile arama yapıyor.",
-          en: "A document index can also use embeddings from an encoder. This lab searches with TF-IDF word weights.",
-        }),
-        " ",
-        h("a", {
-          href: "transformer.html#teori/gt-family",
-          text: T({ tr: "Kodlayıcı ve kod çözücü", en: "Encoders and decoders" }),
-        }),
-      ),
-      h(
-        "p",
-        { class: "sub" },
-        T({
-          tr: "Lewis ve çalışma arkadaşlarının 2020 çalışması, bir belge dizinini sinir ağıyla metin üretimine bağlayan bir RAG örneğidir.",
-          en: "Lewis and colleagues’ 2020 paper describes a RAG system linking a document index to a neural text generator.",
-        }),
-        " ",
-        h("a", {
-          href: "https://arxiv.org/abs/2005.11401",
-          text: T({ tr: "Özgün çalışma", en: "Original paper" }),
-        }),
-      ),
-      h(
-        "div",
-        { class: "eb-tools" },
-        h("a", {
-          href: "#deneme",
-          class: "btn primary",
-          "data-go": "play",
-          text: T({ tr: "Kaynağı deneyin", en: "Try the evidence lab" }),
-        }),
-        h("a", {
-          href: "#deneme/rr-source-contrast",
-          "data-go": "play:rr-source-contrast",
-          text: T({ tr: "Kaynakta bir kelimeyi değiştirin", en: "Change one word in the source" }),
-        }),
-        h("a", {
-          href: "#deneme/rr-source-conflict",
-          "data-go": "play:rr-source-conflict",
-          text: T({ tr: "Çelişen kayıtları karşılaştırın", en: "Compare conflicting records" }),
-        }),
-      ),
-    ),
-  );
+  buildRetrievalTheory(panel);
 }
 
 function play(panel: HTMLElement): void {
@@ -413,9 +319,24 @@ for (const next of passages) {
     submitQuery();
   });
 
+  const labMap = h(
+    "nav",
+    { class: "section-nav", "aria-label": T({ tr: "Bu sekmedeki laboratuvarlar", en: "Labs on this tab" }) },
+    h("span", { class: "section-nav-label", text: T({ tr: "Laboratuvarlar:", en: "Labs:" }) }),
+    ...[
+      ["rr-results", { tr: "1. Arama ve kanıt", en: "1. Search & evidence" }],
+      ["rr-generation", { tr: "2. GPT karşılaştırma", en: "2. GPT comparison" }],
+      ["rr-source-contrast", { tr: "3. Tek kelime farkı", en: "3. One-word shift" }],
+      ["rr-source-conflict", { tr: "4. Çelişen kayıtlar", en: "4. Conflicting records" }],
+      ["rr-civil", { tr: "5. İnşaat sözlüğü", en: "5. Civil glossary" }],
+      ["rr-claim", { tr: "6. Kendi iddianı sına", en: "6. Test a claim" }],
+    ].map(([id, label]) => h("button", { type: "button", class: "section-pill", "data-go": `play:${id}`, text: T(label as Text) })),
+  );
+
   draw();
   keepFocus(panel, () =>
     panel.replaceChildren(
+      labMap,
       h(
         "article",
         { class: "card eb-card" },

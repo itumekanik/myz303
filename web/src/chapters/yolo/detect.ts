@@ -364,6 +364,14 @@ function render(): void {
         : null;
   host.replaceChildren(
     h(
+      "p",
+      { class: "sub try-cue" },
+      T({
+        tr: "İpucu: Bir şehir karesi seçip sağda güven eşiğini 0,10 ile 0,60 arasında gezdirin; sonra 'Referans etiketlerle karşılaştır'ı açıp TP/FP/FN renklerini inceleyin ve üstten 'Arazi örtüsü' modeline geçip farkı görün.",
+        en: "Tip: pick a city tile and sweep the confidence threshold between 0.10 and 0.60; then enable 'Compare with the reference labels' to inspect TP/FP/FN colors, and switch to 'Land cover' above to contrast semantic segmentation.",
+      }),
+    ),
+    h(
       "div",
       { class: "yo-detect" },
       picker(),

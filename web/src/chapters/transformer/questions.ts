@@ -132,7 +132,7 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
             },
           ],
           explain: {
-            tr: R`\(512 + 49.536 + 16.512 + 66.048 + 65.664 = 198.272\). Dört blok 793.088; token vektörleri (2.171 × 128 = 277.888) ve son normalizasyonla (256) model 1.071.232 parametre. Matrislerin 2/3'si ileri beslemeli ağda.`,
+            tr: R`\(512 + 49.536 + 16.512 + 66.048 + 65.664 = 198.272\). Dört blok 793.088; token vektörleri (2.171 × 128 = 277.888) ve son normalizasyonla (256) model 1.071.232 parametre. Matrislerin 2/3'ü ileri beslemeli ağda.`,
             en: R`\(512 + 49{,}536 + 16{,}512 + 66{,}048 + 65{,}664 = 198{,}272\). Four blocks make 793,088; with the token vectors (2,171 × 128 = 277,888) and the last normalisation (256) the model has 1,071,232 parameters. Two thirds of the matrices are in the feed-forward network.`,
           },
         },
@@ -998,8 +998,8 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           ],
           answer: 1,
           explain: {
-            tr: "Pahalı ön eğitim bir kez etiketsiz metinle yapılır; her yeni iş az etiketle ince ayarlanır. BERT, GPT ve bugünkü büyük modeller böyle kullanılır. Bu küçük GPT konudan çok dilbilgisi taşıyor: 7. bölümdeki kelime vektörlerinin ortalaması bu işte %60,6 alıyordu.",
-            en: "The expensive pretraining is done once, on unlabelled text; every new task is fine-tuned with few labels. BERT, GPT and today's large models are used this way. This small GPT carries more grammar than topic: in chapter 7 the average of word vectors got 60.6% on this task.",
+            tr: "Pahalı ön eğitim bir kez etiketsiz metinle yapılır; her yeni iş az etiketle ince ayarlanır. BERT, GPT ve bugünkü büyük modeller böyle kullanılır. (7. bölümdeki düz kelime ortalaması kendi protokolünde %60,6 aldı; bu iki protokol farklı veri ve token düzeni kullandığı için dilbilgisi ve konu hakkında doğrudan karşılaştırma yapılamaz.)",
+            en: "The expensive pretraining is done once, on unlabelled text; every new task is fine-tuned with few labels. BERT, GPT and today's large models are used this way. (Chapter 7's averaged word vectors scored 60.6% under its own protocol; because the two setups use different tokenization and protocols, they do not directly compare grammar versus topic.)",
           },
         },
         {

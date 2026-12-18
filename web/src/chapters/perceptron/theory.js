@@ -36,9 +36,9 @@ const { R, seeded, gauss, nf, tx, txs, txp, html, formula, COLORS, readColors, r
 // =====================================================================
 const INPUTS = [[0, 0], [0, 1], [1, 0], [1, 1]];
 const GATES = {
-  and: { name: "AND", y: [0, 0, 0, 1], solution: [[1, 1], -1.5], hint: { tr: "ikisi de 1 mi?", en: "are both 1?" } },
-  or: { name: "OR", y: [0, 1, 1, 1], solution: [[1, 1], -0.5], hint: { tr: "en az biri 1 mi?", en: "is at least one 1?" } },
-  nand: { name: "NAND", y: [1, 1, 1, 0], solution: [[-1, -1], 1.5], hint: { tr: "ikisi birden 1 değil mi?", en: "not both 1?" } },
+  and: { name: "AND", y: [0, 0, 0, 1], solution: [[0.5, 0.5], -0.75], hint: { tr: "ikisi de 1 mi?", en: "are both 1?" } },
+  or: { name: "OR", y: [0, 1, 1, 1], solution: [[0.5, 0.5], -0.25], hint: { tr: "en az biri 1 mi?", en: "is at least one 1?" } },
+  nand: { name: "NAND", y: [1, 1, 1, 0], solution: [[-0.5, -0.5], 0.75], hint: { tr: "ikisi birden 1 değil mi?", en: "not both 1?" } },
   xor: { name: "XOR", y: [0, 1, 1, 0], solution: null, hint: { tr: "yalnızca biri mi 1?", en: "is exactly one 1?" } },
 };
 const gatePoints = (gate) => INPUTS.map((x, i) => ({ x, y: GATES[gate].y[i] }));
@@ -93,12 +93,12 @@ const TEXT = {
   intro: {
     h: PLACE_TITLES["p-intro"],
     p: [
-      { tr: R`1958'de psikolog Frank Rosenblatt, sinir hücresinden esinlenen [[perceptron|perceptron]] modelini tanıttı. Girdileri [[weight|ağırlıklarla]] çarpıp toplar. Puan eşiği aşarsa 1, diğer durumlarda 0 der. Yanlış cevap verdiğinde ağırlıklarını değiştirerek o örneğin puanını doğru sınıfın tarafına yaklaştırır. Böylece ağırlıkları <b>örneklerden öğrenir</b>.`,
-        en: R`In 1958 the psychologist Frank Rosenblatt introduced the [[perceptron|perceptron]], inspired by the nerve cell. It multiplies inputs by [[weight|weights]] and adds them up. A score above the threshold gives class 1, otherwise class 0. After a wrong answer, a weight update moves that example's score toward the correct side. This is how the perceptron <b>learns from examples</b>.` },
-      { tr: R`Modern ağlarda da pek çok nöron önce ağırlıklı toplamı ve [[bias|bias]] terimini hesaplar, sonra bir [[activation|aktivasyon fonksiyonu]] uygular. Tek nöronun sınırını dört örnek üzerinde keşfedeceğiz.`,
-        en: R`Many neurons in modern networks also compute a weighted sum plus a [[bias|bias]] and then apply an [[activation|activation function]]. We will use four examples to find the limits of a single neuron.` },
-      { tr: R`<b>Bu bölümün sonunda</b> şunları yapabileceksiniz: bir perceptronun çıktısını elle hesaplamak; ağırlıkların ve bias'ın karar sınırını nasıl döndürüp kaydırdığını açıklamak; öğrenme kuralını adım adım uygulamak; öğrenmenin neden ancak veri doğrusal ayrılabilirse bittiğini ve tek bir perceptronun XOR'u neden öğrenemediğini açıklamak.`,
-        en: R`<b>By the end of this chapter</b> you will be able to: compute a perceptron's output by hand; explain how the weights and the bias turn and shift the decision boundary; apply the learning rule step by step; explain why learning ends only when the data is linearly separable, and why a single perceptron cannot learn XOR.` },
+      { tr: R`İki sensörden gelen bilgiye bakıp “alarm çal (1) / çalma (0)” kararı veren basit bir düzenek düşünün: her sinyale bir önem katsayısı verip toplar, toplam bir eşiği geçerse 1 dersiniz. 1958'de psikolog Frank Rosenblatt bu fikri örneklerden kendi başına öğrenebilen [[perceptron|perceptron]] modeline dönüştürdü. Girdileri [[weight|ağırlıklarla]] çarpıp toplar; puan eşiği aşarsa 1, diğer durumlarda 0 verir. Yanlış cevap verdiğinde ağırlıklarını değiştirerek o örneğin puanını doğru sınıfın tarafına yaklaştırır. Böylece ağırlıkları <b>örneklerden öğrenir</b>.`,
+        en: R`Picture a simple alarm that reads two sensors and decides “trigger (1)” or “stay quiet (0)”: multiply each signal by an importance weight, add them up, and fire if the sum clears a threshold. In 1958 the psychologist Frank Rosenblatt turned this idea into the [[perceptron|perceptron]], which learns its weights from data. After a wrong answer, an update nudges that example's score toward the correct side — so the neuron <b>learns from examples</b>.` },
+      { tr: R`Modern derin ağlarda da pek çok nöron önce ağırlıklı toplamı ve eşiği ayarlayan [[bias|bias]] terimini hesaplar, sonra bir [[activation|aktivasyon fonksiyonu]] uygular. Bu bölümde dört girdi çifti üzerinde tek bir nöronun neleri çözebildiğini ve nerede takıldığını keşfedeceğiz.`,
+        en: R`Neurons in modern deep networks follow the same blueprint: a weighted sum plus a threshold-setting [[bias|bias]], passed through an [[activation|activation function]]. Here we use four input combinations to discover what one neuron can solve and where it hits a wall.` },
+      { tr: R`<b>Bu bölümün sonunda</b> şunları yapabileceksiniz: bir perceptronun çıktısını elle hesaplamak; ağırlıkların ve bias'ın karar sınırını nasıl döndürüp kaydırdığını açıklamak; öğrenme kuralını adım adım uygulamak; öğrenmenin neden ancak veri [[linear-separability|doğrusal ayrılabilir]] olduğunda bittiğini ve tek bir perceptronun XOR'u neden öğrenemediğini açıklamak.`,
+        en: R`<b>By the end of this chapter</b> you will be able to: compute a perceptron's output by hand; explain how the weights and the bias turn and shift the decision boundary; apply the learning rule step by step; explain why learning ends only when the data is [[linear-separability|linearly separable]], and why a single perceptron cannot learn XOR.` },
     ],
     bio: {
       title: { tr: "Biyolojik nörondan yapay nörona", en: "From the biological neuron to the artificial one" },
@@ -120,8 +120,8 @@ const TEXT = {
     h: PLACE_TITLES["p-neuron"],
     p1: { tr: R`İki düğmeyle çalışan bir lamba düşünün. Bir düğmenin değeri basılıyken 1, bırakıldığında 0 olsun. Lamba yalnızca iki düğmeye de basıldığında yansın. Bu kurala [[logic-gate|AND (VE) kapısı]] denir. Perceptron her girdi değerini kendi ağırlığıyla çarpar, çarpımları toplar ve sabit bir terim olan [[bias|bias]] değerini ekler. Böylece bir puan elde ederiz.`,
       en: R`Imagine a lamp with two buttons. A button is 1 when pressed and 0 when released. We want the lamp to light only when both buttons are pressed. This rule is called an [[logic-gate|AND gate]]. The perceptron multiplies each input by its weight, adds the products and adds a constant term called the [[bias|bias]]. The result is a score.` },
-    p2: { tr: R`Tabloda \(y\) istenen cevap, \(\hat y\) ise tahmindir. [[step-function|Basamak fonksiyonu]] puanı tahmine çevirir. Eşitliğe dikkat edin. Puan tam sıfırken çıktı 0 olur.`,
-      en: R`In the table, \(y\) is the target and \(\hat y\) is the prediction. A [[step-function|step function]] turns the score into a prediction. Watch what happens at the threshold. An exact zero gives output 0.` },
+    p2: { tr: R`<b>Bias neden eşik demektir?</b> “Toplam \(T\) eşiğini aşsın” koşulu \(w_1x_1 + w_2x_2 > T\) demektir; \(T\)'yi sola atarsak \(w_1x_1 + w_2x_2 - T > 0\) olur. Yani \(b = -T\)'dir: daha sıkı (büyük) bir eşik, daha <i>negatif</i> bir \(b\) anlamına gelir. Tabloda \(y\) istenen cevap, \(\hat y\) ise tahmindir. [[step-function|Basamak fonksiyonu]] puanı tahmine çevirir; eşitliğe dikkat edin, puan tam sıfırken çıktı 0 olur.`,
+      en: R`<b>Why is bias a threshold?</b> Requiring \(w_1x_1 + w_2x_2 > T\) is identical to \(w_1x_1 + w_2x_2 - T > 0\), so \(b = -T\): a stricter (higher) threshold simply means a more <i>negative</i> \(b\). In the table, \(y\) is the target and \(\hat y\) is the prediction. A [[step-function|step function]] turns the score into a prediction; watch the exact boundary, where \(z = 0\) gives output 0.` },
     p3: { tr: R`<b>İlk hesabı birlikte yapalım.</b> Başlangıçta \((1,0)\) için puan \(0{,}5\cdot 1+0{,}5\cdot 0-0{,}2=0{,}3\). Puan pozitif, dolayısıyla tahmin 1. Oysa ikinci düğmeye basılmadığı için hedef 0. Diğer hatalı satırı bulun.`,
       en: R`<b>Work through the first prediction.</b> At the starting settings the score for \((1,0)\) is \(0.5\cdot 1+0.5\cdot 0-0.2=0.3\). The score is positive, so the prediction is 1. The second button is released, so the target is 0. Find the other incorrect row.` },
     p4: { tr: R`Bir düğmeye basmak, puana o girdinin [[weight|ağırlığını]] ekler. Bias ise <b>her satırın</b> puanına eklenir. İki ağırlığı da 0,5’te tutun. \(b\) değerini −0,5 yapmadan önce hangi satırların değişeceğini tahmin edin. Sonra −1’i deneyin. Hangi değerlerde dört tahmin de tutuyor?`,
@@ -135,8 +135,8 @@ const TEXT = {
       en: R`Plot each row of the table as a point with coordinates \((x_1,x_2)\). If at least one weight is nonzero, the points with a score of zero form a straight line.` },
     p2: { tr: R`Bu doğru [[decision-boundary|karar sınırıdır]]. \(z>0\) olan tarafta çıktı 1’dir. Öbür tarafta ve <b>doğrunun üzerinde</b> çıktı 0’dır. İki ağırlık da sıfırsa her noktada \(z=b\) olur. O zaman noktaları birbirinden ayıran bir sınır yoktur.`,
       en: R`This line is the [[decision-boundary|decision boundary]]. The output is 1 on the side where \(z>0\). It is 0 on the other side and <b>on the line itself</b>. If both weights are zero, every point has \(z=b\). In that case there is no boundary separating points.` },
-    p3: { tr: R`Ağırlık vektörü \(\mathbf w = (w_1, w_2)\) sınıra <b>diktir</b> ve 1 tarafını gösterir: \(\mathbf w\)'yi döndürmek sınırı döndürür. Bias ise sınırı kendine paralel kaydırır; sınırın orijine uzaklığı \(|b| / \lVert \mathbf w \rVert\)'dir (\(\lVert \mathbf w \rVert = \sqrt{w_1^2 + w_2^2}\), \(\mathbf w\)'nin uzunluğu). \(\mathbf w\) ile \(b\)'yi aynı pozitif sayıyla çarpmak sınırı yerinden oynatmaz, yalnızca \(z\)'nin büyüklüğünü değiştirir.`,
-      en: R`The weight vector \(\mathbf w = (w_1, w_2)\) is <b>perpendicular</b> to the boundary and points to the 1 side: turning \(\mathbf w\) turns the boundary. The bias shifts the boundary parallel to itself; its distance from the origin is \(|b| / \lVert \mathbf w \rVert\) (\(\lVert \mathbf w \rVert = \sqrt{w_1^2 + w_2^2}\), the length of \(\mathbf w\)). Multiplying \(\mathbf w\) and \(b\) by the same positive number does not move the boundary; it only changes the size of \(z\).` },
+    p3: { tr: R`Ağırlık vektörü \(\mathbf w = (w_1, w_2)\) sınıra <b>diktir</b> ve 1 tarafını gösterir: \(\mathbf w\) yönünde ilerlemek \(z\) puanını en hızlı büyütürken, ona dik (sınır boyunca) yürümek puanı hiç değiştirmez. Bu yüzden \(\mathbf w\)'yi döndürmek sınırı döndürür. Bias ise sınırı kendine paralel kaydırır; sınırın orijine uzaklığı \(|b| / \lVert \mathbf w \rVert\)'dir (\(\lVert \mathbf w \rVert = \sqrt{w_1^2 + w_2^2}\), \(\mathbf w\)'nin uzunluğu). \(\mathbf w\) ile \(b\)'yi aynı pozitif sayıyla çarpmak sınırı yerinden oynatmaz, yalnızca \(z\)'nin büyüklüğünü değiştirir.`,
+      en: R`The weight vector \(\mathbf w = (w_1, w_2)\) is <b>perpendicular</b> to the boundary and points to the 1 side: moving along \(\mathbf w\) raises \(z\) fastest, while moving perpendicular to \(\mathbf w\) (along the boundary) leaves \(z\) unchanged. Turning \(\mathbf w\) therefore turns the boundary. The bias shifts the boundary parallel to itself; its distance from the origin is \(|b| / \lVert \mathbf w \rVert\) (\(\lVert \mathbf w \rVert = \sqrt{w_1^2 + w_2^2}\), the length of \(\mathbf w\)). Multiplying \(\mathbf w\) and \(b\) by the same positive number does not move the boundary; it only scales \(z\).` },
     p4: { tr: R`<b>Deneyin:</b> Sağda sınırın ortasındaki tutamağı sürükleyerek sınırı kaydırın (\(b\) değişir), \(\mathbf w\) okunun ucunu sürükleyerek döndürün (\(\mathbf w\) değişir). Fareyle düzlemin üzerinde gezinince her noktanın \(z\) değeri görünür. Sonra <b>w ve b'yi 2 ile çarp</b>'a basın: sınır kıpırdamaz, yalnızca \(\lVert\mathbf w\rVert\) ve \(z\) değerleri iki katına çıkar. İkiden fazla girdide fikir aynıdır: 3 girdide sınır bir düzlem, \(n\) girdide bir [[hyperplane|hiper düzlemdir]].`,
       en: R`<b>Try it:</b> on the right, drag the handle in the middle of the boundary to shift it (\(b\) changes) and the tip of the \(\mathbf w\) arrow to turn it (\(\mathbf w\) changes). Hover over the plane to see the \(z\) value of any point. Then press <b>Multiply w and b by 2</b>: the boundary does not move; only \(\lVert\mathbf w\rVert\) and the \(z\) values double. With more than two inputs the idea is the same: with 3 inputs the boundary is a plane, with \(n\) inputs a [[hyperplane|hyperplane]].` },
     model: { tr: R`<b>Aynı perceptron:</b> Bu düzlem yukarıdaki 1. kısmın perceptronunu gösterir. Birinde yaptığınız değişiklik ötekine de yansır; tablodaki dört satır buradaki dört noktadır.`,
@@ -151,8 +151,8 @@ const TEXT = {
       { tr: R`<b>\(y = 0\), \(\hat y = 1\)</b> (0 olmalıydı, \(e = -1\)): \(\mathbf w\)'den \(\eta\,\mathbf x\), \(b\)'den \(\eta\) çıkarılır. \(z\) küçülür.`, en: R`<b>\(y = 0\), \(\hat y = 1\)</b> (should have been 0, \(e = -1\)): \(\eta\,\mathbf x\) is subtracted from \(\mathbf w\) and \(\eta\) from \(b\). \(z\) shrinks.` },
       { tr: R`<b>Doğru cevap</b> (\(e = 0\)): değişiklik yok.`, en: R`<b>Right answer</b> (\(e = 0\)): no change.` },
     ],
-    p2: { tr: R`Değeri 0 olan bir girdinin ağırlığı değişmez, çünkü o girdi hataya katkıda bulunmamıştır. [[learning-rate|Öğrenme oranı]] \(\eta\) her düzeltmenin büyüklüğüdür. Bütün örneklerin bir kez gösterilmesine [[epoch|epoch]] denir; bir epoch boyunca hiç hata olmazsa öğrenme biter.`,
-      en: R`The weight of an input that is 0 does not change, because that input did not contribute to the error. The [[learning-rate|learning rate]] \(\eta\) is the size of each correction. Showing every example once is called an [[epoch|epoch]]; when an epoch passes without a mistake, learning is over.` },
+    p2: { tr: R`<b>Neden \(\mathbf x\) ile çarpıyoruz?</b> Yeni ağırlıkla aynı örneğin puanı \((\mathbf w + \eta e \mathbf x)\cdot\mathbf x + (b + \eta e) = z + \eta e(\lVert\mathbf x\rVert^2 + 1)\) olur. Parantez içi karelerin toplamı artı 1 olduğundan her zaman pozitiftir: puan \(e = +1\) iken kesinlikle artar, \(e = -1\) iken kesinlikle azalır; değeri 0 olan bir girdinin ağırlığı ise değişmez. [[learning-rate|Öğrenme oranı]] \(\eta\) her düzeltmenin büyüklüğüdür. Bütün örneklerin bir kez gösterilmesine [[epoch|epoch]] denir; bir epoch boyunca hiç hata olmazsa öğrenme biter.`,
+      en: R`<b>Why multiply by \(\mathbf x\)?</b> On the same example, the updated score is \((\mathbf w + \eta e \mathbf x)\cdot\mathbf x + (b + \eta e) = z + \eta e(\lVert\mathbf x\rVert^2 + 1)\). Because squares plus 1 are always positive, the score strictly rises when \(e = +1\) and strictly falls when \(e = -1\), while any input equal to 0 keeps its weight unchanged. The [[learning-rate|learning rate]] \(\eta\) sets the step size. Showing every example once is an [[epoch|epoch]]; an epoch with zero mistakes ends learning.` },
     p3: { tr: R`<b>İlk güncellemeyi izleyin.</b> AND için <b>Sonraki örnek</b> düğmesine basın. \((0,0)\) satırında iki girdi de sıfır olduğu için yalnızca bias değişir. Mavi halka işlenen örneği, kesikli doğru eski sınırı gösterir. <b>Önceki örnek</b> ile geri dönün. Öğrenme oranını 0,05 yapıp aynı örneği yeniden işleyin. Puan azalsa bile tahmin neden aynı kaldı?`,
       en: R`<b>Watch the first update.</b> With AND selected, press <b>Next example</b>. Both inputs are zero at \((0,0)\), so only the bias changes. The blue ring marks the example and the dashed line shows the old boundary. Go back with <b>Previous example</b>, set the learning rate to 0.05, then try that row again. Why did the prediction stay the same even though the score fell?` },
     model: { tr: R`<b>Çok katmanlı ağa geçerken</b> eğitimde neyi azaltacağımızı bir sayıyla ifade ederiz. Buna [[loss|kayıp]] denir. [[gradient|Gradyan]], her ağırlığın küçük bir değişiminin kaybı nasıl etkileyeceğini gösterir. [[gradient-descent|Gradyan inişinde]] ağırlıkları gradyanın ters yönünde değiştiririz.`,
@@ -162,10 +162,10 @@ const TEXT = {
     h: PLACE_TITLES["p-converge"],
     p1: { tr: R`İki sınıfı tek bir doğruyla ayırmak mümkünse veriye [[linear-separability|doğrusal ayrılabilir]] denir. <b>Perceptron yakınsama teoremi</b> (Novikoff, 1962), veri doğrusal ayrılabilirse perceptron kuralının sonlu sayıda düzeltmeden sonra bütün örnekleri doğru sınıflandıracağını söyler; başlangıç ağırlıkları ve örneklerin sırası ne olursa olsun.`,
       en: R`If one straight line can separate the two classes, the data is called [[linear-separability|linearly separable]]. The <b>perceptron convergence theorem</b> (Novikoff, 1962) says that if the data is linearly separable, the perceptron rule classifies every example correctly after a finite number of corrections, whatever the starting weights and the order of the examples.` },
-    p2: { tr: R`Teorem bir üst sınır verir. Ağırlıklar sıfırdan başlarsa düzeltme sayısı en fazla \((R/\gamma)^2\)'dir. \(R\) en uzak noktanın uzaklığı, \(\gamma\) ise ayıran doğrunun [[margin|marjı]] (ikisi de bias için eklenen bileşenle ölçülür). \(R\) sabitken daha küçük marj daha büyük bir üst sınır verir. Gerçek düzeltme sayısı başlangıca, noktalara ve gösterilme sırasına bağlıdır.`,
-      en: R`The theorem gives an upper bound. From zero weights there are at most \((R/\gamma)^2\) corrections. \(R\) is the distance of the farthest point and \(\gamma\) is the separator's [[margin|margin]] (both measured with the extra component for the bias). With \(R\) fixed, a smaller margin gives a larger upper bound. The actual correction count depends on the starting point, the data and their order.` },
-    p3: { tr: R`<b>Deneyin:</b> Yeni veri üretmeden boşluğu önce 0,02, sonra 0,04 yapıp her seferinde <b>Eğit</b>'e basın. Bu ayar, örnekleme sırasında doğruya yakın noktaları elediği için aynı tohumla bile kalan noktalar değişebilir. İlk veri tohumunda daha büyük boşlukta daha çok düzeltme görebilirsiniz. Her satırda gerçek sayıyı üst sınırla karşılaştırın.`,
-      en: R`<b>Try it:</b> without asking for new data, set the gap to 0.02 and then to 0.04, pressing <b>Train</b> each time. This setting rejects points near the line while sampling, so the retained points may change even with the same seed. With the first seed, you can see more corrections at the larger gap. Compare the actual count with the upper bound in each row.` },
+    p2: { tr: R`Teorem bir üst sınır verir. Ağırlıklar sıfırdan başlarsa düzeltme sayısı en fazla \((R/\gamma)^2\)'dir. \(R\) en uzak noktanın uzaklığı, \(\gamma\) ise ayıran doğrunun [[margin|marjıdır]]. Sağdaki sürgüdeki “Boşluk” 2B düzlemdeki koridor genişliğidir; tablodaki \(\gamma\) ise ispatın bias için üçüncü bir 1 koordinatı eklenen 3B uzayında ölçülen biraz daha küçük marjıdır. \(R\) sabitken marj daraldıkça üst sınır hızla büyür; gerçek düzeltme sayısı ise başlangıca, noktalara ve gösterilme sırasına bağlıdır.`,
+      en: R`The theorem gives an upper bound. From zero weights there are at most \((R/\gamma)^2\) corrections, where \(R\) is the farthest point's distance and \(\gamma\) is the separator's [[margin|margin]]. The slider's “Gap” is the 2D corridor width; the table's \(\gamma\) is slightly smaller because the proof measures distances in 3D coordinates with an extra 1 for the bias. With \(R\) fixed, a tighter margin makes the upper bound grow rapidly, while the actual count depends on the starting point, data and order.` },
+    p3: { tr: R`<b>Deneyin:</b> Önce geniş bir boşlukla (0,36), sonra çok dar bir boşlukla (0,04) <b>Eğit</b>'e basın: \((R/\gamma)^2\) üst sınırının nasıl fırladığını ve dar boşlukta genelde daha çok düzeltme gerektiğini görün. Ardından 0,02 ile 0,04'ü karşılaştırın: boşluk ayarı doğruya yakın noktaları elediği için aynı [[seed|tohumla]] bile kalan noktalar değişebilir ve gerçek sayı üst sınırın altında kaldığı sürece daha büyük boşlukta bazen biraz daha fazla düzeltme çıkabilir.`,
+      en: R`<b>Try it:</b> press <b>Train</b> first at a wide gap (0.36) and then at a narrow gap (0.04) to watch the \((R/\gamma)^2\) bound soar and the required steps grow. Then compare 0.02 against 0.04: because changing the gap rejects points near the line, the retained points shift even with the same [[seed|seed]], reminding us that \((R/\gamma)^2\) is an upper bound rather than an exact count.` },
     model: { tr: R`<b>Dikkat:</b> Perceptron örnekleri ayıran <i>ilk</i> sınırda durur, en iyisinde değil. Sınır bir sınıfa çok yakın kalabilir; o yakınlara düşen yeni bir örnek kolayca yanlış sınıflanabilir. Sonraki yöntemler (örneğin destek vektör makineleri) marjı en büyük yapan sınırı arar.`,
       en: R`<b>Note:</b> the perceptron stops at the <i>first</i> boundary that separates the examples, not the best one. The boundary can end up very close to one class, and a new example that falls near it can easily be misclassified. Later methods (support vector machines, for example) look for the boundary with the largest margin.` },
   },
@@ -175,10 +175,10 @@ const TEXT = {
       en: R`The XOR ("one or the other") gate gives 1 when exactly one of the inputs is 1. Look at the four points: the two green dots are on one diagonal, the two red crosses on the other. No straight line can put the greens on one side and the reds on the other: XOR is not linearly separable, and a single perceptron can <b>never</b> learn it. The rule keeps correcting forever and the mistakes never reach zero in an epoch. This is called the [[xor-problem|XOR problem]].` },
     try: { tr: R`<b>Deneyin:</b> Önce tahmin edin: epoch başına hata hiç 0'a inecek mi? Sonra sağda <b>Eğit</b>'e basın ve grafiği izleyin.`,
       en: R`<b>Try it:</b> first predict: will the mistakes per epoch ever reach 0? Then press <b>Train</b> on the right and watch the chart.` },
-    p2: { tr: R`<b>Neden tek doğru yetmez?</b> İki yeşil noktayı birleştiren köşegenin orta noktası \((0{,}5,0{,}5)\). İki kırmızı noktanın orta noktası da aynı. İki uçta puan pozitifse orta noktada da pozitif olmalı, çünkü oradaki puan iki uçtaki puanların ortalamasıdır. Kırmızı uçların iki puanı da sıfır veya negatif olursa aynı orta noktadaki puan da sıfır veya negatif olmalı. İki koşul birlikte sağlanamaz.`,
-      en: R`<b>Why does one line fall short?</b> The two green points have midpoint \((0.5,0.5)\). The red points have the same midpoint. Its score is the average of the two endpoint scores. Two positive green scores would give a positive midpoint score. Two nonpositive red scores would give a nonpositive score at the very same point. Those two requirements are incompatible.` },
-    p3: { tr: R`<b>İki katman</b> seçeneğine geçip <b>Oynat</b> düğmesine basın. İlk katmanda OR, en az bir girdinin 1 olup olmadığını sınar. NAND, iki girdinin birden 1 olduğu durumu eler. AND, bu koşulların ikisi de sağlandığında 1 verir. Kesikli bağlantılar 0, düz bağlantılar 1 taşır. \((0,1)\) ve \((1,0)\) hangi ara sonuçları üretiyor? Burada [[hidden-layer|gizli katmanın]] görevini biz belirledik. Bir sonraki bölümde bu ara gösterimi ağın kendisi öğrenecek.`,
-      en: R`Switch to <b>Two layers</b> and press <b>Play</b>. In the first layer, OR checks that at least one input is 1. NAND rules out the case where both are 1. AND outputs 1 when both conditions hold. Dashed lines carry 0 and solid lines carry 1. What intermediate values do \((0,1)\) and \((1,0)\) produce? Here we chose the tasks of the [[hidden-layer|hidden layer]]. In the next chapter the network learns an intermediate representation itself.` },
+    p2: { tr: R`<b>Neden tek doğru yetmez?</b> İki yeşil noktayı birleştiren köşegenin orta noktası \((0{,}5,\, 0{,}5)\); iki kırmızı noktanın orta noktası da aynıdır. Bu orta noktanın puanı \(z(0{,}5,\, 0{,}5) = \frac{1}{2}(w_1 + b) + \frac{1}{2}(w_2 + b)\), yani iki yeşil ucun puanlarının tam ortalamasıdır — aynı şekilde iki kırmızı ucun da ortalamasıdır. İki yeşil uçta puan pozitifse ortada da pozitif, iki kırmızı uçta sıfır veya negatifse aynı ortada sıfır veya negatif olmalıdır. İki koşul birlikte sağlanamaz.`,
+      en: R`<b>Why does one line fall short?</b> Both the green diagonal and the red diagonal share the midpoint \((0.5,\, 0.5)\). Its score is \(z(0.5,\, 0.5) = \frac{1}{2}(w_1 + b) + \frac{1}{2}(w_2 + b)\), which is the exact average of the two green endpoints — and also the exact average of the two red endpoints. Positive green corners force a positive midpoint score, while nonpositive red corners force a nonpositive score at the very same point. Those two requirements cannot hold together.` },
+    p3: { tr: R`<b>İki katman</b> seçeneğine geçip <b>Oynat</b> düğmesine basın. İlk katmanda OR, en az bir girdinin 1 olup olmadığını sınar (mavi doğrunun üstü); NAND, iki girdinin birden 1 olduğu durumu eler (turuncu doğrunun altı). Düzlemdeki yeşil şerit, her iki koşulun birden sağlandığı (AND = 1) ara bölgedir. Kesikli bağlantılar 0, düz bağlantılar 1 taşır. \((0,1)\) ve \((1,0)\) hangi ara sonuçları üretiyor? Burada [[hidden-layer|gizli katmanın]] görevini biz belirledik. Bir sonraki bölümde bu ara gösterimi ağın kendisi öğrenecek.`,
+      en: R`Switch to <b>Two layers</b> and press <b>Play</b>. In the first layer, OR checks that at least one input is 1 (above the blue line) and NAND rules out both being 1 (below the orange line). The green band on the plane is the slice where both hold together (AND = 1). Dashed lines carry 0 and solid lines carry 1. What intermediate values do \((0,1)\) and \((1,0)\) produce? Here we chose the tasks of the [[hidden-layer|hidden layer]]. In the next chapter the network learns an intermediate representation itself.` },
     model: { tr: R`<b>Neden geri yayılım basamak fonksiyonuyla çalışmaz?</b> Basamak fonksiyonunun eğimi \(z = 0\) dışında her yerde 0'dır, \(z = 0\)'da ise tanımsızdır; hata sinyali ondan geriye geçemez. Bu yüzden çok katmanlı ağlar sigmoid ya da [[relu|ReLU]] gibi eğimi olan aktivasyonlar kullanır.`,
       en: R`<b>Why doesn't backpropagation work with the step function?</b> Its slope is 0 everywhere except at \(z = 0\), where it is undefined; no error signal can pass back through it. That is why multilayer networks use activations with a slope, such as the sigmoid or [[relu|ReLU]].` },
     recap: { tr: R`<b>Özet:</b> Perceptron \(z = w_1x_1 + w_2x_2 + b\) toplamını hesaplar ve \(z > 0\) ise 1, değilse 0 der. Karar sınırı \(z = 0\) doğrusudur: \(\mathbf w\) onu döndürür, \(b\) kaydırır. Öğrenme kuralı her hatada \(\mathbf w\)'ye \(\eta\,e\,\mathbf x\), \(b\)'ye \(\eta\,e\) ekler. Veri doğrusal ayrılabilirse kural sonlu sayıda düzeltmeden sonra durur; değilse, XOR'daki gibi, hiç durmaz. Perceptronları katmanlara dizmek XOR'u çözer, ama gizli katmanı eğitmek için basamak yerine türevlenebilir bir aktivasyon ve geri yayılım gerekir: sıradaki bölümün konusu.`,
@@ -244,7 +244,14 @@ function neuronDiagram() {
   const outLabel = svgText(out[0], out[1] + 52, "", "pc-caption", "middle");
   nodes.append(sumNode, zLabel, stepNode, stepLabel, outNode, outLabel);
   const live = h("div", { class: "pc-live" });
-  box.append(live);
+  const hint = h("p", {
+    class: "sub",
+    text: L({
+      tr: "İpucu: x₁, x₂ dairelerine veya tablo satırlarına tıklayabilirsiniz · kırmızı bağlantı pozitif, mavi bağlantı negatif ağırlığı gösterir.",
+      en: "Tip: click the x₁, x₂ circles or any table row · red edges show positive weights, blue edges show negative weights.",
+    }),
+  });
+  box.append(live, hint);
 
   const weightColor = (w) => lutColor("div", 127.5 + 127.5 * clamp(w / 2, -1, 1));
   box.update = () => {
@@ -289,7 +296,7 @@ function buildNeuronDemo() {
     h("summary", { text: L({ tr: "AND için b aralığını kontrol et", en: "Check the range of b for AND" }) }),
     h("p", { text: L({
       tr: "İki ağırlık da 0,5 iken tek düğmeye basınca 0,5 + b ≤ 0 olmalı. İkisine de basınca 1 + b > 0 olmalı. Bu iki koşul birlikte −1 < b ≤ −0,5 verir. Hiçbirine basılmadığında puan b olduğu için bu satır da doğru çıkar.",
-      en: "With both weights at 0.5, pressing one button requires 0.5 + b ≤ 0. Pressing both requires 1 + b > 0. Together these give −1 < b ≤ −0.5. With both buttons released the score is b.",
+      en: "With both weights at 0.5, pressing one button requires 0.5 + b ≤ 0. Pressing both requires 1 + b > 0. Together these give −1 < b ≤ −0.5. With both buttons released the score is b, which is negative, so that row is correct too.",
     }) }));
   const seg = gateSeg(P.gate, (g) => { P.gate = g; neuronChanged(); });
   const solve = h("button", { type: "button", class: "btn small", text: L({ tr: "Bir çözüm göster", en: "Show a solution" }) });
@@ -448,10 +455,17 @@ function buildBoundaryDemo() {
   });
 
   const readout = h("div", { class: "pc-readout" });
-  demo.append(readout);
+  const legend = h("div", { class: "pc-legend" },
+    h("span", { class: "pc-legend-item" }, h("span", { class: "pc-swatch", style: "background:var(--series-3)" }), L({ tr: "Sınıf 1 (y = 1)", en: "Class 1 (y = 1)" })),
+    h("span", { class: "pc-legend-item" }, h("span", { style: "color:var(--critical);font-weight:700", text: "✕" }), L({ tr: "Sınıf 0 (y = 0)", en: "Class 0 (y = 0)" })),
+    h("span", { class: "pc-legend-item" }, h("span", { class: "pc-swatch ring" }), L({ tr: "Yanlış taraf", en: "Misclassified" })));
+  demo.append(legend, readout);
   const update = () => {
     seg.set(P.gate);
     scale.disabled = !canDouble();
+    scale.title = scale.disabled
+      ? L({ tr: "Değerler sürgü sınırı (±2) içinde kalmalı: önce “… ½ ile çarp” düğmesine basın.", en: "Values must stay within the ±2 slider range: press “… by ½” first." })
+      : "";
     const gate = GATES[P.gate];
     plane.draw({
       classify: (x, y) => stepFn(gateScore(P.w, P.b, [x, y])),
@@ -663,6 +677,7 @@ function buildRuleDemo() {
     // Log of the steps (latest first)
     const head = ["#", "Epoch", "x", "y", "z", "ŷ", "e", "w₁", "w₂", "b"];
     table.replaceChildren(
+      h("caption", { class: "sub", text: L({ tr: "Adım günlüğü (en son adım en üstte)", en: "Step log (newest step at the top)" }) }),
       h("thead", {}, h("tr", {}, ...head.map((c) => h("th", { text: c })))),
       h("tbody", {}, ...(RS.log.length ? RS.log.map((r, n) => h("tr", { class: r.e ? "pc-upd" : "" },
         h("td", { text: String(n + 1) }), h("td", { text: String(r.epoch) }), h("td", { text: `(${r.x[0]}, ${r.x[1]})` }),
@@ -968,7 +983,7 @@ function buildTheory() {
     sectionCard("p-boundary", 2, B, [html("p", {}, B.p1), formula(R`w_1 x_1 + w_2 x_2 + b = 0`), html("p", {}, B.p2), html("p", {}, B.p3),
       html("p", {}, B.p4), html("div", { class: "in-model" }, B.model)], buildBoundaryDemo()),
     sectionCard("p-rule", 3, Rt, [html("p", {}, Rt.p1), formula(R`\mathbf w \leftarrow \mathbf w + \eta\,(y - \hat y)\,\mathbf x \qquad b \leftarrow b + \eta\,(y - \hat y)`),
-      cases, html("p", {}, Rt.p2), buildRuleProbe(), html("p", {}, Rt.p3), html("div", { class: "in-model" }, Rt.model),
+      cases, html("p", {}, Rt.p2), html("p", {}, Rt.p3), buildRuleProbe(), html("div", { class: "in-model" }, Rt.model),
       h("details", { id: "p-loss-bridge" },
         h("summary", { text: L({ tr: "İki tahmin de doğruysa kayıpları eşit midir?", en: "Do two correct predictions have the same loss?" }) }),
         html("p", {}, { tr: R`Sonraki bölümde ağ, sınıf 1 için bir olasılık verir. Hedef 1 ve karar eşiği 0,5 olsun. Hem 0,6 hem 0,9 doğru sınıfı seçer. [[cross-entropy|Çapraz entropi]] kaybı ise \(-\ln(0{,}6) \approx 0{,}51\) ve \(-\ln(0{,}9) \approx 0{,}11\) olur. Doğru sınıfa daha yüksek olasılık veren tahminin kaybı daha küçüktür.`,
@@ -976,7 +991,11 @@ function buildTheory() {
     sectionCard("p-converge", 4, C, [html("p", {}, C.p1), html("p", {}, C.p2), formula(R`\text{${L({ tr: "düzeltme sayısı", en: "corrections" })}} \;\le\; \left(\frac{R}{\gamma}\right)^{2}`),
       html("p", {}, C.p3), html("div", { class: "in-model" }, C.model)], buildConvergeDemo()),
     sectionCard("p-xor", 5, X, [html("p", {}, X.p1), html("p", {}, X.try), html("p", {}, X.p2), html("p", {}, X.p3), html("div", { class: "in-model" }, X.model),
-      html("p", {}, X.recap), KIT.nextChapterCard()], buildXorDemo()));
+      html("p", {}, X.recap),
+      h("div", { class: "chapter-next-actions" },
+        h("a", { href: "#deneme", class: "btn small", "data-go": "play:", text: L({ tr: "Deneme alanında kendin dene →", en: "Try it in the Playground →" }) }),
+        h("a", { href: "#alistirma", class: "btn small", "data-go": "practice:", text: L({ tr: "Alıştırmalarla pekiştir →", en: "Test yourself in Practice →" }) })),
+      KIT.nextChapterCard()], buildXorDemo()));
 }
 
 // =====================================================================
@@ -1070,7 +1089,7 @@ function buildPlay() {
       en: R`<b>Try one epoch.</b> On Two clusters, predict how many mistakes the first epoch will make and read the result. Repeat with <b>Reset to replay the same run</b>. Then change only the order with <b>New example order</b>. Did the number of mistakes or the decision boundary change with the data, starting weights and learning rate held fixed?` }),
     h("details", {}, h("summary", { text: L({ tr: "Başka deneyler", en: "More experiments" }) }),
       html("p", { class: "sub" }, {
-        tr: R`Hazır bir veri seçin veya kendi noktalarınızı ekleyin. Düzleme tıklamak seçili sınıftan nokta ekler, bir noktaya tıklamak onu siler. İki Küme’de öbür kümenin ortasına tek bir aykırı nokta yerleştirin. Ardından Halka’yı eğitin ve hata sayısının sıfıra ulaşıp ulaşmadığına bakın.`,
+        tr: R`Hazır bir veri seçin veya kendi noktalarınızı ekleyin. Düzleme tıklamak seçili sınıftan nokta ekler, bir noktaya tıklamak onu siler. İki kümede öbür kümenin ortasına tek bir aykırı nokta yerleştirin. Ardından Halka’yı eğitin ve hata sayısının sıfıra ulaşıp ulaşmadığına bakın.`,
         en: R`Pick a preset or add your own points. Clicking the plane adds a point of the selected class. Clicking a point removes it. Place an outlier in the middle of the opposite cluster in Two clusters. Then train on Ring and check whether the number of mistakes reaches zero.` })));
 
   const presets = segmented(PRESETS.map((k) => [k, presetName(k)]), PG.preset, (k) => {

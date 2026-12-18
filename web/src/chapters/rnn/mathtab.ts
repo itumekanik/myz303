@@ -343,7 +343,7 @@ const MATH = [
           en: R`A record is \(N = 1000\) steps with \(\Delta t = 0.02\) s. At every step the input \(x_t\) is the ground acceleration (divided by 0.1 g) and the output \(\hat y_t\) is the predicted roof displacement (divided by 2 cm), so both are about 1. The hidden state \(h_t\) is H numbers.`,
         },
       },
-      { eq: R`h_t = \tanh\big(W_{ih}\,x_t + b_{ih} + W_{hh}\,h_{t-1} + b_{hh}\big), \qquad \hat y_t = V h_t + c, \qquad h_0 = 0` },
+      { eq: R`h_t = \tanh\big(W_{ih}\,x_t + b_{ih} + W_{hh}\,h_{t-1} + b_{hh}\big), \qquad \hat y_t = V h_t + b_y, \qquad h_0 = 0` },
       {
         table: {
           head: [
@@ -498,8 +498,8 @@ const MATH = [
     blocks: [
       {
         p: {
-          tr: R`İleri hesap: \(a_t = W h_{t-1} + U x_t + b\), \(h_t = \tanh(a_t)\), \(\hat y_t = V h_t + c\); kayıp \(L = \frac1N\sum_t(\hat y_t - y_t)^2\). Çıktının hatası \(e_t = \partial L/\partial \hat y_t = \frac2N(\hat y_t - y_t)\).`,
-          en: R`The forward pass: \(a_t = W h_{t-1} + U x_t + b\), \(h_t = \tanh(a_t)\), \(\hat y_t = V h_t + c\); the loss \(L = \frac1N\sum_t(\hat y_t - y_t)^2\). The output's error is \(e_t = \partial L/\partial \hat y_t = \frac2N(\hat y_t - y_t)\).`,
+          tr: R`İleri hesap: \(a_t = W h_{t-1} + U x_t + b\), \(h_t = \tanh(a_t)\), \(\hat y_t = V h_t + b_y\); kayıp \(L = \frac1N\sum_t(\hat y_t - y_t)^2\). Çıktının hatası \(e_t = \partial L/\partial \hat y_t = \frac2N(\hat y_t - y_t)\).`,
+          en: R`The forward pass: \(a_t = W h_{t-1} + U x_t + b\), \(h_t = \tanh(a_t)\), \(\hat y_t = V h_t + b_y\); the loss \(L = \frac1N\sum_t(\hat y_t - y_t)^2\). The output's error is \(e_t = \partial L/\partial \hat y_t = \frac2N(\hat y_t - y_t)\).`,
         },
       },
       {
@@ -539,8 +539,8 @@ const MATH = [
       { widget: "bptt" },
       {
         p: {
-          tr: R`Kesilmiş BPTT: kayıt L adımlık pencerelere bölünür; ileri hesap pencereden pencereye \(h\)'yi taşır, ama \(\delta\) pencerenin başında sıfırlanır (önceki pencereye gradyan gitmez) ve her pencereden sonra ağırlıklar güncellenir. Bellek N yerine L adım için tutulur.`,
-          en: R`Truncated BPTT: the record is cut into windows of L steps; the forward pass carries \(h\) from window to window, but \(\delta\) is set to zero at the start of a window (no gradient goes to the previous window), and the weights are updated after every window. Memory is kept for L steps instead of N.`,
+          tr: R`Kesilmiş BPTT: kayıt \(K\) adımlık pencerelere bölünür (kayıp \(L\) ile karışmasın); ileri hesap pencereden pencereye \(h\)'yi taşır, ama \(\delta\) pencerenin başında sıfırlanır (önceki pencereye gradyan gitmez) ve her pencereden sonra ağırlıklar güncellenir. Bellek \(N\) yerine \(K\) adım için tutulur.`,
+          en: R`Truncated BPTT: the record is cut into windows of \(K\) steps (distinct from the loss \(L\)); the forward pass carries \(h\) from window to window, but \(\delta\) is set to zero at the start of a window (no gradient goes to the previous window), and the weights are updated after every window. Memory is kept for \(K\) steps instead of \(N\).`,
         },
       },
       { links: [{ tab: "theory", section: "r-bptt" }] },
@@ -564,8 +564,8 @@ const MATH = [
             {
               tex: R`\Big\|\frac{\partial h_t}{\partial h_k}\Big\| \le \big(\|W\| \cdot \max|\tanh'|\big)^{t-k} \le \|W\|^{\,t-k}`,
               why: {
-                tr: R`\(\tanh'\) en çok 1'dir; her adım çarpımı en fazla \(\|W\|\) kadar büyütür.`,
-                en: R`\(\tanh'\) is at most 1; every step grows the product by at most \(\|W\|\).`,
+                tr: R`\(\tanh'\) en çok 1'dir; burada \(\|W\|\) matrisin bir vektörü en fazla kaç kat büyütebildiğini ölçen operatör normudur. Her adım çarpımı en fazla \(\|W\|\) kadar büyütebilir.`,
+                en: R`\(\tanh'\) is at most 1; here \(\|W\|\) is the operator norm — the largest factor by which \(W\) can stretch any vector. Every step scales the product by at most \(\|W\|\).`,
               },
             },
             {

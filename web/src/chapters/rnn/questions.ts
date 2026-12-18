@@ -500,8 +500,8 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
           id: "b-grad",
           kind: "number",
           q: {
-            tr: R`Matematik sekmesindeki örnek: \(h_t = \tanh(w\,h_{t-1} + x_t)\), \(\hat y_t = h_t\), \(x = (1, 0, 0)\), \(y = (0{,}5;\ 0{,}3;\ 0{,}1)\), \(L = \tfrac13\sum(\hat y_t - y_t)^2\), \(w = 0{,}5\). \(\partial L/\partial w\) kaçtır?`,
-            en: R`The Math tab's example: \(h_t = \tanh(w\,h_{t-1} + x_t)\), \(\hat y_t = h_t\), \(x = (1, 0, 0)\), \(y = (0.5, 0.3, 0.1)\), \(L = \tfrac13\sum(\hat y_t - y_t)^2\), \(w = 0.5\). What is \(\partial L/\partial w\)?`,
+            tr: R`Matematik sekmesindeki örnek: \(h_0 = 0\), \(h_t = \tanh(w\,h_{t-1} + x_t)\), \(\hat y_t = h_t\), \(x = (1, 0, 0)\), \(y = (0{,}5;\ 0{,}3;\ 0{,}1)\), \(L = \tfrac13\sum(\hat y_t - y_t)^2\), \(w = 0{,}5\). \(\partial L/\partial w\) kaçtır?`,
+            en: R`The Math tab's example: \(h_0 = 0\), \(h_t = \tanh(w\,h_{t-1} + x_t)\), \(\hat y_t = h_t\), \(x = (1, 0, 0)\), \(y = (0.5, 0.3, 0.1)\), \(L = \tfrac13\sum(\hat y_t - y_t)^2\), \(w = 0.5\). What is \(\partial L/\partial w\)?`,
           },
           label: { tr: R`\(\partial L/\partial w =\)`, en: R`\(\partial L/\partial w =\)` },
           answer: 0.0636,

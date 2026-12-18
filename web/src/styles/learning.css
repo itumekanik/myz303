@@ -242,3 +242,196 @@ main > #lesson-check {
     display: block;
   }
 }
+
+/* Section jump bar for long Theory and Outputs tabs */
+.section-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.section-nav-label {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--text-2);
+  margin-right: 4px;
+}
+.section-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.section-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+.section-pill:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.section-pill-num {
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+/* Compact inline legends, try-it cues, tab maps and architecture flows */
+.pc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 6px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.pc-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.pc-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.pc-swatch.line {
+  width: 16px;
+  height: 0;
+  border-radius: 0;
+  border-top: 2px solid currentColor;
+}
+.pc-swatch.dashed {
+  width: 16px;
+  height: 0;
+  border-radius: 0;
+  border-top: 2px dashed currentColor;
+}
+.pc-swatch.ring {
+  background: transparent;
+  border: 2px dashed var(--critical);
+}
+.pc-swatch.val-ring {
+  background: transparent;
+  border: 1.6px solid var(--text-2);
+}
+.try-cue {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--surface-2);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+.chapter-next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.tab-map {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.tab-map-item {
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.tab-map-item strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--text);
+}
+.rag-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0;
+}
+.rag-flow-step {
+  flex: 1 1 115px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.rag-flow-step strong {
+  display: block;
+  color: var(--accent-strong);
+  margin-bottom: 2px;
+}
+.rag-flow-arrow {
+  color: var(--muted);
+  font-weight: 700;
+}
+.rag-budget-bar {
+  display: flex;
+  flex-wrap: wrap;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  margin: 10px 0;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+.rag-budget-seg {
+  padding: 7px 8px;
+  text-align: center;
+  line-height: 1.3;
+  border-right: 1px solid var(--border);
+}
+.rag-budget-seg:last-child {
+  border-right: none;
+}
+.rag-capstone-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.rag-capstone-item {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+.rag-capstone-item strong {
+  display: block;
+  color: var(--accent-strong);
+  margin-bottom: 2px;
+}

@@ -871,8 +871,16 @@ window.addEventListener("DOMContentLoaded", () => {
  * name them too; lesson tabs add their own sections when they start.
  */
 export const PLACE_TITLES = {
+  "rr-intro": { tr: "Kaynak bulma ve kanıta dayalı cevap", en: "Retrieval and evidence-based answers" },
+  "rr-why-rag": { tr: "Neden kaynak arama (RAG)?", en: "Why retrieval (RAG)?" },
+  "rr-search": { tr: "Sözcüksel ve anlamsal arama, parçalama", en: "Lexical vs. semantic search and chunking" },
+  "rr-budget": { tr: "Bağlam penceresi ve k dengesi", en: "Context window and the k trade-off" },
+  "rr-grounding": { tr: "Dayanak gösterme: serbest alıntıdan kanıt seçiciye", en: "Grounding: from free quotes to evidence-first" },
+  "rr-limits": { tr: "Tek kelime farkı, çelişen kaynaklar ve konum etkisi", en: "One-word contrast, conflicts and position bias" },
+  "rr-recap": { tr: "Dokuz bölümün büyük resmi", en: "The big picture across all nine chapters" },
   "rr-generation": { tr: "Kaynaklar ve bağlam penceresi", en: "Sources and the context window" },
   "rr-score-trace": { tr: "Pasaj puanları", en: "Passage scores" },
+  "gt-sft": { tr: "Sohbet için ince ayar (SFT)", en: "Supervised fine-tuning for chat (SFT)" },
   "ai-motion": { tr: "Bir dikkat satırının hesabı", en: "Computing one attention row" },
   "gt-next-motion": { tr: "Görünür girdiler ve hedef", en: "Visible inputs and target" },
   // Chapter 1: Theory, Math and Coding sections of perceptron.html
@@ -1208,3 +1216,68 @@ document.addEventListener("theme-change", () => {
 
 applyStaticTranslations();
 readLuts();
+
+// Automatic compact section jump bar for long Theory and Outputs tabs
+const SECTION_NAV_TABS = [
+  { tab: "theory", panel: "#panel-theory" },
+  { tab: "outputs", panel: "#panel-outputs" },
+];
+const navSignatures = new WeakMap();
+
+function syncSectionNavs() {
+  for (const { tab, panel: selector } of SECTION_NAV_TABS) {
+    const panel = $(selector);
+    if (!panel) continue;
+    const sections = [...panel.querySelectorAll("article.t-section[id]")];
+    const existing = panel.querySelector("nav.section-nav");
+    if (sections.length < 4) {
+      existing?.remove();
+      navSignatures.delete(panel);
+      continue;
+    }
+    const items = sections.map((sec) => ({
+      id: sec.id,
+      num: sec.querySelector(".t-num")?.textContent?.trim() || "",
+      title: sec.querySelector("h2")?.textContent?.trim() || "",
+    }));
+    const sig = `${I18N.lang}|${items.map((x) => `${x.id}:${x.num}:${x.title}`).join("|")}`;
+    const firstSection = sections[0];
+    if (existing && navSignatures.get(panel) === sig && existing.nextElementSibling === firstSection) continue;
+    navSignatures.set(panel, sig);
+    const navEl = h(
+      "nav",
+      {
+        class: "section-nav",
+        "aria-label": L({ tr: "Bu sekmedeki kısımlar", en: "Sections in this tab" }),
+      },
+      h("span", { class: "section-nav-label", text: L({ tr: "Kısımlar:", en: "Jump to:" }) }),
+      ...items.map((item) =>
+        h(
+          "button",
+          { type: "button", class: "section-pill", "data-go": `${tab}:${item.id}` },
+          item.num ? h("span", { class: "section-pill-num", text: `${item.num}.` }) : null,
+          h("span", { text: item.title }),
+        ),
+      ),
+    );
+    if (existing) existing.replaceWith(navEl);
+    else firstSection.before(navEl);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  syncSectionNavs();
+  let frame = 0;
+  const schedule = () => {
+    frame ||= requestAnimationFrame(() => {
+      frame = 0;
+      syncSectionNavs();
+    });
+  };
+  for (const { panel: selector } of SECTION_NAV_TABS) {
+    const panel = $(selector);
+    if (panel) new MutationObserver(schedule).observe(panel, { childList: true, subtree: true });
+  }
+  document.addEventListener("tab-shown", schedule);
+  document.addEventListener("lang-change", schedule);
+});

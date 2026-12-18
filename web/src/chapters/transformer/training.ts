@@ -498,6 +498,14 @@ function render(): void {
   if (!lesson) return;
   keepFocus(root(), () =>
     root().replaceChildren(
+      h(
+        "p",
+        { class: "sub try-cue" },
+        T({
+          tr: "Bu sekmede dört deney var: (1) GPT'nin 4.000 adımlık eğitim kaydının adım adım tekrarı; (2) Sohbet SFT kayıp maskelemesi; (3) Tarayıcıda 2 katmanlı kopyalama oyuncağını (tümevarım başlığı) canlı eğitmek; (4) Bir parçası eksik (ablasyon) modellerin karşılaştırması.",
+          en: "Four studies on this tab: (1) step-by-step replay of GPT's 4,000-step training; (2) Chat SFT loss masking; (3) live browser training of the 2-layer copying toy (induction head); (4) ablation table of models with one part removed.",
+        }),
+      ),
       h("div", { class: "eb-tab" }, replayCard(), chatTrainingCard(lesson.gpt), toyCard(), insideCard(), variantsCard()),
     ),
   );

@@ -137,8 +137,8 @@ export function evidenceFirstLab(question: string, input: PointerPrompt, model: 
       );
       status.textContent = T(reasons[selection.kind]);
       rule.textContent = T({
-        tr: `Doğrulamada seçilen puan eşiği ${nf(file.ranker.threshold, 2)}, öndeki iki aday arasındaki en küçük fark ${nf(file.ranker.margin, 2)}.`,
-        en: `Validation chose a score threshold of ${nf(file.ranker.threshold, 2)} and a minimum gap of ${nf(file.ranker.margin, 2)} between the two top candidates.`,
+        tr: `Doğrulamada seçilen puan eşiği ${nf(file.ranker.threshold, 2)} (en iyi aday tek başına yeterince güçlü olmalı), öndeki iki aday arasındaki en küçük fark ${nf(file.ranker.margin, 2)} (birinci ikinciden belirgin biçimde ayrılmalı; aksi hâlde sistem çekimser kalır).`,
+        en: `Validation chose a score threshold of ${nf(file.ranker.threshold, 2)} (top candidate must be strong enough) and a minimum gap of ${nf(file.ranker.margin, 2)} between the top two (otherwise the selector abstains rather than guessing).`,
       });
       rule.hidden = false;
       setBusy(answer, !selection.selected);

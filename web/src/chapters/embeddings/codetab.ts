@@ -650,8 +650,8 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
     blocks: [
       {
         p: {
-          tr: R`BPE (Sennrich, Haddow ve Birch 2016) her kelimeyi harflerine böler ve son harfi kelime sonu işaretiyle (<code>&lt;/w&gt;</code>) işaretler; sonra en sık yan yana gelen iki parçayı birleştirir ve bunu tekrarlar. Saf hâli her birleştirmeden sonra bütün çiftleri yeniden sayar; 2000 birleştirmede bu çok yavaştır. Bizimki yalnızca birleştirmenin dokunduğu kelimelerin çiftlerini günceller ve sıradaki en sık çifti bir yığınla (heap) bulur.`,
-          en: R`BPE (Sennrich, Haddow and Birch 2016) splits every word into its letters and marks the last one with an end-of-word sign (<code>&lt;/w&gt;</code>); then it merges the two neighbouring pieces seen together most often, and again, and again. The naive version counts all pairs again after every merge; for 2000 merges that is very slow. Ours updates only the pairs of the words a merge touches, and finds the next most frequent pair with a heap.`,
+          tr: R`[[bpe|BPE]] (Sennrich, Haddow ve Birch 2016) her kelimeyi harflerine böler ve son harfi kelime sonu işaretiyle (<code>&lt;/w&gt;</code>) işaretler; sonra en sık yan yana gelen iki parçayı birleştirir ve bunu tekrarlar. Saf hâli (her adımda bütün çiftleri baştan say, en yükseğini seç, birleştir) 2000 birleştirmede çok yavaştır. Bizimki yalnızca birleştirmenin dokunduğu kelimelerin çiftlerini günceller ve sıradaki en sık çifti bir öncelik kuyruğu (<b>heap</b>; eğitimdeki <i>batch</i> ile karışmaması için İngilizce adıyla anıyoruz) ile bulur.`,
+          en: R`[[bpe|BPE]] (Sennrich, Haddow and Birch 2016) splits every word into its letters and marks the last one with an end-of-word sign (<code>&lt;/w&gt;</code>); then it merges the two neighbouring pieces seen together most often, and repeats. The naive loop (recount every pair, pick the max, merge) is very slow for 2000 merges. Ours updates only the pairs of the words a merge touches, and finds the next most frequent pair with a priority queue (<b>heap</b>).`,
         },
       },
       {
@@ -676,14 +676,14 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
             {
               at: "heap = [(-c, p) for p, c in count.items()]",
               text: {
-                tr: "Yığın (−sayı, çift) sıralar: sayılar eşitse alfabede önce gelen çift önce çıkar. Sayfa da aynı kuralı izler, bu yüzden iki taraf aynı birleştirmeleri öğrenir.",
+                tr: "Heap (−sayı, çift) sıralar: sayılar eşitse alfabede önce gelen çift önce çıkar. Sayfa da aynı kuralı izler, bu yüzden iki taraf aynı birleştirmeleri öğrenir.",
                 en: "The heap sorts (−count, pair): of equal counts, the pair that sorts first comes out first. The page follows the same rule, so both sides learn the same merges.",
               },
             },
             {
               at: "if count.get(p) != -c:",
               text: {
-                tr: "Yığındaki eski kayıtlar silinmez, sırası gelince atlanır: sayısı değişen çift yığına yeni sayısıyla yeniden girer.",
+                tr: "Heap'teki eski kayıtlar silinmez, sırası gelince atlanır: sayısı değişen çift heap'e yeni sayısıyla yeniden girer.",
                 en: "Old entries are not removed from the heap but skipped when they come up: a pair whose count changed goes into the heap again with its new count.",
               },
             },

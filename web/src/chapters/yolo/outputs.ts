@@ -199,8 +199,8 @@ const SECTIONS: Section[] = [
         },
       },
       {
-        tr: R`[[accuracy|Doğruluk]] dengesiz veride yanıltır: binaların yalnızca 10'u hasarlıysa "hepsi sağlam" diyen işe yaramaz bir model de %90 doğru çıkar. Bu yüzden [[precision|kesinliğe]] ve [[recall|duyarlılığa]] ayrı ayrı bakılır. [[f1-score|F1]] ikisinin harmonik ortalamasıdır: biri küçükse F1 de küçük kalır. Hangisinin daha önemli olduğu işin bedeline bağlıdır: burada bir FN, içinde insan olabilecek hasarlı bir binanın gözden kaçması demek; bir FP ise bir ekibin boşa giden bir saati. Bu iş için yüksek duyarlılık, yani düşük eşik seçilir.`,
-        en: R`[[accuracy|Accuracy]] misleads on imbalanced data: if only 10 buildings are damaged, a useless model that says "all sound" is still 90% accurate. That is why [[precision|precision]] and [[recall|recall]] are read separately. [[f1-score|F1]] is their harmonic mean: if either is small, F1 stays small. Which matters more depends on the cost: here an FN means a damaged building, maybe with people inside, is missed; an FP means a team loses an hour. For this job one picks a high recall, i.e. a low threshold.`,
+        tr: R`[[accuracy|Doğruluk]] dengesiz veride yanıltır: binaların yalnızca 10'u hasarlıysa "hepsi sağlam" diyen işe yaramaz bir model de %90 doğru çıkar. Bu yüzden [[precision|kesinliğe]], [[recall|duyarlılığa]] ve [[specificity|özgüllüğe]] ayrı ayrı bakılır. [[f1-score|F1]] kesinlik ile duyarlılığın harmonik ortalamasıdır: biri küçükse F1 de küçük kalır. Hangisinin daha önemli olduğu işin bedeline bağlıdır: burada bir FN, içinde insan olabilecek hasarlı bir binanın gözden kaçması demek; bir FP ise bir ekibin boşa giden bir saati. Bu iş için yüksek duyarlılık, yani düşük eşik seçilir.`,
+        en: R`[[accuracy|Accuracy]] misleads on imbalanced data: if only 10 buildings are damaged, a useless model that says "all sound" is still 90% accurate. That is why [[precision|precision]], [[recall|recall]] and [[specificity|specificity]] are read separately. [[f1-score|F1]] is the harmonic mean of precision and recall: if either is small, F1 stays small. Which matters more depends on the cost: here an FN means a damaged building, maybe with people inside, is missed; an FP means a team loses an hour. For this job one picks a high recall, i.e. a low threshold.`,
       },
       {
         tr: R`Aynı dört kavram, "evet/hayır" diyen her modelde vardır; değişen yalnızca hataların bedelidir:`,
@@ -420,6 +420,17 @@ const RECAP: { h: Text; list: Text[]; q: Text; a: Text } = {
 
 let built = false;
 
+const OUTPUT_BRIDGES: Record<string, Text> = {
+  "yr-cm-intro": {
+    tr: R`<b>Bölüm 2 · Metrik temelleri (6–8. kısımlar).</b> Klasördeki eğitim dosyalarını gördük. Şimdi YOLO'dan bağımsız, küçük ve anlaşılır örneklerle karışıklık matrisini, kesinlik/duyarlılığı ve AP/mAP hesabını sıfırdan kuruyoruz.`,
+    en: R`<b>Part 2 · Metrics fundamentals (sections 6–8).</b> We have toured the training folder files. Now we build confusion matrices, precision/recall and AP/mAP from scratch on small, YOLO-free examples.`,
+  },
+  "yr-cm-toy": {
+    tr: R`<b>Bölüm 3 · Tespitte matris, gerçek modelimiz ve eşik seçimi (9–12. kısımlar).</b> Artık bu temel kavramları nesne tespitine, bizim YOLO26n-seg ve arazi örtüsü modellerimizin gerçek matrislerine ve operasyonel eşik seçimine uyguluyoruz.`,
+    en: R`<b>Part 3 · Detection matrices, our real models and choosing a threshold (sections 9–12).</b> Now we apply those basics to object detection, our real YOLO26n-seg and land-cover matrices, and picking an operating threshold.`,
+  },
+};
+
 function build(): void {
   const root = $("#yr-root") as HTMLElement;
   const intro = h(
@@ -428,8 +439,12 @@ function build(): void {
     h("div", { class: "t-intro-text" }, h("h2", { text: T(INTRO.h) }), ...INTRO.p.map((p) => html("p", {}, p))),
   );
   const sections = SECTIONS.map((s, k) => {
-    const paragraphs: Node[] = s.p.map((p) =>
-      "tex" in p ? formula(T(p.tex)) : "block" in p ? html("div", { class: "yo-table-wrap" }, p.block) : html("p", {}, p),
+    const paragraphs: Node[] = [];
+    if (OUTPUT_BRIDGES[s.id]) paragraphs.push(html("p", { class: "t-bridge" }, OUTPUT_BRIDGES[s.id]));
+    paragraphs.push(
+      ...s.p.map((p) =>
+        "tex" in p ? formula(T(p.tex)) : "block" in p ? html("div", { class: "yo-table-wrap" }, p.block) : html("p", {}, p),
+      ),
     );
     paragraphs.push(html("div", { class: "in-model" }, s.model));
     return sectionCard(s.id, k + 1, s.h, paragraphs, s.demo(), s.math ?? null);

@@ -270,6 +270,13 @@ function render(): void {
   });
   const focus = focusKey(root());
   root().replaceChildren(
+    h("p", {
+      class: "sub try-cue",
+      text: T({
+        tr: "Önerilen 3 deney: (1) Varsayılan 'Aktivasyonsuz RNN' ile Eğit'e basın — 5 saniyede özdeğerlerin birim çemberdeki gerçek binaya yürüyüşünü izleyin; (2) Binanın periyodunu 1,20 s yapıp yeniden eğitin; (3) 'Akan bina' + 'GRU' (pencere 200) seçerek doğrusal olmayan öğrenmeyi görün.",
+        en: "3 quick experiments: (1) click Train with the default 'Linear RNN' and watch the eigenvalues walk to the building's true ring in seconds; (2) change the period to 1.20 s and retrain; (3) switch to 'Yielding building' + 'GRU' (window 200) to see nonlinear training.",
+      }),
+    }),
     h(
       "div",
       { class: "rq-tab" },

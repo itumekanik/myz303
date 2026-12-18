@@ -558,8 +558,8 @@ const CODE = [
       },
       {
         p: {
-          tr: R`Ultralytics aynı klasöre karışıklık matrisini de çizer: hangi sınıfın neyle karıştığını ve "arka plan" sütununda kaçırılan nesneleri gösterir. AP'nin nasıl hesaplandığı Matematik 7'de.`,
-          en: R`Ultralytics also draws the confusion matrix into the same folder: which class is confused with what, and in its "background" column the objects that were missed. How AP is computed is in Math 7.`,
+          tr: R`Ultralytics aynı klasöre [[confusion-matrix|karışıklık matrisini]] de çizer: hangi sınıfın neyle karıştığını, "arka plan" <b>satırında</b> kaçırılan nesneleri (FN) ve "arka plan" <b>sütununda</b> fazladan kutuları (FP) gösterir (Çıktılar 9–10). AP'nin nasıl hesaplandığı Matematik 7'de.`,
+          en: R`Ultralytics also draws the [[confusion-matrix|confusion matrix]] into the same folder: which class is confused with what, in its "background" <b>row</b> the objects that were missed (FN), and in its "background" <b>column</b> the extra boxes (FP) (Outputs 9–10). How AP is computed is in Math 7.`,
         },
       },
       {

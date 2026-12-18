@@ -202,7 +202,7 @@ export const PRACTICE: PracticeSection[] = [
         tryIt: { tab: "play" },
         explain: {
           tr: R`Gizli katmansız ağın sınırı tek bir doğrudur ve XOR'u ayıramaz. Gizli katman noktaları, bir doğrunun ayırabileceği yeni bir gösterime taşır. Gizli katmanlı ağ da bazı başlangıçlarda takılabilir (Teori 2, "Bazen takılır").`,
-          en: R`Without a hidden layer the boundary is a single line, which cannot separate XOR. The hidden layer moves the points into a new representation that a line can separate. The network with a hidden layer can still get stuck from some starts (Theory 2, "Sometimes it gets stuck").`,
+          en: R`Without a hidden layer the boundary is a single line, which cannot separate XOR. The hidden layer moves the points into a new representation that a line can separate. The network with a hidden layer can still get stuck from some starts (Theory 2, "Some runs stall").`,
         },
       },
       {
@@ -784,8 +784,8 @@ export const PRACTICE: PracticeSection[] = [
         ],
         answer: 1,
         explain: {
-          tr: R`Eğitim ile test başarısı arasındaki büyük fark aşırı uyumun belirtisidir. Çareler: daha az nöron, daha çok veri, erken durdurma ya da dropout gibi düzenlileştirme. Kodlama sekmesinin 4. alıştırmasında tam olarak bu sayılar çıkar.`,
-          en: R`A large gap between training and test success is the sign of overfitting. Remedies: fewer neurons, more data, early stopping or regularization such as dropout. Exercise 4 of the Coding tab gives exactly these numbers.`,
+          tr: R`Eğitim ile test başarısı arasındaki büyük fark aşırı uyumun belirtisidir. Çareler: daha az nöron, daha çok veri, erken durdurma ya da dropout gibi düzenlileştirme. Kodlama sekmesinin 4. alıştırmasında buna çok benzer bir fark (%100 eğitim doğruluğuna karşın belirgin biçimde düşük test doğruluğu) görülür.`,
+          en: R`A large gap between training and test success is the sign of overfitting. Remedies: fewer neurons, more data, early stopping or regularization such as dropout. Exercise 4 of the Coding tab produces a similar gap (100% training accuracy alongside noticeably lower test accuracy).`,
         },
       },
       {

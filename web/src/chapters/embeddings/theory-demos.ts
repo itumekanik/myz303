@@ -667,9 +667,30 @@ export function tfidfDemo(): HTMLElement {
     T({ tr: "Sınıflandırıcıyı eğit (birkaç saniye)", en: "Train the classifier (a few seconds)" }),
     () => void classify(),
   );
+  const form = h(
+    "form",
+    { class: "eb-tools" },
+    input,
+    h("button", { type: "submit", class: "btn small primary", text: T({ tr: "Ara", en: "Search" }) }),
+  );
+  const examples = h(
+    "div",
+    { class: "eb-tools" },
+    button("savak debi", () => {
+      input.value = "savak debi";
+      k.query = input.value;
+      find();
+    }),
+    button("paslanırsa", () => {
+      input.value = "paslanırsa";
+      k.query = input.value;
+      find();
+    }),
+  );
   const host = demo(
     head(T({ tr: "TF-IDF ile arama:", en: "Search with TF-IDF:" })),
-    input,
+    form,
+    examples,
     hits,
     head(T({ tr: "Paragrafın dalı:", en: "The paragraph's branch:" })),
     train,
@@ -715,6 +736,11 @@ export function tfidfDemo(): HTMLElement {
   };
   input.addEventListener("input", () => (k.query = input.value));
   input.addEventListener("change", find);
+  form.addEventListener("submit", (e: Event) => {
+    e.preventDefault();
+    k.query = input.value;
+    find();
+  });
   whenLoaded(corpus, host, (c) => {
     if (!searchIndex) {
       const units = paragraphs(c.docs);
@@ -746,7 +772,10 @@ export function tfidfDemo(): HTMLElement {
         }),
       }),
     );
-    const short = (b: string) => bname(b).split(" ")[0].slice(0, 6);
+    const short = (b: string) => {
+      const words = bname(b).split(" ");
+      return words[0] === "Yapı" && words[1] ? `Yapı ${words[1].slice(0, 3)}.` : words[0].slice(0, 6);
+    };
     matrix.replaceChildren(
       h(
         "table",
@@ -772,6 +801,13 @@ export function tfidfDemo(): HTMLElement {
           }),
         ),
       ),
+      h("p", {
+        class: "sub",
+        text: T({
+          tr: "Satırlar gerçek dal, sütunlar modelin tahmini (tam ad için kısaltmanın üzerine gelin).",
+          en: "Rows are the true branch, columns the predicted one (hover a short label for the full name).",
+        }),
+      }),
     );
     train.remove();
   };
@@ -822,6 +858,13 @@ export function countDemo(): HTMLElement {
     note,
     head(T({ tr: "SVD: tekil değerler", en: "SVD: the singular values" })),
     plot.wrap,
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Her nokta bir eksenin ağırlığıdır: 1. tekil değer (599,7) en güçlü ortak yönü, sonraki 49 değer ise dalları ayıran giderek daha ince anlam eksenlerini yakalar.",
+        en: "Each dot weights one axis: singular value 1 (599.7) captures the strongest shared direction, while the next 49 capture finer semantic axes separating branches.",
+      }),
+    }),
   );
   const draw = () => {
     const data = countData;

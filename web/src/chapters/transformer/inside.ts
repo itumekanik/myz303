@@ -218,10 +218,10 @@ function render(): void {
     T({ tr: "7. Son bloktan sonra: tahmin.", en: "7. After the last block: the guess." }),
     T({
       tr:
-        `Dört bloktan sonra akış son kez normalize edilir ve her token'ın vektörüyle çarpılır: 2.171 skor, softmax'la olasılık. “${showToken(pieces[i])}” token'ından sonra en olası beş token` +
+        `Dört bloktan sonra (yukarıda hangi bloğu seçerseniz seçin bu adım tüm ağın son çıktısını gösterir) akış son kez normalize edilir ve her token'ın vektörüyle çarpılır: 2.171 skor, softmax'la olasılık. “${showToken(pieces[i])}” token'ından sonra en olası beş token` +
         (next !== null ? ` (metinde gelen: “${showToken(tok.vocab[next])}”):` : ":"),
       en:
-        `After four blocks the stream is normalised a last time and multiplied by every token's vector: 2,171 scores, probabilities through softmax. The five most likely tokens after “${showToken(pieces[i])}”` +
+        `After all four blocks (whichever block you inspect above, this step shows the full network's final output), the stream is normalised a last time and multiplied by every token's vector: 2,171 scores, probabilities through softmax. The five most likely tokens after “${showToken(pieces[i])}”` +
         (next !== null ? ` (the text goes on with “${showToken(tok.vocab[next])}”):` : ":"),
     }),
     candidateList(topK(z, 5), tok.vocab, next),

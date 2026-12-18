@@ -1108,8 +1108,8 @@ export function buildPractice(lab: () => Promise<CnnLab>): PracticeSection[] {
           }),
           tryIt: { tab: "infer" },
           explain: {
-            tr: R`Doğrudan 8 piksellik kaydırma konumu değiştirir ve bazı pikselleri keser. Kırpmasız ölçümde önce rakamı 20 sütunluk sol bölgeye yerleştirdik. Böylece sağa kayarken piksel değerlerinin tümü korundu. Bu iki eşlenik görüntüde sınıflandırıcının yer değişimine tepkisini okuyabilirsiniz. Özgün görüntülerden başlayarak ölçülen düşüş, konum değişimi ve kırpmanın birlikte sonucudur.`,
-            en: R`The direct 8-pixel move changes the position and clips some pixels. For the crop-free measurement we first placed each digit within the left 20 columns. Moving it right then kept every pixel value. This pair isolates the classifier’s response to a position change. The drop measured from the original images reflects position and cropping together.`,
+            tr: R`Evrişim filtresi aynı çizgiyi yeni konumda da yakalar, ama SimpleCNN'in sonundaki düzleştirme (64×4×4 → 1024) her 4×4 hücresini FC1'deki sabit ağırlıklara bağlar; bu yüzden rakam fazla kayınca (ve MNIST'te hep ortada eğitildiği için) sınıflandırıcı zorlanır. Doğrudan 8 piksellik kaydırma hem konumu değiştirir hem de bazı pikselleri keser. Kırpmasız ölçümde önce rakamı 20 sütunluk sol bölgeye yerleştirdik; böylece sağa kayarken tüm piksel değerleri korundu ve konum değişiminin tek başına etkisini görebildik.`,
+            en: R`A convolution filter still finds the same stroke in a new place, but flattening (64×4×4 → 1024) pins each 4×4 cell to fixed weights in FC1; because MNIST digits are centered during training, moving a digit far across the canvas hurts the classifier. The direct 8-pixel shift both moves the digit and clips some pixels. For the crop-free check we first placed each digit inside the left 20 columns so every pixel stayed intact when shifted right, isolating the effect of position alone.`,
           },
         },
         {

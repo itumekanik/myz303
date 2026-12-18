@@ -3,7 +3,7 @@
  * Texts are { tr, en } pairs of HTML with \( TeX \) and [[key|text]] glossary links.
  */
 import PERCEPTRON_PY from "../../../../Perceptron.py";   // bundled as text (scripts/build.mjs)
-import { L } from "../../shared/i18n.js";
+import { I18N, L } from "../../shared/i18n.js";
 import { PLACE_TITLES, fmtNum, h } from "../../shared/core.js";
 import { texNum } from "../../shared/math.js";
 import { createLesson } from "../../shared/lesson.js";
@@ -12,6 +12,7 @@ import { createLesson } from "../../shared/lesson.js";
 const R = String.raw;
 const nm = (v, d = 2) => texNum(fmtNum(Math.abs(v) < 0.5 * 10 ** -d ? 0 : v, d));
 const np = (v, d = 2) => (v < 0 ? `(${nm(v, d)})` : nm(v, d));
+const sep = () => (I18N.lang === "tr" ? ";\\ " : ",\\ ");
 const eq = (tex) => h("div", { class: "m-eq", text: `\\(\\displaystyle ${tex}\\)` });
 
 /** A labeled range input with its value. */
@@ -52,7 +53,7 @@ const WIDGETS = {
       const z = s.w[0] * s.x[0] + s.w[1] * s.x[1] + s.b;
       out.replaceChildren(
         eq(R`z = w_1 x_1 + w_2 x_2 + b = ${np(s.w[0])}\cdot ${np(s.x[0], 1)} + ${np(s.w[1])}\cdot ${np(s.x[1], 1)} + ${np(s.b)} = ${nm(z)}`),
-        eq(R`\tilde{\mathbf w}\cdot\tilde{\mathbf x} = (${nm(s.w[0])},\ ${nm(s.w[1])},\ ${nm(s.b)})\cdot(${nm(s.x[0], 1)},\ ${nm(s.x[1], 1)},\ 1) = ${nm(z)}`),
+        eq(R`\tilde{\mathbf w}\cdot\tilde{\mathbf x} = (${nm(s.w[0])}${sep()}${nm(s.w[1])}${sep()}${nm(s.b)})\cdot(${nm(s.x[0], 1)}${sep()}${nm(s.x[1], 1)}${sep()}1) = ${nm(z)}`),
         eq(R`\hat y = H(${nm(z)}) = ${z > 0 ? 1 : 0}`));
     };
     box.append(
@@ -87,7 +88,7 @@ const WIDGETS = {
         lines.push(h("p", { class: "m-why", text: L({ tr: "Cevap doğru: e = 0, hiçbir şey değişmez. Başka bir y ya da x seçin.", en: "The answer is right: e = 0, nothing changes. Pick another y or x." }) }));
       } else {
         lines.push(
-          eq(R`\mathbf w' = (${nm(s.w[0])},\ ${nm(s.w[1])}) + ${nm(s.eta)}\cdot(${e})\cdot(${s.x[0]},\ ${s.x[1]}) = (${nm(w2[0])},\ ${nm(w2[1])}),\quad b' = ${nm(s.b)} + ${nm(s.eta)}\cdot(${e}) = ${nm(b2)}`),
+          eq(R`\mathbf w' = (${nm(s.w[0])}${sep()}${nm(s.w[1])}) + ${nm(s.eta)}\cdot(${e})\cdot(${s.x[0]}${sep()}${s.x[1]}) = (${nm(w2[0])}${sep()}${nm(w2[1])}),\quad b' = ${nm(s.b)} + ${nm(s.eta)}\cdot(${e}) = ${nm(b2)}`),
           eq(R`z' = ${nm(z2)} = ${nm(z)} + ${nm(s.eta)}\cdot(${e})\cdot(${s.x[0] ** 2 + s.x[1] ** 2} + 1)`),
           h("p", { class: "m-why", text: (e > 0 ? (z2 > 0) : (z2 <= 0))
             ? L({ tr: "Tek düzeltme bu örneği doğru tarafa geçirdi.", en: "One correction moved this example to the right side." })
@@ -176,7 +177,7 @@ const MATH = [
         title: { tr: "Bir noktanın sınıra uzaklığı", en: "The distance of a point from the boundary" },
         steps: [
           { tex: R`\mathbf x = \mathbf x_\perp + r\,\frac{\mathbf w}{\lVert\mathbf w\rVert}`,
-            why: { tr: R`\(\mathbf x\)'i sınır üzerindeki izdüşümü \(\mathbf x_\perp\) ile sınıra dik bir adımın toplamı olarak yazalım; \(r\) işaretli uzaklıktır.`, en: R`Write \(\mathbf x\) as its projection \(\mathbf x_\perp\) onto the boundary plus a step perpendicular to it; \(r\) is the signed distance.` } },
+            why: { tr: R`\(\mathbf x\)'i sınır üzerindeki izdüşümü \(\mathbf x_\perp\) ile sınıra dik birim vektör \(\mathbf w / \lVert\mathbf w\rVert\) yönünde bir adımın toplamı olarak yazalım; \(r\) işaretli uzaklıktır.`, en: R`Write \(\mathbf x\) as its projection \(\mathbf x_\perp\) onto the boundary plus a step along the unit normal vector \(\mathbf w / \lVert\mathbf w\rVert\); \(r\) is the signed distance.` } },
           { tex: R`z = \mathbf w\cdot\mathbf x_\perp + b + r\,\frac{\mathbf w\cdot\mathbf w}{\lVert\mathbf w\rVert} = 0 + r\,\lVert\mathbf w\rVert`,
             why: { tr: R`\(\mathbf x_\perp\) sınırda olduğu için ilk iki terimin toplamı 0; \(\mathbf w\cdot\mathbf w = \lVert\mathbf w\rVert^2\).`, en: R`\(\mathbf x_\perp\) is on the boundary, so the first two terms add up to 0; \(\mathbf w\cdot\mathbf w = \lVert\mathbf w\rVert^2\).` } },
           { tex: R`r = \frac{z}{\lVert\mathbf w\rVert}, \qquad r(\mathbf 0) = \frac{b}{\lVert\mathbf w\rVert}`,
@@ -236,8 +237,8 @@ const MATH = [
     title: PLACE_TITLES["pm-gd"],
     blocks: [
       { p: {
-        tr: R`Perceptron kuralı bir sezgi gibi görünüyor ama aslında bir kaybı küçülten [[gradient-descent|gradyan inişidir]]. Etiketleri \(t = 2y - 1 \in \{-1, +1\}\) olarak yazalım. Bir örnek yanlış taraftaysa \(t\,z \le 0\) olur. <b>Perceptron ölçütü</b> denen [[loss|kayıp]]:`,
-        en: R`The perceptron rule looks like a heuristic, but it is in fact a [[gradient-descent|gradient descent]] that reduces a loss. Write the labels as \(t = 2y - 1 \in \{-1, +1\}\). An example on the wrong side has \(t\,z \le 0\). The [[loss|loss]] called the <b>perceptron criterion</b>:`,
+        tr: R`Perceptron kuralı bir sezgi gibi görünüyor ama aslında bir kaybı küçülten [[gradient-descent|gradyan inişidir]]. Etiketleri \(t = 2y - 1 \in \{-1, +1\}\) olarak yazalım. Doğru tarafta \(t = +1\) iken \(z > 0\), \(t = -1\) iken \(z \le 0\) olur; dolayısıyla bir örnek yanlış taraftaysa \(t\,z \le 0\) çıkar. <b>Perceptron ölçütü</b> denen [[loss|kayıp]]:`,
+        en: R`The perceptron rule looks like a heuristic, but it is in fact a [[gradient-descent|gradient descent]] that reduces a loss. Write the labels as \(t = 2y - 1 \in \{-1, +1\}\). On the right side, \(t = +1\) wants \(z > 0\) and \(t = -1\) wants \(z \le 0\); so a misclassified example always has \(t\,z \le 0\). The [[loss|loss]] called the <b>perceptron criterion</b>:`,
       } },
       { eq: R`\ell(\mathbf w, b;\ \mathbf x, t) = \max\big(0,\ -t\,z\big), \qquad z = \mathbf w\cdot\mathbf x + b` },
       { p: {
@@ -263,12 +264,13 @@ const MATH = [
         en: R`The more natural-looking loss is the squared error of the output: \((y - H(z))^2\). But \(H'(z) = 0\) (for \(z \neq 0\)), so the gradient of this loss with respect to \(\mathbf w\) is zero almost everywhere: there is no signal at all. The perceptron criterion sidesteps this by looking at \(z\) directly, never differentiating \(H\). In multilayer networks this trick does not work: a hidden neuron has no target, and the error signal from the output can only reach it by passing back through the activations of the neurons after it. So there \(H\) is replaced by an [[activation|activation]] with a nonzero derivative, for example the sigmoid:`,
       } },
       { eq: R`\sigma(z) = \frac{1}{1 + e^{-z}}, \qquad \sigma'(z) = \sigma(z)\,\big(1 - \sigma(z)\big) > 0` },
-      { callout: "tip", title: { tr: "CNN bölümüyle bağlantı", en: "The link to the CNN chapter" },
-        text: { tr: R`SimpleCNN'in eğitimi de aynı kalıpla çalışır: bir kayıp, onun gradyanı ve gradyanın tersi yönünde bir adım (en sade biçimi \(\theta \leftarrow \theta - \eta\,\nabla L\); SimpleCNN bunun geliştirilmiş bir biçimi olan Adam'ı kullanır). Değişen, kaybın [[cross-entropy|çapraz entropi]] olması ve gradyanın katmanlar boyunca [[backprop|geri yayılımla]] hesaplanmasıdır.`,
-          en: R`SimpleCNN is trained with the same pattern: a loss, its gradient and a step against the gradient (in its plainest form \(\theta \leftarrow \theta - \eta\,\nabla L\); SimpleCNN uses Adam, a refined version of it). What changes is that the loss is [[cross-entropy|cross-entropy]] and the gradient is computed through the layers with [[backprop|backpropagation]].` } },
+      { callout: "tip", title: { tr: "Sonraki bölümlerle bağlantı (MLP ve CNN)", en: "The link to the next chapters (MLP and CNN)" },
+        text: { tr: R`Sıradaki [[mlp|MLP]] (2. bölüm) ve SimpleCNN (3. bölüm) de aynı kalıpla eğitilir: bir kayıp, onun gradyanı ve gradyanın tersi yönünde bir adım (\(\theta \leftarrow \theta - \eta\,\nabla L\); derin ağlarda bunun geliştirilmiş hâli olan Adam kullanılır). Değişen, kaybın [[cross-entropy|çapraz entropi]] olması ve gradyanın katmanlar boyunca [[backprop|geri yayılımla]] hesaplanmasıdır.`,
+          en: R`Both the next chapter's [[mlp|MLP]] (chapter 2) and SimpleCNN (chapter 3) train with the same pattern: a loss, its gradient and a step against the gradient (\(\theta \leftarrow \theta - \eta\,\nabla L\); deep networks use refined optimizers like Adam). What changes is using [[cross-entropy|cross-entropy]] and computing gradients through layers with [[backprop|backpropagation]].` } },
       { links: [
-        { chapter: "cnn", tab: "math", section: "m-opt", title: { tr: "Optimizasyon: SGD, Momentum, Adam", en: "Optimization: SGD, Momentum, Adam" } },
-        { chapter: "cnn", tab: "theory", section: "t-opt", title: { tr: "Geri yayılım ve optimizasyon", en: "Backpropagation and optimization" } }] },
+        { chapter: "mlp", tab: "theory", section: "ml-loss" },
+        { chapter: "mlp", tab: "math", section: "mm-loss" },
+        { chapter: "cnn", tab: "math", section: "m-opt", title: { tr: "Optimizasyon: SGD, Momentum, Adam", en: "Optimization: SGD, Momentum, Adam" } }] },
     ],
   },
   {
@@ -298,7 +300,7 @@ const MATH = [
           { tex: R`\lVert\tilde{\mathbf w}_k\rVert^2 = \lVert\tilde{\mathbf w}_{k-1}\rVert^2 + 2\eta\,t\,\tilde{\mathbf w}_{k-1}\cdot\tilde{\mathbf x} + \eta^2\lVert\tilde{\mathbf x}\rVert^2 \;\le\; \lVert\tilde{\mathbf w}_{k-1}\rVert^2 + \eta^2 R^2 \quad\Rightarrow\quad \lVert\tilde{\mathbf w}_k\rVert^2 \le k\,\eta^2 R^2`,
             why: { tr: R`<b>Uzunluk yavaş büyür:</b> ortadaki terim hata olduğu için \(\le 0\), son terim \(\le \eta^2 R^2\). Uzunluğun karesi her düzeltmede en fazla \(\eta^2R^2\) artar.`, en: R`<b>The length grows slowly:</b> the middle term is \(\le 0\) because it was a mistake, the last term is \(\le \eta^2 R^2\). The squared length grows by at most \(\eta^2R^2\) per correction.` } },
           { tex: R`k\,\eta\gamma \;\le\; \mathbf u\cdot\tilde{\mathbf w}_k \;\le\; \lVert\mathbf u\rVert\,\lVert\tilde{\mathbf w}_k\rVert \;\le\; \sqrt{k}\,\eta R`,
-            why: { tr: R`Cauchy–Schwarz eşitsizliği (\(\lVert\mathbf u\rVert = 1\)) iki sonucu birleştirir: \(\mathbf u\) yönündeki bileşen \(k\) ile, uzunluk ise yalnızca \(\sqrt k\) ile büyüyor. Bu sonsuza kadar süremez.`, en: R`The Cauchy–Schwarz inequality (\(\lVert\mathbf u\rVert = 1\)) joins the two results: the component along \(\mathbf u\) grows like \(k\), the length only like \(\sqrt k\). That cannot go on forever.` } },
+            why: { tr: R`Cauchy–Schwarz eşitsizliği (\(\mathbf u\cdot\tilde{\mathbf w}_k = \lVert\mathbf u\rVert\,\lVert\tilde{\mathbf w}_k\rVert\cos\theta \le \lVert\mathbf u\rVert\,\lVert\tilde{\mathbf w}_k\rVert\) ve \(\lVert\mathbf u\rVert = 1\)) iki sonucu birleştirir: \(\mathbf u\) yönündeki bileşen \(k\) ile, uzunluk ise yalnızca \(\sqrt k\) ile büyüyor. Bu sonsuza kadar süremez.`, en: R`The Cauchy–Schwarz inequality (\(\mathbf u\cdot\tilde{\mathbf w}_k = \lVert\mathbf u\rVert\,\lVert\tilde{\mathbf w}_k\rVert\cos\theta \le \lVert\mathbf u\rVert\,\lVert\tilde{\mathbf w}_k\rVert\) with \(\lVert\mathbf u\rVert = 1\)) joins the two results: the component along \(\mathbf u\) grows like \(k\), the length only like \(\sqrt k\). That cannot go on forever.` } },
           { tex: R`\sqrt{k} \le \frac{R}{\gamma} \quad\Rightarrow\quad k \le \left(\frac{R}{\gamma}\right)^{2} \qquad\blacksquare`,
             why: { tr: R`Her iki yanı \(\sqrt k\,\eta\gamma\)'ya bölüp karesini alınca. \(\eta\) sadeleşti: sıfırdan başlayan bir perceptronda öğrenme oranı düzeltme sayısını değiştirmez, çünkü \(\tilde{\mathbf w}\)'yi yalnızca ölçekler.`, en: R`Divide both sides by \(\sqrt k\,\eta\gamma\) and square. \(\eta\) cancelled: for a perceptron that starts from zero, the learning rate does not change the number of corrections, because it only scales \(\tilde{\mathbf w}\).` } },
         ],
@@ -478,6 +480,7 @@ const CODE = [
     title: PLACE_TITLES["pc-class"],
     blocks: [
       { file: { from: "class Perceptron:", to: "return step(z)", notes: [
+        { at: "class Perceptron:", text: { tr: "Python'da `class` veriyi (`self.w`, `self.b`) ve o veriyle çalışan fonksiyonları (`predict`, `fit`) tek çatı altında toplar; `self` o nesnenin kendisidir.", en: "In Python, a `class` bundles data (`self.w`, `self.b`) and the functions acting on it (`predict`, `fit`); `self` refers to the instance." } },
         { at: "rng = np.random.default_rng(seed)", text: { tr: "Kendi rastgele sayı üretecimiz: aynı seed, aynı sayılar.", en: "Our own random number generator: same seed, same numbers." } },
         { at: "self.w = rng.normal(0.0, 0.5, n_inputs)", text: { tr: "Küçük rastgele ağırlıklar (ortalama 0, std. sapma 0,5); başlangıç sınırı rastgele bir doğrudur.", en: "Small random weights (mean 0, std. dev. 0.5); the starting boundary is a random line." } },
         { at: "z = X @ self.w + self.b", text: { tr: "`@` matris çarpımıdır: (4, 2) @ (2,) → (4,). Dört örneğin z'si tek satırda; `b` her birine eklenir.", en: "`@` is matrix multiplication: (4, 2) @ (2,) → (4,). The z of all four examples in one line; `b` is added to each." } },
@@ -493,7 +496,7 @@ const CODE = [
     title: PLACE_TITLES["pc-fit"],
     blocks: [
       { file: { from: "def fit(self, X, y, max_epochs=20):", to: "return history", notes: [
-        { at: "for x_i, y_i in zip(X, y):", text: { tr: "Örnekler tek tek: bir epoch dört örnek.", en: "The examples one by one: an epoch is four examples." } },
+        { at: "for x_i, y_i in zip(X, y):", text: { tr: "`zip(X, y)` girdi satırları ile hedefleri çiftler (`(x_i, y_i)`): bir epoch dört örnek.", en: "`zip(X, y)` pairs each input row with its target `(x_i, y_i)`: an epoch is four examples." } },
         { at: "error = y_i - y_hat", text: { tr: "e = y − ŷ: +1, −1 ya da 0.", en: "e = y − ŷ: +1, −1 or 0." } },
         { at: "self.w += self.lr * error * x_i", text: { tr: "w ← w + η e x: kuralın kendisi.", en: "w ← w + η e x: the rule itself." } },
         { at: "if mistakes == 0:", text: { tr: "Hatasız bir epoch: yakınsadı, durabiliriz.", en: "An epoch without a mistake: converged, we can stop." } },
@@ -511,7 +514,9 @@ const CODE = [
     id: "pc-run",
     title: PLACE_TITLES["pc-run"],
     blocks: [
-      { file: { from: 'if __name__ == "__main__":', to: 'print(f"No convergence' } },
+      { file: { from: 'if __name__ == "__main__":', to: 'print(f"No convergence', notes: [
+        { at: 'if __name__ == "__main__":', text: { tr: "Bu blok yalnızca dosya doğrudan çalıştırıldığında (`python Perceptron.py`) çalışır; başka bir dosya tarafından `import` edilirse çalışmaz.", en: "This block runs only when the file is executed directly (`python Perceptron.py`), not when imported by another file." } },
+      ] } },
       { term: "PowerShell", lines: RUN_OUTPUT },
       { list: [
         { tr: R`<b>AND</b> 9, <b>OR</b> 3, <b>NAND</b> 4 epoch'ta yakınsadı: son epoch'taki hata sayısı 0. Bulunan sınırlar Teori'deki çözümlerden farklı ama aynı işi görüyor; ayıran sınır tek değildir.`, en: R`<b>AND</b> converged in 9 epochs, <b>OR</b> in 3, <b>NAND</b> in 4: the last epoch has 0 mistakes. The boundaries found differ from the solutions in Theory but do the same job; the separating boundary is not unique.` },
@@ -533,6 +538,7 @@ const CODE = [
         { at: "layer = nn.Linear(2, 1)", text: { tr: "2 girdi, 1 çıktı: ağırlık matrisi (1, 2), bias (1,). SimpleCNN'in `fc1` ve `fc2` katmanları da `nn.Linear`.", en: "2 inputs, 1 output: weight matrix (1, 2), bias (1,). SimpleCNN's `fc1` and `fc2` layers are `nn.Linear` too." } },
         { at: "with torch.no_grad():", text: { tr: "Ağırlıkları elle değiştiriyoruz; PyTorch'un gradyan takibine gerek yok.", en: "We change the weights by hand; no need for PyTorch's gradient tracking." } },
         { at: "y_hat = (layer(x_i) > 0).float()", text: { tr: "Basamak fonksiyonu. SimpleCNN'in `fc1` katmanında bunun yerine ReLU var; `fc2`'de ise hiç aktivasyon yok, ham skorlar (logit) doğrudan kayba gider.", en: "The step function. SimpleCNN's `fc1` has ReLU here instead; `fc2` has no activation at all, its raw scores (logits) go straight to the loss." } },
+        { at: 'print(f"w = {layer.weight', text: { tr: "`.squeeze()` tek boyutlu eksenleri kaldırır; `.item()` tek sayılı tensörü normal Python sayısına, `.tolist()` ise listeye çevirir.", en: "`.squeeze()` removes size-1 axes; `.item()` turns a 1-number tensor into a plain Python float and `.tolist()` turns a tensor into a list." } },
       ] },
       { term: "PowerShell", lines: ["$ .venv\\Scripts\\python.exe perceptron_torch.py", "epochs: 2", "w = [0.09470603615045547, 0.4793229401111603], b = -0.48", "[0, 0, 0, 1]"] },
       { p: {
@@ -540,6 +546,7 @@ const CODE = [
         en: R`A fully connected layer in SimpleCNN is like hundreds of perceptrons side by side, with three differences: [[relu|ReLU]] instead of the step (the last layer, <code>fc2</code>, has no activation at all), [[gradient|gradients]] computed by <code>loss.backward()</code> instead of the perceptron rule, and [[batch|batches]] instead of single examples.`,
       } },
       { links: [
+        { chapter: "mlp", tab: "code", section: "mc-torch" },
         { chapter: "cnn", tab: "code", section: "c-model", title: { tr: "Modeli tanımlamak: katmanlar", en: "Defining the model: layers" } },
         { chapter: "cnn", tab: "code", section: "c-train-epoch", title: { tr: "Bir epoch eğitim", en: "Training for one epoch" } }] },
     ],

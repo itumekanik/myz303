@@ -30,12 +30,12 @@ const INTRO = {
   h: { tr: "Dikkat mekanizması: kelimeler birbirine bakar", en: "The attention mechanism: words look at each other" },
   p: [
     {
-      tr: R`“Basınç” kelimesini okuduğunuzda aklınıza beton mu geliyor, su mu? “Kesitteki basınç gerilmesi” ve “borudaki su basıncı” ifadelerinde komşu kelimeler anlamı daraltır. 6. bölümdeki model “basınç” için iki yerde de aynı kelime vektörünü verir. Bu bölümde [[attention|dikkat mekanizması]] o vektörü cümleye göre günceller.`,
-      en: R`Does “basınç” bring concrete or water to mind? In “kesitteki basınç gerilmesi” (compressive stress in a section) and “borudaki su basıncı” (water pressure in a pipe), the surrounding words narrow the meaning. Chapter 6 gives “basınç” the same word vector in both cases. Here [[attention|attention]] updates that vector using the sentence.`,
+      tr: R`“Basınç” kelimesini okuduğunuzda aklınıza beton mu geliyor, su mu? “Kesitteki basınç gerilmesi” ve “borudaki su basıncı” ifadelerinde komşu kelimeler anlamı daraltır. 6. bölümdeki [[embedding|gömme]] modeli “basınç” için iki yerde de aynı statik vektörü verir; 5. bölümdeki [[rnn|RNN]] ise cümleyi tek bir gizli duruma sıkıştırıp adım adım okurdu. Bu bölümde [[attention|dikkat mekanizması]] tüm kelimelere aynı anda bakıp her kelimenin vektörünü cümleye göre günceller.`,
+      en: R`Does “basınç” bring concrete or water to mind? In “kesitteki basınç gerilmesi” (compressive stress in a section) and “borudaki su basıncı” (water pressure in a pipe), the surrounding words narrow the meaning. Chapter 6’s [[embedding|embedding]] model gives “basınç” the same static vector in both sentences, while chapter 5’s [[rnn|RNN]] squeezed the past step by step into one state vector. Here [[attention|attention]] looks at every word at once and updates each word’s vector from its sentence.`,
     },
     {
-      tr: R`<strong>Önce siz deneyin.</strong> “Buna güçlü kolon [MASK] kiriş denir.” Boşluğa hangi kelimeyi koyarsınız? <a href="#" data-go="attend">Dikkat haritasında</a> modelin tahminini bulun. 6. bölümün [[corpus|derleminde]] 210 belge ve 21.310 cümle var. Model, eğitim için ayrılan cümlelerde boşlukları doldururken dikkat ağırlıklarını nasıl hesaplayacağını öğrenir. Her yeni cümlede bu ağırlıkları yeniden hesaplar.`,
-      en: R`<strong>Try it first.</strong> “Buna güçlü kolon [MASK] kiriş denir.” (This is called strong column, [MASK] beam.) Which word fits? Check the model’s guess on the <a href="#" data-go="attend">attention map</a>. Chapter 6’s [[corpus|corpus]] contains 210 documents and 21,310 sentences. By filling blanks in the training split, the model learns how to compute attention weights. It recomputes them for each sentence.`,
+      tr: R`<strong>Önce siz deneyin.</strong> “Buna güçlü kolon [MASK] kiriş denir.” (<code>[MASK]</code> gizlenmiş boşluk simgesidir.) Boşluğa hangi kelimeyi koyarsınız? <a href="#" data-go="attend">Dikkat haritasında</a> modelin tahminini bulun. 6. bölümün [[corpus|derleminde]] 210 belge ve 21.310 cümle var. Model, eğitim için ayrılan cümlelerde boşlukları doldururken dikkat ağırlıklarını nasıl hesaplayacağını öğrenir ve her yeni cümlede bu ağırlıkları yeniden hesaplar.`,
+      en: R`<strong>Try it first.</strong> “Buna güçlü kolon [MASK] kiriş denir.” (<code>[MASK]</code> marks a hidden blank: “strong column, [MASK] beam”.) Which word fits? Check the model’s guess on the <a href="#" data-go="attend">attention map</a>. Chapter 6’s [[corpus|corpus]] contains 210 documents and 21,310 sentences. By filling blanks in the training split, the model learns how to compute attention weights and recomputes them for every new sentence.`,
     },
     {
       tr: R`Bölüm iki oturuma bölünebilir: 1–4. kısımlar mekanizmanın kendisi (tek vektörün sınırı, yumuşak sözlük, dikkatle ortalama, ölçek ve softmax), 5–8. kısımlar öz-dikkat katmanı (sorgu, anahtar ve değer; boşluk doldurarak öğrenmek; sıra ve konum; başlıklar ve bağlama göre anlam). 6. bölümün kelime vektörleri, 3. bölümün [[softmax|softmax]]'ı ve 2. bölümün [[backprop|geri yayılımı]] burada temel kavramlardır.`,
@@ -89,8 +89,8 @@ const S: Record<string, Section> = {
     h: { tr: "Tek vektörün sınırı", en: "The limit of one vector" },
     p: [
       {
-        tr: R`6. bölümün word2vec'i "basınç"a tek bir vektör verdi. Kelime derlemde 448 kez geçiyor (426 cümlede): 92 kez Betonarme, 89 kez Hidrolik, 55 kez Yapı statiği dalında. Vektörün en yakın on komşusu iki anlamı karıştırıyor: "çekme", "dayanımı", "kısalma" betonarmeden, "durgun" (durgun suda basınç) hidrolikten. Tek bir vektör kelimenin hangi cümlede olduğunu bilemez: [[polysemy|çok anlamlılık]] çözülmez.`,
-        en: R`Chapter 6's word2vec gave "basınç" one vector. The word occurs 448 times in the corpus (in 426 sentences): 92 times in Reinforced concrete, 89 in Hydraulics, 55 in Structural analysis. The vector's ten nearest neighbours mix the two meanings: "çekme" (tension), "dayanımı" (its strength), "kısalma" (shortening) from concrete, "durgun" (still, as in the pressure in still water) from hydraulics. One vector cannot know which sentence the word is in: [[polysemy|polysemy]] stays unsolved.`,
+        tr: R`6. bölümün [[word2vec|word2vec]]'i "basınç"a tek bir vektör verdi. Kelime derlemde 448 kez geçiyor (426 cümlede): 92 kez Betonarme, 89 kez Hidrolik, 55 kez Yapı statiği dalında. Vektörün en yakın on komşusu iki anlamı karıştırıyor: "çekme", "dayanımı", "kısalma" betonarmeden, "durgun" (durgun suda basınç) hidrolikten. Tek bir vektör kelimenin hangi cümlede olduğunu bilemez: [[polysemy|çok anlamlılık]] çözülmez.`,
+        en: R`Chapter 6's [[word2vec|word2vec]] gave "basınç" one vector. The word occurs 448 times in the corpus (in 426 sentences): 92 times in Reinforced concrete, 89 in Hydraulics, 55 in Structural analysis. The vector's ten nearest neighbours mix the two meanings: "çekme" (tension), "dayanımı" (its strength), "kısalma" (shortening) from concrete, "durgun" (still, as in the pressure in still water) from hydraulics. One vector cannot know which sentence the word is in: [[polysemy|polysemy]] stays unsolved.`,
       },
       {
         tr: R`Bağlamı katmanın en basit yolu, cümlenin öbür kelimelerinin vektörlerinin ortalaması (6. bölümün anlamsal araması da buna yakın bir ortalama kullandı; orada nadir kelimeler daha ağır sayılıyordu). "kesitin üst bölümü basınç alt bölümü çekme taşır" cümlesinin ortalamasına en yakın kelimeler "alt, üst, çekmeyle, liflerde"; "boru ekseninin altına indiği yerlerde basınç atmosfer basıncından düşüktür" cümlesininkine "atmosfer, indiği, ekseninin, basıncına". Bağlam anlamı ayırıyor.`,
@@ -135,12 +135,12 @@ const S: Record<string, Section> = {
         en: R`Let us find which of the 15 branches a sentence comes from. The simplest way built on an average: the average of the sentence's word vectors (chapter 6's word2vec), a linear layer on top and softmax. 60.6% of the test sentences go to the right branch.`,
       },
       {
-        tr: R`Şimdi ortalamayı dikkatle alalım. Öğrenilen tek bir sorgu vektörü q her kelimeye sorar; kelime i'nin ağırlığı \(\mathrm{softmax}_i(q\cdot x_i/\sqrt d)\) (\(\sqrt d\)'nin nedeni 4. kısımda). Sınıflandırıcı q'yu da öğrenir. q sıfırdan başlar: dikkat önce düz ortalamadır, eğitimde ondan uzaklaşır. Doğruluk %63,1'e çıkıyor.`,
-        en: R`Now let us take the average with attention. A single learned query vector q asks every word; word i gets the weight \(\mathrm{softmax}_i(q\cdot x_i/\sqrt d)\) (why \(\sqrt d\): section 4). The classifier learns q too. q starts at zero: attention starts as the plain average and moves away from it in training. Accuracy rises to 63.1%.`,
+        tr: R`Şimdi ortalamayı dikkatle alalım. 2. kısımda [[cosine-similarity|kosinüs]] ve β kullanmıştık; sinir ağlarında daha hızlı olduğu için ham iç çarpım kullanır ve \(1/\sqrt d\) ile ölçekleriz (nedeni 4. kısımda). Öğrenilen tek bir sorgu vektörü q her kelimeye sorar; kelime i'nin ağırlığı \(\mathrm{softmax}_i(q\cdot x_i/\sqrt d)\). Sınıflandırıcı q'yu da öğrenir. q sıfırdan başlar: dikkat önce düz ortalamadır, eğitimde ondan uzaklaşır. Doğruluk %63,1'e çıkıyor.`,
+        en: R`Now let us take the average with attention. Section 2 used [[cosine-similarity|cosine]] and β; neural networks instead use the raw dot product scaled by \(1/\sqrt d\) because it is fast matrix arithmetic (why \(\sqrt d\): section 4). A single learned query vector q asks every word; word i gets \(\mathrm{softmax}_i(q\cdot x_i/\sqrt d)\). q starts at zero (plain average) and learns alongside the classifier, lifting accuracy to 63.1%.`,
       },
       {
-        tr: R`Kazanç küçük ama ağırlıklar okunuyor. En çok ağırlığı dal terimleri alıyor: muayene, binder, teklif, balast, dikiş, hatıl, ezilme, otobüs, aşınma. En azını her dalda geçebilen genel kelimeler, bağlaçlar ve fiiller: dolayısıyla, denir, alır, geçer, ise, toplamı, demektir. Kimse ağırlıkları elle vermedi; dalı söyleyen kelimeler kendiliğinden öne çıktı. Bu, dikkatin en basit biçimi: sorgu sabit (öğrenilen tek bir vektör), anahtar ve değer kelimelerin kendi vektörleri.`,
-        en: R`The gain is small, but the weights can be read. The most weight goes to the branches' terms: muayene (inspection), binder, teklif (bid), balast (ballast), dikiş (seam), hatıl (bond beam), ezilme (crushing), otobüs (bus), aşınma (wear). The least goes to general words that any branch may use, conjunctions and verbs: dolayısıyla (therefore), denir (is called), alır (takes), geçer (passes), ise (as for), toplamı (its sum), demektir (means). Nobody set the weights by hand; the words that tell the branch came forward by themselves. This is attention in its simplest form: the query is fixed (one learned vector), the keys and values are the words' own vectors.`,
+        tr: R`Tek bir q vektörü 15 farklı dalı birden nasıl ayırabilir? 6. bölümün gömme uzayında bağlaçlar ve genel fiiller (dolayısıyla, denir, alır, geçer, ise) kendi bölgelerinde kümelenir; q bu genel kelimelerin tersine, teknik dal terimlerinin tarafına dönmeyi öğrenir. Böylece en çok ağırlığı dal terimleri (muayene, binder, teklif, balast, dikiş, hatıl, ezilme, otobüs, aşınma), en azını genel kelimeler alır. Kimse ağırlıkları elle vermedi; dalı söyleyen kelimeler kendiliğinden öne çıktı. Bu, dikkatin en basit biçimi: sorgu sabit (öğrenilen tek bir vektör), anahtar ve değer kelimelerin kendi vektörleri.`,
+        en: R`How can one query vector q serve all 15 branches at once? In chapter 6's embedding space, generic filler words and verbs (dolayısıyla, denir, alır, geçer, ise) cluster in their own region; q simply learns to point away from generic filler and toward technical domain terms (muayene, binder, teklif, balast, dikiş, hatıl, ezilme, otobüs, aşınma). Nobody set the weights by hand; informative words rose on their own. This is attention in its simplest form: one learned query vector, while keys and values are the words' own vectors.`,
       },
     ],
     model: {
@@ -156,12 +156,12 @@ const S: Record<string, Section> = {
         en: R`The measure of similarity is the dot product: \(q\cdot k = \sum_j q_j k_j\); it grows as two vectors point the same way. But it also grows with the dimension: if the components are independent random numbers with mean 0 and variance 1, the variance of \(q\cdot k\) is d, its standard deviation \(\sqrt d\).`,
       },
       {
-        tr: R`Softmax büyük farklara karşı serttir: skorlar birbirinden çok uzaklaşınca ağırlığın neredeyse tamamı en büyük skora gider. O zaman öbür kelimelerin gradyanı da sıfıra yaklaşır ve dikkat öğrenmekte zorlanır. [[scaled-dot-product|Ölçekli iç çarpım dikkati]] (Vaswani ve arkadaşları 2017) skoru \(\sqrt d\)'ye böler: varyans boyuttan bağımsız olarak 1'e döner.`,
-        en: R`Softmax is hard against large gaps: when the scores spread far apart, nearly all the weight goes to the largest one. Then the gradients of the other words get close to zero too, and attention struggles to learn. [[scaled-dot-product|Scaled dot-product attention]] (Vaswani et al. 2017) divides the score by \(\sqrt d\): the variance is back to 1 whatever the dimension.`,
+        tr: R`Softmax büyük farklara karşı serttir: skorlar birbirinden çok uzaklaşınca ağırlığın neredeyse tamamı (≈ %100) tek bir kelimeye kilitlenir. Bu düzleşmiş bölgede bir skoru biraz oynatmak ağırlıkları neredeyse hiç değiştirmez; yani gradyan sıfıra yaklaşır ve dikkat kime bakacağını öğrenemez. [[scaled-dot-product|Ölçekli iç çarpım dikkati]] (Vaswani ve arkadaşları 2017) skoru \(\sqrt d\)'ye böler: varyans boyuttan bağımsız olarak 1'e döner.`,
+        en: R`Softmax is hard against large gaps: when scores spread far apart, nearly 100% of the weight locks onto one word. In that flat regime, nudging a score barely moves the weights, so the gradient shrinks toward zero and attention cannot learn where to look. [[scaled-dot-product|Scaled dot-product attention]] (Vaswani et al. 2017) divides the score by \(\sqrt d\), bringing variance back to 1 at any dimension.`,
       },
       {
-        tr: R`Demoda boyutu büyütün. Ölçeklenmemiş skorların farkı büyüdükçe en yüksek ağırlık ortalamada 1'e yaklaşır. Bu rastgele vektör deneyinde ölçekleme, ortalama en yüksek ağırlığın boyutlar arasında benzer kalmasını sağlar. 2. kısımdaki keskinlik β da softmax'tan önce skorların ölçeğini değiştiriyordu.`,
-        en: R`Increase the dimension in the demo. As the unscaled scores spread, the largest weight approaches 1 on average. In this random-vector experiment, scaling keeps the mean largest weight similar across dimensions. The sharpness β in section 2 also changed the scale of the scores before softmax.`,
+        tr: R`<b>Deneyin:</b> Sağdaki demoda önce <b>Bölme</b> seçeneğine basın, sonra boyut \(d\)'yi 512'ye çekin: en yüksek ağırlığın nasıl %97 civarına kilitlendiğini görün; ardından <b>\(\sqrt d\) ile böl</b>'e dönün ve dağılımın her boyutta sağlıklı kaldığını karşılaştırın. 2. kısımdaki keskinlik β da softmax'tan önce skorların ölçeğini değiştiriyordu.`,
+        en: R`<b>Try it:</b> in the demo on the right, first switch to <b>Unscaled</b>, then push dimension \(d\) to 512 and watch the top weight lock around 97%; switch back to <b>Divide by \(\sqrt d\)</b> to see the weights stay healthy across every dimension. The sharpness β in section 2 changed the scale before softmax in the same way.`,
       },
     ],
     model: {
@@ -173,12 +173,12 @@ const S: Record<string, Section> = {
     h: { tr: "Öz-dikkat: her kelime hem soran hem cevaplayan", en: "Self-attention: every word asks and answers" },
     p: [
       {
-        tr: R`[[self-attention|Öz-dikkatte]] sorgu, anahtar ve değer aynı cümleden gelir. Her kelimenin vektörü \(x_i\), öğrenilen üç matrisle sorguya \(q_i = x_i W_Q\), anahtara \(k_i = x_i W_K\) ve değere \(v_i = x_i W_V\) dönüşür. Bir başlık, kelime j'ye \(a_{ij} = \mathrm{softmax}_j(q_i\cdot k_j/\sqrt{d_k})\) ağırlığıyla bakar. \(d_k\) başlığın boyutudur. Modelimiz 50 bileşeni iki başlığa böler, böylece \(d_k = 25\) ve bölen 5 olur.`,
-        en: R`In [[self-attention|self-attention]] the query, keys and values come from the same sentence. Three learned matrices turn a word vector \(x_i\) into a query \(q_i = x_i W_Q\), a key \(k_i = x_i W_K\) and a value \(v_i = x_i W_V\). Within a head, word i looks at word j with weight \(a_{ij} = \mathrm{softmax}_j(q_i\cdot k_j/\sqrt{d_k})\). Here \(d_k\) is the head width. Our model splits 50 components into two heads, so \(d_k = 25\) and the divisor is 5.`,
+        tr: R`[[self-attention|Öz-dikkatte]] sorgu, anahtar ve değer aynı cümleden gelir. Her kelimenin vektörü \(x_i\), öğrenilen üç matrisle üç ayrı role bürünür: <b>sorgu</b> \(q_i = x_i W_Q\) ("neyi arıyorum?"), <b>anahtar</b> \(k_i = x_i W_K\) ("bende hangi ipucu var? — eşleşme etiketi") ve <b>değer</b> \(v_i = x_i W_V\) ("seçilirsem karşı tarafa hangi bilgiyi göndereceğim?"). Anahtar ile değerin ayrı matrisler olması, bir kelimenin <i>eşleşmek için sunduğu etiketle</i> <i>aktardığı içeriği</i> ayırır. Bir başlık, kelime j'ye \(a_{ij} = \mathrm{softmax}_j(q_i\cdot k_j/\sqrt{d_h})\) ağırlığıyla bakar; modelimiz 50 bileşeni iki başlığa böldüğü için başlık genişliği \(d_h = 25\) ve bölen 5'tir.`,
+        en: R`In [[self-attention|self-attention]] queries, keys and values all come from the same sentence. Three learned matrices give each word vector \(x_i\) three roles: <b>query</b> \(q_i = x_i W_Q\) ("what am I looking for?"), <b>key</b> \(k_i = x_i W_K\) ("what clue do I advertise?"), and <b>value</b> \(v_i = x_i W_V\) ("what content do I send if picked?"). Separating \(W_K\) from \(W_V\) decouples the <i>label used for matching</i> from the <i>payload passed along</i>. Within a head, word i attends to word j with \(a_{ij} = \mathrm{softmax}_j(q_i\cdot k_j/\sqrt{d_h})\); splitting 50 dimensions across two heads gives head width \(d_h = 25\) and divisor 5.`,
       },
       {
-        tr: R`Sonuç bir matristir: dikkat matrisi A; satır i, kelime i'nin nereye baktığı. Her kelime topladığını kendi vektörüne ekler ([[residual-connection|artık bağlantı]]): böylece aynı kelime her cümlede farklı bir h alır, [[contextual-embedding|bağlama göre bir vektör]].`,
-        en: R`The result is a matrix: the attention matrix A; row i is where word i looks. Every word adds what it gathered to its own vector (a [[residual-connection|residual connection]]): so the same word gets a different h in every sentence, a [[contextual-embedding|vector that depends on the context]].`,
+        tr: R`Sonuç bir matristir: dikkat matrisi A; satır i, kelime i'nin nereye baktığıdır. Toplanan değerler çıktı matrisi \(W_O\) ile karıştırılıp kelimenin kendi vektörüne eklenir ([[residual-connection|artık bağlantı]]: \(x_i + \dots\)); böylece kelimenin özgün kimliği korunurken cümleden gelen bağlam üzerine eklenir ve aynı kelime her cümlede farklı bir [[contextual-embedding|bağlama göre vektör]] \(h_i\) alır.`,
+        en: R`The result is the attention matrix A: row i shows where word i looks. The gathered values are mixed by an output matrix \(W_O\) and added back onto the word's own vector (a [[residual-connection|residual connection]]: \(x_i + \dots\)); this keeps the word's identity intact while adding context from the sentence, yielding a [[contextual-embedding|contextual vector]] \(h_i\) that changes with every sentence.`,
       },
       {
         tr: R`Anahtarla sorgunun ayrı matrislerden gelmesi önemli: "zayıf"ın "kiriş"e bakması, "kiriş"in "zayıf"a bakmasıyla aynı olmak zorunda değil; üstelik softmax her satırı ayrı normalleştirir: matris simetrik değildir. Bütün kelimeler aynı anda hesaplanır: tekrarlayan ağ gibi bir önceki adımı beklemek yok.`,
@@ -194,21 +194,21 @@ const S: Record<string, Section> = {
     h: { tr: "Boşluk doldurma: ağırlıklar nasıl öğrenilir?", en: "Filling blanks: how the weights are learned" },
     p: [
       {
-        tr: R`Dikkat ağırlıkları, bir sonuca ulaşmaya çalışan ağ tarafından öğrenilir. Buradaki [[masked-language-model|maskeli dil modeli]], BERT'in ön eğitim hedeflerinden birinin küçük bir örneğidir. Bilinen kelimelerin yaklaşık %15'i gizlenir. Boşluğun hem solundaki hem sağındaki kelimeler ipucu verir. GPT'nin sonraki token görevinde ise hedef, girdinin hemen sağındaki henüz görünmeyen tokendır. <a href="https://arxiv.org/abs/1810.04805">BERT çalışması</a>.`,
-        en: R`The network learns attention weights while pursuing an objective. The [[masked-language-model|masked language model]] here is a small example of one of BERT's pretraining objectives. About 15% of the known words are hidden. Words on both sides of a blank provide clues. In GPT's next-token objective, the target is the unseen token immediately to the right of the input. <a href="https://arxiv.org/abs/1810.04805">BERT paper</a>.`,
+        tr: R`Dikkat ağırlıkları, bir sonuca ulaşmaya çalışan ağ tarafından öğrenilir. Buradaki [[masked-language-model|maskeli dil modeli]], [[bert|BERT]]'in ön eğitim hedeflerinden birinin küçük bir örneğidir. Bilinen kelimelerin yaklaşık %15'i gizlenir ve boşluğun hem solundaki hem sağındaki kelimeler ipucu verir. [[gpt|GPT]]'nin sonraki token görevinde ise hedef, girdinin hemen sağındaki henüz görünmeyen tokendır. <a href="https://arxiv.org/abs/1810.04805">BERT çalışması</a>.`,
+        en: R`The network learns attention weights while pursuing an objective. The [[masked-language-model|masked language model]] here is a small example of one of [[bert|BERT]]'s pretraining objectives: about 15% of known words are hidden and clues come from both sides. In [[gpt|GPT]]'s next-token objective, the target is the unseen token immediately to the right. <a href="https://arxiv.org/abs/1810.04805">BERT paper</a>.`,
       },
       {
-        tr: R`Gizlenen yerdeki çıktı h her kelimenin vektörüyle çarpılır ve softmax olasılıklara çevirir; vektörler girdidekilerin aynısıdır (bağlı ağırlıklar). Kayıp, doğru kelimenin olasılığının eksi logaritmasıdır ([[cross-entropy|çapraz entropi]]). [[backprop|Geri yayılım]] bu kaybın gradyanını \(W_O\)'ya, değerlere ve softmax'tan geçip \(W_Q\) ile \(W_K\)'ya taşır: boşluğu doldurmaya yarayan kelimeye bakmak kaybı düşürür, o yüzden öğrenilir.`,
-        en: R`The output h at the hidden place is multiplied by every word's vector and softmax turns that into probabilities; the vectors are the same as at the input (tied weights). The loss is minus the logarithm of the right word's probability ([[cross-entropy|cross-entropy]]). [[backprop|Backpropagation]] carries the gradient of this loss to \(W_O\), to the values and, through the softmax, to \(W_Q\) and \(W_K\): looking at the word that helps fill the blank lowers the loss, so it is learned.`,
+        tr: R`Gizlenen yerdeki çıktı \(h_i\), sözlükteki her kelimenin gömme vektörü \(e_u\) ile iç çarpılarak puanlanır ve softmax bunları olasılıklara çevirir — yani model, bağlamdan ürettiği \(h_i\) vektörüne geometrik olarak en yakın kelimeyi arar (giriş ve çıkışta aynı gömme tablosunun kullanılmasına <b>bağlı ağırlıklar</b> denir). Kayıp, doğru kelimenin olasılığının eksi logaritmasıdır ([[cross-entropy|çapraz entropi]]). [[backprop|Geri yayılım]] bu kaybın gradyanını \(W_O\)'ya, değerlere ve softmax'tan geçip \(W_Q\) ile \(W_K\)'ya taşır: boşluğu doldurmaya yarayan kelimeye bakmak kaybı düşürür, o yüzden öğrenilir.`,
+        en: R`The output \(h_i\) at the blank is dotted with every word's embedding \(e_u\) and passed through softmax — geometrically, the model looks for the vocabulary word pointing closest to the context vector \(h_i\) (reusing the input embedding table at the output is called <b>tied weights</b>). The loss is minus the log probability of the true word ([[cross-entropy|cross-entropy]]). [[backprop|Backpropagation]] pushes its gradient back into \(W_O\), values, and through softmax into \(W_Q\) and \(W_K\): attending to the clues that fill the blank lowers the loss, so it is learned.`,
       },
       {
-        tr: R`6.775 kelimeye eşit olasılık veren modelin kaybı \(\ln 6775 = 8{,}82\). Arşiv deneyinde ilk beş isabet, kelime sıklığıyla %9,4, eşit ağırlıklı bağlamla %15,3 ve öğrenilmiş dikkatle %19,8 oldu. Arşiv koşusunun başlangıç sözlüğü ve gömmeleri bütün derlemi kullanmıştı. Eğitim sekmesinde yalnız eğitim belgeleriyle yeniden kurulan dört modeli aynı test boşluklarında karşılaştırabilirsiniz.`,
-        en: R`A model that assigns equal probability to 6,775 words has a loss of \(\ln 6775 = 8.82\). In the archived experiment, top-5 was 9.4% for word frequency, 15.3% for equal-weight context and 19.8% for learned attention. The archived runs used the entire corpus for their starting vocabulary and embeddings. The Training tab compares four models built from training documents only on matching test blanks.`,
+        tr: R`6.775 kelimeye eşit olasılık veren modelin kaybı \(\ln 6775 = 8{,}82\). Python'da eğitilen modellerde ilk beş isabet, kelime sıklığıyla %9,4, eşit ağırlıklı bağlamla %15,3 ve öğrenilmiş dikkatle %19,8 oldu (bu koşuların başlangıç sözlüğü bütün derlemi kullanmıştı). Eğitim sekmesinde yalnız eğitim belgeleriyle yeniden kurulan dört modeli aynı test boşluklarında karşılaştırabilirsiniz.`,
+        en: R`A model that assigns equal probability to 6,775 words has a loss of \(\ln 6775 = 8.82\). In the Python runs, top-5 accuracy was 9.4% for word frequency, 15.3% for equal-weight context and 19.8% for learned attention (those runs built their starting vocabulary on the whole corpus). The Training tab compares four models built strictly from training documents on matching test blanks.`,
       },
     ],
     model: {
-      tr: R`Kelime vektörleri 0,001, dikkat 0,003 adımla öğrenir (Adam): hazır gelen vektörler küçük adımla ince ayarlanır. Tek adım (0,003) kullanılınca doğrulama kaybı 5. turda en düşüktü ama isabet 25. tura kadar artıyordu; iki adımla ikisi aynı yöne gidiyor.`,
-      en: R`The word vectors learn with a step of 0.001, the attention with 0.003 (Adam): the vectors that come ready are fine-tuned with a small step. With one step (0.003) the validation loss was lowest at epoch 5 while the hit rate kept rising until epoch 25; with two steps both go the same way.`,
+      tr: R`Kelime vektörleri 0,001, dikkat 0,003 [[learning-rate|öğrenme oranıyla]] öğrenir ([[adam|Adam]]): hazır gelen vektörler küçük adımla ince ayarlanır. Tek öğrenme oranı (0,003) kullanılınca doğrulama kaybı 5. turda en düşüktü ama isabet 25. tura kadar artıyordu; iki ayrı oranla ikisi aynı yöne gidiyor.`,
+      en: R`The word vectors train at a [[learning-rate|learning rate]] of 0.001 and attention at 0.003 ([[adam|Adam]]): pretrained vectors are fine-tuned gently. With a single rate (0.003) validation loss bottomed out at epoch 5 while accuracy kept climbing to epoch 25; two separate rates keep both moving together.`,
     },
   },
   order: {
@@ -219,8 +219,8 @@ const S: Record<string, Section> = {
         en: R`Without position codes or a position-dependent mask, self-attention scores depend only on word vectors. Reordering the words moves the matching weights and outputs with them. "güçlü kolon zayıf kiriş" (strong column, weak beam) and "zayıf kolon güçlü kiriş" (weak column, strong beam) use the same words. Which noun goes with each adjective depends on the order.`,
       },
       {
-        tr: R`Çözüm, her kelimenin vektörüne konumunun kodunu eklemek: [[positional-encoding|konum kodlaması]]. Transformer sinüs dalgaları kullanır. Hızlı dalgalar komşu konumları, yavaş dalgalar uzak konumları ayırır ve her konum farklı bir desen alır.`,
-        en: R`The answer is to add a code of its position to every word's vector: [[positional-encoding|positional encoding]]. The Transformer uses sine waves. Fast waves tell neighbouring positions apart, slow waves far ones, and every position gets a different pattern.`,
+        tr: R`Çözüm, her kelimenin vektörüne konumunun kodunu eklemek: [[positional-encoding|konum kodlaması]]. Neden doğrudan 0, 1, 2… sayısını eklemiyoruz? Çünkü büyük bir sıra numarası (örneğin 31) küçük gömme bileşenlerini ezer ve eğitimde görülmemiş uzunluklarda bozulur. Transformer bunun yerine bir saatin saniye, dakika ve saat ibreleri gibi farklı frekanslarda sinüs ve kosinüs dalgaları kullanır: tüm değerler [−1, 1] aralığında kalır, hızlı dalgalar komşu konumları, yavaş dalgalar uzak konumları ayırır ve her konum benzersiz bir parmak izi alır.`,
+        en: R`The answer is to add a code of its position to every word's vector: [[positional-encoding|positional encoding]]. Why not just add raw integers 0, 1, 2…? A large index like 31 would swamp small embedding coordinates and break on unseen lengths. Instead, the Transformer uses sine and cosine waves at different frequencies — like the second, minute and hour hands of a clock: every value stays in [−1, 1], fast waves separate neighbours, slow waves separate distant positions, and every slot gets a unique fingerprint.`,
       },
       {
         tr: R`İki ayrı karşılaştırma yapın. Ağırlıkları öğrenen iki koşuda konumu açınca ilk beş isabet %15,9'dan %19,8'e, ilk tahmin %4,6'dan %6,2'ye çıktı. Konumu açık tutup eşit karışım ağırlıklarını öğrenilen ağırlıklarla karşılaştırınca ilk beş %15,3'ten %19,8'e çıktı. Eşit ağırlıklı konumlu model ile öğrenilen ağırlıklı konumsuz model arasında iki ayar değişir. <a href="#" data-go="train:">Eğitim</a> tablosu ayarları ve ölçüm kapsamını gösterir.`,
@@ -240,8 +240,8 @@ const S: Record<string, Section> = {
         en: R`One head gives one distribution of weights. [[multi-head-attention|Multi-head attention]] splits the vector's numbers into parts: every head looks with its own columns of \(W_Q, W_K, W_V\), and the results are put side by side and mixed by \(W_O\). Our model has two heads of 25 numbers each. Nobody gave them a task, yet the heads parted ways: on the test sentences head 0 looks at the word itself (25%) and its two neighbours, head 1 wider (its share for words more than 6 away is 19%, the other's 8%; still, it looks most at the word itself).`,
       },
       {
-        tr: R`Çıktı h, kelimenin bağlama göre değişen temsilidir. "Basınç" en kalabalık üç dalında 236 kez geçiyor (220 cümle). Başka bir cümledeki en yakın h vektörü %76 oranında aynı daldan. Hep en kalabalık dalı seçmek %39, öbür kelimelerin düz ortalamasını kullanmak %87 veriyor. Bu ölçü alan komşuluğunu sınar. Kelimenin hangi anlamda kullanıldığını karşılaştırmak için cümleleri ayrıca okuyun.`,
-        en: R`The output h is a word's contextual representation. "Basınç" occurs 236 times in its three largest branches (220 sentences). The nearest h in another sentence comes from the same branch 76% of the time. Always guessing the largest branch gives 39%, and using the plain average of the other words gives 87%. This measure tests topic neighbourhoods. Read the sentences themselves to compare the senses of the word.`,
+        tr: R`Çıktı h, kelimenin bağlama göre değişen temsilidir. "Basınç" en kalabalık üç dalında 236 kez geçiyor (220 cümle): başka bir cümledeki en yakın h vektörü %76 oranında aynı daldan (hep en kalabalık dalı seçmek %39, öbür kelimelerin düz ortalaması ise %87 veriyor). Düz ortalamanın bu ölçüde önde olması şaşırtıcı değil: düz ortalama cümlenin <i>bütün</i> konu kelimelerini eşit harmanlar; tek katmanlı boşluk doldurma modeli ise dalı tahmin etmek için değil, eksik kelimeyi tamamlamak için en yakın 1–2 dilbilgisi komşusuna odaklanmayı öğrenir. Bu yüzden bu ölçü geniş alan komşuluğunu sınar; anlam ayrımını görmek için cümleleri <a href="#" data-go="senses">Anlamlar</a> sekmesinde okuyun.`,
+        en: R`The output h is a word's contextual representation. "Basınç" occurs 236 times in its three largest branches (220 sentences): the nearest h in another sentence comes from the same branch 76% of the time (always guessing the largest branch gives 39%, and plain averaging of the other words gives 87%). Plain averaging winning here makes sense: it blends <i>every</i> topic word in the sentence equally, whereas a single-layer blank-filling model focuses tightly on the 1–2 immediate grammatical neighbours needed to predict the missing slot. So this metric tests broad topic clustering; inspect the sentences themselves in the <a href="#" data-go="senses">Meanings</a> tab to see sense distinctions.`,
       },
       {
         tr: R`İki uyarı. Dikkat ağırlıkları bir açıklama değildir: bir kelimenin ağırlığının yüksek olması, modelin kararını o kelimenin belirlediğini kanıtlamaz (Jain ve Wallace 2019). Ve her kelime her kelimeye baktığı için maliyet cümle uzunluğunun karesiyle büyür: 32 kelimede 1.024 çift, 512 kelimede 262.144. Uzun metinler için daha az çifte bakan dikkat türleri geliştirildi.`,
@@ -275,8 +275,8 @@ const RECAP = {
     en: R`(1) The scores and the values come from the word vectors alone; shuffling does not change which keys and values each word sees, only their order; the softmax and the sum do not look at the order. (2) The scores' standard deviation would be \(\sqrt{512} \approx 23\); nearly all the weight would go to one word (in the demo the mean largest weight is about 97%; divided, about 35% in every dimension), and the gradients of the other words would get close to zero. (3) With 25 numbers; the scores are divided by \(\sqrt{25} = 5\). (4) No, it does not prove it: the weight says how much of a value is mixed in, not how much that value adds to the guess or what the other paths do. Hiding a word and watching how the guess changes is a more direct test.`,
   },
   next: {
-    tr: R`<b>Sıradaki adım:</b> 8. bölümde bu katman ileri beslemeli bir ağ, artık bağlantılar ve katman normalizasyonuyla birleşip üst üste konunca Transformer olur. Kodlayıcı ve kod çözücü, BERT ve GPT, alt-kelime token'larıyla dil modelleri oradan çıkar.`,
-    en: R`<b>Next:</b> in chapter 8 this layer, combined with a feed-forward network, residual connections and layer normalization and stacked, becomes the Transformer. Encoders and decoders, BERT and GPT, and language models on subword tokens come from there.`,
+    tr: R`<b>Sıradaki adım:</b> Bu bölümde cümlenin ortasındaki bir boşluğu iki yönden okuyarak doldurduk. 8. bölümde tek bir maske ekleyip ([[causal-mask|nedensel maske]]: her kelime yalnız soluna bakabilir) modeli <b>sıradaki token'ı üreten</b> bir dil modeline çeviriyoruz; üstüne ileri beslemeli ağ ve katman normalizasyonu ekleyip blokları üst üste dizince modern [[transformer|Transformer]], [[bert|BERT]] ve [[gpt|GPT]] doğuyor.`,
+    en: R`<b>Next:</b> in this chapter we filled a blank in the middle by looking both ways. In chapter 8, adding one triangle mask (a [[causal-mask|causal mask]]: each token can look only to its left) turns the layer into a <b>next-token generator</b>; pairing it with a feed-forward network and layer normalization and stacking blocks yields the modern [[transformer|Transformer]], [[bert|BERT]] and [[gpt|GPT]].`,
   },
 };
 
@@ -313,7 +313,7 @@ const ORDER: [string, Section, Record<number, string | Text>, () => HTMLElement]
     "a-self",
     S.self,
     {
-      0: R`\begin{gathered} Q = XW_Q,\quad K = XW_K,\quad V = XW_V \\ A = \mathrm{softmax}\!\left(\frac{QK^{\mathsf T}}{\sqrt d}\right) \end{gathered}`,
+      0: R`\begin{gathered} Q = XW_Q,\quad K = XW_K,\quad V = XW_V \\ A = \mathrm{softmax}\!\left(\frac{QK^{\mathsf T}}{\sqrt{d_h}}\right) \end{gathered}`,
       1: R`h_i = x_i + \Big(\sum_j a_{ij}\, v_j\Big)\, W_O`,
     },
     selfDemo,
@@ -389,6 +389,28 @@ function build(): void {
       html("p", {}, RECAP.q),
       h("details", { class: "t-answers" }, h("summary", { text: T({ tr: "Cevaplar", en: "Answers" }) }), html("p", {}, RECAP.a)),
       html("p", {}, RECAP.next),
+      h(
+        "div",
+        { class: "chapter-next-actions" },
+        h("button", {
+          class: "btn small primary",
+          type: "button",
+          "data-go": "attend",
+          text: T({ tr: "Dikkat haritasında cümle dene →", en: "Try sentences in Attention map →" }),
+        }),
+        h("button", {
+          class: "btn small",
+          type: "button",
+          "data-go": "senses",
+          text: T({ tr: "Çok anlamlı kelimeleri incele →", en: "Inspect polysemy in Meanings →" }),
+        }),
+        h("button", {
+          class: "btn small",
+          type: "button",
+          "data-go": "practice",
+          text: T({ tr: "Alıştırmalarla pekiştir →", en: "Check with practice →" }),
+        }),
+      ),
       nextChapterCard(),
     ),
   );

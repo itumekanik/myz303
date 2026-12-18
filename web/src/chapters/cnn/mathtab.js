@@ -50,9 +50,9 @@ const SECTIONS = [
         rows: [
           [R`\(x,\ y\)`, { tr: R`bir katmanın girdisi ve çıktısı (6. kısımda \(\mathbf y\), MLP bölümündeki gibi doğru etiketi gösterir)`, en: R`a layer's input and output (in section 6, \(\mathbf y\) is the correct label, as in chapter 2)` }],
           [R`\(z,\ a = f(z)\)`, { tr: "aktivasyondan önceki ve sonraki değer (MLP bölümündeki gibi)", en: "the value before and after the activation (as in chapter 2)" }],
-          [R`\(w,\ \mathbf{W},\ b\)`, { tr: "ağırlıklar (tek tek ve matris olarak) ve bias", en: "weights (one by one and as a matrix) and bias" }],
-          [R`\(N,\ C,\ H\times W\)`, { tr: "batch'teki görüntü sayısı, kanal sayısı, yükseklik × genişlik", en: "images in the batch, number of channels, height × width" }],
-          [R`\(L\)`, { tr: "kayıp: bütün batch için tek bir sayı", en: "the loss: a single number for the whole batch" }],
+          [R`\(w,\ \mathbf{W},\ b\)`, { tr: "ağırlıklar (tek tek ve matris olarak) ve [[bias|bias]]", en: "weights (one by one and as a matrix) and [[bias|bias]]" }],
+          [R`\(N,\ C,\ H\times W\)`, { tr: "batch'teki görüntü sayısı, kanal sayısı, yükseklik × genişlik (4B [[tensor|tensör]])", en: "images in the batch, number of channels, height × width (4D [[tensor|tensor]])" }],
+          [R`\(L\)`, { tr: "[[loss|kayıp]]: bütün batch için tek bir sayı", en: "the [[loss|loss]]: a single number for the whole batch" }],
           [R`\(\delta_y = \dfrac{\partial L}{\partial y}\)`, { tr: "kaybın bir değere göre türevi; geri yayılımda katmandan katmana bu taşınır", en: "the derivative of the loss with respect to a value; this is what backpropagation passes from layer to layer" }],
           [R`\(\odot\)`, { tr: "eleman eleman çarpım", en: "element-wise product" }],
           [R`\(\theta,\ \eta\)`, { tr: "modelin bütün parametreleri ve öğrenme oranı", en: "all parameters of the model and the learning rate" }],
@@ -228,8 +228,8 @@ const SECTIONS = [
       { widget: "pool" },
       { h: { tr: "Algı alanı nasıl büyür?", en: "How the receptive field grows" } },
       { p: {
-        tr: R`Bir katmandaki tek bir değerin giriş görüntüsünde gördüğü bölgenin ([[receptive-field|algı alanı]]) kenarı \(r\), her katmanda şöyle büyür; \(j\), o katmana kadarki stride'ların çarpımıdır:`,
-        en: R`The side \(r\) of the region a single value sees in the input image (its [[receptive-field|receptive field]]) grows like this in every layer; \(j\) is the product of the strides so far:`,
+        tr: R`Bir katmandaki tek bir değerin giriş görüntüsünde gördüğü bölgenin ([[receptive-field|algı alanı]]) kenarı \(r\), her katmanda şöyle büyür; \(j\), o katmana kadarki stride'ların çarpımıdır (haritada 1 hücre yana kaymanın girişte kaç piksele denk geldiği):`,
+        en: R`The side \(r\) of the region a single value sees in the input image (its [[receptive-field|receptive field]]) grows like this in every layer; \(j\) is the product of the strides so far (how many input pixels one cell-step on this map jumps):`,
       } },
       { eq: R`r_\ell = r_{\ell-1} + (k_\ell - 1)\,j_{\ell-1} \qquad j_\ell = j_{\ell-1}\,s_\ell \qquad r_0 = j_0 = 1` },
       { table: {
@@ -243,8 +243,8 @@ const SECTIONS = [
         ],
       } },
       { p: {
-        tr: R`Son havuzlamadan sonra her değer görüntünün 16×16 pikselini görür: 28×28'lik bir rakamın büyük bölümünü. Havuzlama stride'ı ikiye katladığı için sonraki evrişimin her adımı iki kat geniş bir alanı kapsar.`,
-        en: R`After the last pooling every value sees 16×16 pixels of the image: most of a 28×28 digit. Because pooling doubles the stride, every step of the next convolution covers twice as wide an area.`,
+        tr: R`Adım adım sezgisi basittir: Conv1'in bir hücresi \(5\times5\) görür; MaxPool1 komşu 2 hücreyi birleştirdiği için kenar 1 büyür (\(5 + 1\cdot 1 = 6\)), ama artık 12×12 haritada her 1 adım girişte \(j = 2\) piksel sıçrar. Bu yüzden Conv2'nin \(5\times5\) filtresi ilk hücrenin 6 pikselinin üstüne 4 ekstra adım × 2 piksel ekler: \(6 + (5-1)\cdot 2 = 14\). Son havuzlamadan sonra her değer görüntünün 16×16 pikselini görür: 28×28'lik bir rakamın büyük bölümünü.`,
+        en: R`The step-by-step intuition is simple: one Conv1 cell sees \(5\times5\); MaxPool1 merges 2 adjacent cells, adding 1 pixel (\(5 + 1\cdot 1 = 6\)), and now every 1-cell step on the 12×12 map jumps \(j = 2\) input pixels. So Conv2's \(5\times5\) filter adds 4 extra steps × 2 pixels onto the first cell's 6: \(6 + (5-1)\cdot 2 = 14\). After the last pooling every value sees 16×16 pixels of the image: most of a 28×28 digit.`,
       } },
       { links: [["theory", "t-pool"]] },
     ],
@@ -303,8 +303,8 @@ const SECTIONS = [
     blocks: [
       { eq: R`p_k = \operatorname{softmax}(\mathbf{z})_k = \frac{e^{z_k}}{\sum_{j=0}^{K-1} e^{z_j}} \qquad L = -\sum_{k=0}^{K-1} y_k \log p_k = -\log p_c` },
       { p: {
-        tr: R`\(K = 10\): sınıf sayısı (sınıflar 0–9); \(\mathbf{z}\): FC2'nin 10 [[logit|logiti]]; \(c\): doğru sınıf; \(\mathbf{y}\): doğru sınıfta 1, diğerlerinde 0 olan "one-hot" vektör; \(\log\): MLP bölümündeki \(\ln\), yani doğal logaritma. Bütün logitler eşitken \(p_k = 1/10\) ve \(L = \log 10 \approx 2{,}303\). Eğitimin başında logitler küçük ve birbirine yakın olduğu için kayıp bu değere yakın çıkar; çok farklıysa (örneğin 5) başlangıçta bir şeyler yanlıştır.`,
-        en: R`\(K = 10\): the number of classes (classes 0–9); \(\mathbf{z}\): the 10 [[logit|logits]] of FC2; \(c\): the correct class; \(\mathbf{y}\): the "one-hot" vector, 1 at the correct class and 0 elsewhere; \(\log\): chapter 2's \(\ln\), the natural logarithm. With all logits equal, \(p_k = 1/10\) and \(L = \log 10 \approx 2.303\). At the start of training the logits are small and close to each other, so the loss comes out close to this value; if it is very different (say 5), something is wrong with the setup.`,
+        tr: R`\(K = 10\): sınıf sayısı (sınıflar 0–9); \(\mathbf{z}\): FC2'nin 10 [[logit|logiti]]; \(c\): doğru sınıf; \(\mathbf{y}\): doğru sınıfta 1, diğerlerinde 0 olan "one-hot" vektör; \(\log\): MLP bölümündeki \(\ln\), yani doğal logaritma. [[softmax|Softmax]] ve [[cross-entropy|çapraz entropi]] birlikte çalışır: bütün logitler eşitken \(p_k = 1/10\) ve \(L = \log 10 \approx 2{,}303\). Eğitimin başında logitler küçük ve birbirine yakın olduğu için kayıp bu değere yakın çıkar; çok farklıysa (örneğin 5) başlangıçta bir şeyler yanlıştır.`,
+        en: R`\(K = 10\): the number of classes (classes 0–9); \(\mathbf{z}\): the 10 [[logit|logits]] of FC2; \(c\): the correct class; \(\mathbf{y}\): the "one-hot" vector, 1 at the correct class and 0 elsewhere; \(\log\): chapter 2's \(\ln\), the natural logarithm. [[softmax|Softmax]] and [[cross-entropy|cross-entropy]] work as a pair: with all logits equal, \(p_k = 1/10\) and \(L = \log 10 \approx 2.303\). At the start of training the logits are small and close to each other, so the loss comes out close to this value; if it is very different (say 5), something is wrong with the setup.`,
       } },
       { callout: "info", title: { tr: "MLP bölümüyle bağlantı: iki sınıfta softmax = sigmoid", en: "The link to chapter 2: with two classes, softmax = sigmoid" }, text: {
         tr: R`\(K = 2\) iken \(p_1 = \dfrac{e^{z_1}}{e^{z_0}+e^{z_1}} = \dfrac{1}{1+e^{-(z_1-z_0)}} = \sigma(z_1 - z_0)\): softmax sigmoid'e, çok sınıflı çapraz entropi de <a href="#" data-go="math:mm-loss" data-chapter="mlp">MLP bölümündeki</a> ikili çapraz entropiye iner. Aşağıda bulacağımız \(p_k - y_k\) gradyanı, oradaki \(\hat y - y\)'nin 10 sınıflı hâlidir.`,
@@ -431,8 +431,8 @@ const SECTIONS = [
     title: { tr: "Optimizasyon: SGD, Momentum, Adam", en: "Optimization: SGD, Momentum, Adam" },
     blocks: [
       { p: {
-        tr: R`Gradyan, kaybın en hızlı arttığı yönü gösterir; [[gradient-descent|gradyan inişi]] parametreleri ters yönde küçük bir adım kaydırır. Ama gerçek gradyan bütün eğitim verisi üzerinden tanımlıdır:`,
-        en: R`The gradient points where the loss grows fastest; [[gradient-descent|gradient descent]] moves the parameters a small step the other way. But the true gradient is defined over the whole training set:`,
+        tr: R`Gradyan, kaybın en hızlı arttığı yönü gösterir; bir [[optimizer|optimizasyon algoritması]] ([[gradient-descent|gradyan inişi]] ve türevleri) parametreleri ters yönde küçük bir adım kaydırır. Ama gerçek gradyan bütün eğitim verisi üzerinden tanımlıdır:`,
+        en: R`The gradient points where the loss grows fastest; an [[optimizer|optimizer]] ([[gradient-descent|gradient descent]] and its variants) moves the parameters a small step the other way. But the true gradient is defined over the whole training set:`,
       } },
       { eq: R`\nabla L(\theta) = \frac{1}{M}\sum_{n=1}^{M}\nabla \ell_n(\theta) \qquad \hat{\mathbf{g}} = \frac{1}{N}\sum_{n\in B}\nabla \ell_n(\theta)` },
       { p: {

@@ -143,6 +143,13 @@ export function schematicCard(): HTMLElement {
     };
     card.replaceChildren(
       h("h2", { text: T({ tr: "Zamanda açılmış ağ", en: "The network unrolled in time" }) }),
+      h("p", {
+        class: "sub try-cue",
+        text: T({
+          tr: "Bölüm haritası: önce hızlıca göz atın; 2. ve 7. kısımları okuduktan sonra buraya dönüp hücre türlerini (RNN / GRU / LSTM) ve 'Eğitim öncesi' anahtarını karşılaştırabilirsiniz.",
+          en: "Chapter map: skim it now, then come back after sections 2 and 7 to switch between cells (RNN / GRU / LSTM) and toggle 'Before training'.",
+        }),
+      }),
       controls,
       h("figure", { class: "schematic" }, host, caption),
     );

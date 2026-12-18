@@ -38,8 +38,8 @@ const INTRO = {
       en: R`The example is real: for this chapter we trained two YOLO26 models on SpaceNet satellite images of about 0.3 m resolution (Las Vegas, Paris, Shanghai, Khartoum). One finds buildings and sports fields one by one; the other paints every pixel as building, road, green, water or parking. Both run on this page, in your browser; every number in the demos comes from the real model.`,
     },
     {
-      tr: R`Bölüm iki oturuma bölünebilir. 1–5. kısımlar ağın bir görüntüden kutuları ve maskeleri nasıl ürettiğini, 6–8. kısımlar nasıl eğitildiğini, ne kadar iyi olduğunun nasıl ölçüldüğünü ve bir mühendisin sonucu nasıl okuması gerektiğini anlatır. Bölüm 3'teki [[convolution|evrişim]], [[stride|stride]] ve [[feature-map|öznitelik haritası]] burada temel kavramlardır.`,
-      en: R`The chapter can be split into two sessions. Sections 1–5 show how the network turns an image into boxes and masks; sections 6–8 how it is trained, how good it is and how an engineer should read the result. The [[convolution|convolution]], [[stride|stride]] and [[feature-map|feature map]] of chapter 3 are the basics here.`,
+      tr: R`Bölüm iki oturuma bölünebilir. 1–5. kısımlar ağın bir görüntüden kutuları ve maskeleri nasıl ürettiğini, 6–8. kısımlar nasıl eğitildiğini, ne kadar iyi olduğunun nasıl ölçüldüğünü ve bir mühendisin sonucu nasıl okuması gerektiğini anlatır. Bölüm 3'teki [[convolution|evrişim]], [[stride|stride]] ve [[feature-map|öznitelik haritası]] burada temel kavramlardır. <b>Sekme haritası:</b> <i>Teori</i> ve <i>Tespit</i> (canlı tarayıcı modeli) temel akıştır; <i>Eğitim</i> bizim GPU koşumuzun eğrilerini, <i>Çıktılar</i> ise Ultralytics'in klasöründeki dosyaları ve karışıklık matrisini adım adım okumayı öğretir.`,
+      en: R`The chapter can be split into two sessions. Sections 1–5 show how the network turns an image into boxes and masks; sections 6–8 how it is trained, how good it is and how an engineer should read the result. The [[convolution|convolution]], [[stride|stride]] and [[feature-map|feature map]] of chapter 3 are the basics here. <b>Tab map:</b> <i>Theory</i> and <i>Detection</i> (the live browser model) are the core path; <i>Training</i> records our GPU run's curves, while <i>Outputs</i> teaches how to read every file Ultralytics writes — including the confusion matrix — step by step.`,
     },
   ],
   compare: {
@@ -87,8 +87,8 @@ const S: Record<string, Section> = {
         en: R`In civil engineering they stand for: an urban building inventory (how many buildings, how large), finding new or unpermitted buildings, damage surveys after a disaster, building density and the share of green space. Instance segmentation suits objects you can count (buildings, fields), semantic segmentation surfaces you cannot (roads, water, grass); that is why this chapter has two models.`,
       },
       {
-        tr: R`YOLO'yu 2015'te Joseph Redmon ve arkadaşları tanıttı (makalesi 2016'da CVPR'da yayımlandı). Fikri: görüntüyü ağdan bir kez geçirip bütün kutuları birlikte tahmin etmek; önceki yöntemler aday bölgeleri tek tek inceliyordu. Sonraki sürümlerden bu bölüm için önemli olanlar: YOLOv8 (Ultralytics, Ocak 2023) önceden tanımlı "çapa" kutularını bıraktı; YOLOv10 (Tsinghua Üniversitesi, 2024) NMS adımını gereksiz kılan bir eğitim yöntemi getirdi; YOLO26 (Ultralytics, Ocak 2026) ikisini birleştirir. Bu bölümün modelleri YOLO26'dır; Ultralytics'in Eylül 2026'da duyurduğu YOLO27 henüz yayımlanmadı.`,
-        en: R`YOLO was introduced in 2015 by Joseph Redmon and colleagues (the paper appeared at CVPR in 2016). The idea: pass the image through the network once and predict all boxes together; earlier methods examined candidate regions one by one. Of the later versions, these matter for this chapter: YOLOv8 (Ultralytics, January 2023) dropped predefined "anchor" boxes; YOLOv10 (Tsinghua University, 2024) brought a training method that makes the NMS step unnecessary; YOLO26 (Ultralytics, January 2026) combines both. The models of this chapter are YOLO26; YOLO27, which Ultralytics announced in September 2026, is not released yet.`,
+        tr: R`YOLO'yu 2015'te Joseph Redmon ve arkadaşları tanıttı (makalesi 2016'da CVPR'da yayımlandı). Fikri: görüntüyü ağdan bir kez geçirip bütün kutuları birlikte tahmin etmek; önceki yöntemler aday bölgeleri tek tek inceliyordu. Sonraki sürümlerden ikisi bu bölümde karşımıza çıkacak kavramları şekillendirdi: YOLOv8 (Ultralytics, 2023) önceden tanımlı kutu şablonlarını ("çapa" kutularını, 3. kısım) bıraktı; YOLOv10 (Tsinghua Üniversitesi, 2024) çakışan kutuları ayıklayan NMS adımını (4. kısım) gereksiz kılan bir eğitim yöntemi getirdi; YOLO26 (Ultralytics, Ocak 2026) ikisini birleştirir. <b>Deneyin:</b> Sağdaki dört görev düğmesini sırayla açıp aynı Şanghay karesinde her görevin ne kadar bilgi verdiğini karşılaştırın; bitişik binaların örnek segmentasyonunda nasıl ayrı renklendiğine bakın.`,
+        en: R`YOLO was introduced in 2015 by Joseph Redmon and colleagues (the paper appeared at CVPR in 2016). The idea: pass the image through the network once and predict all boxes together; earlier methods examined candidate regions one by one. Two later steps shaped the ideas we meet below: YOLOv8 (Ultralytics, 2023) dropped predefined box templates ("anchor" boxes, section 3); YOLOv10 (Tsinghua University, 2024) added a training method that removes the duplicate-pruning NMS step (section 4); YOLO26 (Ultralytics, January 2026) combines both. <b>Try it:</b> toggle the four task buttons on the right on the same Shanghai tile and compare how much information each task returns — notice how adjacent buildings get separate colours only in instance segmentation.`,
       },
     ],
     model: {
@@ -100,37 +100,37 @@ const S: Record<string, Section> = {
     h: { tr: "Kutu ve IoU", en: "Boxes and IoU" },
     p: [
       {
-        tr: R`Bir [[bounding-box|kutu]] dört sayıdır. İki yazılışı var: köşelerle \((x_1, y_1, x_2, y_2)\) ya da merkez ve boyutla \((c_x, c_y, w, h)\). Biri ötekine kolayca çevrilir. Görüntü koordinatlarında \(y\) aşağı doğru artar.`,
-        en: R`A [[bounding-box|box]] is four numbers. It has two forms: by its corners \((x_1, y_1, x_2, y_2)\), or by its centre and size \((c_x, c_y, w, h)\). One converts easily into the other. In image coordinates \(y\) grows downwards.`,
+        tr: R`Bir [[bounding-box|kutu]] dört sayıdır. İki yazılışı var: köşelerle \((x_1, y_1, x_2, y_2)\) ya da merkez ve boyutla \((c_x, c_y, w, h)\). Biri ötekine kolayca çevrilir. Görüntü koordinatlarında \((0, 0)\) sol üst köşedir ve \(y\) aşağı doğru artar.`,
+        en: R`A [[bounding-box|box]] is four numbers. It has two forms: by its corners \((x_1, y_1, x_2, y_2)\), or by its centre and size \((c_x, c_y, w, h)\). One converts easily into the other. In image coordinates \((0, 0)\) is the top-left corner and \(y\) grows downwards.`,
       },
       {
-        tr: R`Tahmin edilen bir kutu ne kadar doğru? Ölçüt [[iou|IoU]]'dur (<i>intersection over union</i>, kesişim bölü birleşim): iki kutunun ortak alanı, kapladıkları toplam alana bölünür. Tam örtüşmede 1, hiç örtüşmeyince 0'dır.`,
-        en: R`How right is a predicted box? The measure is [[iou|IoU]] (intersection over union): the area the two boxes share, divided by the area they cover together. It is 1 when they match exactly, 0 when they do not overlap at all.`,
+        tr: R`Tahmin edilen bir kutu ne kadar doğru? Ölçüt [[iou|IoU]]'dur (<i>intersection over union</i>, kesişim bölü birleşim): iki kutunun ortak alanı, kapladıkları toplam alana bölünür. Tam örtüşmede 1, hiç örtüşmeyince 0'dır. Sezgisel bir çıpa: aynı boyda iki kare tam yarı yarıya üst üste bindiğinde kesişim 0,5, birleşim 1,5 olduğundan IoU 0,5 değil yalnızca \(0{,}5/1{,}5 = 1/3 \approx 0{,}33\) çıkar — yani 0,50 eşiği göründüğünden daha sıkıdır.`,
+        en: R`How right is a predicted box? The measure is [[iou|IoU]] (intersection over union): the area the two boxes share, divided by the area they cover together. It is 1 when they match exactly, 0 when they do not overlap at all. A helpful intuition check: when two equal squares overlap by half their width, the intersection is 0.5 and the union is 1.5, so IoU is not 0.5 but only \(0.5/1.5 = 1/3 \approx 0.33\) — a 0.50 threshold is stricter than it sounds.`,
       },
       {
-        tr: R`Neden merkezler arasındaki mesafe değil? Mesafe boyutu görmez: 5 m kayma küçük bir ev için büyük bir hatadır, büyük bir depo için önemsizdir. IoU orana baktığı için nesnenin büyüklüğünden bağımsızdır. Bir tahmin genellikle IoU ≥ 0,5 ise doğru sayılır; 7. kısımdaki ölçümler bu eşiğe dayanır. Segmentasyonda aynı formül kutular yerine maskelerle hesaplanır: <b>maske IoU</b>.`,
-        en: R`Why not the distance between the centres? Distance does not see size: a 5 m shift is a big mistake for a small house and nothing for a large warehouse. IoU looks at a ratio, so it does not depend on the size of the object. A prediction usually counts as correct when IoU ≥ 0.5; the scores of section 7 rest on this threshold. In segmentation the same formula is computed with masks instead of boxes: <b>mask IoU</b>.`,
+        tr: R`Neden merkezler arasındaki mesafe değil? Mesafe boyutu görmez: 5 m kayma küçük bir ev için büyük bir hatadır, büyük bir depo için önemsizdir. IoU orana baktığı için nesnenin büyüklüğünden bağımsızdır. Bir tahmin genellikle IoU ≥ 0,5 ise doğru sayılır; 7. kısımdaki ölçümler bu eşiğe dayanır. Segmentasyonda aynı formül kutular yerine maskelerle hesaplanır: <b>maske IoU</b>. <b>Deneyin:</b> Sağdaki tahmin kutusunu sürükleyip köşesinden boyutlandırın; IoU'nun tam 0,50 sınırını geçtiği an kutunun nasıl göründüğüne dikkat edin.`,
+        en: R`Why not the distance between the centres? Distance does not see size: a 5 m shift is a big mistake for a small house and nothing for a large warehouse. IoU looks at a ratio, so it does not depend on the size of the object. A prediction usually counts as correct when IoU ≥ 0.5; the scores of section 7 rest on this threshold. In segmentation the same formula is computed with masks instead of boxes: <b>mask IoU</b>. <b>Try it:</b> drag and resize the predicted box on the right and notice how closely it has to fit just to cross IoU = 0.50.`,
       },
     ],
     model: {
-      tr: R`Tespit sekmesindeki "doğru etiketlerle karşılaştır" seçeneği maske IoU ≥ 0,5 kuralını kullanır: yeşil tespitler bu eşiği geçenlerdir.`,
-      en: R`The "compare with the true labels" option of the Detection tab uses the rule mask IoU ≥ 0.5: the green detections are the ones that pass it.`,
+      tr: R`Tespit sekmesindeki "Referans etiketlerle karşılaştır" seçeneği maske IoU ≥ 0,5 kuralını kullanır: yeşil tespitler bu eşiği geçenlerdir.`,
+      en: R`The "Compare with the reference labels" option of the Detection tab uses the rule mask IoU ≥ 0.5: the green detections are the ones that pass it.`,
     },
   },
   grid: {
     h: { tr: "Tek bakışta: üç ölçekte ızgara", en: "One look: a grid at three scales" },
     p: [
       {
-        tr: R`YOLO'nun gövdesi Bölüm 3'teki gibi bir [[cnn|CNN]]'dir: [[stride|stride]] 2 olan [[convolution|evrişim]] katmanları görüntüyü küçültürken kanal sayısını artırır. 640 × 640 bir girişten 8, 16 ve 32 kat küçültülmüş üç [[feature-map|öznitelik haritası]] alınır: 80 × 80, 40 × 40 ve 20 × 20. "Boyun" bu üç ölçeği birbirine karıştırır, "baş" her hücre için tahmin yapar.`,
-        en: R`The backbone of YOLO is a [[cnn|CNN]] as in chapter 3: [[convolution|convolution]] layers with [[stride|stride]] 2 shrink the image while adding channels. From a 640 × 640 input it takes three [[feature-map|feature maps]], 8, 16 and 32 times smaller: 80 × 80, 40 × 40 and 20 × 20. The "neck" mixes the three scales; the "head" predicts for every cell.`,
+        tr: R`YOLO'nun gövdesi Bölüm 3'teki gibi bir [[cnn|CNN]]'dir: görüntü önce oranı bozulmadan 640 × 640 kareye [[letterbox|letterbox]] ile sığdırılır; [[stride|stride]] 2 olan [[convolution|evrişim]] katmanları görüntüyü küçültürken kanal sayısını artırır. 8, 16 ve 32 kat küçültülmüş üç [[feature-map|öznitelik haritası]] alınır: 80 × 80, 40 × 40 ve 20 × 20. "Boyun" bu üç ölçeği birbirine karıştırır, "baş" her hücre için tahmin yapar.`,
+        en: R`The backbone of YOLO is a [[cnn|CNN]] as in chapter 3: the image is first fitted into a 640 × 640 square by [[letterbox|letterboxing]] without distortion; [[convolution|convolution]] layers with [[stride|stride]] 2 shrink the image while adding channels. It takes three [[feature-map|feature maps]], 8, 16 and 32 times smaller: 80 × 80, 40 × 40 and 20 × 20. The "neck" mixes the three scales; the "head" predicts for every cell.`,
       },
       {
-        tr: R`Her hücre bir aday demektir. Her aday 38 sayı verir: hücre merkezinden kutunun dört kenarına uzaklık (4 sayı; YOLO26'da önceden tanımlı çapa kutusu yoktur), iki sınıfın skoru (bina, spor sahası) ve maskesi için 32 katsayı (5. kısım).`,
-        en: R`Every cell is one candidate. Every candidate gives 38 numbers: the distances from the cell's centre to the four sides of its box (4 numbers; YOLO26 has no predefined anchor boxes), the scores of the two classes (building, sports field) and 32 coefficients for its mask (section 5).`,
+        tr: R`Her hücre bir aday demektir — bina hücreden çok daha büyük olsa bile, binanın içine düşen o hücre kendi merkezinden binanın sol, üst, sağ ve alt duvarına kadar olan uzaklıkları söyler. Böylece her aday 38 sayı verir: dört kenara uzaklık (4 sayı; YOLO26'da önceden tanımlı çapa kutusu yoktur), iki sınıfın skoru (bina, spor sahası) ve maskesi için 32 katsayı (5. kısım).`,
+        en: R`Every cell is one candidate — even when a building is much wider than one cell, a cell inside its roof simply reports the distances from its centre to the left, top, right and bottom walls of that building. Thus every candidate outputs 38 numbers: those four edge distances (YOLO26 needs no predefined anchor boxes), the scores of the two classes (building, sports field) and 32 mask coefficients (section 5).`,
       },
       {
-        tr: R`Neden üç ölçek? İnce ızgaranın bir hücresi 8 model pikselidir (bu karelerde 1,6–2,4 m) ve küçük bir evi yakalar; kaba ızgaranın hücresi 32 pikseldir (6,5–10 m) ve daha geniş bir [[receptive-field|algı alanıyla]] bir futbol sahasını bütün olarak görür. Yeni YOLO'lar gövdeye küçük dikkat blokları da ekler; dikkat mekanizması Bölüm 6'nın konusu.`,
-        en: R`Why three scales? A cell of the fine grid is 8 model pixels (1.6–2.4 m on these tiles) and catches a small house; a cell of the coarse grid is 32 pixels (6.5–10 m) and, with a wider [[receptive-field|receptive field]], sees a football field as a whole. Newer YOLOs also add small attention blocks to the backbone; attention is the subject of chapter 6.`,
+        tr: R`Neden üç ölçek? İnce ızgaranın bir hücresi 8 model pikselidir (bu karelerde 1,6–2,4 m) ve küçük bir evi yakalar; kaba ızgaranın hücresi 32 pikseldir (6,5–10 m) ve daha geniş bir [[receptive-field|algı alanıyla]] bir futbol sahasını bütün olarak görür. Yeni YOLO'lar gövdeye küçük dikkat blokları da ekler; dikkat mekanizması Bölüm 7'nin konusu. <b>Deneyin:</b> Sağda 80×80, 40×40 ve 20×20 ölçekleri arasında geçip sarı hücrelere tıklayın; spor sahalarının ince 80×80 ızgarada hiç çıkmayıp yalnızca kaba ızgaralarda yakalandığına dikkat edin.`,
+        en: R`Why three scales? A cell of the fine grid is 8 model pixels (1.6–2.4 m on these tiles) and catches a small house; a cell of the coarse grid is 32 pixels (6.5–10 m) and, with a wider [[receptive-field|receptive field]], sees a football field as a whole. Newer YOLOs also add small attention blocks to the backbone; attention is the subject of chapter 7. <b>Try it:</b> switch between the 80×80, 40×40 and 20×20 grids on the right and click glowing yellow cells — notice that sports fields never fire on the fine 80×80 grid and appear only on the coarser scales.`,
       },
     ],
     model: {
@@ -142,12 +142,12 @@ const S: Record<string, Section> = {
     h: { tr: "Çok fazla aday: güven eşiği ve NMS", en: "Too many candidates: the confidence threshold and NMS" },
     p: [
       {
-        tr: R`8400 adayın çoğu boş zemine bakar ve skorları sıfıra yakındır. [[confidence-score|Güven eşiği]] (genellikle 0,25) bunları atar. Kalanlar arasında aynı binayı bulan birkaç komşu aday vardır; her biri biraz farklı bir kutu önerir.`,
-        en: R`Most of the 8400 candidates look at empty ground and score close to zero. The [[confidence-score|confidence threshold]] (usually 0.25) drops them. Among those left, several neighbouring candidates find the same building, each proposing a slightly different box.`,
+        tr: R`8400 adayın çoğu boş zemine bakar ve skorları sıfıra yakındır. [[confidence-score|Güven eşiği]] (genellikle 0,25) bunları atar. Kalanlar arasında ise aynı binanın çatısı birkaç komşu ızgara hücresini kapladığı için o komşu hücrelerin her biri bağımsız olarak aynı binaya biraz farklı bir kutu önerir — bu yüzden tek bina için üst üste yığılmış kopya kutular doğar.`,
+        en: R`Most of the 8400 candidates look at empty ground and score close to zero. The [[confidence-score|confidence threshold]] (usually 0.25) drops them. Because a single roof spans several neighbouring grid cells, each of those cells independently predicts a slightly different box for the same building — leaving clusters of overlapping duplicates.`,
       },
       {
-        tr: R`[[nms|NMS]] (<i>non-maximum suppression</i>) olası tekrarları azaltır. Her adımda bekleyen kutuların en yüksek puanlısını tutar. Onunla aynı sınıfta olan ve kutu IoU değeri eşiği aşan adayları eler. Örneğin eşik 0,70 iken IoU değeri 0,80 olan ikinci bina kutusu elenir, 0,70 olan ise sırada kalır. Başka sınıftaki kutular bu karşılaştırmadan etkilenmez. Animasyonu duraklatıp ilk adımda kaç kutu elendiğini hesaplayın.`,
-        en: R`[[nms|NMS]] (non-maximum suppression) reduces likely duplicates. Each step keeps the highest-scoring box still waiting. It removes other boxes of that class whose box IoU with the chosen one exceeds the threshold. With a threshold of 0.70, a second building box at IoU 0.80 drops out. One at exactly 0.70 stays in the queue. Other classes are unaffected by this comparison. Pause after the first step and work out how many boxes were removed.`,
+        tr: R`[[nms|NMS]] (<i>non-maximum suppression</i>) bu kopyaları ayıklar. Her adımda bekleyen kutuların en yüksek puanlısını tutar; onunla aynı sınıfta olan ve kutu IoU değeri eşiği aşan adayları eler. Örneğin eşik 0,70 iken IoU değeri 0,80 olan ikinci bina kutusu elenir, 0,70 olan ise sırada kalır. Başka sınıftaki kutular bu karşılaştırmadan etkilenmez. <b>Deneyin:</b> Sağda <b>Adım</b> düğmesine bir kez basıp ilk seçilen kutunun kaç kopyayı tek seferde sildiğini izleyin, sonra NMS IoU eşiğini 0,30'a indirip bitişik binaların nasıl kaybolmaya başladığına bakın.`,
+        en: R`[[nms|NMS]] (non-maximum suppression) prunes those duplicates. Each step keeps the highest-scoring box still waiting, and removes other boxes of the same class whose box IoU with it exceeds the threshold. With a threshold of 0.70, a second building box at IoU 0.80 drops out while one at 0.70 stays in the queue. Other classes are unaffected. <b>Try it:</b> press <b>Step</b> once on the right to see how many duplicates the first winner wipes out at once, then lower the NMS IoU threshold to 0.30 and watch neighbouring buildings begin to vanish.`,
       },
       {
         tr: R`NMS'in bedeli var: ayrı bir adımdır, aday sayısıyla yavaşlar ve bitişik iki gerçek nesneyi tek nesneye indirebilir. YOLOv10 ve YOLO26 eğitimde ikinci bir "bire bir" baş kullanır; bu baş her nesne için tek aday seçmeyi öğrenir ve NMS gerekmez. Bizim modelde ölçtük: NMS'siz baş maske mAP50'de 0,486, NMS'li çıktı 0,492 verdi; fark çok küçük (mAP 7. kısımda). Bu sayfada NMS'li çıktı çalışıyor.`,
@@ -167,8 +167,8 @@ const S: Record<string, Section> = {
         en: R`Predicting a separate 640 × 640 mask for every object would be expensive. Instead YOLO uses the idea of YOLACT (Bolya and colleagues, 2019): for every image the network makes 32 [[mask-prototype|prototype]] maps of 160 × 160; every candidate gives 32 coefficients for them (32 of the 38 numbers of section 3).`,
       },
       {
-        tr: R`Bir nesnenin maskesi, prototiplerin katsayılarla ağırlıklı toplamıdır. [[sigmoid|Sigmoid]]'den sonra 0,5'i geçen ve kutunun içinde kalan pikseller maskeyi oluşturur. Prototipler bütün nesneler için aynıdır; biri kenarları, biri çatıların içini, biri bir yönü vurgulayabilir. Katsayılar bunlardan hangisinin ne kadar kullanılacağını söyler. Demoda bir katsayıyı değiştirip maskenin nasıl değiştiğini görebilirsiniz.`,
-        en: R`An object's mask is the prototypes' sum weighted by the coefficients. The pixels inside the box that pass 0.5 after the [[sigmoid|sigmoid]] form the mask. The prototypes are the same for every object; one may stress edges, one the inside of roofs, one a direction. The coefficients say how much of each to use. In the demo you can change a coefficient and watch the mask change.`,
+        tr: R`Bir nesnenin maskesi, 32 yarı saydam <b>şablonun (stencils) karışım tarifi</b> gibidir: her prototip haritası kendi katsayısıyla çarpılıp üst üste toplanır (pozitif katsayı o bölgeyi öne çıkarır, negatif katsayı bastırır). [[sigmoid|Sigmoid]]'den sonra 0,5'i geçen ve kutunun içinde kalan pikseller maskeyi oluşturur. Prototipler bütün nesneler için ortaktır; katsayılar her binaya özel tariftir. <b>Deneyin:</b> Sağda bir binaya tıklayın (en güçlü katsayılı prototip otomatik seçilir) ve kaydırıcıyı ters işarete çekip maskenin nasıl eriyip yer değiştirdiğini görün.`,
+        en: R`Think of an object's mask as a <b>mixing recipe over 32 translucent stencils</b>: each prototype map is multiplied by its coefficient and summed (positive coefficients brighten a region, negative ones suppress it). The pixels inside the box that pass 0.5 after the [[sigmoid|sigmoid]] form the mask. The prototypes are shared by every object; the coefficients are each building's custom recipe. <b>Try it:</b> click a building on the right (its strongest prototype is selected automatically) and drag the slider to the opposite sign to watch the mask dissolve or invert.`,
       },
       {
         tr: R`160 = 640 / 4: bir prototip pikseli 4 model pikseline, bu karelerde 0,8–1,2 m'ye karşılık gelir (bir pikselin doğu-batı boyu şehre göre değişir). Maske büyütülürken bu ayrıntı sınırı kalır; 8. kısımda alana etkisini göreceğiz. Arazi örtüsü modeli (anlamsal segmentasyon) bu düzeneği kullanmaz: her piksel için altı sınıfın skorunu doğrudan verir ve en yükseğini seçer; nesneleri birbirinden ayırmaz.`,
@@ -184,16 +184,16 @@ const S: Record<string, Section> = {
     h: { tr: "Nasıl eğitilir?", en: "How is it trained?" },
     p: [
       {
-        tr: R`Eğitim verisi, her karede doğru nesnelerin çokgenleridir. İlk soru, 8400 adaydan hangisinin hangi binadan sorumlu olacağıdır: [[label-assignment|etiket ataması]]. YOLO26 bir adayın hem sınıf skoruna hem de kutusunun gerçek kutuyla IoU'suna bakar (skor × IoU⁶) ve her nesneye en uygun adayları atar: bire-çok başta en fazla 10, bire bir başta tek aday. Eğitim ilerledikçe ağırlık bire-çok baştan bire bir başa kayar.`,
-        en: R`The training data are the outlines of the true objects in every tile. The first question is which of the 8400 candidates is responsible for which building: [[label-assignment|label assignment]]. YOLO26 looks at both a candidate's class score and its box's IoU with the true box (score × IoU⁶) and gives each object its best candidates: up to 10 in the one-to-many head, a single one in the one-to-one head. As training goes on, the weight shifts from the one-to-many head to the one-to-one head.`,
+        tr: R`Eğitim verisi, her karede doğru nesnelerin çokgenleridir. İlk soru, 8400 adaydan hangisinin hangi binadan sorumlu olacağıdır: [[label-assignment|etiket ataması]]. YOLO26 bir adayın hem sınıf skoruna hem de kutusunun gerçek kutuyla IoU'suna bakar (skor × IoU⁶; 6. kuvvet iyi yerleşmiş kutuları yalnızca özgüvenli ama kayık kutulara göre çok daha ağır ödüllendirir) ve her nesneye en uygun adayları atar: bire-çok başta en fazla 10, bire bir başta tek aday. Eğitim ilerledikçe ağırlık bire-çok baştan bire bir başa kayar.`,
+        en: R`The training data are the outlines of the true objects in every tile. The first question is which of the 8400 candidates is responsible for which building: [[label-assignment|label assignment]]. YOLO26 looks at both a candidate's class score and its box's IoU with the true box (score × IoU⁶; the 6th power heavily favours accurate boxes over confident-but-shifted ones) and gives each object its best candidates: up to 10 in the one-to-many head, a single one in the one-to-one head. As training goes on, the weight shifts from the one-to-many head to the one-to-one head.`,
       },
       {
-        tr: R`Atanan adaylar için üç [[loss|kayıp]] hesaplanır: <b>kutu</b> (IoU tabanlı CIoU ve dört uzaklık üzerinde L1), <b>sınıf</b> (her sınıf için ayrı bir evet/hayır: [[cross-entropy|ikili çapraz entropi]]; softmax değil, çünkü bir aday hiçbir sınıfa ait olmayabilir) ve <b>maske</b> (her piksel için ikili çapraz entropi). Toplam kayıp bunların ağırlıklı toplamıdır; [[optimizer|optimizasyon]] Bölüm 3'teki gibi ilerler. Ultralytics bizim eğitimde AdamW'yi seçti.`,
-        en: R`For the assigned candidates three [[loss|losses]] are computed: <b>box</b> (the IoU-based CIoU, plus L1 on the four distances), <b>class</b> (a separate yes/no for every class: [[cross-entropy|binary cross-entropy]]; not softmax, because a candidate may belong to no class at all) and <b>mask</b> (binary cross-entropy for every pixel). The total is their weighted sum; [[optimizer|optimization]] works as in chapter 3. In our training Ultralytics chose AdamW.`,
+        tr: R`Atanan adaylar için üç [[loss|kayıp]] hesaplanır: <b>kutu</b> (IoU'ya ek olarak merkez uzaklığını ve en-boy oranını cezalandıran CIoU ile dört uzaklık üzerinde L1), <b>sınıf</b> (her sınıf için ayrı bir evet/hayır: [[cross-entropy|ikili çapraz entropi]]; softmax değil, çünkü bir aday hiçbir sınıfa ait olmayabilir) ve <b>maske</b> (her piksel için ikili çapraz entropi). Toplam kayıp bunların ağırlıklı toplamıdır; [[optimizer|optimizasyon]] Bölüm 3'teki gibi ilerler. Ultralytics bizim eğitimde ağırlık küçültmeli Adam sürümü olan [[adam|AdamW]]'yi seçti.`,
+        en: R`For the assigned candidates three [[loss|losses]] are computed: <b>box</b> (CIoU — which extends IoU with centre distance and aspect ratio — plus L1 on the four distances), <b>class</b> (a separate yes/no for every class: [[cross-entropy|binary cross-entropy]]; not softmax, because a candidate may belong to no class at all) and <b>mask</b> (binary cross-entropy for every pixel). The total is their weighted sum; [[optimizer|optimization]] works as in chapter 3. In our training Ultralytics chose [[adam|AdamW]] (Adam with decoupled weight decay).`,
       },
       {
-        tr: R`Modeller COCO'da (günlük fotoğraflardan 80 sınıf) eğitilmiş ağırlıklarla başladı. COCO'da "bina" yoktur, ama kenar, köşe ve doku bilgisi her görüntüde işe yarar: [[transfer-learning|aktarım öğrenmesi]]. Ölçtük: 100 epoch sonunda sıfırdan başlayan model maske mAP50 0,32, önceden eğitilmiş model 0,49 verdi. [[data-augmentation|Veri artırma]]: kuş bakışında "yukarı" yoktur; kareler rastgele döndürüldü (±90°), yatay ve dikey çevrildi, dördü bir mozaikte birleştirildi. Eğitim ve doğrulama ayrımı Bölüm 2'deki gibidir: 528 karede eğitildi, 131 karede ölçüldü.`,
-        en: R`The models started from weights trained on COCO (80 classes of everyday photos). COCO has no "building", but edges, corners and textures help in every image: [[transfer-learning|transfer learning]]. We measured it: after 100 epochs the model that started from scratch gave a mask mAP50 of 0.32, the pretrained one 0.49. [[data-augmentation|Data augmentation]]: a view from above has no "up"; tiles were rotated at random (±90°), flipped both ways and joined four at a time in a mosaic. The split into training and validation is as in chapter 2: trained on 528 tiles, measured on 131.`,
+        tr: R`Modeller COCO'da (günlük fotoğraflardan 80 sınıf) eğitilmiş ağırlıklarla başladı. COCO'da "bina" yoktur, ama kenar, köşe ve doku bilgisi her görüntüde işe yarar: [[transfer-learning|aktarım öğrenmesi]]. Ölçtük: 100 epoch sonunda sıfırdan başlayan model maske mAP50 0,32, önceden eğitilmiş model 0,49 verdi. [[data-augmentation|Veri artırma]]: kuş bakışında "yukarı" yoktur; kareler rastgele döndürüldü (±90°), yatay ve dikey çevrildi, dördü bir mozaikte birleştirildi. Eğitim ve doğrulama ayrımı Bölüm 2'deki gibidir: 528 karede eğitildi, 131 karede ölçüldü. <b>Deneyin:</b> Sağdaki epoch kaydırıcısını <b>10. epoch</b>'a getirip <i>Önceden eğitilmiş</i> ile <i>Sıfırdan</i> arasında geçiş yapın: biri binaları çoktan seçerken öbürü hâlâ neredeyse kördür.`,
+        en: R`The models started from weights trained on COCO (80 classes of everyday photos). COCO has no "building", but edges, corners and textures help in every image: [[transfer-learning|transfer learning]]. We measured it: after 100 epochs the model that started from scratch gave a mask mAP50 of 0.32, the pretrained one 0.49. [[data-augmentation|Data augmentation]]: a view from above has no "up"; tiles were rotated at random (±90°), flipped both ways and joined four at a time in a mosaic. The split into training and validation is as in chapter 2: trained on 528 tiles, measured on 131. <b>Try it:</b> set the epoch slider on the right to <b>epoch 10</b> and toggle between <i>Pretrained</i> and <i>From scratch</i>: one already outlines buildings while the other is still nearly blind.`,
       },
     ],
     model: {
@@ -205,16 +205,16 @@ const S: Record<string, Section> = {
     h: { tr: "Ne kadar iyi? Kesinlik, duyarlılık, mAP", en: "How good? Precision, recall, mAP" },
     p: [
       {
-        tr: R`Tespit sekmesinde güven eşiği adayların hangilerinin kalacağını, NMS kutu IoU eşiği hangi çakışan kutuların bastırılacağını belirler. Ölçümde üçüncü bir eşik kullanılır: tahminleri skora göre sırala, her maskeyi aynı sınıftan henüz kullanılmamış referanslar arasında IoU en az 0,5 olan en iyi eşine bağla. Aynı binaya çizilen iki maske birden doğru sayılmaz. Eşleşen (TP), fazladan (FP) ve kaçan (FN) sayılarından [[precision|kesinliği]] TP/(TP+FP), [[recall|duyarlılığı]] TP/(TP+FN) olarak hesapla.`,
-        en: R`In Detection, the confidence threshold filters candidates and the NMS box IoU threshold suppresses overlapping boxes. Evaluation uses a third threshold: sort predictions by score and match each mask to the best unused reference of the same class at IoU of at least 0.5. Two masks on one building cannot both count as correct. From matched (TP), extra (FP), and missed (FN) counts, compute [[precision|precision]] as TP/(TP+FP) and [[recall|recall]] as TP/(TP+FN).`,
+        tr: R`Tespit sekmesinde güven eşiği adayların hangilerinin kalacağını, NMS kutu IoU eşiği hangi çakışan kutuların bastırılacağını belirler. Ölçümde üçüncü bir eşik kullanılır: tahminleri skora göre sıralayın, her maskeyi aynı sınıftan henüz kullanılmamış referanslar arasında IoU en az 0,5 olan en iyi eşine bağlayın. Aynı binaya çizilen iki maske birden doğru sayılmaz. Eşleşen ([[true-positive|TP]]), fazladan ([[false-positive|FP]]) ve kaçan ([[false-negative|FN]]) sayılarından [[precision|kesinliği]] TP/(TP+FP), [[recall|duyarlılığı]] TP/(TP+FN) olarak hesaplayın. <i>(Bu kavramlarla ilk kez karşılaşıyorsanız <a href="#ciktilar/yr-cm-intro" data-go="outputs:yr-cm-intro">Çıktılar 6</a> ve <a href="#ciktilar/yr-ap" data-go="outputs:yr-ap">8</a> bunları küçük örneklerle sıfırdan kurar.)</i>`,
+        en: R`In Detection, the confidence threshold filters candidates and the NMS box IoU threshold suppresses overlapping boxes. Evaluation uses a third threshold: sort predictions by score and match each mask to the best unused reference of the same class at IoU of at least 0.5. Two masks on one building cannot both count as correct. From matched ([[true-positive|TP]]), extra ([[false-positive|FP]]), and missed ([[false-negative|FN]]) counts, compute [[precision|precision]] as TP/(TP+FP) and [[recall|recall]] as TP/(TP+FN). <i>(If these terms are new, <a href="#ciktilar/yr-cm-intro" data-go="outputs:yr-cm-intro">Outputs 6</a> and <a href="#ciktilar/yr-ap" data-go="outputs:yr-ap">8</a> build them from scratch on tiny examples.)</i>`,
       },
       {
-        tr: R`Eşiği düşürüp sıralı listeye tahmin ekledikçe duyarlılık artabilir veya aynı kalabilir. Kesinlik ise iki yönde de değişebilir. Örneğin 0,90 skorlu bir FP'nin ardından 0,70 skorlu bir TP'yi de kabul edersek kesinlik 0/1'den 1/2'ye çıkar. Bütün eşiklerdeki (R, P) noktaları PR eğrisini oluşturur. [[average-precision|AP]] bu eğriyi özetler. mAP sınıf AP'lerinin ortalaması, mAP50-95 ise ayrıca 0,50–0,95 arasındaki on IoU eşiğinin ortalamasıdır.`,
-        en: R`As a lower confidence threshold adds predictions to the ranked list, recall can rise or stay the same. Precision can move in either direction. For example, admitting a true positive scored 0.70 after a false positive scored 0.90 raises precision from 0/1 to 1/2. The (R, P) points trace the PR curve, which [[average-precision|AP]] summarizes. mAP averages AP across classes. mAP50–95 also averages over ten IoU thresholds from 0.50 to 0.95.`,
+        tr: R`Eşiği düşürüp sıralı listeye tahmin ekledikçe duyarlılık artabilir veya aynı kalabilir. Kesinlik ise iki yönde de değişebilir. Örneğin 0,90 skorlu bir FP'nin ardından 0,70 skorlu bir TP'yi de kabul edersek kesinlik 0/1'den 1/2'ye çıkar. Bütün eşiklerdeki (R, P) noktaları PR eğrisini oluşturur; [[average-precision|AP]] bu eğrinin (küçük zikzakları sağdaki en yüksek değerle düzleyen <b>kesinlik zarfının</b>) altındaki alandır. mAP sınıf AP'lerinin ortalaması, mAP50-95 ise ayrıca 0,50–0,95 arasındaki on IoU eşiğinin ortalamasıdır.`,
+        en: R`As a lower confidence threshold adds predictions to the ranked list, recall can rise or stay the same. Precision can move in either direction. For example, admitting a true positive scored 0.70 after a false positive scored 0.90 raises precision from 0/1 to 1/2. The (R, P) points trace the PR curve, and [[average-precision|AP]] is the area under its <b>precision envelope</b> (the non-increasing curve that irons out small zigzags by taking the highest precision to the right). mAP averages AP across classes; mAP50–95 also averages over ten IoU thresholds from 0.50 to 0.95.`,
       },
       {
-        tr: R`Bizim modelin doğrulamadaki sayıları: bina maske AP50 0,68, spor sahası 0,31, ortalaması (mAP50) 0,49; mAP50-95 ise 0,25. Yani bir binayı bulmak, sınırını tam tutturmaktan kolaydır. Spor sahası zayıftır: eğitimde yalnızca 533 saha vardı ve etiketleri OpenStreetMap'ten geliyor; bazı sahalar haritada hiç yok, bazılarında pistin içi ile tamamı karışmış.`,
-        en: R`Our model's scores on the validation set: building mask AP50 0.68, sports field 0.31, their mean (mAP50) 0.49; mAP50-95 is 0.25. So finding a building is easier than fitting its outline exactly. Sports fields are weak: there were only 533 of them in training and their labels come from OpenStreetMap; some fields are missing from the map, and for some the inner pitch and the whole track are mixed up.`,
+        tr: R`Bizim modelin doğrulamadaki sayıları: bina maske AP50 0,68, spor sahası 0,31, ortalaması (mAP50) 0,49; mAP50-95 ise 0,25. Yani bir binayı bulmak, sınırını tam tutturmaktan kolaydır. Spor sahası zayıftır: eğitimde yalnızca 533 saha vardı ve etiketleri OpenStreetMap'ten geliyor; bazı sahalar haritada hiç yok, bazılarında pistin içi ile tamamı karışmış. <b>Deneyin:</b> Sağdaki güven eşiği kaydırıcısını 0,10'dan 0,70'e sürükleyin; kırmızı yanlış alarmlarla (FP) turuncu kaçan binalar (FN) arasındaki takası ve noktanın PR eğrisi üzerinde nasıl yürüdüğünü izleyin.`,
+        en: R`Our model's scores on the validation set: building mask AP50 0.68, sports field 0.31, their mean (mAP50) 0.49; mAP50-95 is 0.25. So finding a building is easier than fitting its outline exactly. Sports fields are weak: there were only 533 of them in training and their labels come from OpenStreetMap; some fields are missing from the map, and for some the inner pitch and the whole track are mixed up. <b>Try it:</b> drag the confidence slider on the right from 0.10 to 0.70 to see the trade-off between red false alarms (FP) and orange missed buildings (FN) as the dot walks along the PR curve.`,
       },
     ],
     model: {
@@ -226,16 +226,16 @@ const S: Record<string, Section> = {
     h: { tr: "Mühendis sonucu nasıl okur?", en: "How does an engineer read the result?" },
     p: [
       {
-        tr: R`Maskeden alan: piksel sayısı × bir pikselin zemindeki alanı. Bir SpaceNet pikseli Paris'te yaklaşık 0,20 m × 0,30 m, Las Vegas'ta 0,24 m × 0,30 m'dir. Tespit sekmesi çatı maskelerinin birleşiminin görüntüye oranını gösterir. Kendi görüntünüzde ölçek ve çekim geometrisi bilinmediği için yalnız kaplama yüzdesi gösterilir.`,
-        en: R`Mask area is pixel count × the ground area of a pixel. A SpaceNet pixel is about 0.20 m × 0.30 m in Paris and 0.24 m × 0.30 m in Las Vegas. Detection reports the fraction of the image covered by the union of roof masks. For your own image, the scale and camera geometry are unknown, so the page reports image coverage as a percentage.`,
+        tr: R`Maskeden alan: piksel sayısı × bir pikselin zemindeki alanı ([[gsd|yer örnekleme aralığı, GSD]]). SpaceNet kareleri eşit enlem-boylam derecesiyle kesildiği ve boylamlar kutuplara doğru daraldığı için pikseller tam kare değildir: Paris'te yaklaşık 0,20 m × 0,30 m, Las Vegas'ta 0,24 m × 0,30 m'dir. Tespit sekmesi çatı maskelerinin birleşiminin görüntüye oranını gösterir. Kendi görüntünüzde ölçek ve çekim geometrisi bilinmediği için yalnız kaplama yüzdesi gösterilir.`,
+        en: R`Mask area is pixel count × the ground area of one pixel (the [[gsd|ground sampling distance, GSD]]). Because SpaceNet tiles are sampled in equal latitude/longitude degrees and meridians converge toward the poles, pixels are not square: about 0.20 m × 0.30 m in Paris and 0.24 m × 0.30 m in Las Vegas. Detection reports the fraction of the image covered by the union of roof masks. For your own image, the scale and camera geometry are unknown, so the page reports image coverage as a percentage.`,
       },
       {
         tr: R`Bu oran TAKS'a (taban alanı katsayısı) benzer ama aynı değildir: kare bir parsel değildir, yolları ve parkları da içerir; uydu tabanı değil çatıyı görür (saçak taşmaları, eğik çekimde cephe). Hata kaynakları: maske çözünürlüğü (bir prototip pikseli 0,8–1,2 m), gölgeler, siyah çatılar, bitişik nizam yapılar (Hartum'da bitişik evler tek blok görünür). 0,3 m/piksel çözünürlükte bir prototip pikseli 1,22 m'dir; 10 m × 10 m bir binada sınırın her yandan bu kadar kayması alanı %43 küçültür ya da %55 büyütür:`,
         en: R`This ratio is like the Turkish TAKS (building coverage ratio) but not the same: a tile is not a parcel, it contains roads and parks too; and the satellite sees the roof, not the footprint (eaves, and on an oblique shot the facade). Sources of error: mask resolution (one prototype pixel is 0.8–1.2 m), shadows, black roofs, attached buildings (in Khartoum houses that touch look like one block). At 0.3 m per pixel one prototype pixel is 1.22 m; on a 10 m × 10 m building, moving the outline that much on every side shrinks the area by 43% or grows it by 55%:`,
       },
       {
-        tr: R`Doğrulama kareleri eğitimdeki dört şehirden ayrıldı. Yeni bir şehirde çatıların, çözünürlüğün ve çekim açısının değişmesi performansı da değiştirebilir ([[generalization|genelleme]]). İstanbul'da performansı ölçmek için önce etiketli ve eğitimden ayrı bir yerel test kümesi hazırlayın. İnce ayar gerekiyorsa, bunun için kullanılacak bölgelerle test bölgelerini ayırın. Görüntülerin lisansı da önemlidir: bu bölümde Google Haritalar ekran görüntüleri kullanılmadı, çünkü kullanım koşulları görüntülerin indirilip başka amaçla kullanılmasını kısıtlıyor ve eğitilen model herkese açık. SpaceNet CC BY-SA 4.0, OpenStreetMap ODbL ile paylaşılıyor.`,
-        en: R`The validation tiles were held out from the same four cities used in training. In a new city, changes in roofs, resolution or viewing angle may change performance ([[generalization|generalization]]). To measure performance in Istanbul, first prepare a labelled local test set held out from training. If you fine-tune the model, keep its fine-tuning and test regions separate. The licence of the imagery matters too: this chapter used no Google Maps screenshots, because their terms restrict downloading the imagery for other uses, and the trained model is public. SpaceNet is shared under CC BY-SA 4.0, OpenStreetMap under ODbL.`,
+        tr: R`Doğrulama kareleri eğitimdeki dört şehirden ayrıldı. Yeni bir şehirde çatıların, çözünürlüğün ve çekim açısının değişmesi performansı düşürebilir — buna [[domain-shift|<b>alan değişimi</b> (domain shift)]] denir ve [[generalization|genellemenin]] gerçek sınamasıdır. İstanbul'da performansı ölçmek için önce etiketli ve eğitimden ayrı bir yerel test kümesi hazırlayın; ince ayar gerekiyorsa, bunun için kullanılacak bölgelerle test bölgelerini ayırın. <b>Deneyin:</b> Sağda küçük bir evle büyük bir yapıyı seçip sınırı ±1 prototip pikseli kaydırın; aynı fiziksel hatanın yüzde olarak küçük yapıda ne kadar büyüdüğünü görün. Görüntülerin lisansı da önemlidir: SpaceNet CC BY-SA 4.0, OpenStreetMap ODbL ile paylaşılır.`,
+        en: R`The validation tiles were held out from the same four cities used in training. In a new city, changes in roofs, resolution or viewing angle can lower performance — this is [[domain-shift|<b>domain shift</b>]], the real test of [[generalization|generalization]]. To measure performance in Istanbul, first prepare a labelled local test set held out from training; if you fine-tune, keep fine-tuning and test regions separate. <b>Try it:</b> pick a small house and then a large structure on the right and shift the boundary by ±1 prototype pixel — see how much bigger the percentage error is on the small footprint. Imagery licences matter too: SpaceNet is shared under CC BY-SA 4.0 and OpenStreetMap under ODbL.`,
       },
     ],
     model: {
@@ -263,6 +263,10 @@ const RECAP = {
   a: {
     tr: R`(1) \(64^2 + 32^2 + 16^2 = 4096 + 1024 + 256 = 5376\) (512'nin 8, 16 ve 32'ye bölümü). Yalnızca en ince ızgarayı sayıp 4096 demek tipik bir hatadır. (2) \(4 + 3 + 32 = 39\). Kutunun dört uzaklığına her sınıfın skoru ve 32 maske katsayısı eklenir. (3) Sabit sıralama ve eşleştirmede duyarlılık artar veya aynı kalır. Kesinlik iki yönde de değişebilir. İlk kabul edilen tahmin yanlışsa ve ikinci doğruysa kesinlik 0/1'den 1/2'ye çıkar. (4) Büyük depoların. Sınırdaki hata çevreyle büyür, alan ise kenarın karesiyle büyür. 10 m'lik bir evde dört kenarı 1,2 m kaydırmanın göreli etkisi, 100 m'lik bir depodakinden daha büyüktür.`,
     en: R`(1) \(64^2 + 32^2 + 16^2 = 4096 + 1024 + 256 = 5376\) (512 divided by 8, 16 and 32). Counting only the finest grid and saying 4096 is a typical mistake. (2) \(4 + 3 + 32 = 39\). The four box distances are followed by a score per class and 32 mask coefficients. (3) With a fixed ranking and matching rule, recall rises or stays the same. Precision can change in either direction. If the first accepted prediction is wrong and the second is right, precision rises from 0/1 to 1/2. (4) The warehouses'. Outline error grows with perimeter, while area grows with the square of the side length. Moving all four sides by 1.2 m has a larger relative effect on a 10 m house than on a 100 m warehouse.`,
+  },
+  next: {
+    tr: R`<b>Sıradaki adım ne?</b> Buraya kadar hep tek bir <i>anlık fotoğrafa</i> baktık — pikseller uzayda komşuydu ama zaman yoktu. Bir deprem kaydında ise bugünkü yer değiştirme, saniyeler önceki sarsıntının bıraktığı hıza ve kalıcı hasara bağlıdır. Bölüm 5'teki [[rnn|RNN]] ve [[lstm|LSTM]], ağlara tam olarak bu <b>hafızayı</b> verir.`,
+    en: R`<b>What comes next?</b> Everything so far has been a single <i>still snapshot</i> — pixels had spatial neighbours, but no time. In an earthquake record, a building's drift right now depends on the velocity and permanent damage built up seconds earlier. Chapter 5's [[rnn|RNN]] and [[lstm|LSTM]] give neural networks exactly that <b>memory</b>.`,
   },
 };
 
@@ -355,6 +359,41 @@ function build(): void {
     if (id === "y-train") paragraphs.push(html("p", { class: "t-bridge" }, BRIDGE));
     s.p.forEach((p, i) => {
       paragraphs.push(html("p", {}, p));
+      if (id === "y-grid" && i === 0) {
+        paragraphs.push(
+          h(
+            "div",
+            { class: "rag-flow", "aria-label": T({ tr: "YOLO veri akışı", en: "YOLO data flow" }) },
+            h(
+              "span",
+              { class: "rag-flow-step" },
+              h("b", { text: "640×640" }),
+              h("small", { text: T({ tr: "Letterbox giriş", en: "Letterbox input" }) }),
+            ),
+            h("span", { class: "rag-flow-arrow", "aria-hidden": "true", text: "→" }),
+            h(
+              "span",
+              { class: "rag-flow-step" },
+              h("b", { text: T({ tr: "Gövde (CNN)", en: "Backbone (CNN)" }) }),
+              h("small", { text: "80², 40², 20²" }),
+            ),
+            h("span", { class: "rag-flow-arrow", "aria-hidden": "true", text: "→" }),
+            h(
+              "span",
+              { class: "rag-flow-step" },
+              h("b", { text: T({ tr: "Boyun (Neck)", en: "Neck" }) }),
+              h("small", { text: T({ tr: "3 ölçeği karıştırır", en: "mixes 3 scales" }) }),
+            ),
+            h("span", { class: "rag-flow-arrow", "aria-hidden": "true", text: "→" }),
+            h(
+              "span",
+              { class: "rag-flow-step" },
+              h("b", { text: T({ tr: "Baş (Head)", en: "Head" }) }),
+              h("small", { text: T({ tr: "8400×38 + 32 prototip", en: "8400×38 + 32 protos" }) }),
+            ),
+          ),
+        );
+      }
       const f = formulas[i];
       if (f) paragraphs.push(formula(typeof f === "string" ? f : T(f)));
     });
@@ -371,6 +410,29 @@ function build(): void {
       html("p", {}, RECAP.p),
       html("p", {}, RECAP.q),
       h("details", { class: "t-answers" }, h("summary", { text: T({ tr: "Cevaplar", en: "Answers" }) }), html("p", {}, RECAP.a)),
+      html("p", {}, RECAP.next),
+      h(
+        "div",
+        { class: "chapter-next-actions" },
+        h("button", {
+          class: "btn small primary",
+          type: "button",
+          "data-go": "detect",
+          text: T({ tr: "Tespit sekmesinde canlı dene →", en: "Try live in Detection →" }),
+        }),
+        h("button", {
+          class: "btn small",
+          type: "button",
+          "data-go": "outputs",
+          text: T({ tr: "Çıktılar ve karışıklık matrisi →", en: "Outputs & confusion matrix →" }),
+        }),
+        h("button", {
+          class: "btn small",
+          type: "button",
+          "data-go": "practice",
+          text: T({ tr: "Alıştırmalarla pekiştir →", en: "Check with practice →" }),
+        }),
+      ),
       nextChapterCard(),
     ),
   );

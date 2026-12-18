@@ -421,13 +421,22 @@ function headsCard(): HTMLElement {
       }),
     ),
     h("div", { class: "yo-table-wrap" }, table),
-    h("p", {
-      class: "at-step",
-      text: T({
-        tr: `Önek içi dizi tekrarı. Rastgele token dizilerinin birinci ve ikinci bölümlerinde kayıp ${nf(f.copy.first, 1)} ve ${nf(f.copy.second, 1)} nat. Bu örneklerde ikinci bölüm daha kolay tahmin edilmedi. Eğitim sekmesinde açık bir tekrar hedefiyle eğitilen oyuncak modelle karşılaştırın.`,
-        en: `Repeated runs in a prefix. The first and second occurrences of random token runs gave ${nf(f.copy.first, 1)} and ${nf(f.copy.second, 1)} nats. The repeat was no easier to predict in these examples. Compare with the toy trained on explicit repeats in Training.`,
+    h(
+      "p",
+      { class: "at-step" },
+      T({
+        tr: `Önek içi dizi tekrarı. Rastgele token dizilerinin birinci ve ikinci bölümlerinde kayıp ${nf(f.copy.first, 1)} ve ${nf(f.copy.second, 1)} nat; bu örneklerde ikinci bölüm daha kolay tahmin edilmedi. `,
+        en: `Repeated runs in a prefix. The first and second occurrences of random token runs gave ${nf(f.copy.first, 1)} and ${nf(f.copy.second, 1)} nats; the repeat was no easier to predict here. `,
       }),
-    }),
+      h("a", {
+        href: "#egitim",
+        "data-go": "train",
+        text: T({
+          tr: "Eğitim sekmesindeki oyuncak tekrar deneyiyle karşılaştırın →",
+          en: "Compare with the synthetic repeat toy in Training →",
+        }),
+      }),
+    ),
   );
 }
 

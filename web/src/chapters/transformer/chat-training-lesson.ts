@@ -148,8 +148,8 @@ export function chatTrainingCard(gpt: Gpt): HTMLElement {
     h("p", {
       class: "sub",
       text: T({
-        tr: "Aynı taban GPT'nin olasılıkları sabit. Seçilen hedeflerin kayıplarını toplayıp sayılarına bölün. Örneğin 1, 1, 4, 4 için ortalama 2,5. İlk iki hedefin ortalaması 1, son ikisinin 4. Hedef sayıları eşitken bile toplam değişebilir.",
-        en: "The base GPT probabilities stay fixed. Divide the sum of the selected losses by their count. For 1, 1, 4, 4 the mean is 2.5. The first pair averages 1, the second 4. The number of targets is the same but the sums differ.",
+        tr: "Aynı taban GPT'nin ürettiği olasılıklar sabitken, hangi hedefleri kayba kattığınız ortalamayı değiştirir: örneğin soru token'larının kayıpları 1 ve 1, cevap token'larınınki 4 ve 4 olsaydı tüm dizinin ortalaması 2,5 çıkardı; oysa SFT soruyu maskeleyip yalnız cevap token'larını ortalar (4) — böylece gradyanlar soruyu tahmin etmek yerine cevabı iyileştirmeye gider.",
+        en: "With the base GPT's probabilities fixed, choosing which targets enter the loss changes the average: if question tokens had losses of 1 and 1 while answer tokens had 4 and 4, averaging the whole sequence gives 2.5, whereas SFT masks the question and averages only the answer (4) — steering every gradient toward better answers rather than predicting the prompt.",
       }),
     }),
     h("p", { class: "tf-text", text: `Soru: ${QUESTION}\nCevap:\n${ANSWER}` }),

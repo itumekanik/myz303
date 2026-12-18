@@ -95,10 +95,16 @@ const WIDGETS = {
         { f: (x) => sigma(s.k * (x - lo)) - sigma(s.k * (x - hi)), color: COLORS.lineB, width: 3, fill: "rgba(42,120,214,0.12)" },
       ] });
     };
-    box.append(h("div", { class: "t-controls" },
-      slider("a", { min: -0.9, max: 0.9, step: 0.05, value: s.a, onInput: (v) => { s.a = v; draw(); } }),
-      slider("b", { min: -0.9, max: 0.9, step: 0.05, value: s.b, onInput: (v) => { s.b = v; draw(); } }),
-      slider("k", { min: 1, max: 60, step: 1, value: s.k, fmt: (v) => fmtNum(v, 0), onInput: (v) => { s.k = v; draw(); } })), stage);
+    const legend = h("div", { class: "legend" },
+      h("span", { class: "legend-item" }, h("span", { class: "key-line muted dashed" }), L({ tr: "ilk sigmoid σ(k(x−a))", en: "first sigmoid σ(k(x−a))" })),
+      h("span", { class: "legend-item" }, h("span", { class: "key-line s2 dashed" }), L({ tr: "ikinci sigmoid σ(k(x−b))", en: "second sigmoid σ(k(x−b))" })),
+      h("span", { class: "legend-item" }, h("span", { class: "key-line s1" }), L({ tr: "farkları (tepe)", en: "difference (bump)" })));
+    box.append(
+      h("p", { class: "m-why", text: L({ tr: "Deneyin: a ve b ile tepenin yerini ve genişliğini, k ile kenarlarının dikliğini değiştirin.", en: "Try it: move a and b to shift and widen the bump, and raise k to sharpen its edges." }) }),
+      h("div", { class: "t-controls" },
+        slider("a", { min: -0.9, max: 0.9, step: 0.05, value: s.a, onInput: (v) => { s.a = v; draw(); } }),
+        slider("b", { min: -0.9, max: 0.9, step: 0.05, value: s.b, onInput: (v) => { s.b = v; draw(); } }),
+        slider("k", { min: 1, max: 60, step: 1, value: s.k, fmt: (v) => fmtNum(v, 0), onInput: (v) => { s.k = v; draw(); } })), stage, legend);
     redrawers.add(draw);
     draw();
     return box;
@@ -113,6 +119,10 @@ const MATH = [
     id: "mm-forward",
     title: PLACE_TITLES["mm-forward"],
     blocks: [
+      { p: {
+        tr: R`Teori sekmesinde gizli katmanların, kaybın ve geri yayılımın nasıl çalıştığını etkileşimli grafiklerle gördük. Burada aynı fikirleri matris formülleriyle yazıyor ve her kuralı adım adım türetiyoruz; <b>Sonraki adım</b> düğmesiyle türetmeleri satır satır açabilirsiniz.`,
+        en: R`The Theory tab showed hidden layers, losses and backpropagation visually. Here we write the same ideas in matrix form and derive every rule line by line; use <b>Next step</b> to step through each derivation.`,
+      } },
       { p: {
         tr: R`Ağın \(L\) katmanı olsun; \(l\). katmanda \(n_l\) nöron var, \(n_0\) girdi sayısı. Her katmanın bir ağırlık matrisi ve bir bias vektörü vardır. \(\mathbf W^{(l)}\)'nin \(j\). satırı, \(l\). katmandaki \(j\). nöronun ağırlıklarıdır: her nöron, 1. bölümdeki perceptron gibi, kendi satırıyla bir iç çarpım yapar.`,
         en: R`Let the network have \(L\) layers; layer \(l\) has \(n_l\) neurons, and \(n_0\) is the number of inputs. Every layer has a weight matrix and a bias vector. Row \(j\) of \(\mathbf W^{(l)}\) holds the weights of neuron \(j\) in layer \(l\): every neuron takes a dot product with its own row, like the perceptron of chapter 1.`,
@@ -130,7 +140,7 @@ const MATH = [
       } },
       { eq: R`\mathbf z^{(l)} = \mathbf W^{(l)}\,\mathbf a^{(l-1)} + \mathbf b^{(l)}, \qquad \mathbf a^{(l)} = f\big(\mathbf z^{(l)}\big), \qquad l = 1, \dots, L` },
       { p: {
-        tr: R`<b>Dikkat:</b> \(L\) harfi hem katman sayısı hem kayıp için kullanılır; üst indiste \((L)\) son katman, \(\partial L\)'de kayıp demektir. Teori sekmesindeki 2-2-1 ağda gizli ağırlıklar \(w_{ji} = W^{(1)}_{ji}\), çıktı ağırlıkları \(v_j = W^{(2)}_{1j}\), çıktı biası \(c = b^{(2)}\), çıktının toplamı \(z_o = z^{(2)}\) ve hatası \(\delta_o = \delta^{(2)}\)'dir (\(\delta\), 4. bölümde tanımlanır).`,
+        tr: R`<b>Dikkat:</b> \(L\) harfi hem katman sayısı hem kayıp için kullanılır; üst indiste \((L)\) son katman, \(\partial L\)'de kayıp demektir. Teori sekmesindeki 2-2-1 ağda gizli ağırlıklar \(w_{ji} = W^{(1)}_{ji}\), çıktı ağırlıkları \(v_j = W^{(2)}_{1j}\), çıktı biası \(c = b^{(2)}\), çıktının toplamı \(z_o = z^{(2)}\) ve hatası \(\delta_o = \delta^{(2)}\)'dir (\(\delta\), 4. kısımda tanımlanır).`,
         en: R`<b>Note:</b> the letter \(L\) stands both for the number of layers and for the loss; as a superscript \((L)\) it is the last layer, in \(\partial L\) it is the loss. In the 2-2-1 network of the Theory tab the hidden weights are \(w_{ji} = W^{(1)}_{ji}\), the output weights \(v_j = W^{(2)}_{1j}\), the output bias \(c = b^{(2)}\), the output's sum \(z_o = z^{(2)}\) and its error \(\delta_o = \delta^{(2)}\) (\(\delta\) is defined in section 4).`,
       } },
       { p: {
@@ -187,7 +197,7 @@ const MATH = [
       } },
       { h: { tr: "Kaybolan gradyan", en: "The vanishing gradient" } },
       { p: {
-        tr: R`4. bölümde göreceğimiz gibi, bir hata sinyali her katmandan geçerken \(f'(z)\) ve bir ağırlıkla çarpılır. Sigmoid'de bu çarpan en fazla \(1/4\)'tür; ağırlıklar büyük değilse sinyal her katmanda en az 4 kat küçülür: 10 katmandan sonra türev çarpanlarının çarpımı en fazla \((1/4)^{10} \approx 10^{-6}\). İlk katmanlar neredeyse hiç öğrenmez: [[vanishing-gradient|kaybolan gradyan]]. ReLU'nun pozitif taraftaki eğimi 1 olduğu için bu sorunu büyük ölçüde ortadan kaldırır; SimpleCNN de ReLU kullanır.`,
+        tr: R`4. kısımda göreceğimiz gibi, bir hata sinyali her katmandan geçerken \(f'(z)\) ve bir ağırlıkla çarpılır. Sigmoid'de bu çarpan en fazla \(1/4\)'tür; ağırlıklar büyük değilse sinyal her katmanda en az 4 kat küçülür: 10 katmandan sonra türev çarpanlarının çarpımı en fazla \((1/4)^{10} \approx 10^{-6}\). İlk katmanlar neredeyse hiç öğrenmez: [[vanishing-gradient|kaybolan gradyan]]. ReLU'nun pozitif taraftaki eğimi 1 olduğu için bu sorunu büyük ölçüde ortadan kaldırır; SimpleCNN de ReLU kullanır.`,
         en: R`As we will see in section 4, an error signal is multiplied by \(f'(z)\) and a weight at every layer it passes. With the sigmoid that factor is at most \(1/4\); unless the weights are large, the signal shrinks at least 4-fold per layer: after 10 layers the product of the derivative factors is at most \((1/4)^{10} \approx 10^{-6}\). The first layers barely learn: the [[vanishing-gradient|vanishing gradient]]. ReLU's slope is 1 on the positive side, which largely removes the problem; SimpleCNN uses ReLU too.`,
       } },
       { links: [{ tab: "theory", section: "ml-act" }, { chapter: "cnn", tab: "math", section: "m-act", title: { tr: "Aktivasyon fonksiyonları ve türevleri", en: "Activation functions and their derivatives" } }] },
@@ -198,8 +208,8 @@ const MATH = [
     title: PLACE_TITLES["mm-loss"],
     blocks: [
       { p: {
-        tr: R`Sigmoid çıktıyı "\(y = 1\) olasılığı" olarak okuyalım: \(P(y = 1 \mid \mathbf x) = \hat y\). Tek bir örneğin olasılığı \(y\) 0 ya da 1 iken tek bir ifadeyle yazılabilir; en iyi ağırlıklar, gözlenen etiketlere en yüksek olasılığı verenlerdir (en çok olabilirlik).`,
-        en: R`Read the sigmoid output as "the probability that \(y = 1\)": \(P(y = 1 \mid \mathbf x) = \hat y\). The probability of one example, with \(y\) either 0 or 1, can be written as a single expression; the best weights are those that give the observed labels the highest probability (maximum likelihood).`,
+        tr: R`Sigmoid çıktıyı "\(y = 1\) olasılığı" olarak okuyalım: \(P(y = 1 \mid \mathbf x) = \hat y\). Tek bir örneğin olasılığı \(y = 1\) iken \(\hat y\), \(y = 0\) iken \(1 - \hat y\) olur; iki durum tek ifadeyle \(\hat y^y(1-\hat y)^{1-y}\) biçiminde yazılır (kontrol edin: \(y=1 \Rightarrow \hat y^1(1-\hat y)^0 = \hat y\); \(y=0 \Rightarrow \hat y^0(1-\hat y)^1 = 1-\hat y\)). En iyi ağırlıklar, gözlenen etiketlere en yüksek olasılığı verenlerdir (en çok olabilirlik).`,
+        en: R`Read the sigmoid output as "the probability that \(y = 1\)": \(P(y = 1 \mid \mathbf x) = \hat y\). One example's probability is \(\hat y\) if \(y = 1\) and \(1 - \hat y\) if \(y = 0\), which fits in one expression \(\hat y^y(1-\hat y)^{1-y}\) (check: \(y=1 \Rightarrow \hat y\); \(y=0 \Rightarrow 1-\hat y\)). The best weights maximize this probability on the observed labels (maximum likelihood).`,
       } },
       { eq: R`P(y \mid \mathbf x) = \hat y^{\,y}\,(1 - \hat y)^{1 - y} \quad\Longrightarrow\quad L = -\ln P = -\big[\,y \ln \hat y + (1 - y)\ln(1 - \hat y)\,\big]` },
       { p: {
@@ -239,7 +249,7 @@ const MATH = [
         title: { tr: "Dört denklem", en: "The four equations" },
         steps: [
           { tex: R`\textbf{(1)}\quad \boldsymbol\delta^{(L)} = \hat y - y`,
-            why: { tr: "Çıktı katmanı: önceki bölümün sonucu (sigmoid + çapraz entropi).", en: "The output layer: the result of the previous section (sigmoid + cross-entropy)." } },
+            why: { tr: "Çıktı katmanı: önceki kısmın sonucu (sigmoid + çapraz entropi).", en: "The output layer: the result of the previous section (sigmoid + cross-entropy)." } },
           { tex: R`z^{(l+1)}_k = \sum_j W^{(l+1)}_{kj}\, f\big(z^{(l)}_j\big) + b^{(l+1)}_k`,
             why: { tr: R`\(z^{(l)}_j\) kaybı yalnızca sonraki katmanın toplamları \(z^{(l+1)}_k\) üzerinden etkiler; her birine \(W_{kj} f'(z_j)\) hızıyla.`, en: R`\(z^{(l)}_j\) affects the loss only through the next layer's sums \(z^{(l+1)}_k\), each at the rate \(W_{kj} f'(z_j)\).` } },
           { tex: R`\textbf{(2)}\quad \delta^{(l)}_j = \sum_k \delta^{(l+1)}_k\, W^{(l+1)}_{kj}\, f'\big(z^{(l)}_j\big) \quad\Longleftrightarrow\quad \boldsymbol\delta^{(l)} = \big(\mathbf W^{(l+1)}\big)^{\!\top}\boldsymbol\delta^{(l+1)} \odot f'\big(\mathbf z^{(l)}\big)`,
@@ -257,8 +267,8 @@ const MATH = [
         { tr: R`<b>Gradyanlar:</b> (3) ve (4); sonra her parametreyi \(\theta \leftarrow \theta - \eta\,\partial L/\partial\theta\) ile güncelle.`, en: R`<b>Gradients:</b> (3) and (4); then update every parameter with \(\theta \leftarrow \theta - \eta\,\partial L/\partial\theta\).` },
       ], ordered: true },
       { p: {
-        tr: R`<b>Maliyet:</b> ileri hesap her ağırlık için bir çarpma yapar; geri hesap her ağırlık için iki (biri (2)'de, biri (3)'te). Yani geri hesap, parametre sayısı ne olursa olsun, yaklaşık iki ileri hesap tutarındadır ve bütün gradyanları birden verir. Sayısal türevle her parametre için ayrı iki ileri hesap gerekirdi. Aşağıda ikisini karşılaştırın; [[backprop|geri yayılımı]] kodlarken bu kontrolü yapmak iyi bir alışkanlıktır.`,
-        en: R`<b>Cost:</b> the forward pass does one multiplication per weight; the backward pass does two per weight (one in (2), one in (3)). So the backward pass costs about two forward passes, whatever the number of parameters, and gives all the gradients at once. With numerical derivatives it would take two forward passes for each parameter. Compare the two below; checking this is a good habit when coding [[backprop|backpropagation]].`,
+        tr: R`<b>Maliyet:</b> ileri hesap her ağırlık için bir çarpma yapar; geri hesap her ağırlık için iki (biri (2)'de, biri (3)'te). Yani geri hesap, parametre sayısı ne olursa olsun, yaklaşık iki ileri hesap tutarındadır ve bütün gradyanları birden verir. Sayısal türevde ise her parametre için \(\frac{L(\theta+\varepsilon) - L(\theta-\varepsilon)}{2\varepsilon}\) formülüyle ayrı iki ileri hesap gerekir. Aşağıda ikisini karşılaştırın; [[backprop|geri yayılımı]] kodlarken bu kontrolü yapmak iyi bir alışkanlıktır.`,
+        en: R`<b>Cost:</b> the forward pass does one multiplication per weight; the backward pass does two per weight (one in (2), one in (3)). So the backward pass costs about two forward passes, whatever the number of parameters, and gives all the gradients at once. Numerical differentiation needs two forward passes per parameter via \(\frac{L(\theta+\varepsilon) - L(\theta-\varepsilon)}{2\varepsilon}\). Compare the two below; checking this is a good habit when coding [[backprop|backpropagation]].`,
       } },
       { widget: "gradcheck" },
       { links: [{ tab: "theory", section: "ml-backprop" }, { tab: "code", section: "mc-backward" },
@@ -291,8 +301,20 @@ const MATH = [
         ],
       } },
       { p: {
-        tr: R`Rastgele ama hangi ölçekte? \(z = \sum_i w_i x_i\)'nin varyansı, bağımsız ve sıfır ortalamalı terimler için \(n_{\text{in}}\,\mathrm{Var}(w)\,\mathrm{Var}(x)\)'tir. \(\mathrm{Var}(w) = 1/n_{\text{in}}\) seçmek (LeCun başlangıcı; Xavier/Glorot başlangıcı bunun ileri ve geri yönü dengeleyen \(2/(n_{\text{in}} + n_{\text{out}})\) biçimidir) sinyali katmandan katmana aynı büyüklükte tutar; ReLU yarısını sıfırladığı için orada \(2/n_{\text{in}}\) kullanılır (He başlangıcı). Çok büyük ağırlıklar sigmoid ve tanh'ı doyurur (gradyan kaybolur), çok küçükler sinyali söndürür. <code>MLP.py</code> ve tarayıcıdaki demolar bu kuralı kullanır; PyTorch'un <code>nn.Linear</code>'ı ise varsayılan olarak benzer ölçekte bir düzgün dağılımla, \(\pm 1/\sqrt{n_{\text{in}}}\) aralığında başlar (biaslar da sıfır değildir).`,
-        en: R`Random, but at what scale? For independent zero-mean terms, the variance of \(z = \sum_i w_i x_i\) is \(n_{\text{in}}\,\mathrm{Var}(w)\,\mathrm{Var}(x)\). Choosing \(\mathrm{Var}(w) = 1/n_{\text{in}}\) (LeCun initialization; Xavier/Glorot initialization is its variant \(2/(n_{\text{in}} + n_{\text{out}})\), which balances the forward and backward directions) keeps the signal the same size from layer to layer; ReLU zeroes half of it, so there \(2/n_{\text{in}}\) is used (He initialization). Weights that are too large saturate the sigmoid and tanh (the gradient vanishes); weights that are too small fade the signal. <code>MLP.py</code> and the demos in the browser use this rule; PyTorch's <code>nn.Linear</code> starts by default from a uniform distribution of a similar scale, in \(\pm 1/\sqrt{n_{\text{in}}}\) (and its biases are not zero).`,
+        tr: R`Rastgele ama hangi ölçekte? \(z = \sum_i w_i x_i\)'nin varyansı \(n_{\text{in}}\,\mathrm{Var}(w)\,\mathrm{Var}(x)\)'tir. Çok büyük ağırlıklar sigmoid ve tanh'ı doyurur (gradyan kaybolur); çok küçükler sinyali söndürür. Sinyali katmandan katmana sabit büyüklükte tutmak için standart üç ölçek kullanılır:`,
+        en: R`Random, but at what scale? The variance of \(z = \sum_i w_i x_i\) is \(n_{\text{in}}\,\mathrm{Var}(w)\,\mathrm{Var}(x)\). Weights that are too large saturate sigmoid and tanh (vanishing gradients); weights that are too small shrink the signal. Three standard rules keep signal variance steady:`,
+      } },
+      { table: {
+        head: [{ tr: "Kural", en: "Rule" }, R`\(\mathrm{Var}(w)\)`, { tr: "Nerede?", en: "Used with" }],
+        rows: [
+          ["LeCun", R`\(1 / n_{\text{in}}\)`, { tr: "tanh / sigmoid (<code>MLP.py</code> ve tarayıcı demoları)", en: "tanh / sigmoid (<code>MLP.py</code> and browser demos)" }],
+          ["Xavier / Glorot", R`\(2 / (n_{\text{in}} + n_{\text{out}})\)`, { tr: "ileri ve geri yönü birlikte dengeleyen tanh / sigmoid", en: "tanh / sigmoid balancing forward and backward flow" }],
+          ["He / Kaiming", R`\(2 / n_{\text{in}}\)`, { tr: "[[relu|ReLU]] (negatif yarıyı sıfırladığı için 2 katı)", en: "[[relu|ReLU]] (factor of 2 because negative half is zeroed)" }],
+        ],
+      } },
+      { p: {
+        tr: R`PyTorch'un <code>nn.Linear</code> katmanı varsayılan olarak benzer ölçekte, \(\pm 1/\sqrt{n_{\text{in}}}\) aralığında düzgün dağılımla başlar.`,
+        en: R`PyTorch's <code>nn.Linear</code> starts by default from a uniform distribution on \(\pm 1/\sqrt{n_{\text{in}}}\), on the same scale.`,
       } },
       { links: [{ tab: "play" }, { tab: "code", section: "mc-class" }, { chapter: "cnn", tab: "math", section: "m-opt", title: { tr: "Optimizasyon: SGD, Momentum, Adam", en: "Optimization: SGD, Momentum, Adam" } }] },
     ],
@@ -385,8 +407,8 @@ const CODE = [
     title: PLACE_TITLES["mc-plan"],
     blocks: [
       { p: {
-        tr: R`Bu bölümde, depo kökündeki <code>MLP.py</code>'yi adım adım okuyacağız: tek gizli katmanlı (tanh) ve sigmoid çıktılı bir ağ, çapraz entropi kaybı, mini-batch gradyan inişi ve elle yazılmış geri yayılım. Hepsi NumPy ile, yaklaşık 150 satır. Program üç şey yapar: geri yayılımı sayısal türevle kontrol eder, XOR'u öğrenir ve "iki hilal" verisinde eğri bir sınır öğrenir.`,
-        en: R`In this part we read <code>MLP.py</code> at the root of the repository step by step: a network with one hidden layer (tanh) and a sigmoid output, the cross-entropy loss, mini-batch gradient descent and hand-written backpropagation. All in NumPy, about 150 lines. The program does three things: it checks backpropagation against numerical derivatives, learns XOR and learns a curved boundary on the "two moons" data.`,
+        tr: R`Bu kısımda <code>MLP.py</code> dosyasını adım adım okuyacağız (aşağıdan indirebilir veya Colab'da çalıştırabilirsiniz): tek gizli katmanlı (tanh) ve sigmoid çıktılı bir ağ, çapraz entropi kaybı, mini-batch gradyan inişi ve elle yazılmış geri yayılım. Hepsi NumPy ile, yaklaşık 150 satır. Program üç şey yapar: geri yayılımı sayısal türevle kontrol eder, XOR'u öğrenir ve "iki hilal" verisinde eğri bir sınır öğrenir.`,
+        en: R`In this section we read <code>MLP.py</code> step by step (download it below or run it in Colab): a network with one hidden layer (tanh) and a sigmoid output, the cross-entropy loss, mini-batch gradient descent and hand-written backpropagation. All in NumPy, about 150 lines. The program does three things: it checks backpropagation against numerical derivatives, learns XOR and learns a curved boundary on the "two moons" data.`,
       } },
       { table: {
         head: [{ tr: "Kodda", en: "In the code" }, { tr: "Şekil", en: "Shape" }, { tr: "Matematikte", en: "In the math" }],
@@ -436,7 +458,9 @@ const CODE = [
         tr: R`Çıktı için sigmoid, gizli katman için tanh. Geri yayılımda tanh'ın türevi gerekir; onu \(z\) ile değil, ileri hesapta zaten bulunan çıktı \(a = \tanh z\) ile yazıyoruz: \(1 - a^2\).`,
         en: R`The sigmoid for the output, tanh for the hidden layer. Backpropagation needs tanh's derivative; we write it not with \(z\) but with the output \(a = \tanh z\), which the forward pass has already computed: \(1 - a^2\).`,
       } },
-      { file: { from: "def sigmoid(z):", to: "return 1 - a ** 2" } },
+      { file: { from: "def sigmoid(z):", to: "return 1 - a ** 2", notes: [
+        { at: "return np.exp(-np.logaddexp(0, -z))", text: { tr: "`1 / (1 + np.exp(-z))` ile matematiksel olarak birebir aynıdır, fakat çok büyük negatif `z` değerlerinde taşma (overflow) yapmaz.", en: "Mathematically identical to `1 / (1 + np.exp(-z))`, but never overflows on large negative `z`." } },
+      ] } },
       { links: [{ tab: "math", section: "mm-act" }] },
     ],
   },
@@ -470,7 +494,7 @@ const CODE = [
       } },
       { file: { from: "    def loss(self, y):", to: "return dW1, db1, dW2, db2", notes: [
         { at: "z = self.Z2[:, 0]", text: { tr: "Sigmoid 1’e yuvarlansa bile yanlış tahminin cezası büyümeli. Bu yüzden kaybı sigmoid öncesi değerle (logit) hesaplıyoruz. z = 40 ve y = 0 için kayıp yaklaşık 40.", en: "A wrong prediction should keep costing more even when sigmoid rounds to 1. We use its input (the logit) to compute the loss. At z = 40 and y = 0, the loss is about 40." } },
-        { at: "delta2 = (self.Y_hat - y[:, None]) / n", text: { tr: "Denklem (1): \\(\\boldsymbol\\delta^{(2)} = \\hat y - y\\), ortalama için \\(n\\)'ye bölünmüş.", en: "Equation (1): \\(\\boldsymbol\\delta^{(2)} = \\hat y - y\\), divided by \\(n\\) for the mean." } },
+        { at: "delta2 = (self.Y_hat - y[:, None]) / n", text: { tr: "Denklem (1): \\(\\boldsymbol\\delta^{(2)} = \\hat y - y\\), ortalama için \\(n\\)'ye bölünmüş. `y[:, None]`, `(n,)` biçimli etiket vektörünü `Y_hat`'in `(n, 1)` biçimine çevirir.", en: "Equation (1): \\(\\boldsymbol\\delta^{(2)} = \\hat y - y\\), divided by \\(n\\) for the mean. `y[:, None]` reshapes the `(n,)` label vector to `(n, 1)` to match `Y_hat`." } },
         { at: "dW2 = self.H.T @ delta2", text: { tr: "Denklem (3): gradyan = girdi × hata. `H.T @ delta2` bütün örneklerin katkılarını toplar.", en: "Equation (3): gradient = input × error. `H.T @ delta2` adds up the contributions of all the examples." } },
         { at: "db2 = delta2.sum(axis=0)", text: { tr: "Denklem (4): biasın gradyanı hatanın kendisi.", en: "Equation (4): the bias's gradient is the error itself." } },
         { at: "delta1 = (delta2 @ self.W2.T) * tanh_derivative(self.H)", text: { tr: "Denklem (2): hata ağırlıkların transpozuyla geri taşınır ve tanh'ın eğimiyle çarpılır.", en: "Equation (2): the error is carried back through the transposed weights and multiplied by tanh's slope." } },
@@ -515,8 +539,8 @@ const CODE = [
     blocks: [
       { file: { from: "if __name__ == \"__main__\":", to: "test accuracy:" } },
       { p: {
-        tr: R`Depo kökünde çalıştırın (sanal ortamdaki Python ile). Bir saniyeden kısa sürer:`,
-        en: R`Run it at the root of the repository (with the Python of the virtual environment). It takes less than a second:`,
+        tr: R`Dosyayı çalıştırın (1. adımdaki Colab veya bilgisayar talimatlarıyla); bir saniyeden kısa sürer:`,
+        en: R`Run the file (using the Colab or local instructions from step 1); it takes less than a second:`,
       } },
       { term: "PowerShell", lines: RUN_OUTPUT },
       { list: [
@@ -542,8 +566,8 @@ const CODE = [
       ] },
       { term: "PowerShell", lines: ["$ .venv\\Scripts\\python.exe mlp_torch.py", "epoch 500   loss 0.0087", "epoch 1000   loss 0.0032", "epoch 1500   loss 0.0019", "epoch 2000   loss 0.0013", "[0, 1, 1, 0]"] },
       { p: {
-        tr: R`SimpleCNN'in eğitim döngüsü de aynı dört satırdır: ileri hesap, kayıp, <code>backward</code>, <code>step</code>. Değişen yalnızca model (evrişim katmanları), kayıp (10 sınıflı çapraz entropi) ve optimizer (Adam).`,
-        en: R`SimpleCNN's training loop is the same four lines: forward pass, loss, <code>backward</code>, <code>step</code>. Only the model (convolution layers), the loss (10-class cross-entropy) and the optimizer (Adam) change.`,
+        tr: R`SimpleCNN'in eğitim döngüsü de aynı dört satırdır: ileri hesap, kayıp, <code>backward</code>, <code>step</code>. Değişen yalnızca model (evrişim katmanları), kayıp (10 sınıflı [[cross-entropy|çapraz entropi]]) ve optimizer ([[adam|Adam]]).`,
+        en: R`SimpleCNN's training loop is the same four lines: forward pass, loss, <code>backward</code>, <code>step</code>. Only the model (convolution layers), the loss (10-class [[cross-entropy|cross-entropy]]) and the optimizer ([[adam|Adam]]) change.`,
       } },
       { links: [
         { chapter: "cnn", tab: "code", section: "c-model", title: { tr: "Modeli tanımlamak: katmanlar", en: "Defining the model: layers" } },
@@ -554,8 +578,12 @@ const CODE = [
     id: "mc-exercises",
     title: PLACE_TITLES["mc-exercises"],
     blocks: [
+      { p: {
+        tr: R`Her alıştırmada kodu değiştirmeden önce sonucu tahmin edin, sonra <code>MLP.py</code>'nin bir kopyasında deneyip tahmininizle karşılaştırın.`,
+        en: R`For each exercise, predict the outcome before editing the code, then test it on a copy of <code>MLP.py</code> and compare.`,
+      } },
       { list: [
-        { tr: R`<b>Gizli nöron sayısı:</b> <code>hidden_units</code>'i 2'ye indirin ve <code>seed</code>'i 0'dan 9'a değiştirin. XOR kaç seed'de takılıyor? 8 nöronla neden takılmıyor? <i>İpucu:</i> takılan bir çalıştırmada kayıp 0,35 civarında kalır (\(\ln 2 / 2\): iki nokta \(\hat y \approx 0{,}5\) alır) ve doğruluk %50'dir; bizim denememizde 10 seed'den 4'ü takıldı. Teori 2'deki "Bazen takılır" notu sebebini anlatır.`, en: R`<b>Hidden neurons:</b> lower <code>hidden_units</code> to 2 and change <code>seed</code> from 0 to 9. For how many seeds does XOR get stuck? Why not with 8 neurons? <i>Hint:</i> in a stuck run the loss stays near 0.35 (\(\ln 2 / 2\): two points get \(\hat y \approx 0.5\)) and the accuracy is 50%; in our run 4 of the 10 seeds got stuck. The "Sometimes it gets stuck" note in Theory 2 explains why.` },
+        { tr: R`<b>Gizli nöron sayısı:</b> <code>hidden_units</code>'i 2'ye indirin ve <code>seed</code>'i 0'dan 9'a değiştirin. XOR kaç seed'de takılıyor? 8 nöronla neden takılmıyor? <i>İpucu:</i> takılan bir çalıştırmada kayıp 0,35 civarında kalır (\(\ln 2 / 2\): iki nokta \(\hat y \approx 0{,}5\) alır) ve doğruluk %50'dir; bizim denememizde 10 seed'den 4'ü takıldı. Teori 2'deki "Bazen takılır" notu sebebini anlatır.`, en: R`<b>Hidden neurons:</b> lower <code>hidden_units</code> to 2 and change <code>seed</code> from 0 to 9. For how many seeds does XOR get stuck? Why not with 8 neurons? <i>Hint:</i> in a stuck run the loss stays near 0.35 (\(\ln 2 / 2\): two points get \(\hat y \approx 0.5\)) and the accuracy is 50%; in our run 4 of the 10 seeds got stuck. The "Some runs stall" note in Theory 2 explains why.` },
         { tr: R`<b>Bir hata ekleyin:</b> <code>backward</code>'da <code>* tanh_derivative(self.H)</code>'ı silin. Gradyan kontrolü ne diyor? XOR yine öğreniliyor mu? İki hilal? <i>İpucu:</i> farkın \(10^{-11}\)'den kaç kat büyüdüğüne bakın. XOR'da hata belli olur, iki hilalde ise doğruluk yalnızca birkaç puan düşer; yanlış bir gradyan çoğu zaman yine kabaca doğru yönü gösterdiği için böyle bir hatayı yalnızca sonuçlara bakarak fark etmek zordur.`, en: R`<b>Add a bug:</b> in <code>backward</code>, delete <code>* tanh_derivative(self.H)</code>. What does the gradient check say? Is XOR still learned? And two moons? <i>Hint:</i> look at how many times larger than \(10^{-11}\) the difference gets. On XOR the bug shows, but on two moons the accuracy drops by only a few points; a wrong gradient often still points roughly the right way, which is why such a bug is hard to notice from the results alone.` },
         { tr: R`<b>Sıfırdan başlatın:</b> <code>W1</code> ve <code>W2</code>'yi <code>np.zeros</code> ile başlatın. Ne oluyor? (Matematik, 5. kısım.) <i>İpucu:</i> tanh ile <code>H = tanh(0) = 0</code> olur; <code>dW2 = H.T @ delta2</code> ve <code>delta1</code>'in içindeki <code>W2</code> neye eşit? Hangi parametre değişebilen tek parametre olarak kalır?`, en: R`<b>Start from zero:</b> initialize <code>W1</code> and <code>W2</code> with <code>np.zeros</code>. What happens? (Math, section 5.) <i>Hint:</i> with tanh, <code>H = tanh(0) = 0</code>; what are <code>dW2 = H.T @ delta2</code> and the <code>W2</code> inside <code>delta1</code> equal to? Which parameter is the only one left that can change?` },
         { tr: R`<b>Aşırı uyum:</b> iki hilalde <code>hidden_units = 64</code> ve <code>epochs_moons = 3000</code> yapın, eğitim verisini 40 örneğe indirin (<code>make_moons(400)</code> yerine <code>make_moons(40)</code>). Eğitim ve test doğruluğu nasıl değişiyor? <i>Beklenen:</i> eğitimde %100, testte ise öncekinden (%90,5) düşük.`, en: R`<b>Overfitting:</b> on two moons set <code>hidden_units = 64</code> and <code>epochs_moons = 3000</code>, and cut the training data to 40 examples (<code>make_moons(40)</code> instead of <code>make_moons(400)</code>). How do the training and test accuracy change? <i>Expected:</i> 100% in training, and lower than before (90.5%) on the test data.` },

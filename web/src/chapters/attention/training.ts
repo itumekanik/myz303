@@ -175,7 +175,7 @@ function pythonCard(): HTMLElement {
     return plot.wrap;
   };
   return card(
-    h("h2", { text: T({ tr: "Arşiv sonuçları", en: "Archived results" }) }),
+    h("h2", { text: T({ tr: "Python'da eğitilen modeller", en: "Models trained in Python" }) }),
     intro(
       T({
         tr: `Katmanlar 150 belgenin 13.562 cümlesiyle eğitildi. 15 belgenin 1.363 cümlesiyle tur seçildi. Son ölçüm 45 belgedeki 4.035 cümlenin ${int(f.frequency.test.blanks)} boşluğunda yapıldı. Her turda her cümlenin bilinen kelimelerinin %15'i gizlenir; doğrulama kaybının en düşük olduğu tur saklandı. Tablo sayfaya gelen modellerle ölçüldü (kelime vektörleri 8 bit; Python'un kendi çıktısı binde bir iki farklı). Başlangıç word2vec gömmeleri ve sözlüğü ise bu belgeler dahil bütün derlemden geldi. Aşağıdaki eğitim-belgesi koşusunda sözlük ve gömmeler de ayrı tutuldu.`,

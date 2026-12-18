@@ -416,8 +416,8 @@ function render(): void {
         h("p", {
           class: "sub",
           text: T({
-            tr: `${cellName(state.kind)}, ${H} nöron. Çizimdeki sayılar seçili nöronun; şeritlerde bütün nöronlar. Bir kareye tıklayarak nöron seçin.`,
-            en: `${cellName(state.kind)}, ${H} neurons. The numbers on the drawing are the selected neuron's; the strips show every neuron. Click a square to pick a neuron.`,
+            tr: `${cellName(state.kind)}, ${H} nöron. Ağ zemin ivmesini 0,1 g'ye bölerek alır (xₜ = a_g / 0,1 g; örneğin 0,25 g → 2,5) ve çıkışı 2 cm ile çarpar. Çizimdeki sayılar seçili nöronun; renkli şeritlerde kırmızı pozitif, mavi negatiftir — bir kareye tıklayarak nöron seçin.`,
+            en: `${cellName(state.kind)}, ${H} neurons. The network scales ground acceleration by 0.1 g (xₜ = a_g / 0.1 g, so 0.25 g → 2.5) and multiplies its output by 2 cm. Numbers on the diagram show the selected neuron; on the strips red is positive and blue is negative — click a square to pick a neuron.`,
           }),
         }),
       ),
@@ -486,8 +486,8 @@ function render(): void {
         "ri-sat",
         T({ tr: "Doyma: tanh ve σ nerede düzleşir?", en: "Saturation: where do tanh and σ go flat?" }),
         T({
-          tr: "Aktivasyonların girişleri bu deprem boyunca. Gri bölgelerde eğri düzdür (tanh′ < 0,07, σ′ < 0,02): giriş değişse de çıkış neredeyse değişmez ve gradyan geçmez.",
-          en: "The inputs of the activations over this earthquake. In the grey zones the curve is flat (tanh′ < 0.07, σ′ < 0.02): the output hardly changes when the input does, and no gradient passes.",
+          tr: "Aktivasyonların (tanh ve σ) öncesindeki ham toplamların bu deprem boyunca dağılımı (yatay eksen ham giriş a). Sol ve sağdaki gri bölgelerde eğri düzdür (|a| > 2 için tanh′ < 0,07; |a| > 4 için σ′ < 0,02): giriş değişse de çıkış neredeyse değişmez ve gradyan zayıflar.",
+          en: "Distribution of pre-activation totals before tanh and σ across this earthquake (horizontal axis: raw input a). In the shaded grey outer zones the curve flattens (tanh′ < 0.07 beyond |a| > 2; σ′ < 0.02 beyond |a| > 4), so outputs barely move and gradients shrink.",
         }),
         h("div", { id: "ri-sat-body" }),
       ),

@@ -53,8 +53,8 @@ export function positionLab(): HTMLElement {
     }),
     h("p", {
       text: T({
-        tr: "Bu kez kimlikler sıraya göre yeniden veriliyor. İki dizilişte de “K-17 ikinci okumada 18 mm yer değiştirdi” iddiasını destekleyen cümleyi seçin. GPT’ye aynı soruyu iki kez soracağız.",
-        en: "Here IDs are reassigned by position. In both orders, select the sentence that supports “K-17 moved 18 mm at the second reading.” We will ask GPT the same question twice.",
+        tr: "Burada cümlelerin sırası ters çevrilirken kimlikler yeni konuma göre (P1.1, P1.2) yeniden atanır. İki dizilişte de “K-17 ikinci okumada 18 mm yer değiştirdi” iddiasını destekleyen cümleyi seçin; GPT’ye aynı soruyu iki kez sorup kanıtı takip edip edemediğini göreceğiz.",
+        en: "Here the sentences reverse order and IDs (P1.1, P1.2) are reassigned by position. In both orders, pick the sentence supporting “K-17 moved 18 mm at the second reading”; we will ask GPT twice to see whether it still tracks the evidence.",
       }),
     }),
     h("strong", { text: T(question) }),

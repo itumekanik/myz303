@@ -28,6 +28,7 @@ export const GLOSSARY_GROUPS = [
   { key: "text", title: { tr: "Metin, token'lar ve gömmeler", en: "Text, tokens and embeddings" } },
   { key: "attention", title: { tr: "Dikkat", en: "Attention" } },
   { key: "transformer", title: { tr: "Transformer ve dil modelleri", en: "Transformers and language models" } },
+  { key: "retrieval", title: { tr: "Kaynak bulma ve kanıta dayalı cevap (RAG)", en: "Retrieval and evidence-based answers (RAG)" } },
 ];
 
 /*
@@ -97,7 +98,7 @@ export const GLOSSARY = {
     name: { tr: "Basamak fonksiyonu", en: "Step function" },
     aka: ["heaviside", "eşik fonksiyonu", "threshold function", "H(z)"],
     def: {
-      tr: "Girdisi pozitifse 1, değilse 0 veren [[activation|aktivasyon fonksiyonu]]: \\(H(z) = 1\\) (\\(z > 0\\)), \\(H(z) = 0\\) (\\(z \\le 0\\)). [[perceptron|Perceptronun]] kararını verir. Eğimi \\(z = 0\\) dışında her yerde 0'dır (orada tanımsızdır); bu yüzden [[gradient|gradyan]] taşımaz; bu yüzden çok katmanlı ağlarda sigmoid ya da [[relu|ReLU]] kullanılır.",
+      tr: "Girdisi pozitifse 1, değilse 0 veren [[activation|aktivasyon fonksiyonu]]: \\(H(z) = 1\\) (\\(z > 0\\)), \\(H(z) = 0\\) (\\(z \\le 0\\)). [[perceptron|Perceptronun]] kararını verir. Eğimi \\(z = 0\\) dışında her yerde 0'dır (orada tanımsızdır) ve [[gradient|gradyan]] taşımadığı için çok katmanlı ağlarda sigmoid ya da [[relu|ReLU]] kullanılır.",
       en: "The [[activation|activation function]] that gives 1 if its input is positive and 0 otherwise: \\(H(z) = 1\\) (\\(z > 0\\)), \\(H(z) = 0\\) (\\(z \\le 0\\)). It makes the [[perceptron|perceptron]]'s decision. Its slope is 0 everywhere except at \\(z = 0\\), where it is undefined, so it carries no [[gradient|gradient]]; that is why multilayer networks use the sigmoid or [[relu|ReLU]].",
     },
     link: [{ chapter: "perceptron", tab: "theory", section: "p-neuron" }, { chapter: "perceptron", tab: "math", section: "pm-gd" }],
@@ -209,8 +210,8 @@ export const GLOSSARY = {
     name: { tr: "Sigmoid", en: "Sigmoid" },
     aka: ["sigmoid", "lojistik", "logistic", "σ", "s eğrisi", "s-curve"],
     def: {
-      tr: "σ(z) = 1 / (1 + e^(−z)): her sayıyı 0 ile 1 arasına sıkıştıran, S biçimli bir [[activation|aktivasyon]]. [[step-function|Basamak fonksiyonunun]] yumuşatılmış hâlidir ve her yerde türevlidir: σ'(z) = σ(z)(1 − σ(z)), en fazla 0,25. Çıktısı bir olasılık gibi okunur; bu yüzden iki sınıflı problemlerde çıktı nöronunda kullanılır. Gizli katmanlarda ise iki uçta türevi 0'a indiği için öğrenmeyi yavaşlatır ([[vanishing-gradient|kaybolan gradyan]]).",
-      en: "σ(z) = 1 / (1 + e^(−z)): an S-shaped [[activation|activation]] that squeezes every number between 0 and 1. It is a smoothed [[step-function|step function]] with a derivative everywhere: σ'(z) = σ(z)(1 − σ(z)), at most 0.25. Its output reads like a probability, so it is used at the output neuron for two-class problems. In hidden layers it slows learning, because its derivative falls to 0 at both ends ([[vanishing-gradient|vanishing gradient]]).",
+      tr: "\\(\\sigma(z) = 1 / (1 + e^{-z})\\): her sayıyı 0 ile 1 arasına sıkıştıran, S biçimli bir [[activation|aktivasyon]]. [[step-function|Basamak fonksiyonunun]] yumuşatılmış hâlidir ve her yerde türevlidir: \\(\\sigma'(z) = \\sigma(z)(1 - \\sigma(z))\\), en fazla 0,25. Çıktısı bir olasılık gibi okunur; bu yüzden iki sınıflı problemlerde çıktı nöronunda kullanılır. Gizli katmanlarda ise iki uçta türevi 0'a indiği için öğrenmeyi yavaşlatır ([[vanishing-gradient|kaybolan gradyan]]).",
+      en: "\\(\\sigma(z) = 1 / (1 + e^{-z})\\): an S-shaped [[activation|activation]] that squeezes every number between 0 and 1. It is a smoothed [[step-function|step function]] with a derivative everywhere: \\(\\sigma'(z) = \\sigma(z)(1 - \\sigma(z))\\), at most 0.25. Its output reads like a probability, so it is used at the output neuron for two-class problems. In hidden layers it slows learning, because its derivative falls to 0 at both ends ([[vanishing-gradient|vanishing gradient]]).",
     },
     model: {
       tr: "SimpleCNN sigmoid kullanmaz: gizli katmanlarda ReLU, çıktıda 10 sınıf için softmax.",
@@ -223,8 +224,8 @@ export const GLOSSARY = {
     name: { tr: "tanh (hiperbolik tanjant)", en: "tanh (hyperbolic tangent)" },
     aka: ["tanh", "hiperbolik tanjant", "hyperbolic tangent"],
     def: {
-      tr: "tanh z = (e^z − e^(−z)) / (e^z + e^(−z)): [[sigmoid|sigmoid]]'in −1 ile 1 arasına gerilmiş hâli (tanh z = 2σ(2z) − 1). Çıktısı sıfır merkezli olduğu için gizli katmanlarda genelde sigmoid'den iyi çalışır. Türevi 1 − tanh² z, en fazla 1; o da iki uçta 0'a iner.",
-      en: "tanh z = (e^z − e^(−z)) / (e^z + e^(−z)): the [[sigmoid|sigmoid]] stretched to lie between −1 and 1 (tanh z = 2σ(2z) − 1). Its output is centred on zero, so in hidden layers it usually works better than the sigmoid. Its derivative is 1 − tanh² z, at most 1; it too falls to 0 at both ends.",
+      tr: "\\(\\tanh z = (e^z - e^{-z}) / (e^z + e^{-z})\\): [[sigmoid|sigmoid]]'in −1 ile 1 arasına gerilmiş hâli (\\(\\tanh z = 2\\sigma(2z) - 1\\)). Çıktısı sıfır merkezli olduğu için gizli katmanlarda genelde sigmoid'den iyi çalışır. Türevi \\(1 - \\tanh^2 z\\), en fazla 1; o da iki uçta 0'a iner.",
+      en: "\\(\\tanh z = (e^z - e^{-z}) / (e^z + e^{-z})\\): the [[sigmoid|sigmoid]] stretched to lie between −1 and 1 (\\(\\tanh z = 2\\sigma(2z) - 1\\)). Its output is centred on zero, so in hidden layers it usually works better than the sigmoid. Its derivative is \\(1 - \\tanh^2 z\\), at most 1; it too falls to 0 at both ends.",
     },
     link: [{ chapter: "mlp", tab: "theory", section: "ml-act" }, { chapter: "mlp", tab: "code", section: "mc-act" }],
   },
@@ -233,8 +234,8 @@ export const GLOSSARY = {
     name: { tr: "Zincir kuralı", en: "Chain rule" },
     aka: ["chain rule", "zincir", "türev", "derivative", "bileşke fonksiyon", "composite function"],
     def: {
-      tr: "Bileşke bir fonksiyonun türevi, iç içe geçmiş fonksiyonların türevlerinin çarpımıdır: y = f(g(x)) ise dy/dx = f'(g(x)) · g'(x). Bir değişken sonuca birden fazla yoldan etki ediyorsa yolların katkıları toplanır. [[backprop|Geri yayılım]], zincir kuralının bir ağın bütün ağırlıklarına düzenli bir sırayla, sondan başa doğru uygulanmasıdır.",
-      en: "The derivative of a composite function is the product of the derivatives of the nested functions: if y = f(g(x)), then dy/dx = f'(g(x)) · g'(x). If a variable affects the result along several paths, the contributions of the paths are added. [[backprop|Backpropagation]] is the chain rule applied to all the weights of a network in an orderly way, from the end to the start.",
+      tr: "Bileşke bir fonksiyonun türevi, iç içe geçmiş fonksiyonların türevlerinin çarpımıdır: \\(y = f(g(x))\\) ise \\(dy/dx = f'(g(x)) \\cdot g'(x)\\). Bir değişken sonuca birden fazla yoldan etki ediyorsa yolların katkıları toplanır. [[backprop|Geri yayılım]], zincir kuralının bir ağın bütün ağırlıklarına düzenli bir sırayla, sondan başa doğru uygulanmasıdır.",
+      en: "The derivative of a composite function is the product of the derivatives of the nested functions: if \\(y = f(g(x))\\), then \\(dy/dx = f'(g(x)) \\cdot g'(x)\\). If a variable affects the result along several paths, the contributions of the paths are added. [[backprop|Backpropagation]] is the chain rule applied to all the weights of a network in an orderly way, from the end to the start.",
     },
     link: [{ chapter: "mlp", tab: "theory", section: "ml-backprop" }, { chapter: "mlp", tab: "math", section: "mm-backprop" }],
   },
@@ -308,17 +309,17 @@ export const GLOSSARY = {
   batch: {
     group: "train",
     name: { tr: "Batch (mini-batch)", en: "Batch (mini-batch)" },
-    aka: ["batch size", "batch boyutu", "yığın", "mini batch", "minibatch"],
+    aka: ["batch size", "batch boyutu", "yığın", "mini batch", "minibatch", "parti"],
     def: {
-      tr: "Modele aynı anda verilen küçük görüntü grubu. Gruptaki görüntülerin [[loss|kaybının]] ortalaması alınır ve ağırlıklar bu ortalamanın [[gradient|gradyanıyla]] bir kez güncellenir. Tüm veriyle tek adım atmak çok yavaş, her görüntüyle ayrı adım atmak çok gürültülü olurdu; batch ikisi arasında bir dengedir.",
-      en: "A small group of images given to the model at once. The [[loss|losses]] of the group are averaged and the weights are updated once with the [[gradient|gradient]] of that average. One step over all the data would be too slow and one step per image too noisy; a batch is the balance between the two.",
+      tr: "Modele aynı anda verilen küçük örnek grubu (görüntü, cümle, zaman dizisi…). Gruptaki örneklerin [[loss|kaybının]] ortalaması alınır ve ağırlıklar bu ortalamanın [[gradient|gradyanıyla]] bir kez güncellenir. Tüm veriyle tek adım atmak yavaş, tek tek her örnekle adım atmak gürültülü olurdu; batch ikisi arasında dengedir.",
+      en: "A small group of examples (images, sentences, sequences…) given to the model at once. The [[loss|losses]] of the group are averaged and the weights are updated once with the [[gradient|gradient]] of that average. One step over all the data is slow and one step per example is noisy; a batch balances the two.",
     },
     model: {
       tr: "Batch boyutu 256; bir batch [[tensor|tensörünün]] şekli (256, 1, 28, 28).",
       en: "The batch size is 256; a batch [[tensor|tensor]] has the shape (256, 1, 28, 28).",
     },
     see: ["epoch", "step"],
-    link: { tab: "code", section: "c-data" },
+    link: [{ chapter: "mlp", tab: "theory", section: "ml-loss" }, { tab: "code", section: "c-data" }],
   },
   step: {
     group: "train",
@@ -386,7 +387,7 @@ export const GLOSSARY = {
       en: "After <code>loss.backward()</code>, each weight's gradient is in its own <code>.grad</code> field.",
     },
     see: ["backprop"],
-    link: { tab: "theory", section: "t-opt" },
+    link: [{ chapter: "mlp", tab: "theory", section: "ml-loss" }, { chapter: "mlp", tab: "theory", section: "ml-backprop" }, { tab: "theory", section: "t-opt" }],
   },
   backprop: {
     group: "train",
@@ -538,12 +539,12 @@ export const GLOSSARY = {
     name: { tr: "Eğitim seti", en: "Training set" },
     aka: ["training data", "eğitim verisi", "train", "train set"],
     def: {
-      tr: "Modelin ağırlıklarını güncellemek için kullanılan veri. Model bu görüntüleri her [[epoch|epoch]]'ta yeniden görür. Eğitim setindeki başarı tek başına pek bir şey söylemez: model bu görüntüleri ezberlemiş olabilir ([[overfitting|aşırı uyum]]).",
-      en: "The data used to update the model's weights. The model sees these images again in every [[epoch|epoch]]. Success on the training set alone says little: the model may have memorized these images ([[overfitting|overfitting]]).",
+      tr: "Modelin ağırlıklarını güncellemek için kullanılan veri. Model bu örnekleri her [[epoch|epoch]]'ta yeniden görür. Eğitim setindeki başarı tek başına pek bir şey söylemez: model bu örnekleri ezberlemiş olabilir ([[overfitting|aşırı uyum]]).",
+      en: "The data used to update the model's weights. The model sees these examples again in every [[epoch|epoch]]. Success on the training set alone says little: the model may have memorized them ([[overfitting|overfitting]]).",
     },
     model: { tr: "48.000 görüntü; her epoch'ta karıştırılır.", en: "48,000 images, shuffled every epoch." },
     see: ["val-set", "test-set"],
-    link: { tab: "code", section: "c-data" },
+    link: [{ chapter: "mlp", tab: "theory", section: "ml-general" }, { tab: "code", section: "c-data" }],
   },
   "val-set": {
     group: "data",
@@ -821,8 +822,8 @@ export const GLOSSARY = {
     name: { tr: "Batch Normalization (BatchNorm)", en: "Batch normalization (BatchNorm)" },
     aka: ["batch norm", "bn", "normalizasyon", "normalization", "normalleştirme", "BatchNorm2d"],
     def: {
-      tr: "SimpleCNN eğitimde her [[channel|kanal]] için [[batch|mini grubun]] ortalamasını çıkarır ve sonucu √(varyans + ε) ile böler. Küçük ε sıfıra bölmeyi önler. Kanal sabitse normalleştirilmiş değerler sıfır olur. Ardından öğrenilen γ ile çarpar ve β ekleriz. [[train-eval|Değerlendirmede]] eğitim sırasında biriken istatistikler kullanılır.",
-      en: "During training SimpleCNN subtracts the [[batch|mini-batch]] mean for each [[channel|channel]] and divides by √(variance + ε). The small ε prevents division by zero. A constant channel normalizes to zeros. A learned scale γ and offset β then transform the results. [[train-eval|Evaluation]] uses running statistics collected during training.",
+      tr: "Katman çıktılarını ortak bir ölçeğe getirerek eğitimi kararlı kılan ve hızlandıran normalleştirme. Eğitimde her [[channel|kanal]] için [[batch|mini-batch]] ortalamasını çıkarır, \\(\\sqrt{\\sigma^2 + \\varepsilon}\\) ile böler (z-puanı; küçük \\(\\varepsilon\\) sıfıra bölmeyi önler, sabit kanal sıfırlanır), ardından öğrenilen \\(\\gamma\\) ölçeği ve \\(\\beta\\) kaydırmasını uygular. [[train-eval|Değerlendirmede]] eğitimde biriken istatistikleri kullanır.",
+      en: "Normalization that keeps layer outputs on a common scale so training stays stable and fast. During training it subtracts each [[channel|channel]]'s [[batch|mini-batch]] mean and divides by \\(\\sqrt{\\sigma^2 + \\varepsilon}\\) (a z-score; small \\(\\varepsilon\\) avoids dividing by zero and a constant channel becomes zero), then applies a learned scale \\(\\gamma\\) and shift \\(\\beta\\). [[train-eval|Evaluation]] uses running statistics saved during training.",
     },
     model: {
       tr: "Her evrişimden sonra, ReLU'dan önce: <code>BatchNorm2d(32)</code> ve <code>BatchNorm2d(64)</code>.",
@@ -979,10 +980,10 @@ export const GLOSSARY = {
   iou: {
     group: "detect",
     name: { tr: "IoU (kesişim bölü birleşim)", en: "IoU (intersection over union)" },
-    aka: ["jaccard", "kesişim", "örtüşme", "overlap", "maske iou", "mask iou"],
+    aka: ["jaccard", "kesişim", "örtüşme", "overlap", "maske iou", "mask iou", "ciou", "giou"],
     def: {
-      tr: "İki kutunun (ya da iki maskenin) ortak alanının, birlikte kapladıkları alana oranı: \\(|A \\cap B| / |A \\cup B|\\). Tam örtüşmede 1, hiç örtüşmeyince 0'dır. Nesnenin boyutundan bağımsız olduğu için bir tahminin doğru sayılıp sayılmayacağına karar verir (genellikle IoU ≥ 0,5); [[nms|NMS]] de kopyaları IoU ile bulur.",
-      en: "The area two boxes (or two masks) share, divided by the area they cover together: \\(|A \\cap B| / |A \\cup B|\\). It is 1 for an exact match and 0 when they do not overlap. It does not depend on the object's size, so it decides whether a prediction counts as correct (usually IoU ≥ 0.5); [[nms|NMS]] finds copies with IoU too.",
+      tr: "İki kutunun (ya da iki maskenin) ortak alanının, birlikte kapladıkları alana oranı: \\(|A \\cap B| / |A \\cup B|\\). Tam örtüşmede 1, hiç örtüşmeyince 0'dır (aynı boyda iki kutu yarı yarıya örtüşse bile IoU yalnızca \\(1/3 \\approx 0{,}33\\) olur). Eğitimde kutular örtüşmezken de gradyan vermek için CIoU gibi uzantıları kullanılır; değerlendirmede doğru eşleşmeyi (genellikle IoU ≥ 0,5) ve [[nms|NMS]] elemelerini belirler.",
+      en: "The area two boxes (or two masks) share, divided by the area they cover together: \\(|A \\cap B| / |A \\cup B|\\). It is 1 for an exact match and 0 with no overlap (even two equal boxes overlapping by half have IoU = \\(1/3 \\approx 0.33\\)). Training uses extensions such as CIoU that still give a gradient when boxes do not touch; evaluation uses IoU to judge matches (usually ≥ 0.5) and [[nms|NMS]] removes duplicates with it.",
     },
     see: ["precision", "average-precision"],
     link: [{ chapter: "yolo", tab: "theory", section: "y-iou" }, { chapter: "yolo", tab: "math", section: "ym-iou" }],
@@ -1012,7 +1013,7 @@ export const GLOSSARY = {
   "semantic-segmentation": {
     group: "detect",
     name: { tr: "Anlamsal segmentasyon", en: "Semantic segmentation" },
-    aka: ["semantic", "piksel sınıflandırma", "arazi örtüsü", "land cover"],
+    aka: ["semantic", "piksel sınıflandırma", "arazi örtüsü", "land cover", "miou"],
     def: {
       tr: "Görüntünün her pikseline bir sınıf verme görevi. Yol, su, yeşil alan gibi sayılamayan yüzeyler için uygundur; ama aynı sınıftan bitişik iki nesneyi ayırmaz (bunun için [[instance-segmentation|örnek segmentasyonu]]). Ölçütü sınıf başına IoU ve onların ortalaması mIoU'dur.",
       en: "The task of giving every pixel of an image a class. It suits surfaces you cannot count, like roads, water or grass; but it does not separate two touching objects of the same class (that is [[instance-segmentation|instance segmentation]]). It is measured by the IoU of every class and their mean, mIoU.",
@@ -1020,6 +1021,42 @@ export const GLOSSARY = {
     model: { tr: "YOLO26n-sem altı sınıf boyar; doğrulamada mIoU 0,51.", en: "YOLO26n-sem paints six classes; on the validation set its mIoU is 0.51." },
     modelLabel: { tr: "Bu bölümün modelinde", en: "In this chapter's model" },
     link: { chapter: "yolo", tab: "theory", section: "y-tasks" },
+  },
+  letterbox: {
+    group: "detect",
+    name: { tr: "Letterbox (orantılı çerçeveleme)", en: "Letterbox resizing" },
+    aka: ["letterbox", "çerçeveleme", "en boy oranı", "aspect ratio"],
+    def: {
+      tr: "Farklı boyuttaki bir görüntüyü binaları ya da nesneleri sündürmeden sabit giriş karesine (örneğin 640×640) sığdırmak: görüntü en-boy oranı korunarak ölçeklenir, boş kalan kenarlara gri şerit (dolgu) eklenir. Çıktı kutuları geri haritalanırken bu şerit ve ölçek faktörü tersine çevrilir.",
+      en: "Fitting an image of any size into a fixed network square (such as 640×640) without stretching buildings or objects: the image is scaled while keeping its aspect ratio, and gray padding strips fill the remaining margin. Output boxes undo this scale and padding to return to original pixels.",
+    },
+    model: { tr: "650×650 SpaceNet kareleri 640×640 girişe ölçeklenir (ölçek 640/650); yüklenen dikdörtgen fotoğraflara gri kenarlık eklenir.", en: "650×650 SpaceNet tiles scale to 640×640 (factor 640/650); uploaded rectangular photos receive gray side bars." },
+    modelLabel: { tr: "Bu bölümün modelinde", en: "In this chapter's model" },
+    see: ["bounding-box", "padding"],
+    link: [{ chapter: "yolo", tab: "math", section: "ym-boxes" }, { chapter: "yolo", tab: "detect" }],
+  },
+  "domain-shift": {
+    group: "detect",
+    name: { tr: "Alan değişimi (domain shift)", en: "Domain shift" },
+    aka: ["domain shift", "alan değişimi", "dağılım kayması", "distribution shift"],
+    def: {
+      tr: "Modelin eğitimde gördüğü verilerle gerçek kullanımda karşılaştığı verilerin dağılımının farklı olması: örneğin dört şehirde eğitilen bir uydu modelini farklı çatı dokulu yeni bir şehirde ya da farklı ışık/çözünürlükte çalıştırmak. Doğrulama puanı yüksek olsa bile yeni alanda performans sert düşebilir.",
+      en: "A mismatch between the data distribution a model trained on and the data it faces in deployment: for example, running a satellite model trained on four cities over a new city with different roofs, lighting, or resolution. Even with high validation scores, accuracy can drop sharply on the new domain.",
+    },
+    see: ["generalization", "overfitting"],
+    link: [{ chapter: "yolo", tab: "theory", section: "y-read" }, { chapter: "yolo", tab: "code", section: "yc-exercises" }],
+  },
+  gsd: {
+    group: "detect",
+    name: { tr: "Yer örnekleme aralığı (GSD)", en: "Ground sampling distance (GSD)" },
+    aka: ["gsd", "piksel boyutu", "metre/piksel", "metres per pixel", "spatial resolution"],
+    def: {
+      tr: "Bir uydu veya hava görüntüsündeki tek bir pikselin yerde kaç metreye karşılık geldiği (örneğin 0,30 m/piksel). Piksel sayısını gerçek alana (m²) çevirmenin anahtarıdır: 1 piksellik kenar hatasının yarattığı alan hatası doğrudan GSD ile büyür.",
+      en: "The physical distance on the ground covered by one pixel in a satellite or aerial image (for example 0.30 m/pixel). It converts pixel counts into real-world area (m²): the area error caused by a 1-pixel outline shift scales directly with GSD.",
+    },
+    model: { tr: "SpaceNet karelerinde enlem farkı yüzünden pikseller tam kare değildir (Paris'te ≈ 0,20 × 0,30 m).", en: "On SpaceNet tiles, pixels are slightly rectangular because of latitude (about 0.20 × 0.30 m in Paris)." },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    link: [{ chapter: "yolo", tab: "theory", section: "y-read" }, { chapter: "yolo", tab: "math", section: "ym-area" }],
   },
   "instance-segmentation": {
     group: "detect",
@@ -1387,8 +1424,8 @@ export const GLOSSARY = {
     name: { tr: "Özdeğer", en: "Eigenvalue" },
     aka: ["eigenvalue", "özdeğer", "spektral yarıçap", "spectral radius", "lambda"],
     def: {
-      tr: "Kare bir W matrisi için sıfırdan farklı bir v vektörü Wv = λv eşitliğini sağlıyorsa λ bir özdeğerdir. Dış girdi olmadan hₜ = Whₜ₋₁ biçiminde ilerlerken ilgili bileşen |λ| < 1 ise söner, |λ| > 1 ise büyür. Karmaşık bir özdeğerin açısı adım başına faz değişimini radyan cinsinden verir.",
-      en: "A number λ is an eigenvalue of a square matrix W if Wv = λv for some nonzero vector v. In the unforced recurrence hₜ = Whₜ₋₁, the corresponding mode decays for |λ| < 1 and grows for |λ| > 1. The angle of a complex eigenvalue gives the phase change in radians per step.",
+      tr: "Kare bir \\(W\\) matrisi için sıfırdan farklı bir \\(v\\) vektörü \\(Wv = \\lambda v\\) eşitliğini sağlıyorsa \\(\\lambda\\) bir özdeğerdir. Dış girdi olmadan \\(h_t = W h_{t-1}\\) biçiminde ilerlerken her adımda genlik \\(|\\lambda|\\) ile çarpılır: birim çemberin içinde (\\(|\\lambda| < 1\\)) salınım sönümlenir, dışında (\\(|\\lambda| > 1\\)) büyür. Karmaşık özdeğerin açısı adım başına dönme hızını, dolayısıyla yapının doğal periyodunu verir.",
+      en: "A number \\(\\lambda\\) is an eigenvalue of a square matrix \\(W\\) if \\(Wv = \\lambda v\\) for some nonzero vector \\(v\\). Under \\(h_t = W h_{t-1}\\) with no input, each step multiplies the mode by \\(|\\lambda|\\): inside the unit circle (\\(|\\lambda| < 1\\)) it decays, outside (\\(|\\lambda| > 1\\)) it grows. A complex eigenvalue's angle sets the rotation per step and hence the building's natural period.",
     },
     model: {
       tr: "Aktivasyonsuz RNN'in W'sinin özdeğerleri 0,9680 ± 0,2054i: T = 0,6001 s, ζ = %5,00.",
@@ -1676,17 +1713,17 @@ export const GLOSSARY = {
   "tf-idf": {
     group: "text",
     name: { tr: "TF-IDF", en: "TF-IDF" },
-    aka: ["tfidf", "tf idf", "term frequency", "inverse document frequency", "idf"],
+    aka: ["tfidf", "tf idf", "term frequency", "inverse document frequency", "idf", "df", "belge sıklığı", "document frequency", "bm25", "sözcüksel arama", "lexical search"],
     def: {
-      tr: "Bu derste TF, bir terimin metinde kaç kez geçtiğini sayar. N belgenin df tanesinde geçen terimin ağırlığı TF × ln(N / df) olur. Üç belgenin birinde geçen terim her tekrarında yaklaşık 1,10 puan alır. Üçünde de geçen terimin ağırlığı sıfırdır. Aramada bu vektörlerin [[cosine-similarity|kosinüs benzerliğini]] hesaplarız.",
-      en: "In this course TF counts occurrences in a text. A term found in df out of N documents gets weight TF × ln(N / df). In a collection of three documents, a term unique to one document adds about 1.10 per occurrence. A term in all three gets zero weight. Search compares the resulting vectors using [[cosine-similarity|cosine similarity]].",
+      tr: "Bir kelimenin tek bir belgedeki sıklığını (TF), tüm koleksiyondaki nadirliğiyle (IDF) çarpan klasik sözcüksel ağırlıklandırma. N belgenin df tanesinde geçen terimin ağırlığı TF × ln(N / df) olur: üç belgenin yalnız birinde geçen terim her tekrarında ≈ 1,10 puan alırken üçünde de geçen terim 0 alır. Aramada bu vektörlerin [[cosine-similarity|kosinüs benzerliği]] hesaplanır.",
+      en: "A classic lexical weighting that multiplies a term's count in one document (TF) by its rarity across the collection (IDF). A term in df out of N documents gets TF × ln(N / df): in three documents, a term unique to one adds ≈ 1.10 per occurrence while a term in all three scores 0. Search compares vectors via [[cosine-similarity|cosine similarity]].",
     },
     model: {
       tr: "4.382 paragrafta arama; TF-IDF üzerinde eğitilen dal sınıflandırıcısı hiç görmediği 45 belgenin paragraflarının %79,4'ünü doğru dala koyuyor.",
       en: "Search over 4,382 paragraphs; a branch classifier trained on TF-IDF puts 79.4% of the paragraphs of 45 documents it never saw in the right branch.",
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
-    see: ["bag-of-words", "cosine-similarity"],
+    see: ["bag-of-words", "cosine-similarity", "semantic-search"],
     link: [{ chapter: "embeddings", tab: "theory", section: "e-tfidf" }, { chapter: "embeddings", tab: "space" }, { chapter: "embeddings", tab: "math", section: "em-tfidf" }, { chapter: "retrieval", tab: "play", section: "rr-score-trace" }],
   },
   "cosine-similarity": {
@@ -1946,13 +1983,13 @@ export const GLOSSARY = {
   },
   "residual-connection": {
     group: "attention",
-    name: { tr: "Artık bağlantı", en: "Residual connection" },
-    aka: ["residual", "skip connection", "atlama bağlantısı", "kalıntı", "resnet"],
+    name: { tr: "Artık bağlantı (artık akış)", en: "Residual connection (residual stream)" },
+    aka: ["residual", "skip connection", "atlama bağlantısı", "kalıntı", "resnet", "artık akış", "residual stream"],
     def: {
-      tr: "Bir katmanın çıktısına girdisinin eklenmesi: \\(h = x + f(x)\\). Katman yalnızca eklenecek farkı öğrenir; girdi kaybolmaz ve gradyan doğrudan geri akar. ResNet'te (He ve ark. 2015) derin ağları eğitilebilir kıldı; Transformer'da her alt katmanın etrafındadır.",
-      en: "Adding a layer's input to its output: \\(h = x + f(x)\\). The layer only learns the difference to add; the input is not lost and the gradient flows straight back. In ResNet (He et al. 2015) it made deep networks trainable; in the Transformer it is around every sub-layer.",
+      tr: "Bir katmanın çıktısına girdisinin doğrudan eklenmesi: \\(h = x + f(x)\\). Katman her şeyi baştan üretmek yerine mevcut vektöre (artık akışa) yalnızca bir düzeltme ekler; bilgi kaybolmaz ve gradyan doğrudan geriye akar. ResNet'te (He ve ark. 2015) derin ağları eğitilebilir kıldı; Transformer'da her alt katmanın etrafındadır.",
+      en: "Adding a layer's input straight to its output: \\(h = x + f(x)\\). Instead of rebuilding the vector from scratch, each layer writes an update onto the shared residual stream; information is preserved and gradients flow straight back. In ResNet (He et al. 2015) it made deep networks trainable; in the Transformer it wraps every sub-layer.",
     },
-    see: ["self-attention"],
+    see: ["self-attention", "logit-lens"],
     link: [{ chapter: "attention", tab: "theory", section: "a-self" }, { chapter: "transformer", tab: "theory", section: "gt-block" }],
   },
   transformer: {
@@ -2119,13 +2156,24 @@ export const GLOSSARY = {
     see: ["multi-head-attention"],
     link: [{ chapter: "transformer", tab: "theory", section: "gt-layers" }, { chapter: "transformer", tab: "train" }],
   },
+  gelu: {
+    group: "transformer",
+    name: { tr: "GELU", en: "GELU" },
+    aka: ["gelu", "gaussian error linear unit", "yumuşak relu"],
+    def: {
+      tr: "[[relu|ReLU]]'nun yumuşatılmış türevi: \\(\\mathrm{GELU}(x) = x\\,\\Phi(x)\\). Büyük pozitif değerleri neredeyse aynen geçirir, büyük negatifleri sıfırlar; sıfır civarında ise keskin bir köşe yerine pürüzsüz bir eğri çizerek küçük negatif girdilere hafif bir geçit bırakır. GPT ve BERT'in [[feed-forward|ileri beslemeli katmanlarında]] standart aktivasyondur.",
+      en: "A smooth relative of [[relu|ReLU]]: \\(\\mathrm{GELU}(x) = x\\,\\Phi(x)\\). Large positive values pass almost unchanged and large negatives drop to zero, while near zero a smooth curve replaces ReLU's sharp corner and lets small negative inputs pass lightly. Standard in GPT and BERT [[feed-forward|feed-forward]] layers.",
+    },
+    see: ["relu", "feed-forward"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-block" }, { chapter: "transformer", tab: "math", section: "gm-gelu" }],
+  },
   "encoder-decoder": {
     group: "transformer",
     name: { tr: "Kodlayıcı ve kod çözücü", en: "Encoder and decoder" },
     aka: ["encoder", "decoder", "kodlayıcı", "kod çözücü", "t5", "seq2seq", "encoder-decoder"],
     def: {
-      tr: "[[bert|BERT]]'in kodlayıcısı her token'ın iki yanındaki bağlamı okur. [[gpt|GPT]]'nin nedensel kod çözücüsü her konumu kendisine ve soluna bağlar. 2017'nin çeviri Transformer'ında iki yığın birlikte çalışır. Kodlayıcı kaynağı okur, kod çözücü hedefi üretir ve [[cross-attention|çapraz dikkatle]] kaynağa erişir.",
-      en: "The [[bert|BERT]] encoder reads context on both sides of each token. The [[gpt|GPT]] causal decoder connects each position to itself and those on its left. The 2017 translation Transformer uses both stacks. The encoder reads the source, the decoder generates the target and accesses the source through [[cross-attention|cross-attention]].",
+      tr: "Transformer bloklarını birleştirmenin üç yolu: [[bert|BERT]] kodlayıcısı her token'ın iki yanını okuyarak anlama/sınıflandırma yapar; [[gpt|GPT]] kod çözücüsü [[causal-mask|nedensel maskeyle]] yalnızca solunu okuyup sıradaki token'ı üretir; 2017'nin çeviri Transformer'ı ise ikisini birleştirir — kodlayıcı kaynak cümleyi okur, kod çözücü hedefi üretirken [[cross-attention|çapraz dikkatle]] kaynağa bakar.",
+      en: "Three ways to wire Transformer blocks: a [[bert|BERT]] encoder reads both sides of every token for understanding/classification; a [[gpt|GPT]] decoder uses a [[causal-mask|causal mask]] to read only the left and generate next tokens; the 2017 translation Transformer combines both — the encoder reads the source and the decoder consults it via [[cross-attention|cross-attention]] while writing the target.",
     },
     see: ["causal-mask", "masked-language-model"],
     link: [{ chapter: "transformer", tab: "theory", section: "gt-family" }],
@@ -2135,8 +2183,8 @@ export const GLOSSARY = {
     name: { tr: "Çapraz dikkat", en: "Cross-attention" },
     aka: ["cross attention", "çapraz dikkat", "encoder-decoder attention", "kodlayıcı-kod çözücü dikkati"],
     def: {
-      tr: "Sorguların bir diziden, anahtar ve değerlerin başka bir diziden geldiği dikkat. 2017'nin çeviri Transformer'ında sorgular kod çözücüden gelir. Her hedef konumu kodlayıcının kaynak temsillerine erişebilir.",
-      en: "Attention whose queries come from one sequence and whose keys and values come from another. In the 2017 translation Transformer, queries come from the decoder. Each target position can access encoder representations of the source.",
+      tr: "Sorguların (Q) bir diziden, anahtar ve değerlerin (K, V) başka bir diziden geldiği dikkat. Örneğin “Kolon yükü taşır.” cümlesini İngilizceye çevirirken kod çözücüdeki “The” konumu sorgu sorar ve kodlayıcıdaki “Kolon” konumundan yüksek ağırlıkla bilgi çekerek “column” kelimesini üretir.",
+      en: "Attention whose queries (Q) come from one sequence while keys and values (K, V) come from another. When translating “Kolon yükü taşır.” into English, the decoder position after “The” queries the encoder and pulls information strongly from “Kolon” to produce “column”.",
     },
     see: ["encoder-decoder", "query-key-value"],
     link: [{ chapter: "transformer", tab: "theory", section: "gt-family" }],
@@ -2146,8 +2194,8 @@ export const GLOSSARY = {
     name: { tr: "BERT", en: "BERT" },
     aka: ["bert", "bidirectional encoder representations from transformers", "çift yönlü transformer kodlayıcı"],
     def: {
-      tr: "İki yönlü Transformer kodlayıcısı. Özgün BERT, seçili token'ları bağlamdan tahmin etmeyi ve iki metin parçasının art arda gelip gelmediğini öğrenir. Ön eğitimden sonra bağlama duyarlı temsilleri sınıflandırma ve verilen pasajda cevap aralığı seçme gibi görevlere uyarlanabilir.",
-      en: "A bidirectional Transformer encoder. The original BERT learns to predict selected tokens from context and whether two text segments follow one another. After pretraining, its contextual representations can be adapted to tasks such as classification and selecting an answer span in a supplied passage.",
+      tr: "İki yönlü Transformer kodlayıcısı: bir cümlede gizlenen kelimenin hem soluna hem sağına aynı anda bakarak [[masked-language-model|boşluk doldurmayı]] öğrenir. İki yönlü bağlam sayesinde “basınç” gibi çok anlamlı kelimeleri ayırt eder; ön eğitim sonrası sınıflandırma ve pasaj içi cevap bulma işlerine uyarlanır.",
+      en: "A bidirectional Transformer encoder that looks to both the left and right of a hidden word at once to [[masked-language-model|fill blanks]]. Bidirectional context distinguishes multi-sense words like “basınç” (pressure vs compression); after pretraining it adapts well to classification and span extraction.",
     },
     see: ["masked-language-model", "encoder-decoder", "gpt"],
     link: [{ chapter: "transformer", tab: "theory", section: "gt-family" }, { chapter: "attention", tab: "train" }],
@@ -2157,44 +2205,131 @@ export const GLOSSARY = {
     name: { tr: "Gözetimli ince ayar (SFT)", en: "Supervised fine-tuning (SFT)" },
     aka: ["sft", "supervised fine-tuning", "sohbet eğitimi", "assistant-only loss", "chat training"],
     def: {
-      tr: "Ön eğitimli modeli istenen davranışı gösteren örnek çiftlerle eğitme. Sohbet deneyinde soru bağlamda kalır. Kayıp, örnek cevabı ve cevabın bitiş işaretini tahmin etme üzerinden hesaplanır.",
-      en: "Training a pretrained model on demonstration pairs for a desired behavior. In the chat lab, the question remains visible as context. The loss is computed on predicting the example reply and its end marker.",
+      tr: "Ön eğitimli bir dil modelini soru-cevap veya talimat örnekleriyle sohbet davranışına alıştırma. Temel GPT bir soruyu yeni bir soru ya da düz metinle devam ettirebilir; SFT'de soru bağlamda tutulur ama kayıp yalnızca örnek cevabın ve bitiş işaretinin ([SON]) üzerinde hesaplanır — böylece model soruyu taklit etmek yerine yanıt vermeyi ve zamanında durmayı öğrenir.",
+      en: "Teaching a pretrained language model to answer instructions using question–reply demonstrations. A base GPT often continues a question with prose or another question; in SFT the question stays in context while the loss is masked to score only the reply tokens and end marker ([SON]), teaching the model to answer and stop cleanly.",
     },
-    see: ["gpt", "fine-tuning", "rag"],
-    link: [{ chapter: "transformer", tab: "train", section: "tw-chat-training" }, { chapter: "transformer", tab: "chat" }],
+    see: ["gpt", "fine-tuning", "rag", "prompt"],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-sft" }, { chapter: "transformer", tab: "train", section: "tw-chat-training" }, { chapter: "transformer", tab: "chat" }],
+  },
+  prompt: {
+    group: "transformer",
+    name: { tr: "İstem (prompt)", en: "Prompt" },
+    aka: ["prompt", "istem", "şablon", "rol işareti", "role marker", "bağlam şablonu"],
+    def: {
+      tr: "Dil modeline girdi olarak verilen başlangıç metni, rol işaretleri (örneğin <code>Soru:</code> / <code>Cevap:</code>) ve varsa getirilen kaynak pasajların tamamı. Ağırlıklar sabitken bile istemin biçimi, rol sırası ve verilen pasajlar modelin çıktısını güçlü biçimde değiştirir.",
+      en: "The input text sent to a language model, including any role markers (such as <code>Soru:</code> / <code>Cevap:</code>), instructions, and retrieved passages. Even with fixed weights, prompt wording, formatting, and passage order strongly shape what the model generates.",
+    },
+    see: ["context-window", "sft", "rag"],
+    link: [{ chapter: "transformer", tab: "chat" }, { chapter: "retrieval", tab: "play", section: "rr-generation" }],
   },
   "context-window": {
-    group: "transformer",
+    group: "retrieval",
     name: { tr: "Bağlam penceresi", en: "Context window" },
     aka: ["context length", "context window", "bağlam uzunluğu", "token bütçesi", "token budget"],
     def: {
-      tr: "Modelin bir adımda kullanabildiği en fazla [[token|token]] sayısı. Bu dersteki [[rag|RAG]] deneyinde başlangıç işareti, soru, pasajlar ve cevaba ayrılan yer aynı pencereye sığmalıdır. Örneğin 100 token’lık pencerede giriş 80 token tutuyorsa cevaba en fazla 20 token kalır.",
-      en: "The maximum number of [[token|tokens]] available to the model at one step. In this [[rag|RAG]] experiment the start marker, question, passages and reply allowance must fit in one window. An input of 80 tokens in a 100-token window leaves at most 20 for the reply.",
+      tr: "Modelin tek geçişte görebildiği en fazla [[token|token]] sayısı. Bu dersteki [[rag|RAG]] deneyinde başlangıç işareti, soru, pasajlar ve cevaba ayrılan yer aynı pencereye sığmalıdır. Örneğin 100 token’lık pencerede giriş 80 token tutuyorsa cevaba en fazla 20 token kalır; sığmayan pasajlar modele ulaşmaz.",
+      en: "The maximum number of [[token|tokens]] a model can read in one pass. In this [[rag|RAG]] experiment the start marker, question, passages and reply allowance must fit in one window. An input of 80 tokens in a 100-token window leaves at most 20 for the reply; passages past the limit are dropped.",
     },
-    see: ["retrieval-k", "causal-mask"],
-    link: { chapter: "retrieval", tab: "play", section: "rr-generation" },
+    model: {
+      tr: "Bu dersin küçük GPT'sinde pencere 128 token'dır; 32 token cevaba ayrılır, giriş ve pasajlar kalan 96 token'a sığdırılır.",
+      en: "In this course's small GPT the window is 128 tokens: 32 are reserved for the reply and the prompt plus passages share the remaining 96.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["retrieval-k", "causal-mask", "chunking"],
+    link: [{ chapter: "retrieval", tab: "play", section: "rr-generation" }, { chapter: "retrieval", tab: "theory", section: "rr-budget" }],
   },
   "retrieval-k": {
-    group: "transformer",
+    group: "retrieval",
     name: { tr: "Getirilecek pasaj sayısı (k)", en: "Retrieval depth (k)" },
     aka: ["top-k", "top k", "retrieval k", "getirim", "pasaj sınırı", "retrieved passages"],
     def: {
-      tr: "Aramada sıralamadan alınacak en fazla pasaj sayısı. Bu derste k = 3 olsa bile yalnızca iki pasajın puanı pozitifse iki pasaj getirilir. [[context-window|Bağlam penceresine]] sığanlar modele girer. Bir pasajın yüksek puan alması cevabı desteklediğini göstermez.",
-      en: "The maximum number of ranked passages to retrieve. In this course, even if k = 3, only two passages are returned if just two score above zero. The model receives passages that fit the [[context-window|context window]]. A high score alone cannot establish support for the answer.",
+      tr: "Aramada sıralamadan alınacak en fazla pasaj sayısı. Bu derste k = 3 olsa bile yalnızca iki pasajın puanı pozitifse iki pasaj getirilir. [[context-window|Bağlam penceresine]] sığanlar modele girer. Küçük k doğru pasajı kaçırabilir, büyük k ise gürültü ekleyip bağlamı taşırabilir; yüksek puan tek başına kanıt demek değildir.",
+      en: "The maximum number of ranked passages to retrieve. In this course, even if k = 3, only two passages are returned if just two score above zero. The model receives passages that fit the [[context-window|context window]]. Too small a k can miss the answer, while too large a k adds noise or overflows the budget; a high score alone cannot establish support.",
     },
     see: ["tf-idf", "rag", "top-k-top-p"],
-    link: { chapter: "retrieval", tab: "play", section: "rr-score-trace" },
+    link: [{ chapter: "retrieval", tab: "play", section: "rr-score-trace" }, { chapter: "retrieval", tab: "theory", section: "rr-budget" }],
   },
   rag: {
-    group: "transformer",
+    group: "retrieval",
     name: { tr: "Getirim destekli üretim (RAG)", en: "Retrieval-augmented generation (RAG)" },
-    aka: ["rag", "retrieval augmented generation", "getirim destekli üretim", "kaynağa dayalı cevap"],
+    aka: ["rag", "retrieval augmented generation", "getirim destekli üretim", "kaynağa dayalı cevap", "açık kitap"],
     def: {
-      tr: "Soruyla ilgili pasajları bir derlemden getirip modele cevap üretirken bağlam olarak verme. Pasaj seçimi ve cevabın kaynakla desteklenmesi ayrı ayrı ölçülür. Modelin ağırlıkları her sorguda yeniden eğitilmez.",
-      en: "Retrieving passages relevant to a question from a collection and giving them to the model as context when it generates an answer. Passage selection and source support are evaluated separately. The model's weights stay fixed when a question is asked.",
+      tr: "Dil modelini ezberden (“kapalı kitap”) yanıt vermek yerine önce belge koleksiyonunda arama yapıp bulduğu pasajları bağlama koyarak (“açık kitap”) yanıt üretmeye yönlendiren mimari (Lewis ve ark. 2020). Ağırlıklar sabit kalır; yeni veya projeye özgü kayıtlar (örneğin K-17 ölçüm fişi) yeniden eğitim gerekmeden eklenebilir. Arama başarısı ve cevabın kaynakla desteklenmesi ayrı ayrı sınanır.",
+      en: "An architecture that shifts a language model from closed-book recall to open-book answering: relevant passages are retrieved from a document collection and placed in the model's context before generation (Lewis et al. 2020). Weights stay fixed, so new or project-specific records (such as the K-17 slip) work without retraining. Retrieval quality and answer support are checked separately.",
     },
-    see: ["retrieval-k", "context-window", "hallucination", "embedding", "sft"],
-    link: [{ chapter: "retrieval", tab: "theory" }, { chapter: "retrieval", tab: "play" }],
+    model: {
+      tr: "9. bölümde aynı 1,07 M parametreli GPT'yi kaynaksız, aramayla bulunan pasajla ve doğrudan doğru pasajla karşılaştırırız.",
+      en: "Chapter 9 compares the same 1.07M-parameter GPT with no source, with retrieved passages, and with the known relevant passage.",
+    },
+    modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
+    see: ["retrieval-k", "context-window", "hallucination", "chunking", "grounding"],
+    link: [{ chapter: "retrieval", tab: "theory", section: "rr-why-rag" }, { chapter: "retrieval", tab: "play" }],
+  },
+  chunking: {
+    group: "retrieval",
+    name: { tr: "Parçalama (chunking)", en: "Chunking" },
+    aka: ["chunk", "chunking", "parçalama", "metin bölme", "pasaj", "passage"],
+    def: {
+      tr: "Uzun belgeleri aramaya ve [[context-window|bağlam penceresine]] uygun boyutlarda pasajlara bölme adımı. Parçalar çok büyükse pencereye sığmaz ve ilgisiz cümleler puanı sulandırır; çok küçükse ölçüm numune adından, biriminden veya onay durumundan kopabilir.",
+      en: "Splitting long documents into searchable passages sized for the [[context-window|context window]]. Chunks that are too large overflow the budget and dilute search scores with unrelated sentences; chunks that are too small can sever a measurement from its sample ID, unit, or approval status.",
+    },
+    see: ["context-window", "rag"],
+    link: [{ chapter: "retrieval", tab: "theory", section: "rr-search" }, { chapter: "retrieval", tab: "play" }],
+  },
+  "semantic-search": {
+    group: "retrieval",
+    name: { tr: "Anlamsal arama (vektör araması)", en: "Semantic search (dense retrieval)" },
+    aka: ["semantic search", "anlamsal arama", "dense retrieval", "yoğun getirim", "vektör araması"],
+    def: {
+      tr: "Sorguyu ve pasajları [[embedding|gömme vektörlerine]] çevirip [[cosine-similarity|kosinüs benzerliği]] ile eşleştirme. [[tf-idf|TF-IDF]] birebir kelime eşleşmesine bakarken anlamsal arama eşanlamlı ve yakın konulu ifadeleri yakalayabilir; buna karşılık sözlük dışı kodlarda (örneğin K-17) ve kesin sayılarda sözcüksel arama daha güvenilirdir.",
+      en: "Matching queries and passages by comparing their [[embedding|embedding vectors]] with [[cosine-similarity|cosine similarity]]. While [[tf-idf|TF-IDF]] requires exact word overlap, semantic search can bridge related wording; conversely, lexical search is often stronger on exact codes (like K-17) and numbers.",
+    },
+    see: ["tf-idf", "embedding", "rag"],
+    link: [{ chapter: "retrieval", tab: "theory", section: "rr-search" }, { chapter: "retrieval", tab: "practice", section: "rr-course-finish" }],
+  },
+  grounding: {
+    group: "retrieval",
+    name: { tr: "Kanıta dayandırma (grounding)", en: "Grounding and citation" },
+    aka: ["grounding", "dayanak", "kaynak gösterme", "citation", "alıntı", "cümle kimliği", "sentence id"],
+    def: {
+      tr: "Modelin ürettiği iddiayı belgedeki belirli bir cümleye bağlayıp doğrulanabilir kılma. Serbest alıntıda model kelimeleri uydurabilir; cümle kimliği (<code>P1.2</code> gibi) gösterildiğinde özgün cümle doğrudan belgeden okunur — yine de kimliğin gerçekten ilgili cümleyi ve doğru nesne/birimi destekleyip desteklemediği kontrol edilmelidir.",
+      en: "Tying a model's claim to a specific verifiable sentence in a source document. Free-text quotes can be altered or fabricated; pointing to a sentence ID (such as <code>P1.2</code>) lets software display the verbatim source sentence — though a reader must still verify that the cited sentence actually supports the claim's subject, unit, and status.",
+    },
+    see: ["rag", "hallucination", "abstention"],
+    link: [{ chapter: "retrieval", tab: "theory", section: "rr-grounding" }, { chapter: "retrieval", tab: "play", section: "rr-generation" }],
+  },
+  abstention: {
+    group: "retrieval",
+    name: { tr: "Çekimserlik (yetersiz kanıt)", en: "Abstention" },
+    aka: ["abstention", "çekimserlik", "yetersiz kanıt", "cevap vermeme", "refusal"],
+    def: {
+      tr: "Kaynaklarda cevap yoksa, belgeler birbiriyle çelişiyorsa ya da kanıt eşiği aşılmıyorsa modelin tahmin yürütmek yerine açıkça “yeterli kanıt yok” demesi. Cevaplanamaz soruda çekimser kalmak [[hallucination|uydurmayı]] önler; ancak cevap kaynakta açıkça varken çekimser kalmak gereksiz çekimserliktir.",
+      en: "Explicitly stating that the available evidence is insufficient instead of guessing when sources are missing, conflicting, or below threshold. Appropriate abstention prevents [[hallucination|hallucination]], whereas abstaining when the source clearly answers the question is an unnecessary refusal.",
+    },
+    see: ["hallucination", "grounding", "reranking"],
+    link: [{ chapter: "retrieval", tab: "theory", section: "rr-grounding" }, { chapter: "transformer", tab: "chat" }],
+  },
+  reranking: {
+    group: "retrieval",
+    name: { tr: "Yeniden sıralama (kanıt seçici)", en: "Reranking (evidence selector)" },
+    aka: ["rerank", "reranking", "yeniden sıralama", "kanıt seçici", "evidence first", "önce dayanak"],
+    def: {
+      tr: "İlk aramanın getirdiği pasajlardaki tek tek cümleleri daha ayrıntılı bir puanlayıcıyla sıralayıp en güçlü kanıtı seçme adımı. En yüksek puan belirli bir eşiği ve ikinci en iyi cümleyle arasındaki fark (marj) belirli bir sınırı aşmıyorsa üretim başlamadan [[abstention|çekimser]] kalınır.",
+      en: "Scoring individual candidate sentences from retrieved passages with a finer ranker to pick the strongest evidence before generation. If the top score fails a minimum threshold or its margin over the runner-up is too small, the pipeline [[abstention|abstains]] before calling the generator.",
+    },
+    see: ["rag", "abstention", "grounding"],
+    link: [{ chapter: "retrieval", tab: "theory", section: "rr-grounding" }, { chapter: "retrieval", tab: "play", section: "rr-generation" }],
+  },
+  "position-bias": {
+    group: "retrieval",
+    name: { tr: "Konum duyarlılığı (ortada kaybolma)", en: "Position bias (lost in the middle)" },
+    aka: ["position bias", "konum duyarlılığı", "lost in the middle", "ortada kaybolma", "sıra etkisi"],
+    def: {
+      tr: "Dil modellerinin aynı kaynak belgeler farklı sırada verildiğinde farklı cevap vermesi ya da baştaki/sondaki cümlelere ortadakilerden fazla ağırlık vermesi. Çelişen kaynaklar deneyinde yalnızca <code>P1</code> ile <code>P2</code>'nin sırasını çevirmek bile küçük GPT'nin yanıtını ve alıntısını değiştirebilir.",
+      en: "A language model's tendency to change its answer or citation when the exact same passages are reordered, often favoring the start or end over the middle (“lost in the middle”). In the conflict lab, merely swapping <code>P1</code> and <code>P2</code> can flip the small GPT's reply.",
+    },
+    see: ["rag", "context-window"],
+    link: [{ chapter: "retrieval", tab: "theory", section: "rr-limits" }, { chapter: "retrieval", tab: "play", section: "rr-source-conflict" }],
   },
   pretraining: {
     group: "transformer",
@@ -2212,10 +2347,10 @@ export const GLOSSARY = {
     name: { tr: "İnce ayar", en: "Fine-tuning" },
     aka: ["fine-tune", "fine tuning", "ince ayar", "linear probe", "doğrusal sonda", "hugging face"],
     def: {
-      tr: "[[pretraining|Ön eğitimli]] ağırlıkları yeni görevin örnekleriyle güncelleme. Sabit özellik deneyinde taban ağırlıklar dondurulur ve yalnızca eklenen sınıflandırıcı eğitilir. Dersteki az etiketli sınıflandırma deneyinde her iki yaklaşım da sıfırdan eğitime göre daha yüksek test doğruluğuna ulaştı.",
-      en: "Updating [[pretraining|pretrained]] weights on examples of a new task. In a frozen-feature probe, the base weights stay fixed and only the added classifier learns. Both approaches achieved higher test accuracy than training from scratch in the lesson's low-label classification experiment.",
+      tr: "[[pretraining|Ön eğitimli]] ağırlıkları yeni bir görev ya da üslup için örneklerle güncelleme ([[sft|sohbet ince ayarı]] gibi). Sabit özellik deneyinde taban ağırlıklar dondurulur, yalnız sınıflandırıcı eğitilir. İnce ayar modelin <i>davranışını</i> değiştirirken ağırlıkları günceller; sık değişen ya da projeye özgü <i>olgular</i> için ağırlıkları sabit tutan [[rag|RAG]] tercih edilir.",
+      en: "Updating [[pretraining|pretrained]] weights on examples of a new task or style (such as [[sft|chat SFT]]). In a frozen-feature probe, base weights stay fixed and only the added classifier learns. Fine-tuning changes model <i>behavior</i> by updating weights, whereas [[rag|RAG]] keeps weights fixed to supply new or changing <i>facts</i>.",
     },
-    see: ["pretraining", "transfer-learning"],
+    see: ["pretraining", "transfer-learning", "sft", "rag"],
     link: [{ chapter: "transformer", tab: "theory", section: "gt-pretrain" }],
   },
   vit: {

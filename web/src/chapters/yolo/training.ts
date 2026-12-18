@@ -5,6 +5,7 @@
  * starting one; the Coding tab shows how to repeat it.
  */
 import { $, fmtDuration, fmtNum, fmtPct, h, lineChart, linearTicks, niceStep, resizeObserver } from "../../shared/core.js";
+import { KIT } from "../../shared/kit.js";
 import { loadData, unpack, type Packed } from "../../engines/data.ts";
 import { fillPolygon } from "../../engines/yolo/raster.ts";
 import {
@@ -167,13 +168,14 @@ function intro(r: RunRecord): HTMLElement {
     { class: "card yo-card" },
     h("h2", { text: T({ tr: "Bu modeller nasıl eğitildi?", en: "How were these models trained?" }) }),
     h("dl", { class: "yo-facts" }, ...facts.flatMap(([k, v]) => [h("dt", { text: T(k) }), h("dd", { text: v })])),
-    h("p", {
-      class: "sub",
-      text: T({
-        tr: "Bu sekme bizim eğitimimizin kaydıdır; tarayıcıda yeni bir eğitim başlatılmaz. YOLO'yu eğitmek bir ekran kartında yaklaşık bir saat ve 2 GB'a yakın veri indirmek ister; CNN bölümündeki küçük ağ gibi tarayıcıda eğitmek pratik değil. Aynı eğitimi Colab'da ya da kendi bilgisayarınızda tekrarlamak Kodlama sekmesinde anlatılacak.",
-        en: "This tab is the record of our training; no new training starts in the browser. Training YOLO takes about an hour on a graphics card and close to 2 GB of downloaded data; unlike the small network of the CNN chapter, training it in a browser is not practical. How to repeat the same training on Colab or your own computer will be in the Coding tab.",
-      }),
-    }),
+    (KIT as { html: (tag: string, attrs: object, content: Text) => HTMLElement }).html(
+      "p",
+      { class: "sub" },
+      {
+        tr: 'Bu sekme bizim eğitimimizin kaydıdır; tarayıcıda yeni bir eğitim başlatılmaz. YOLO’yu eğitmek bir ekran kartında yaklaşık bir saat ve 2 GB’a yakın veri indirmek ister; CNN bölümündeki küçük ağ gibi tarayıcıda eğitmek pratik değil. Aynı eğitimi Colab’da ya da kendi bilgisayarınızda tekrarlamak için <a href="#kodlama" data-go="code">Kodlama sekmesine →</a> bakabilirsiniz.',
+        en: 'This tab is the record of our training; no new training starts in the browser. Training YOLO takes about an hour on a graphics card and close to 2 GB of downloaded data; unlike the small network of the CNN chapter, training it in a browser is not practical. See the <a href="#kodlama" data-go="code">Coding tab →</a> to repeat the same run on Colab or your own computer.',
+      },
+    ),
   );
 }
 
@@ -311,8 +313,8 @@ function losses(r: RunRecord): HTMLElement {
   const out = card(
     T({ tr: "Kayıp: üç terim", en: "Loss: three terms" }),
     T({
-      tr: "YOLO'nun kaybı birkaç terimin toplamıdır; her biri ayrı bir hatayı ölçer. Önceden eğitilmiş modelin eğrileri.",
-      en: "YOLO's loss is a sum of terms, each measuring a different mistake. Curves of the pretrained model.",
+      tr: "YOLO'nun kaybı birkaç terimin toplamıdır; her biri ayrı bir hatayı ölçer. Önceden eğitilmiş modelin eğrileri. (Eğitim kaybı kimi epoch'ta doğrulamanın üzerinde kalabilir: eğitimde mozaik ve döndürme artırması açıktır, doğrulamada ham kareler kullanılır.)",
+      en: "YOLO's loss is a sum of terms, each measuring a different mistake. Curves of the pretrained model. (Training loss can sit above validation loss because mosaic and rotation augmentations are active during training and off during validation.)",
     }),
     pick,
     about,

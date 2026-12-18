@@ -13,6 +13,7 @@ import { REPO, versionLine } from "../shared/version.ts";
 /** The downloadable copy of this site (put next to index.html by the deployment). */
 const ZIP = "ai-learning-path.zip";
 const inputs = [1, 0];
+const triedPairs = new Set<string>(["1,0"]);
 
 type Child = Node | string | null | false;
 function el(tag: string, attrs: Record<string, string> = {}, ...children: Child[]): HTMLElement {
@@ -34,11 +35,13 @@ function firstExample(): HTMLElement {
     const button = el("button", { type: "button", class: "lp-input" });
     button.addEventListener("click", () => {
       inputs[i] = 1 - inputs[i]!;
+      triedPairs.add(`${inputs[0]},${inputs[1]}`);
       update();
     });
     return button;
   });
   const output = el("div", { class: "lp-output", role: "status", "aria-atomic": "true" });
+  const note = el("p", { class: "lp-puzzle-note" });
   function update(): void {
     buttons.forEach((button, i) => {
       const value = inputs[i]!;
@@ -57,6 +60,16 @@ function firstExample(): HTMLElement {
       rule("AND", { tr: "İkisi de 1 mi?", en: "Are both inputs 1?" }, sum === 2),
       rule("XOR", { tr: "Yalnızca biri 1 mi?", en: "Is exactly one input 1?" }, sum === 1),
     );
+    note.textContent =
+      triedPairs.size < 4
+        ? L({
+            tr: `Denenen durum: ${triedPairs.size}/4 — tüm dört çifti deneyip AND ile XOR'u karşılaştırın.`,
+            en: `Tried ${triedPairs.size}/4 combinations — test all four to compare AND and XOR.`,
+          })
+        : L({
+            tr: "Dört durumu da gördünüz: AND yalnız (1, 1) köşesinde 1 verirken XOR iki karşılıklı köşede 1 verir. 1. bölüm tek bir nöronun AND'i öğrenip XOR'da neden takıldığını gösterir.",
+            en: "You tested all four: AND gives 1 only at corner (1, 1), while XOR gives 1 at two opposite corners. Chapter 1 shows why one neuron learns AND yet cannot learn XOR.",
+          });
   }
   update();
   return el(
@@ -65,6 +78,7 @@ function firstExample(): HTMLElement {
     html("h3", { tr: "İki girdi, iki kural", en: "Two inputs, two rules" }, { id: "lp-example-title" }),
     el("div", { class: "lp-switches" }, ...buttons),
     output,
+    note,
   );
 }
 
@@ -159,8 +173,12 @@ function render(): void {
         el("span", { class: "lp-course" }, "MYZ303E"),
         html("h2", { tr: "Tek bir nöron hangi kuralı öğrenebilir?", en: "Which rule can a single neuron learn?" }),
         html("p", {
-          tr: "Girdi düğmeleriyle dört olasılığı da deneyin. Her kural için 1 “evet”, 0 “hayır” demek. AND ve XOR hangi durumda aynı sonucu veriyor?",
-          en: "Use the input buttons to try all four combinations. Each rule answers with 1 for yes or 0 for no. When do AND and XOR give the same result?",
+          tr: "Bu ders, tek bir karar biriminden (perceptron) başlayıp görüntü işleyen CNN ve YOLO'ya, deprem dizilerini öğrenen RNN'lere, modern dil modellerine (Transformer) ve kaynak doğrulayan RAG sistemlerine adım adım ilerler. Ön bilgi ya da Python kurulumu gerekmez.",
+          en: "This course builds step by step from one decision unit (the perceptron) to vision networks (CNN and YOLO), earthquake sequence models (RNN), modern language models (Transformers), and evidence-grounded RAG systems. No prior ML background or Python setup is needed.",
+        }),
+        html("p", {
+          tr: "Başlamak için sağdaki iki girdi düğmesiyle dört olasılığı deneyin (1 = evet, 0 = hayır). AND ve XOR hangi durumda aynı sonucu veriyor?",
+          en: "To begin, toggle the two inputs on the right through all four combinations (1 = yes, 0 = no). When do AND and XOR agree?",
         }),
         el(
           "div",
@@ -188,13 +206,20 @@ function render(): void {
       { class: "lp-path" },
       html("h2", { tr: "Öğrenme yolu", en: "Learning path" }),
       html("p", {
-        tr: "Her bölümde <b>Deneyi aç</b> düğmesiyle başlayın. Sonucu önce tahmin edin. Deneyde gördüğünüzü kendi sözlerinizle anlatıp örnek açıklamayla karşılaştırın. Ardından ilgili alıştırmayı çözün.",
-        en: "On your first pass, choose <b>Open the experiment</b> in each chapter. Predict the result, explain what you saw in your own words and compare with the worked explanation. Then try the related exercise.",
+        tr: "Her bölümde <b>Teori</b> ve <b>Deneme</b> sekmeleri temel yolu oluşturur; önce <b>Deneyi aç</b> ile tahminde bulunun, ardından <b>Alıştırma</b> ile bilginizi sınayın. İstediğinizde <b>Matematik</b> (türetmeler) ve <b>Kodlama</b> (PyTorch / NumPy) sekmeleriyle derinleşebilirsiniz.",
+        en: "In each chapter, <b>Theory</b> and the interactive labs form the core pass: start with <b>Open the experiment</b>, predict before checking, and verify in <b>Practice</b>. Whenever you want more depth, explore <b>Math</b> (step-by-step derivations) and <b>Coding</b> (PyTorch / NumPy).",
       }),
       el(
         "div",
         { class: "lp-actions lp-shortcuts" },
-        el("span", {}, L({ tr: "İnşaat örnekleri", en: "Civil engineering examples" })),
+        el(
+          "span",
+          {},
+          L({
+            tr: "İleri bölümlerden inşaat örnekleri (Bölüm 8–9)",
+            en: "Civil engineering previews (Chapters 8–9)",
+          }),
+        ),
         el(
           "a",
           { class: "btn small", href: "transformer.html#sohbet/tc-question" },

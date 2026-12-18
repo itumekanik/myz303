@@ -903,8 +903,8 @@ export function headsDemo(): HTMLElement {
   const paintCost = () => {
     const n = k.length;
     cost.textContent = T({
-      tr: `${int(n)} kelime: başlık başına ${int(n * n)} ağırlık; skorlar için ${int(n * n * 25)} çarpma (d = 25). Uzunluk iki katına çıkınca iş dört katına çıkar.`,
-      en: `${int(n)} words: ${int(n * n)} weights per head; ${int(n * n * 25)} multiplications for the scores (d = 25). Twice the length, four times the work.`,
+      tr: `${int(n)} kelime: başlık başına ${int(n * n)} ağırlık; skorlar için ${int(n * n * 25)} çarpma (d_h = 25). Uzunluk iki katına çıkınca iş dört katına çıkar.`,
+      en: `${int(n)} words: ${int(n * n)} weights per head; ${int(n * n * 25)} multiplications for the scores (d_h = 25). Twice the length, four times the work.`,
     });
   };
   const paint = () =>

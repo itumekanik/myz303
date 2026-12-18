@@ -873,6 +873,10 @@ export function masksDemo(): HTMLElement {
   const choose = (k: number) => {
     chosen = k;
     coeffs = Float32Array.from(objects[k].coefficients);
+    // Pick the strongest-magnitude prototype so moving the slider shows a clear change immediately.
+    let best = 0;
+    for (let i = 1; i < coeffs.length; i++) if (Math.abs(coeffs[i]) > Math.abs(coeffs[best])) best = i;
+    proto = best;
     buildSlider();
     draw();
   };

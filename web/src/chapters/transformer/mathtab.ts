@@ -593,8 +593,8 @@ const MATH = [
       },
       {
         p: {
-          tr: R`Ayrıca gradyanın normu 1'i geçerse 1'e indirilir (kırpma). Normalizasyonu sonra yapan 2017 düzeni daha temkinli bir ayar istedi: 0,003 adımla ve 100 adımlık ısınmayla hiç eğitilemedi, 0,001 adım ve 1.000 adımlık ısınmayla eğitildi (ikisi birlikte değişti; hangisinin yettiği ayrıca denenmedi).`,
-          en: R`Also, if the gradient's norm exceeds 1 it is scaled down to 1 (clipping). The 2017 order with the normalisation after needed a more careful schedule: it did not train at all with a step of 0.003 and 100 warm-up steps, and trained with 0.001 and 1,000 (both changed together; which of the two was enough was not tried).`,
+          tr: R`Ayrıca gradyanın normu 1'i geçerse 1'e indirilir (kırpma). Normalizasyonu sonra yapan 2017 düzeni daha temkinli bir ayar istedi: 0,003 öğrenme oranıyla ve 100 adımlık ısınmayla hiç eğitilemedi; 0,001 öğrenme oranı ve 1.000 adımlık ısınmayla eğitildi (ikisi birlikte değişti; hangisinin yettiği ayrıca denenmedi).`,
+          en: R`Also, if the gradient's norm exceeds 1 it is scaled down to 1 (clipping). The 2017 Post-LN order needed a more cautious schedule: it failed to train with a learning rate of 0.003 and 100 warm-up steps, and trained with a learning rate of 0.001 and 1,000 warm-up steps (both changed together; which one alone sufficed was not tested).`,
         },
       },
       { widget: "schedule" },

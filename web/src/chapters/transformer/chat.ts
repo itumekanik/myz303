@@ -335,7 +335,7 @@ function stopAnimation(): void {
   animation = 0;
 }
 
-function tokenWalk({ base, chat }: Result): HTMLElement {
+function tokenWalk({ base, chat, specialist: useCivil }: Result): HTMLElement {
   const steps = Math.max(base.reply.ids.length + Number(base.reply.stopped), chat.reply.ids.length + Number(chat.reply.stopped));
   const meter = h("input", { type: "range", min: 0, max: steps, value: tokenStep, step: 1, id: "tc-step" }) as HTMLInputElement;
   const text = h("p", { class: "sub" });
@@ -344,7 +344,7 @@ function tokenWalk({ base, chat }: Result): HTMLElement {
     return { name, row, box: h("div", { class: "tc-token-track" }, h("span", { class: "tc-token-model", text: name }), row) };
   };
   const left = lane(baseName());
-  const right = lane(chatName());
+  const right = lane(useCivil ? civilName() : chatName());
   const play = h("button", { class: "btn", type: "button", id: "tc-play" }) as HTMLButtonElement;
   const stepLabel = T({ tr: "Üretim adımı", en: "Generation step" });
   const stages = [
@@ -720,6 +720,19 @@ function render(): void {
             "Ask in Turkish. Both GPTs pick the most likely token in your browser. Check the source for civil questions. " + civilNotice(),
         }),
       }),
+      h(
+        "p",
+        { class: "sub try-cue" },
+        T({
+          tr: "Bu sekmedeki modeller: soldaki Temel GPT yalnız metin sürdürür; sağdaki SFT kopyası (Güncel sohbet veya İnşaat sohbeti) soru-cevap biçimini ve durmayı öğrenmiştir. ",
+          en: "Models here: the Base GPT on the left only continues text; the SFT copy on the right (Chat or Civil chat) learned Q&A formatting and stopping. ",
+        }),
+        h("a", {
+          href: "#egitim/tw-chat-training",
+          "data-go": "train:tw-chat-training",
+          text: T({ tr: "SFT kayıp maskelemesini gör →", en: "See SFT loss masking →" }),
+        }),
+      ),
       draftCard(),
       form(),
       results(),
@@ -741,6 +754,14 @@ function render(): void {
         "div",
         { class: "eb-tab" },
         experiment,
+        h(
+          "p",
+          { class: "sub" },
+          T({
+            tr: "İsteğe bağlı araştırma kayıtları: aşağıdaki açılır kartlar, sohbet modeline dayanak ve alıntı kuralları eklendikçe doğruluğun nasıl değiştiğini ölçen dört deneyin özetini sunar (derinleşmek için açabilirsiniz).",
+            en: "Optional benchmark records: the expandable cards below document four controlled experiments showing how adding source pointers and grounding rules changes accuracy (open any card to inspect).",
+          }),
+        ),
         evidenceFirstAssessmentCard(study.base, evidenceFirstView, render),
         pointerAssessmentCard(study.chat, pointerView, render),
         study.file.evidenceAssessment

@@ -14,7 +14,10 @@ export function renderTerm(key, { glossaryLink }) {
   def.innerHTML = termify(L(entry.def), key);   // static, author-written markup
   nodes.push(def);
   if (entry.model) {
-    const label = L(entry.modelLabel || { tr: "SimpleCNN'de", en: "In SimpleCNN" });
+    const fallbackLabel = CHAPTER === "cnn"
+      ? { tr: "SimpleCNN'de", en: "In SimpleCNN" }
+      : { tr: "SimpleCNN'de (Bölüm 3)", en: "In SimpleCNN (Chapter 3)" };
+    const label = L(entry.modelLabel || fallbackLabel);
     const note = h("p", { class: "g-model" }, h("b", { text: `${label}: ` }));
     note.insertAdjacentHTML("beforeend", termify(L(entry.model), key));
     nodes.push(note);

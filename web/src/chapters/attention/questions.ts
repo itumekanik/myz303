@@ -872,8 +872,8 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           ),
           answer: 2,
           explain: {
-            tr: "Konumsuz dikkat %15,9 ile eşit ağırlığın %15,3'ünden pek iyi değil; konum kodlarıyla %19,8. Kayıpta ise konumsuz model konumluya yakın (6,13'e 6,07): olasılıkları iyi dağıtıyor ama doğru kelimeyi öne koyamıyor. Sıra, doğru kelimeyi bulmak için gerekli.",
-            en: "Attention without positions, at 15.9%, is hardly better than the same weight's 15.3%; with position codes, 19.8%. In loss, though, the model without positions is close to the one with positions (6.13 against 6.07): it spreads its probabilities well but cannot put the right word first. The order is what finds the right word.",
+            tr: "İki koşuda da dikkat ağırlıkları öğrenilirken konum kodlarını eklemek ilk beş isabeti %15,9'dan %19,8'e çıkarır (konum açıkken eşit ağırlıktan öğrenilen dikkate geçiş ise %15,3'ten %19,8'e taşır). Kayıpta konumsuz model konumluya yakın olsa da (6,13'e 6,07) doğru kelimeyi öne koymak için sıra bilgisi gerekir.",
+            en: "With learned attention weights in both runs, adding position codes lifts top-5 from 15.9% to 19.8% (while keeping positions on and switching from equal to learned weights lifts it from 15.3% to 19.8%). Even though loss looks close (6.13 vs 6.07), word order is needed to rank the right word at the top.",
           },
         },
       ],

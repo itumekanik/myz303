@@ -573,7 +573,7 @@ export const PRACTICE: PracticeSection[] = [
         ],
         answer: 2,
         explain: {
-          tr: R`Sınıf 1 için: \(w_2 + b > 0\) ve \(w_1 + b > 0\); topları \(w_1 + w_2 + 2b > 0\). Sınıf 0 için: \(b \le 0\) ve \(w_1 + w_2 + b \le 0\); topları \(w_1 + w_2 + 2b \le 0\). Aynı sayı hem pozitif hem pozitif olmayan olamaz. Geometrik olarak: aynı sınıftaki köşeler çapraz durur ve tek bir doğru onları ayıramaz.`,
+          tr: R`Sınıf 1 için: \(w_2 + b > 0\) ve \(w_1 + b > 0\); toplamları \(w_1 + w_2 + 2b > 0\). Sınıf 0 için: \(b \le 0\) ve \(w_1 + w_2 + b \le 0\); toplamları \(w_1 + w_2 + 2b \le 0\). Aynı sayı hem pozitif hem pozitif olmayan olamaz. Geometrik olarak: aynı sınıftaki köşeler çapraz durur ve tek bir doğru onları ayıramaz.`,
           en: R`For class 1: \(w_2 + b > 0\) and \(w_1 + b > 0\); their sum is \(w_1 + w_2 + 2b > 0\). For class 0: \(b \le 0\) and \(w_1 + w_2 + b \le 0\); their sum is \(w_1 + w_2 + 2b \le 0\). The same number cannot be both positive and not positive. Geometrically: each class sits on opposite corners, and no single line separates them.`,
         },
       },

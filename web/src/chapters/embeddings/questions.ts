@@ -301,8 +301,8 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
           id: "b-first",
           kind: "choice",
           q: {
-            tr: "Oyuncak derlem: kolon ×6, kolonlar ×4, kolonların ×3, kiriş ×5, kirişler ×4, kirişlerin ×2; her kelime harflerine bölünmüş. BPE'nin ilk birleştirmesi hangisidir?",
-            en: "A toy corpus: kolon ×6, kolonlar ×4, kolonların ×3, kiriş ×5, kirişler ×4, kirişlerin ×2; every word split into its letters. Which is BPE's first merge?",
+            tr: "Oyuncak derlem: kolon ×6, kolonlar ×4, kolonların ×3, kiriş ×5, kirişler ×4, kirişlerin ×2; her kelime harflerine bölünmüş (eşitlikte alfabede önce gelen çift seçilir). BPE'nin ilk birleştirmesi hangisidir?",
+            en: "A toy corpus: kolon ×6, kolonlar ×4, kolonların ×3, kiriş ×5, kirişler ×4, kirişlerin ×2; every word split into its letters (ties break alphabetically). Which is BPE's first merge?",
           },
           options: [
             { text: { tr: "k + o → ko", en: "k + o → ko" } },
@@ -709,8 +709,8 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
           id: "p-pmi",
           kind: "number",
           q: {
-            tr: R`(kolon, kiriş) çifti 60 kez birlikte geçiyor; "kolon" bütün çiftlerde 400, "kiriş" 300 kez; bütün çiftlerin toplamı 2.000.000. \(\mathrm{PMI} = \ln \frac{P(\text{kolon},\,\text{kiriş})}{P(\text{kolon})\,P(\text{kiriş})}\) kaçtır (iki ondalıkla)?`,
-            en: R`The pair (kolon, kiriş) occurs together 60 times; "kolon" occurs 400 times over all pairs, "kiriş" 300 times; all pairs add up to 2,000,000. What is \(\mathrm{PMI} = \ln \frac{P(\text{kolon},\,\text{kiriş})}{P(\text{kolon})\,P(\text{kiriş})}\) (to two decimals)?`,
+            tr: R`(kolon, kiriş) çifti 60 kez birlikte geçiyor; "kolon" bütün çiftlerde 400, "kiriş" 300 kez; bütün çiftlerin toplamı 2.000.000 (yumuşatmasız, \(\alpha = 1\)). \(\mathrm{PMI} = \ln \frac{P(\text{kolon},\,\text{kiriş})}{P(\text{kolon})\,P(\text{kiriş})}\) kaçtır (iki ondalıkla)?`,
+            en: R`The pair (kolon, kiriş) occurs together 60 times; "kolon" occurs 400 times over all pairs, "kiriş" 300 times; all pairs add up to 2,000,000 (unsmoothed, \(\alpha = 1\)). What is \(\mathrm{PMI} = \ln \frac{P(\text{kolon},\,\text{kiriş})}{P(\text{kolon})\,P(\text{kiriş})}\) (to two decimals)?`,
           },
           label: { tr: "PMI =", en: "PMI =" },
           answer: 6.9078,
@@ -1273,7 +1273,7 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
           kind: "model",
           q: {
             tr: "Gömme uzayı sekmesindeki 62 benzetmede beklenen kelimeyi en çok hangi model birinci bulur?",
-            en: "Which model puts the expected word first in the most of the 62 analogies of the Embedding space tab?",
+            en: "Which model puts the expected word first in the largest number of the 62 analogies of the Embedding space tab?",
           },
           options: [
             { tr: "word2vec (tohum 0)", en: "word2vec (seed 0)" },
