@@ -7,4 +7,5 @@
 @import "./learning.css";
 @import "./motion.css";
 @import "../chapters/transformer/architecture.css";
+@import "../chapters/gpt/gpt.css";
 @import "./civil.css";

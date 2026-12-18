@@ -1,0 +1,47 @@
+{
+  "$schema": "../chapter.schema.json",
+  "id": "gpt",
+  "order": 9,
+  "status": "ready",
+  "year": "2018",
+  "short": "GPT",
+  "title": { "tr": "GPT: Mimariden Canlı Eğitime", "en": "GPT: From Architecture to Live Training" },
+  "sub": {
+    "tr": "Attention Is All You Need'den sonraki-token eğitimine",
+    "en": "From Attention Is All You Need to next-token training"
+  },
+  "route": {
+    "motion": {
+      "tab": "theory",
+      "section": "gp-surgery",
+      "title": {
+        "tr": "2017 Transformer'dan GPT'ye dönüşümü izle",
+        "en": "Watch the 2017 Transformer morph into GPT"
+      }
+    },
+    "question": {
+      "tr": "Attention Is All You Need mimarisinden hangi parçalar çıkarılınca GPT oluşur ve sonraki token canlı eğitimde nasıl öğrenilir?",
+      "en": "Which pieces are removed from Attention Is All You Need to form GPT, and how does live next-token training work?"
+    },
+    "task": {
+      "tr": "Mimari Dönüşüm şemasında 5 adımı oynatın, ardından Eğitim sekmesinde küçük GPT'yi canlı eğitirken ağın tüm katmanlarındaki ağırlık, aktivasyon ve gradyan akışını izleyin.",
+      "en": "Play all 5 steps in the Architecture Surgery diagram, then train the mini-GPT live in the Training tab while watching weights, activations and gradients across the whole network."
+    },
+    "takeaway": {
+      "tr": "GPT tek bir ileri geçişte kaç sonraki-token kaybı hesaplar ve neden kodlayıcıya ihtiyaç duymaz?",
+      "en": "How many next-token losses does GPT compute in one forward pass, and why does it need no encoder?"
+    },
+    "answer": {
+      "tr": "GPT, 2017 Transformer'ından Kodlayıcı (Encoder) yığınını ve Çapraz Dikkati (Cross-Attention) çıkararak tek akışlı nedensel bir Kod Çözücü (Decoder-only) bırakır. Nedensel maske her t konumunun yalnız ≤ t konumlarını görmesini sağladığından, T uzunluğundaki dizide tüm T sonraki-token tahminleri ve kayıpları tek bir paralel ileri geçişte hesaplanır.",
+      "en": "GPT removes the Encoder stack and Cross-Attention from the 2017 Transformer, leaving a single-stream causal Decoder-only stack. Because the causal mask restricts each position t to ≤ t, all T next-token predictions and losses are computed simultaneously in one parallel forward pass."
+    },
+    "practice": "gpq-arch",
+    "tab": "train",
+    "section": "gp-studio"
+  },
+  "page": {
+    "title": { "tr": "GPT: Mimari ve Canlı Eğitim", "en": "GPT: Architecture and Live Training" },
+    "brand": { "tr": "GPT", "en": "GPT" },
+    "tabs": ["theory", "train", "math", "practice"]
+  }
+}

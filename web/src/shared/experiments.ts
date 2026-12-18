@@ -93,6 +93,20 @@ const experiments: Catalog = {
     vit: [both("MNIST / çizim", "MNIST / drawing"), both("Hazır ViT", "Bundled ViT"), web, both("Rakam", "Digit")],
     inside: [text, gpt, web, head],
   },
+  gpt: {
+    theory: [
+      both("2017 şeması ve örnek cümleler", "2017 blueprint & worked sentences"),
+      both("Animasyonlu GPT dönüşümü", "Animated GPT morph"),
+      web,
+      both("Mimari adımı", "Morph step"),
+    ],
+    train: [
+      both("İnşaat / kalıp / özel metin", "Civil / pattern / custom text"),
+      both("Canlı Float64 mini-GPT", "Live Float64 mini-GPT"),
+      web,
+      both("Blok, başlık, Pre/Post-LN", "Blocks, heads, Pre/Post-LN"),
+    ],
+  },
   retrieval: {
     play: [
       both("Kurgu kayıtlar ve ders sözlüğü", "Fictional records and course glossary"),

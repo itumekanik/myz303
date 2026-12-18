@@ -2017,7 +2017,11 @@ export const GLOSSARY = {
       en: "Generative Pre-trained Transformer: a decoder-only Transformer with a [[causal-mask|causal mask]]; it is trained to predict the next token at every place of a text and writes by making that prediction again and again. GPT (2018), GPT-2 (2019, up to 1.5 billion parameters), GPT-3 (2020, 175 billion).",
     },
     see: ["language-model", "encoder-decoder"],
-    link: [{ chapter: "transformer", tab: "theory", section: "gt-next" }, { chapter: "transformer", tab: "generate" }],
+    link: [
+      { chapter: "gpt", tab: "theory", section: "gp-surgery" },
+      { chapter: "gpt", tab: "train" },
+      { chapter: "transformer", tab: "generate" },
+    ],
   },
   "feed-forward": {
     group: "transformer",
@@ -2258,8 +2262,8 @@ export const GLOSSARY = {
       en: "An architecture that shifts a language model from closed-book recall to open-book answering: relevant passages are retrieved from a document collection and placed in the model's context before generation (Lewis et al. 2020). Weights stay fixed, so new or project-specific records (such as the K-17 slip) work without retraining. Retrieval quality and answer support are checked separately.",
     },
     model: {
-      tr: "9. bölümde aynı 1,07 M parametreli GPT'yi kaynaksız, aramayla bulunan pasajla ve doğrudan doğru pasajla karşılaştırırız.",
-      en: "Chapter 9 compares the same 1.07M-parameter GPT with no source, with retrieved passages, and with the known relevant passage.",
+      tr: "RAG bölümünde aynı 1,07 M parametreli GPT'yi kaynaksız, aramayla bulunan pasajla ve doğrudan doğru pasajla karşılaştırırız.",
+      en: "The RAG chapter compares the same 1.07M-parameter GPT with no source, with retrieved passages, and with the known relevant passage.",
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["retrieval-k", "context-window", "hallucination", "chunking", "grounding"],

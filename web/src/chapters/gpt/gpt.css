@@ -1,0 +1,1053 @@
+/* Dedicated styles & animations for Chapter 9 (GPT: Architecture Surgery + Live Training Studio) */
+
+/* =====================================================================
+ * 1. Architecture Surgery SVG (Attention Is All You Need -> GPT)
+ * ===================================================================== */
+.gp-stage-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.gp-arch-stage {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2, var(--surface));
+  padding: 8px;
+  overflow: hidden;
+  margin: 10px 0;
+}
+
+.gp-arch-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  max-height: 430px;
+}
+
+.gp-tower {
+  transition:
+    opacity 0.45s ease,
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gp-encoder.state-removing {
+  opacity: 0.48;
+}
+.gp-encoder.state-removed {
+  opacity: 0.08;
+  pointer-events: none;
+}
+
+.gp-bridge {
+  transition: opacity 0.45s ease;
+}
+.gp-bridge.state-dangling {
+  opacity: 0.55;
+}
+.gp-bridge.state-removing {
+  opacity: 0.45;
+}
+.gp-bridge.state-removed {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gp-sub-removing {
+  opacity: 0.42;
+}
+
+.gp-frame {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 1.6;
+  stroke-dasharray: 5 4;
+}
+.gp-frame-gpt {
+  stroke: var(--series-1);
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+
+.gp-stack-ghost {
+  fill: var(--surface);
+  stroke: var(--series-1);
+  stroke-width: 1.4;
+}
+.gp-ghost-1 {
+  opacity: 0.45;
+}
+.gp-ghost-2 {
+  opacity: 0.22;
+}
+
+.gp-tower-title {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--text-2);
+  letter-spacing: 0.02em;
+}
+.gp-svg-badge rect {
+  fill: var(--accent-soft, rgba(42, 120, 214, 0.12));
+  stroke: var(--series-1);
+  stroke-width: 1;
+}
+.gp-svg-badge-text {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--series-1);
+}
+
+.gp-box rect {
+  stroke-width: 1.4;
+  transition:
+    fill 0.3s ease,
+    stroke 0.3s ease;
+}
+.gp-io rect {
+  fill: var(--surface-2, #f4f6f8);
+  stroke: var(--border);
+}
+.gp-emb rect {
+  fill: color-mix(in srgb, var(--series-1) 12%, var(--surface));
+  stroke: var(--series-1);
+}
+.gp-attn rect {
+  fill: color-mix(in srgb, var(--series-1) 18%, var(--surface));
+  stroke: var(--series-1);
+}
+.gp-cross rect {
+  fill: color-mix(in srgb, var(--series-2) 18%, var(--surface));
+  stroke: var(--series-2);
+}
+.gp-ffn rect {
+  fill: color-mix(in srgb, var(--series-3) 16%, var(--surface));
+  stroke: var(--series-3);
+}
+.gp-norm rect {
+  fill: var(--surface);
+  stroke: var(--muted, var(--border));
+}
+.gp-norm-pre rect {
+  stroke: var(--series-1);
+  stroke-dasharray: 3 2;
+}
+.gp-head rect {
+  fill: color-mix(in srgb, var(--series-2) 14%, var(--surface));
+  stroke: var(--series-2);
+}
+.gp-removed-pill rect {
+  fill: color-mix(in srgb, var(--critical) 14%, var(--surface));
+  stroke: var(--critical);
+  stroke-width: 1.8;
+}
+
+.gp-box-title {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--text);
+}
+.gp-box-sub {
+  font-size: 9.5px;
+  fill: var(--text-2);
+}
+
+.gp-wire {
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 1.5;
+}
+.gp-wire-res {
+  fill: none;
+  stroke: var(--muted, var(--border));
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+}
+.gp-wire-accent {
+  fill: none;
+  stroke: var(--series-1);
+  stroke-width: 2;
+}
+.gp-wire-cut {
+  fill: none;
+  stroke: var(--critical);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+.gp-wire-tie {
+  fill: none;
+  stroke: var(--series-3);
+  stroke-width: 1.7;
+  stroke-dasharray: 5 4;
+}
+.gp-highway {
+  fill: none;
+  stroke: var(--series-1);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+}
+.gp-highway-label {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--series-1);
+}
+.gp-plus-node {
+  fill: var(--surface);
+  stroke: var(--series-1);
+  stroke-width: 1.8;
+}
+.gp-plus-text {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--series-1);
+}
+
+.gp-kv-pill,
+.gp-tie-pill {
+  fill: var(--surface);
+  stroke: var(--series-2);
+  stroke-width: 1.2;
+}
+.gp-tie-pill {
+  stroke: var(--series-3);
+}
+.gp-kv-text {
+  font-size: 10.5px;
+  font-weight: 700;
+  fill: var(--series-2);
+}
+.gp-tie-text {
+  font-size: 10px;
+  font-weight: 700;
+  fill: var(--series-3);
+}
+.gp-tie-sub {
+  font-size: 8.5px;
+  fill: var(--text-2);
+}
+
+.gp-cut-line {
+  stroke: var(--critical);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+.gp-arr-ink {
+  fill: var(--text-2);
+}
+.gp-arr-accent {
+  fill: var(--series-1);
+}
+.gp-arr-cut {
+  fill: var(--critical);
+}
+.gp-arr-tie {
+  fill: var(--series-3);
+}
+
+.gp-flow {
+  stroke-dasharray: 8 5;
+  animation: gpDashFlow 1.2s linear 2;
+}
+.gp-playing .gp-flow {
+  animation: gpDashFlow 1.2s linear infinite;
+}
+@keyframes gpDashFlow {
+  from {
+    stroke-dashoffset: 26;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.gp-stage-note {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  margin-top: 8px;
+}
+.gp-stage-note p {
+  margin: 6px 0 8px;
+  font-size: 0.92rem;
+}
+.gp-stage-diff {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gp-diff-pill {
+  font-size: 0.8rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+.gp-diff-pill.kept {
+  background: color-mix(in srgb, var(--series-3) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--series-3) 40%, var(--border));
+}
+.gp-diff-pill.changed {
+  background: color-mix(in srgb, var(--series-2) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--series-2) 40%, var(--border));
+}
+.gp-gen-wrap {
+  margin-top: 10px;
+}
+
+/* =====================================================================
+ * 2. Theory Demos (Causal Shift, 6-Phase Loop, Pre-LN, Lifecycle, KV)
+ * ===================================================================== */
+.gp-shift-grid {
+  display: grid;
+  grid-template-columns: auto repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+  margin: 10px 0;
+  overflow-x: auto;
+}
+.gp-shift-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-2);
+  padding-right: 4px;
+  white-space: nowrap;
+}
+.gp-shift-idx {
+  font-size: 0.76rem;
+  text-align: center;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.gp-shift-idx.active {
+  color: var(--series-1);
+  font-weight: 700;
+}
+.gp-tok-past {
+  background: color-mix(in srgb, var(--series-1) 14%, var(--surface)) !important;
+  border-color: color-mix(in srgb, var(--series-1) 45%, var(--border)) !important;
+}
+.gp-tok-future,
+.gp-tok-dim {
+  opacity: 0.45;
+}
+.gp-tok-target {
+  background: color-mix(in srgb, var(--series-2) 18%, var(--surface)) !important;
+  border-color: var(--series-2) !important;
+  font-weight: 700;
+}
+.gp-tok-hit {
+  background: color-mix(in srgb, var(--series-3) 18%, var(--surface)) !important;
+  border-color: var(--series-3) !important;
+  font-weight: 700;
+}
+
+.gp-mask-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  margin: 8px 0;
+}
+.gp-mask-table th,
+.gp-mask-table td {
+  border: 1px solid var(--border);
+  padding: 5px 6px;
+  text-align: center;
+}
+.gp-mask-table th.open {
+  color: var(--series-1);
+}
+.gp-mask-table th.closed {
+  opacity: 0.45;
+}
+.gp-mask-cell.allowed {
+  background: color-mix(in srgb, var(--series-1) 12%, var(--surface));
+  color: var(--series-1);
+  font-weight: 700;
+}
+.gp-mask-cell.allowed.focus {
+  background: color-mix(in srgb, var(--series-1) 30%, var(--surface));
+}
+.gp-mask-cell.masked {
+  background: var(--surface-2, rgba(0, 0, 0, 0.04));
+  color: var(--text-2);
+  opacity: 0.55;
+}
+.gp-mask-table tr.active-row th {
+  background: color-mix(in srgb, var(--series-1) 12%, var(--surface));
+  color: var(--series-1);
+}
+
+.gp-phase-track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.gp-phase-chip {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.gp-phase-chip.active {
+  border-color: var(--series-1);
+  background: color-mix(in srgb, var(--series-1) 18%, var(--surface));
+  color: var(--text);
+}
+.gp-phase-chip.dir-loss.active {
+  border-color: var(--series-2);
+  background: color-mix(in srgb, var(--series-2) 18%, var(--surface));
+}
+.gp-phase-chip.dir-bwd.active {
+  border-color: var(--critical);
+  background: color-mix(in srgb, var(--critical) 16%, var(--surface));
+}
+.gp-phase-chip.dir-opt.active {
+  border-color: var(--series-3);
+  background: color-mix(in srgb, var(--series-3) 16%, var(--surface));
+}
+
+.gp-phase-card {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border-left: 4px solid var(--series-1);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  margin: 8px 0;
+}
+.gp-phase-card.dir-loss {
+  border-left-color: var(--series-2);
+}
+.gp-phase-card.dir-bwd {
+  border-left-color: var(--critical);
+}
+.gp-phase-card.dir-opt {
+  border-left-color: var(--series-3);
+}
+.gp-phase-formula {
+  display: block;
+  margin: 5px 0;
+  font-size: 0.82rem;
+  color: var(--series-1);
+  word-break: break-word;
+}
+
+.gp-tug-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0;
+}
+.gp-tug-row {
+  display: grid;
+  grid-template-columns: 76px 1fr 44px 74px;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.84rem;
+}
+.gp-tug-row.is-target .gp-tug-tok {
+  font-weight: 700;
+  color: var(--series-3);
+}
+.gp-fill-good {
+  background: var(--series-3) !important;
+}
+.gp-fill-grad {
+  background: var(--series-2) !important;
+}
+.gp-tug-grad {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  text-align: right;
+  color: var(--text-2);
+}
+.gp-tug-grad.push-up {
+  color: var(--series-3);
+  font-weight: 700;
+}
+.gp-tug-grad.push-down {
+  color: var(--critical);
+}
+
+.gp-preln-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+.gp-preln-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--surface);
+}
+.gp-preln-card.is-pre {
+  border-color: color-mix(in srgb, var(--series-3) 50%, var(--border));
+}
+.gp-preln-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.gp-preln-meter {
+  display: grid;
+  grid-template-columns: 1fr 48px;
+  gap: 8px;
+  align-items: center;
+}
+.gp-preln-card.is-pre .eb-bar-fill {
+  background: var(--series-3);
+}
+.gp-preln-card.is-post .eb-bar-fill {
+  background: var(--series-2);
+}
+
+.gp-life-meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  margin: 10px 0;
+  font-size: 0.88rem;
+}
+.gp-life-meta dt {
+  font-weight: 700;
+  color: var(--text-2);
+}
+.gp-life-meta dd {
+  margin: 0;
+}
+.gp-life-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
+}
+.gp-life-msg {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.gp-life-msg.model {
+  border-color: color-mix(in srgb, var(--series-1) 45%, var(--border));
+  background: color-mix(in srgb, var(--series-1) 6%, var(--surface));
+}
+.gp-role {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.gp-life-msg p {
+  margin: 4px 0 0;
+  white-space: pre-line;
+  font-size: 0.9rem;
+}
+
+.gp-kv-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 10px 0;
+  overflow-x: auto;
+}
+.gp-kv-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gp-kv-step {
+  width: 34px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-2);
+  flex: none;
+}
+.gp-kv-cells {
+  display: flex;
+  gap: 4px;
+}
+.gp-kv-cell {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+.gp-kv-cell.fresh {
+  background: color-mix(in srgb, var(--series-2) 20%, var(--surface));
+  border-color: var(--series-2);
+}
+.gp-kv-cell.cached {
+  background: color-mix(in srgb, var(--series-3) 16%, var(--surface));
+  border-color: var(--series-3);
+}
+
+/* =====================================================================
+ * 3. Live GPT Training Studio (#gp-studio)
+ * ===================================================================== */
+#gp-studio-app {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+#gp-studio-app > .card,
+.gp-xray-split > *,
+.gp-bottom-grid > *,
+.gp-attn-grid > * {
+  min-width: 0;
+}
+#gp-studio-app .seg {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+#gp-studio-app select.eb-input,
+#gp-studio-app .eb-field {
+  max-width: 100%;
+  min-width: 0;
+}
+#gp-studio-app .eb-field {
+  flex-wrap: wrap;
+}
+
+.gp-transport {
+  margin: 10px 0;
+}
+.gp-config-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 8px 0 12px;
+  align-items: center;
+}
+.gp-custom-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+  max-width: 560px;
+}
+.gp-custom-ta {
+  width: 100%;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.gp-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.gp-kpi {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: var(--surface-2, var(--surface));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gp-kpi.good {
+  border-color: var(--series-3);
+  background: color-mix(in srgb, var(--series-3) 10%, var(--surface));
+}
+.gp-kpi.warn {
+  border-color: var(--series-2);
+  background: color-mix(in srgb, var(--series-2) 10%, var(--surface));
+}
+.gp-kpi-label {
+  font-size: 0.74rem;
+  color: var(--text-2);
+}
+.gp-kpi-val {
+  font-size: 1.02rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-phase-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2, var(--surface));
+  margin: 8px 0 12px;
+}
+.gp-phase-tag {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--series-1) 18%, var(--surface));
+  color: var(--series-1);
+}
+.gp-phase-banner.phase-loss .gp-phase-tag {
+  background: color-mix(in srgb, var(--series-2) 20%, var(--surface));
+  color: var(--series-2);
+}
+.gp-phase-banner.phase-backprop .gp-phase-tag {
+  background: color-mix(in srgb, var(--critical) 18%, var(--surface));
+  color: var(--critical);
+}
+.gp-phase-banner.phase-update .gp-phase-tag {
+  background: color-mix(in srgb, var(--series-3) 20%, var(--surface));
+  color: var(--series-3);
+}
+.gp-phase-desc {
+  font-size: 0.88rem;
+  color: var(--text-2);
+}
+
+.gp-xray-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(240px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.gp-svg-host {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2, var(--surface));
+  padding: 8px;
+}
+.gp-live-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.gpl-block-frame {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 4;
+}
+.gpl-block-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  fill: var(--text-2);
+}
+.gpl-highway {
+  fill: none;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-dasharray: 9 5;
+}
+.gp-live-svg:not(.phase-idle) .gpl-highway {
+  animation: gpDashFlow 1.2s linear 2;
+}
+.gpl-highway.is-fwd {
+  stroke: var(--series-1);
+}
+.gpl-highway.is-bwd {
+  stroke: var(--critical);
+  animation-direction: reverse;
+}
+.gpl-highway.is-upd {
+  stroke: var(--series-3);
+}
+.gpl-bwd-lane {
+  fill: none;
+  stroke: var(--critical);
+  stroke-width: 2;
+  opacity: 0.28;
+  stroke-dasharray: 6 5;
+}
+.gpl-bwd-lane.active {
+  opacity: 0.95;
+  stroke-width: 3;
+  animation: gpDashFlow 0.9s linear 3;
+}
+.gpl-bwd-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--critical);
+}
+.gpl-side-lbl {
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: var(--series-1);
+}
+.gpl-arr-fwd {
+  fill: var(--series-1);
+}
+.gpl-arr-bwd {
+  fill: var(--critical);
+}
+.gpl-tap {
+  stroke: var(--series-1);
+  stroke-width: 1.6;
+}
+.gpl-plus {
+  fill: var(--surface);
+  stroke: var(--series-1);
+  stroke-width: 1.5;
+}
+.gpl-plus-t {
+  font-size: 10px;
+  font-weight: 700;
+  fill: var(--series-1);
+}
+
+.gpl-node {
+  cursor: pointer;
+  outline: none;
+}
+.gpl-node-bg {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 1.5;
+  transition:
+    stroke 0.25s ease,
+    fill 0.25s ease,
+    stroke-width 0.25s ease;
+}
+.gpl-node.kind-attn .gpl-node-bg {
+  fill: color-mix(in srgb, var(--series-1) 10%, var(--surface));
+  stroke: color-mix(in srgb, var(--series-1) 55%, var(--border));
+}
+.gpl-node.kind-ffn .gpl-node-bg {
+  fill: color-mix(in srgb, var(--series-3) 10%, var(--surface));
+  stroke: color-mix(in srgb, var(--series-3) 55%, var(--border));
+}
+.gpl-node.kind-head .gpl-node-bg {
+  fill: color-mix(in srgb, var(--series-2) 10%, var(--surface));
+  stroke: color-mix(in srgb, var(--series-2) 55%, var(--border));
+}
+.gpl-node.selected .gpl-node-bg,
+.gpl-node:focus-visible .gpl-node-bg {
+  stroke: var(--series-1);
+  stroke-width: 2.6;
+}
+.gpl-node.phase-lit .gpl-node-bg {
+  stroke: var(--series-2);
+  stroke-width: 2.8;
+}
+.gpl-node-title {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--text);
+}
+.gpl-node-sub {
+  font-size: 9.5px;
+  fill: var(--text-2);
+}
+.gpl-node-metric {
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.gpl-node-metric-sub {
+  font-size: 9px;
+  fill: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.gpl-heat-grad {
+  fill: var(--series-2);
+}
+.gpl-heat-upd {
+  fill: var(--series-3);
+}
+.gpl-io-footer {
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: var(--text-2);
+}
+
+.gp-inspector {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--surface);
+}
+.gp-inspector h4 {
+  margin: 4px 0 10px;
+}
+.gp-insp-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 10px;
+  font-size: 0.86rem;
+  margin: 0 0 12px;
+}
+.gp-insp-grid dt {
+  color: var(--text-2);
+}
+.gp-insp-grid dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.gp-w-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.gp-w-canvas {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  max-width: 100%;
+  height: auto !important;
+}
+
+.gp-card-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.gp-card-head-row h3 {
+  margin: 0;
+}
+
+.gp-pred-table .gp-hit-row {
+  background: color-mix(in srgb, var(--series-3) 8%, transparent);
+}
+.gp-prefix-cell {
+  font-size: 0.84rem;
+  color: var(--text-2);
+}
+.gp-prob-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.gp-top3-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.gp-mini-cand {
+  font-size: 0.76rem;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  white-space: nowrap;
+}
+.gp-mini-cand.is-right {
+  border-color: var(--series-3);
+  background: color-mix(in srgb, var(--series-3) 14%, var(--surface));
+  font-weight: 700;
+}
+
+.gp-attn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.gp-attn-tile {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--surface-2, var(--surface));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.gp-attn-canvas {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  max-width: 100%;
+  height: auto !important;
+}
+.gp-attn-axis {
+  font-size: 0.72rem;
+  color: var(--text-2);
+  text-align: center;
+  word-break: break-word;
+}
+
+.gp-bottom-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px;
+}
+.gp-grad-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.gp-grad-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 130px) 1fr 48px;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.8rem;
+}
+.gp-grad-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gp-stream-title {
+  margin-top: 12px;
+}
+.gp-stream-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.gp-stream-pill {
+  font-size: 0.75rem;
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2, var(--surface));
+  font-variant-numeric: tabular-nums;
+}
+.gp-gen-out {
+  margin: 10px 0;
+}
+
+@media (max-width: 820px) {
+  .gp-xray-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .gp-tug-row {
+    grid-template-columns: 62px 1fr 38px 62px;
+    gap: 5px;
+    font-size: 0.78rem;
+  }
+  .gp-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gp-flow,
+  .gpl-highway,
+  .gpl-bwd-lane.active {
+    animation: none;
+  }
+  .gp-tower,
+  .gp-bridge {
+    transition: none;
+  }
+}

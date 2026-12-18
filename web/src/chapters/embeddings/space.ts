@@ -686,8 +686,8 @@ function searchCard(): HTMLElement {
       "p",
       { class: "sub" },
       T({
-        tr: "Bir arama sonucu soruya yakın görünebilir. Cevabın hangi cümleye dayandığını Bölüm 9’daki deneyde sınayın:",
-        en: "A search result can look relevant to the question. Test which sentence actually supports the answer in Chapter 9’s lab:",
+        tr: "Bir arama sonucu soruya yakın görünebilir. Cevabın hangi cümleye dayandığını RAG bölümündeki deneyde sınayın:",
+        en: "A search result can look relevant to the question. Test which sentence actually supports the answer in the RAG lab:",
       }),
       " ",
       h("a", { href: "retrieval.html#deneme", text: T({ tr: "RAG laboratuvarı", en: "RAG lab" }) }),

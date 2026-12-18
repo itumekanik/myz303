@@ -1,0 +1,98 @@
+import { expect, open, overflows, test } from "./fixtures";
+
+test.describe("chapter 9: dedicated GPT", () => {
+  test("theory: architecture surgery morphs 2017 Transformer to GPT and all 6 sections render cleanly", async ({ page, errors }) => {
+    await open(page, "gpt.html");
+    await expect(page).toHaveTitle("GPT: Mimari ve Canlı Eğitim · Bölüm 9");
+    await expect(page.locator("#tab-theory")).toHaveAttribute("aria-selected", "true");
+    for (const id of ["gp-intro", "gp-surgery", "gp-causal", "gp-pipeline", "gp-preln", "gp-lifecycle", "gp-kvcache", "gp-recap"]) {
+      await expect(page.locator(`#${id}`)).toBeVisible();
+    }
+    await expect(page.locator("#panel-theory .katex").first()).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    // Step through the 5-stage Attention Is All You Need -> GPT architecture morph
+    const surgery = page.locator("#gp-surgery");
+    await expect(surgery.locator(".gp-stage-note")).toContainText("Attention Is All You Need (2017)");
+    await surgery.getByRole("tab", { name: /2\. Kodlayıcıyı çıkar/ }).click();
+    await expect(surgery.locator(".gp-stage-note")).toContainText("Kodlayıcı (Encoder) kulesi çıkarılır");
+    await surgery.getByRole("tab", { name: /5\. N× Yığ/ }).click();
+    await expect(surgery.locator(".gp-stage-note")).toContainText("N× Özdeş Bloklu GPT");
+    await expect(surgery.locator("table")).toContainText("GPT-3 (2020)");
+
+    // Switch language to English and verify morph stage & demos translate
+    await page.locator('#lang-switch [data-lang="en"]').click();
+    await expect(surgery.locator(".gp-stage-note")).toContainText("Result: N× Stacked GPT");
+    await expect(page.locator("#gp-intro")).toContainText("Attention Is All You Need");
+    expect(await overflows(page)).toBe(false);
+    void errors;
+  });
+
+  test("training studio: live mini-GPT trains in Float64, exposes whole-network state, slow-mo phases and module X-ray", async ({
+    page,
+    errors,
+  }) => {
+    test.setTimeout(60_000);
+    await open(page, "gpt.html#egitim");
+    await expect(page.locator("#tab-train")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#gp-kpis")).toContainText("Adım0");
+    await expect(page.locator(".gp-live-svg")).toBeVisible();
+    await expect(page.locator("#gp-pred-table tbody tr")).toHaveCount(6);
+    await expect(page.locator(".gp-attn-canvas")).toHaveCount(4); // 2 layers × 2 heads
+
+    // Click a module inside the whole-network SVG to inspect its live weight matrix
+    await page.locator(".gp-live-svg .gpl-node.kind-ffn").first().click();
+    await expect(page.locator("#gp-inspector h4")).toContainText("FFN (GELU)");
+
+    // Execute real Float64 training steps and confirm loss drops and gradients populate
+    const initialLossText = await page.locator("#gp-kpis .gp-kpi").nth(1).locator(".gp-kpi-val").innerText();
+    const initialLoss = Number(initialLossText.replace(",", "."));
+    for (let i = 0; i < 6; i++) {
+      await page.locator("#gp-step").click();
+    }
+    await expect(page.locator("#gp-kpis")).toContainText("Adım6");
+    const afterLossText = await page.locator("#gp-kpis .gp-kpi").nth(1).locator(".gp-kpi-val").innerText();
+    const afterLoss = Number(afterLossText.replace(",", "."));
+    expect(afterLoss).toBeLessThan(initialLoss);
+
+    // Trigger slow-motion 6-phase animation
+    await page.locator("#gp-slow").click();
+    await expect(page.locator("#gp-phase-banner")).toContainText("FAZ 1/6");
+    await page.locator("#gp-slow").click(); // stop slow-mo cleanly
+
+    // Toggle to Post-LN and 1 block cleanly
+    await page.locator("#gp-studio").getByRole("button", { name: "Post-LN (GPT-1)" }).click();
+    await expect(page.locator("#gp-kpis")).toContainText("Adım0");
+    expect(await overflows(page)).toBe(false);
+    void errors;
+  });
+
+  test("math and practice tabs render derivations, widgets and live experiments cleanly", async ({ page, errors }) => {
+    await open(page, "gpt.html#matematik");
+    await expect(page.locator("#gpm-toc li")).toHaveCount(6);
+    await expect(page.locator("#panel-math .katex").first()).toBeVisible();
+    await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await open(page, "gpt.html#alistirma");
+    await expect(page.locator("#px-toc li")).toHaveCount(4);
+    const exp = page.locator("#exercise-gp-exp-converge");
+    await exp.locator('input[type="radio"]').first().check();
+    await exp.getByRole("button", { name: "Tahmini sına" }).click();
+    await expect(exp).toContainText("Gerçek sonuç (50 adım", { timeout: 20_000 });
+    void errors;
+  });
+
+  test("fits a phone (375px): every tab has zero horizontal overflow in both languages", async ({ page, errors }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    for (const hash of ["#teori", "#egitim", "#matematik", "#alistirma"]) {
+      await open(page, `gpt.html${hash}`);
+      expect(await overflows(page)).toBe(false);
+    }
+    await page.locator('#lang-switch [data-lang="en"]').click();
+    for (const hash of ["#teori", "#egitim", "#matematik", "#alistirma"]) {
+      await open(page, `gpt.html${hash}`);
+      expect(await overflows(page)).toBe(false);
+    }
+    void errors;
+  });
+});

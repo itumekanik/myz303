@@ -19,7 +19,7 @@ test("the two inputs demonstrate all four AND and XOR targets", async ({ page, e
   void errors;
 });
 
-for (const chapter of ["perceptron", "mlp", "cnn", "yolo", "rnn", "embeddings", "attention", "transformer", "retrieval"]) {
+for (const chapter of ["perceptron", "mlp", "cnn", "yolo", "rnn", "embeddings", "attention", "transformer", "gpt", "retrieval"]) {
   test(`lesson motion: ${chapter} opens its demonstration from the introduction`, async ({ page, errors }) => {
     test.setTimeout(60000);
     await page.emulateMedia({ reducedMotion: "reduce" });

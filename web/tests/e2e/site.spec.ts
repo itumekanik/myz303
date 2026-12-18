@@ -27,7 +27,7 @@ const CHAPTERS = [
 test.describe("start page", () => {
   test("lists the learning path and links every chapter", async ({ page, errors }) => {
     await open(page, "index.html");
-    await expect(page.locator("a.lp-chapter")).toHaveCount(9);
+    await expect(page.locator("a.lp-chapter")).toHaveCount(10);
     await expect(page.locator("a.lp-chapter").first()).toHaveAttribute("href", "perceptron.html");
     await expect(page.locator("a.lp-chapter").last()).toHaveAttribute("href", "retrieval.html");
     await expect(page.locator(".lp-chapter.soon")).toHaveCount(0); // every chapter is ready
@@ -147,7 +147,7 @@ for (const c of CHAPTERS) {
       await page.locator("#chapter-btn").click();
       const menu = page.locator("#chapter-menu");
       await expect(menu).toBeVisible();
-      await expect(menu.locator(".chm-item")).toHaveCount(9);
+      await expect(menu.locator(".chm-item")).toHaveCount(10);
       await expect(menu.locator(".chm-item.soon")).toHaveCount(0); // every chapter is ready
       const other = CHAPTERS.find((o) => o.id !== c.id)!;
       await expect(menu.getByRole("link", { name: "Home page" })).toHaveAttribute("href", "index.html");
@@ -552,6 +552,19 @@ test("attention → transformer: the next-chapter card opens chapter 8's theory"
   await page.locator("#a-recap a.pc-next").click();
   await expect(page).toHaveURL(/transformer\.html#teori$/);
   await expect(page.locator("#gt-intro")).toBeVisible({ timeout: 15_000 });
+  void errors;
+});
+
+test("transformer → gpt → retrieval: next-chapter cards step through chapter 9 and chapter 10", async ({ page, errors }) => {
+  await open(page, "transformer.html#teori/gt-recap");
+  await expect(page.locator("#gt-recap a.pc-next")).toContainText("9 · GPT");
+  await page.locator("#gt-recap a.pc-next").click();
+  await expect(page).toHaveURL(/gpt\.html#teori$/);
+  await expect(page.locator("#gp-intro")).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator("#gp-recap a.pc-next")).toContainText("10 · Kaynak bulma");
+  await page.locator("#gp-recap a.pc-next").click();
+  await expect(page).toHaveURL(/retrieval\.html#teori$/);
+  await expect(page.locator("#rr-intro")).toBeVisible({ timeout: 15_000 });
   void errors;
 });
 

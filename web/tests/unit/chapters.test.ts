@@ -23,11 +23,11 @@ describe("chapter discovery (scripts/chapters.mjs)", () => {
     const chapters = loadChapters(join(here, "../../src/chapters"));
     assert.deepEqual(
       chapters.map((c) => c.id),
-      ["perceptron", "mlp", "cnn", "yolo", "rnn", "embeddings", "attention", "transformer", "retrieval"],
+      ["perceptron", "mlp", "cnn", "yolo", "rnn", "embeddings", "attention", "transformer", "gpt", "retrieval"],
     );
     assert.deepEqual(
       chapters.map((c) => c.number),
-      [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
     );
     assert.deepEqual(
       chapters.map((c) => c.url),
@@ -40,6 +40,7 @@ describe("chapter discovery (scripts/chapters.mjs)", () => {
         "embeddings.html",
         "attention.html",
         "transformer.html",
+        "gpt.html",
         "retrieval.html",
       ],
     );

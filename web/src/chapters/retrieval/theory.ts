@@ -33,8 +33,8 @@ const INTRO = {
       en: R`[[rag|<b>RAG</b> (retrieval-augmented generation)]] first searches an external document index for relevant passages and then supplies them alongside the question (<a href="https://arxiv.org/abs/2005.11401">Original paper</a>, Lewis et al., 2020). The model weights stay fixed; what changes is the [[prompt|prompt]] text visible while writing the answer. The index can use word weights ([[tf-idf|TF-IDF]]) or encoder embeddings (<a href="transformer.html#teori/gt-family">Encoders and decoders</a>).`,
     },
     {
-      tr: R`Bu bölüm 9 bölümlük yolun kapanışıdır. Önce aşağıdaki 6 kısımda RAG'ın nasıl çalıştığını ve nerede kırılabileceğini kavrayın; sonra <b>Deneme alanı</b>nda K-17 kayıtları ve inşaat sözlüğü üzerinde bizzat sınayın.`,
-      en: R`This chapter closes the nine-chapter path. Read the 6 sections below to understand how RAG works and where it can fail, then test every mechanism live on the K-17 records and the civil engineering glossary in the <b>Playground</b>.`,
+      tr: R`Bu bölüm öğrenme yolunun kapanışıdır. Önce aşağıdaki 6 kısımda RAG'ın nasıl çalıştığını ve nerede kırılabileceğini kavrayın; sonra <b>Deneme alanı</b>nda K-17 kayıtları ve inşaat sözlüğü üzerinde bizzat sınayın.`,
+      en: R`This chapter closes the learning path. Read the 6 sections below to understand how RAG works and where it can fail, then test every mechanism live on the K-17 records and the civil engineering glossary in the <b>Playground</b>.`,
     },
   ],
   compare: {
@@ -220,6 +220,12 @@ const CAPSTONE: { n: string; id: string; title: Text; idea: Text }[] = [
   },
   {
     n: "9",
+    id: "gpt",
+    title: { tr: "GPT", en: "GPT" },
+    idea: { tr: "2017 → Decoder-only dönüşüm & canlı eğitim", en: "2017 → Decoder-only morph & live training" },
+  },
+  {
+    n: "10",
     id: "retrieval",
     title: { tr: "RAG", en: "RAG" },
     idea: { tr: "Açık kitap arama, dayanak ve doğrulama", en: "Open-book search, grounding & verification" },
@@ -729,13 +735,13 @@ export function buildRetrievalTheory(panel: HTMLElement): void {
     h(
       "div",
       { class: "t-intro-text" },
-      h("h2", { text: T({ tr: "9 bölümlük yolculuğun özeti ve kendinizi sınayın", en: "Nine-chapter synthesis and self-check" }) }),
+      h("h2", { text: T({ tr: "Tüm öğrenme yolunun özeti ve kendinizi sınayın", en: "Full learning-path synthesis and self-check" }) }),
       html(
         "p",
         {},
         {
-          tr: R`<b>Büyük resim:</b> 1. bölümde tek bir ağırlıklı toplamla (perceptron) başladık; 2. bölümde gizli katmanlar ve geri yayılımla doğrusal olmayan sınırları öğrendik; 3–4. bölümlerde görüntülere evrişim, maskeler ve ölçüm disiplinini getirdik; 5. bölümde zaman serilerine bellek ekledik; 6–8. bölümlerde metni token'lara, vektörlere, dikkate ve sohbet edebilen Transformer'lara dönüştürdük; 9. bölümde ise dil modelini dış kaynaklara ve mühendislik doğrulamasına bağladık.`,
-          en: R`<b>The big picture:</b> we started in chapter 1 with one weighted sum (the perceptron); unlocked nonlinear learning with hidden layers and backprop in chapter 2; brought convolutions, masks and evaluation rigour to images in chapters 3–4; added temporal memory in chapter 5; turned language into tokens, embeddings, attention and conversational Transformers in chapters 6–8; and grounded the model in external sources and engineering checks in chapter 9.`,
+          tr: R`<b>Büyük resim:</b> 1. bölümde tek bir ağırlıklı toplamla (perceptron) başladık; 2. bölümde gizli katmanlar ve geri yayılımla doğrusal olmayan sınırları öğrendik; 3–4. bölümlerde görüntülere evrişim, maskeler ve ölçüm disiplinini getirdik; 5. bölümde zaman serilerine bellek ekledik; 6–8. bölümlerde metni token'lara, vektörlere, dikkate ve Transformer bloklarına dönüştürdük; 9. bölümde 2017 mimarisinden GPT'ye geçişi ve canlı next-token eğitimini açtık; 10. bölümde ise dil modelini dış kaynaklara ve mühendislik doğrulamasına bağladık.`,
+          en: R`<b>The big picture:</b> we started in chapter 1 with one weighted sum (the perceptron); unlocked nonlinear learning with hidden layers and backprop in chapter 2; brought convolutions, masks and evaluation rigour to images in chapters 3–4; added temporal memory in chapter 5; turned language into tokens, embeddings, attention and Transformer blocks in chapters 6–8; traced the architectural path into GPT and live next-token training in chapter 9; and grounded the model in external sources and engineering checks in chapter 10.`,
         },
       ),
       capstoneGrid,
