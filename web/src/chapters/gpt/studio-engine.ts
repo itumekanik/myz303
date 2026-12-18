@@ -670,11 +670,11 @@ export class GptStudio {
   }
 
   /** Generates a continuation autoregressively using the current weights. */
-  generate(startWord: string, maxNewTokens = 7, temperature = 0): { tokens: string[]; probs: number[] } {
+  generate(startWord: string, maxNewTokens = 7, temperature = 0, sampleSeed = 0): { tokens: string[]; probs: number[] } {
     const startId = this.idOf.get(startWord.toLowerCase());
     const ids: number[] = startId !== undefined ? [0, startId] : [0];
     const probs: number[] = startId !== undefined ? [1, 1] : [1];
-    const rand = new Rand(101 + this.step);
+    const rand = new Rand(101 + this.step + sampleSeed * 37);
     const z = new Float64Array(this.cfg.V);
 
     for (let k = 0; k < maxNewTokens && ids.length < this.cfg.context; k++) {

@@ -5,7 +5,17 @@ test.describe("chapter 9: dedicated GPT", () => {
     await open(page, "gpt.html");
     await expect(page).toHaveTitle("GPT: Mimari ve Canlı Eğitim · Bölüm 9");
     await expect(page.locator("#tab-theory")).toHaveAttribute("aria-selected", "true");
-    for (const id of ["gp-intro", "gp-surgery", "gp-causal", "gp-pipeline", "gp-preln", "gp-lifecycle", "gp-kvcache", "gp-recap"]) {
+    for (const id of [
+      "gp-intro",
+      "gp-surgery",
+      "gp-causal",
+      "gp-pipeline",
+      "gp-preln",
+      "gp-lifecycle",
+      "gp-inference",
+      "gp-kvcache",
+      "gp-recap",
+    ]) {
       await expect(page.locator(`#${id}`)).toBeVisible();
     }
     await expect(page.locator("#panel-theory .katex").first()).toBeVisible();
@@ -24,6 +34,44 @@ test.describe("chapter 9: dedicated GPT", () => {
     await page.locator('#lang-switch [data-lang="en"]').click();
     await expect(surgery.locator(".gp-stage-note")).toContainText("Result: N× Stacked GPT");
     await expect(page.locator("#gp-intro")).toContainText("Attention Is All You Need");
+    expect(await overflows(page)).toBe(false);
+    void errors;
+  });
+
+  test("theory inference & 2D embedding space: network flows bottom-to-top, evolves in 2D PCA, and loops with temperature", async ({
+    page,
+    errors,
+  }) => {
+    await open(page, "gpt.html#teori/gp-inference");
+    const studio = page.locator("#gp-inf-studio");
+    await expect(studio).toBeVisible();
+    await expect(studio.locator("#gp-inf-io")).toContainText("GİRDİ (PROMPT)");
+    await expect(studio.locator("#gp-inf-io")).toContainText("ÇIKTI (SONRAKİ TOKEN)");
+    await expect(studio.locator("#gp-inf-embeds .gp-vec-strip").first()).toBeVisible();
+    await expect(studio.locator(".gp-inf-svg")).toHaveCount(2);
+    await expect(studio.locator(".gp-inf-twrap .gp-inf-table tbody tr")).toHaveCount(6);
+    await expect(studio.locator(".gp-inf-stats")).toContainText("[BAŞLA] kolon");
+    // Step 1 token forward and confirm the generated token appends to the prompt sequence
+    await studio.getByRole("button", { name: "1 Token üret & ekle →" }).click();
+    await expect(studio.locator(".gp-inf-stats")).toContainText("3 token");
+    // Click Layer +1 to cycle from stage 5 -> 6 (Sample & Append)
+    await studio.getByRole("button", { name: "Katman +1" }).click();
+    await expect(studio.locator(".gp-inf-note")).toContainText("Aşama 7");
+    // Click step pill "2. B1 Dikkat", verify live Attention head weights appear, and open the Pop-up dialog
+    await studio.getByRole("button", { name: "2. B1 Dikkat" }).click();
+    await expect(studio.locator("#gp-inf-math-card")).toContainText("Başlık 0");
+    await studio.getByRole("button", { name: /Ayrıntılı açılım/ }).click();
+    await expect(page.locator("#gp-inf-dialog")).toBeVisible();
+    await expect(page.locator("#gp-inf-dialog")).toContainText("MaskedMHA");
+    await page.locator("#gp-inf-dialog").getByRole("button", { name: /Kapat/ }).click();
+    await expect(page.locator("#gp-inf-dialog")).toBeHidden();
+    // Raise Temperature slider to 2.0 and verify z / 2,0 column & higher entropy
+    const tempInput = studio.getByRole("slider", { name: "Sıcaklık T" });
+    await tempInput.fill("2");
+    await expect(studio.locator(".gp-inf-twrap .gp-inf-table thead")).toContainText("z / 2,0");
+    // Switch to English and verify labels & 2D map translate cleanly without overflow
+    await page.locator('#lang-switch [data-lang="en"]').click();
+    await expect(studio.locator(".gp-inf-stats")).toContainText("[START]");
     expect(await overflows(page)).toBe(false);
     void errors;
   });
@@ -59,6 +107,11 @@ test.describe("chapter 9: dedicated GPT", () => {
     await page.locator("#gp-slow").click();
     await expect(page.locator("#gp-phase-banner")).toContainText("FAZ 1/6");
     await page.locator("#gp-slow").click(); // stop slow-mo cleanly
+
+    // Live generation probe exposes Temperature slider and first-step distribution
+    await expect(page.locator("#gp-gen-probs .gp-gen-prow")).toHaveCount(4);
+    await page.locator("#gp-studio").getByRole("slider", { name: "Sıcaklık T" }).fill("1.2");
+    await page.locator("#gp-studio").getByRole("button", { name: "🎲 Örnekle" }).click();
 
     // Toggle to Post-LN and 1 block cleanly
     await page.locator("#gp-studio").getByRole("button", { name: "Post-LN (GPT-1)" }).click();

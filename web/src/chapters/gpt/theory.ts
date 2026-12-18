@@ -7,6 +7,7 @@ import { $, h } from "../../shared/core.js";
 import { KIT } from "../../shared/kit.js";
 import type { Text } from "../../shared/chapters.ts";
 import { architectureSurgeryDemo } from "./architecture-surgery.ts";
+import { gptInferenceVisualizer } from "./inference-visualizer.ts";
 import { T } from "./page.ts";
 import { kvCacheDemo, lifecycleDemo, parallelTargetsDemo, prelnDemo, trainingLoopDemo } from "./theory-demos.ts";
 
@@ -166,6 +167,26 @@ const S: Record<string, Section> = {
       en: R`<strong>Try it now:</strong> switch between the 3 stages on the right and compare how the same engineering question is handled at each stage.`,
     },
   },
+  inference: {
+    h: {
+      tr: "Çıkarım döngüsü: Unembedding (W_U), Sıcaklık ve 2B gömme uzayı",
+      en: "Inference loop: Unembedding (W_U), Temperature & 2D embedding space",
+    },
+    p: [
+      {
+        tr: R`Eğitimde her token sütunu paralel kayıp üretir. <b>Çıkarımda (inference)</b> ise ağ bütün prompt token'larını bloklardan yukarı geçirse de <b>yalnızca en SON sütunun son vektörü</b> \(h_{\text{son}}\), <b>Unembedding matrisi</b> \(W_U\) (GPT-2+'ta bağlı gömme matrisi \(E^\top\)) ile çarpılarak sözlükteki her token için ham puan (<b>logit</b>) üretir: \(z_v = h_{\text{son}} \cdot E_v\). Geometrik olarak katmanlar son token'ın vektörünü gömme uzayında adım adım döndürüp bir sonraki kelimenin vektörüne yaklaştırır.`,
+        en: R`During training, every column computes a loss in parallel. At <b>inference</b>, all prompt tokens pass upward through the blocks, yet <b>only the LAST column's final vector</b> \(h_{\text{last}}\) multiplies the <b>Unembedding matrix</b> \(W_U\) (tied to \(E^\top\) in GPT-2+) to score every vocabulary token: \(z_v = h_{\text{last}} \cdot E_v\). Geometrically, each layer steers the last token's vector across embedding space toward the next word's landmark.`,
+      },
+      {
+        tr: R`[[temperature|Sıcaklık]] \(T\), Softmax'tan önce ham logitleri ölçekler (\(z_v / T\)): \(T \to 0\) dağılımı tek en yüksek puana kilitler (<b>açgözlü / greedy</b>); \(T > 1\) farkları yumuşatıp daha yaratıcı ama riskli adaylara pay verir. [[top-k-top-p|Top-k ve Top-p]] kuyruktaki zayıf adayları eledikten sonra bir token örneklenir, cümlenin sonuna eklenir ve döngü tekrarlanır; dizi bağlam penceresini aşarsa en eski token pencere dışına düşer.`,
+        en: R`[[temperature|Temperature]] \(T\) divides logits before Softmax (\(z_v / T\)): \(T \to 0\) locks onto the single highest score (<b>greedy</b>), while \(T > 1\) flattens differences so surprising candidates gain probability. After [[top-k-top-p|Top-k and Top-p]] prune the tail, one token is sampled, appended to the prompt, and the loop repeats — once length exceeds the context window, the oldest token drops out.`,
+      },
+    ],
+    model: {
+      tr: R`<strong>Şimdi deneyin:</strong> Aşağıda solda GPT ağı alttan üste akarken, sağda aynı ağın 16B → 2B PCA gömme uzayını izleyin. <b>▶ Döngüyü oynat</b> veya <b>Katman +1</b> ile son token vektörünün hedef kelimenin üstüne nasıl oturduğunu görün; <b>Sıcaklık T</b> ve <b>[BAŞLA] (6-yol ayrımı)</b> ile olasılık halelerinin değişimini deneyin.`,
+      en: R`<strong>Try it now:</strong> watch the GPT network flow bottom-to-top on the left while its real 16D → 2D PCA embedding space updates on the right. Press <b>▶ Play loop</b> or <b>Layer +1</b> to see the last vector land on the next word, then vary <b>Temperature T</b> and try <b>[START] (6-way fork)</b> to see probability halos expand.`,
+    },
+  },
   kvcache: {
     h: { tr: "Eğitim paralel, üretim sıralı: KV-Cache", en: "Parallel training, sequential generation: KV-Cache" },
     p: [
@@ -213,6 +234,14 @@ const ORDER: [string, Section, Record<number, string>, () => HTMLElement][] = [
     prelnDemo,
   ],
   ["gp-lifecycle", S.lifecycle, {}, lifecycleDemo],
+  [
+    "gp-inference",
+    S.inference,
+    {
+      1: R`z_v = h_{\text{son}} \cdot E_v, \qquad p_v = \frac{\exp(z_v / T)}{\sum_u \exp(z_u / T)}`,
+    },
+    gptInferenceVisualizer,
+  ],
   ["gp-kvcache", S.kvcache, {}, kvCacheDemo],
 ];
 
@@ -222,6 +251,7 @@ const MATH_LINKS: Record<string, string> = {
   "gp-pipeline": "gm2-loss",
   "gp-preln": "gm2-preln",
   "gp-lifecycle": "gm2-opt",
+  "gp-inference": "gm2-loss",
   "gp-kvcache": "gm2-scale",
 };
 
@@ -270,7 +300,9 @@ function build(): void {
       if (formulas[i]) body.push(formula(formulas[i]));
     });
     body.push(html("div", { class: "in-model" }, sec.model));
-    return sectionCard(id, idx + 1, sec.h, body, demo(), MATH_LINKS[id]);
+    const card = sectionCard(id, idx + 1, sec.h, body, demo(), MATH_LINKS[id]);
+    if (id === "gp-inference") card.classList.add("gp-inf-section");
+    return card;
   });
 
   const recap = h(

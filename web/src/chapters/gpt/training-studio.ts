@@ -14,7 +14,9 @@
  */
 import { $, fmtNum, h, svg } from "../../shared/core.js";
 import { I18N } from "../../shared/i18n.js";
-import { color, keepFocus, nf, onThemeChange, pct, seg, T, XYPlot } from "./page.ts";
+import { scoresOf, trace } from "../../engines/transformer/gpt.ts";
+import { button, color, keepFocus, nf, onThemeChange, pct, seg, slider, T, XYPlot } from "./page.ts";
+import { scoreAndFilterLogits } from "./inference-engine.ts";
 import {
   DEFAULT_CUSTOM,
   GptStudio,
@@ -90,6 +92,7 @@ const uiState = {
   selectedModule: "b0-attn",
   promptWord: "",
   temperature: 0,
+  sampleSeed: 0,
   phase: "idle" as MicroPhase,
 };
 
@@ -992,7 +995,24 @@ function build(): void {
     build();
   });
 
-  const generated = st.generate(uiState.promptWord, 7, uiState.temperature);
+  const tempSlider = slider(T({ tr: "Sıcaklık T", en: "Temperature T" }), {
+    min: 0,
+    max: 2.0,
+    step: 0.1,
+    value: uiState.temperature,
+    format: (v) => (v <= 0 ? T({ tr: "0 (açgözlü)", en: "0 (greedy)" }) : nf(v, 1)),
+    onInput: (v) => {
+      uiState.temperature = v;
+      build();
+    },
+  });
+
+  const resampleBtn = button(T({ tr: "🎲 Örnekle", en: "🎲 Resample" }), () => {
+    uiState.sampleSeed++;
+    build();
+  });
+
+  const generated = st.generate(uiState.promptWord, 7, uiState.temperature, uiState.sampleSeed);
   const genChips = h(
     "div",
     { class: "tf-tokens gp-gen-out", id: "gp-gen-out" },
@@ -1004,17 +1024,49 @@ function build(): void {
     ),
   );
 
+  // Live next-token probability distribution for the first predicted step after promptWord
+  const promptId = st.idOf.get(uiState.promptWord.toLowerCase());
+  const probeIds = promptId !== undefined ? [0, promptId] : [0];
+  const probeTr = trace(st.w, probeIds);
+  const probeZ = new Float64Array(st.cfg.V);
+  scoresOf(st.w, probeTr.z, (probeIds.length - 1) * st.cfg.dim, probeZ);
+  const probeScored = scoreAndFilterLogits(probeZ, st.vocab, { temperature: uiState.temperature, topK: 0, topP: 1 });
+  const probStrip = h(
+    "div",
+    { class: "gp-gen-probs", id: "gp-gen-probs" },
+    ...probeScored.candidates
+      .slice(0, 4)
+      .map((c) =>
+        h(
+          "div",
+          { class: "gp-gen-prow" },
+          h("span", { class: "eb-mono gp-gen-pname", text: c.token }),
+          h("span", { class: "gp-gen-pbar" }, h("span", { class: "gp-gen-pfill", style: `width: ${Math.max(1, c.prob * 100)}%` })),
+          h("span", { class: "eb-mono gp-gen-pval", text: `${pct(c.prob, 0)} (z=${nf(c.logit, 1)})` }),
+        ),
+      ),
+  );
+
   const genCard = h(
     "div",
     { class: "card" },
-    h("h3", { text: T({ tr: "Anlık üretim sınaması (mevcut ağırlıklarla)", en: "Live generation probe (current weights)" }) }),
-    h("div", { class: "eb-tools" }, h("label", { class: "eb-field" }, T({ tr: "Başlangıç:", en: "Prompt:" }), promptSel)),
+    h("h3", { text: T({ tr: "Anlık üretim ve sıcaklık sınaması", en: "Live generation & temperature probe" }) }),
+    h("div", { class: "eb-tools" }, h("label", { class: "eb-field" }, T({ tr: "Başlangıç:", en: "Prompt:" }), promptSel), resampleBtn),
+    h("div", { class: "gp-gen-temp" }, tempSlider),
     genChips,
+    h("div", {
+      class: "mini-title",
+      text: T({
+        tr: `"${uiState.promptWord}" sonrası ilk adım dağılımı (H = ${nf(probeScored.entropyBits, 2)} bit):`,
+        en: `First-step distribution after "${uiState.promptWord}" (H = ${nf(probeScored.entropyBits, 2)} bits):`,
+      }),
+    }),
+    probStrip,
     h("p", {
       class: "sub",
       text: T({
-        tr: "Adım 0'da rastgele ağırlıklar anlamsız kelimeler üretir; eğitim ilerledikçe modelin doğru cümleyi kurup [SON] ile durduğunu görün.",
-        en: "At step 0 random weights produce gibberish; as training runs, watch the model complete the sentence cleanly and stop at [END].",
+        tr: "Adım 0'da rastgele ağırlıklar anlamsız kelimeler üretir; eğitim ilerledikçe doğru cümleyi kurup [SON] ile durur. Sıcaklığı yükseltip 🎲 Örnekle ile dağılımın nasıl açıldığını görün.",
+        en: "At step 0 random weights produce gibberish; as training progresses it completes the sentence and stops at [END]. Raise Temperature and click 🎲 Resample to see how sampling opens up.",
       }),
     }),
   );
