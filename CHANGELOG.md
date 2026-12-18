@@ -10,6 +10,19 @@ The site shows the newest version here at the bottom of the start page and of th
 page title, top left). To release one, add a section below with the version and the date, set the
 same version in `web/package.json`, and push to `main`. The build fails if the two differ.
 
+## [1.12.0] - 2026-12-18
+
+### Added
+
+- **Chapter 9, dedicated GPT:** animated 5-stage architectural surgery from the 2017 *Attention Is All You Need* diagram to Pre-LN Decoder-only GPT, a live Float64 mini-GPT training studio with whole-network X-ray and 6-phase slow-motion stepping, and a bottom-to-top inference & 2D PCA embedding-space simulator with live Unembedding (`W_U`), temperature/Top-k/Top-p controls, 16D embedding strips, clickable per-layer calculations and a detailed math pop-up.
+- **Chapter 10, dedicated BERT:** animated 5-stage architectural morph from the 2017 Transformer to bidirectional Encoder-only BERT, a live Float64 Masked Language Modeling (MLM) studio with full `T×T` bidirectional attention, 80/10/10 masking policy and right-context ablation. Retrieval and evidence-based answers (RAG) continues as **Chapter 11**.
+- **Chapter 6, 2D Word2Vec intuition bridge:** interactive 8-word, 2-linear-hidden-neuron network synchronized with a live 2D `(w₁, w₂)` coordinate map and a Skip-gram vs. CBOW switcher.
+- **Chapter 7, hand-traceable 2D Self-Attention studio:** editable `5 × 2` matrix pipeline (`X → QKᵀ/√2 → exp → Softmax A → Y = A·V`) with clickable cell arithmetic inspection, 2D vector-shift arrows and instant Unmasked vs. Causal Mask (`−∞`) comparison.
+
+### Changed
+
+- Improved pedagogical clarity, jump-navigation pills, bilingual glossary coverage and worked-example cues across all chapters.
+
 ## [1.11.1] - 2026-12-13
 
 ### Fixed
