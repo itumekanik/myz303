@@ -107,6 +107,20 @@ const experiments: Catalog = {
       both("Blok, başlık, Pre/Post-LN", "Blocks, heads, Pre/Post-LN"),
     ],
   },
+  bert: {
+    theory: [
+      both("2017 şeması ve çift yönlü örnekler", "2017 blueprint & bidirectional pairs"),
+      both("Animasyonlu BERT dönüşümü", "Animated BERT morph"),
+      web,
+      both("Mimari ve maske adımı", "Morph & masking step"),
+    ],
+    train: [
+      both("Çift yönlü inşaat / sağ-bağlam / özel metin", "Bidirectional civil / right-ctx / custom text"),
+      both("Canlı Float64 mini-BERT (MLM)", "Live Float64 mini-BERT (MLM)"),
+      web,
+      both("Blok, başlık, 80/10/10, sağ bağlam", "Blocks, heads, 80/10/10, right context"),
+    ],
+  },
   retrieval: {
     play: [
       both("Kurgu kayıtlar ve ders sözlüğü", "Fictional records and course glossary"),

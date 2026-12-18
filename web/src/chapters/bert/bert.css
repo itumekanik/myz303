@@ -1,0 +1,119 @@
+/* Dedicated styles for Chapter 10 (BERT: Bidirectional Encoder & Live MLM Studio)
+ * Reuses shared gp-* layout/animation primitives from chapters/gpt/gpt.css and adds BERT accents. */
+
+#bt-studio-app {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+#bt-studio-app > .card,
+#bt-studio-app .gp-xray-split > *,
+#bt-studio-app .gp-bottom-grid > *,
+#bt-studio-app .gp-attn-grid > * {
+  min-width: 0;
+}
+#bt-studio-app .seg {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+#bt-studio-app select.eb-input,
+#bt-studio-app .eb-field {
+  max-width: 100%;
+  min-width: 0;
+}
+#bt-studio-app .eb-field {
+  flex-wrap: wrap;
+}
+
+.bt-cls-box rect {
+  fill: color-mix(in srgb, var(--series-3) 14%, var(--surface));
+  stroke: var(--series-3);
+}
+
+.bt-context-strip {
+  margin: 10px 0;
+}
+.bt-tok-right {
+  background: color-mix(in srgb, var(--series-3) 16%, var(--surface)) !important;
+  border-color: color-mix(in srgb, var(--series-3) 50%, var(--border)) !important;
+}
+.gp-mask-cell.bt-right-cell {
+  background: color-mix(in srgb, var(--series-3) 26%, var(--surface));
+  color: var(--series-3);
+}
+
+.bt-mlm-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.bt-mlm-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.bt-mlm-tag {
+  font-size: 0.7rem;
+  color: var(--text-2);
+}
+.bt-mlm-mask .tf-tok {
+  background: color-mix(in srgb, var(--series-1) 20%, var(--surface));
+  border-color: var(--series-1);
+  font-weight: 700;
+}
+.bt-mlm-mask .bt-mlm-tag {
+  color: var(--series-1);
+  font-weight: 700;
+}
+.bt-mlm-random .tf-tok {
+  background: color-mix(in srgb, var(--series-2) 22%, var(--surface));
+  border-color: var(--series-2);
+  font-weight: 700;
+}
+.bt-mlm-random .bt-mlm-tag {
+  color: var(--series-2);
+  font-weight: 700;
+}
+.bt-mlm-keep .tf-tok {
+  background: color-mix(in srgb, var(--series-3) 20%, var(--surface));
+  border-color: var(--series-3);
+  font-weight: 700;
+}
+.bt-mlm-keep .bt-mlm-tag {
+  color: var(--series-3);
+  font-weight: 700;
+}
+.bt-mlm-unmasked .bt-mlm-tag {
+  opacity: 0.55;
+}
+
+.bt-emb-table .bt-seg-a {
+  background: color-mix(in srgb, var(--series-1) 12%, var(--surface));
+  font-weight: 700;
+}
+.bt-emb-table .bt-seg-b {
+  background: color-mix(in srgb, var(--series-3) 14%, var(--surface));
+  font-weight: 700;
+}
+
+.bt-inline-mask {
+  color: var(--series-2);
+  font-weight: 700;
+}
+.bt-inline-right {
+  color: var(--series-3);
+  font-weight: 600;
+}
+
+.bt-lr-badge {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--series-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.bt-probe-words {
+  margin: 8px 0;
+}

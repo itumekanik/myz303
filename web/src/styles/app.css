@@ -8,4 +8,5 @@
 @import "./motion.css";
 @import "../chapters/transformer/architecture.css";
 @import "../chapters/gpt/gpt.css";
+@import "../chapters/bert/bert.css";
 @import "./civil.css";

@@ -549,8 +549,8 @@ const LIFE_DATA: Record<
       en: "C30 has f_ck = 30 MPa in general, but K-17's second-reading displacement is not in the context provided. Please share the measurement slip to verify it. [END]",
     },
     verdict: {
-      tr: "Genel bilgiyi özel saha kaydından ayırıp kanıt yokken çekimser kalmayı öğrenir (Bölüm 10'da RAG ile birleşir).",
-      en: "Separates general knowledge from private field records and abstains without evidence (pairing with RAG in Chapter 10).",
+      tr: "Genel bilgiyi özel saha kaydından ayırıp kanıt yokken çekimser kalmayı öğrenir (Bölüm 11'de RAG ile birleşir).",
+      en: "Separates general knowledge from private field records and abstains without evidence (pairing with RAG in Chapter 11).",
     },
   },
 };

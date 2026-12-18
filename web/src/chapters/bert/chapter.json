@@ -1,0 +1,47 @@
+{
+  "$schema": "../chapter.schema.json",
+  "id": "bert",
+  "order": 10,
+  "status": "ready",
+  "year": "2018",
+  "short": "BERT",
+  "title": { "tr": "BERT: Çift Yönlü Kodlayıcı ve MLM", "en": "BERT: Bidirectional Encoder & Live MLM" },
+  "sub": {
+    "tr": "Attention Is All You Need'den maskeli dil modeline",
+    "en": "From Attention Is All You Need to live masked language modeling"
+  },
+  "route": {
+    "motion": {
+      "tab": "theory",
+      "section": "bt-surgery",
+      "title": {
+        "tr": "2017 Transformer'dan BERT'e dönüşümü izle",
+        "en": "Watch the 2017 Transformer morph into BERT"
+      }
+    },
+    "question": {
+      "tr": "Attention Is All You Need mimarisinden BERT nasıl türetilir ve [MASK] konumu sol + sağ bağlamdan canlı eğitimde nasıl öğrenir?",
+      "en": "How is BERT carved out of Attention Is All You Need, and how does live MLM training learn [MASK] from both left and right context?"
+    },
+    "task": {
+      "tr": "Mimari Dönüşüm şemasında 5 adımı oynatın, ardından Eğitim Stüdyosunda çift yönlü mini-BERT'i canlı eğitip bir kelimeyi [MASK] yaparak sağ bağlamın etkisini ölçün.",
+      "en": "Play all 5 steps in the Architecture Morph diagram, then train the bidirectional mini-BERT live in the Training Studio and mask any word to test right-context impact."
+    },
+    "takeaway": {
+      "tr": "BERT neden tüm cümleden değil yalnız maskelenen %15 konumdan kayıp hesaplar ve 80/10/10 kuralı ne işe yarar?",
+      "en": "Why does BERT compute MLM loss only on the masked 15% positions, and why does it use the 80/10/10 rule?"
+    },
+    "answer": {
+      "tr": "BERT, 2017 Transformer'ından Kod Çözücü ve Çapraz Dikkati çıkarıp çift yönlü Kodlayıcıyı (Encoder-only) bırakır. Tam T × T dikkatte görünür bir kelime kendini kopyalayabileceği için kayıp yalnızca seçilen %15 konumda hesaplanır; 80/10/10 kuralı ise ince ayarda [MASK] yokken modelin şaşırmasını önler.",
+      "en": "BERT removes the Decoder and Cross-Attention from the 2017 Transformer, keeping the bidirectional Encoder stack. Because unmasked tokens could trivially copy themselves under full T × T attention, loss runs only on the selected 15% positions; the 80/10/10 mix prevents train/fine-tune mismatch."
+    },
+    "practice": "btq-arch",
+    "tab": "train",
+    "section": "bt-studio"
+  },
+  "page": {
+    "title": { "tr": "BERT: Mimari ve Canlı MLM Eğitimi", "en": "BERT: Architecture and Live MLM Training" },
+    "brand": { "tr": "BERT", "en": "BERT" },
+    "tabs": ["theory", "train", "math", "practice"]
+  }
+}

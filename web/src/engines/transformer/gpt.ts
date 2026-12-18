@@ -717,6 +717,7 @@ export function sequenceGrad(
   g: Weights,
   right?: Uint8Array,
   each?: Float64Array,
+  lossMask?: ArrayLike<number>,
 ): number {
   const { cfg } = w;
   const { V, dim: d } = cfg;
@@ -728,6 +729,7 @@ export function sequenceGrad(
   const gM = w.head ? g.head!.W : g.tokens;
   let loss = 0;
   for (let t = 0; t < L; t++) {
+    if (lossMask && !lossMask[t]) continue;
     scoresOf(w, tr.z, t * d, z);
     let max = -Infinity;
     let best = 0;

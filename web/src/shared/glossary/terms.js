@@ -2202,7 +2202,11 @@ export const GLOSSARY = {
       en: "A bidirectional Transformer encoder that looks to both the left and right of a hidden word at once to [[masked-language-model|fill blanks]]. Bidirectional context distinguishes multi-sense words like “basınç” (pressure vs compression); after pretraining it adapts well to classification and span extraction.",
     },
     see: ["masked-language-model", "encoder-decoder", "gpt"],
-    link: [{ chapter: "transformer", tab: "theory", section: "gt-family" }, { chapter: "attention", tab: "train" }],
+    link: [
+      { chapter: "bert", tab: "theory", section: "bt-surgery" },
+      { chapter: "bert", tab: "train" },
+      { chapter: "transformer", tab: "theory", section: "gt-family" },
+    ],
   },
   sft: {
     group: "transformer",

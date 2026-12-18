@@ -36,8 +36,8 @@ const INTRO = {
       en: R`This chapter gives two visual answers: <b>(1)</b> which parts of the 2017 blueprint were removed or rewired to create GPT, and <b>(2)</b> how weights, activations, causal attention heads and gradients evolve <b>across the entire network at once</b> during next-token training.`,
     },
     {
-      tr: R`<b>Nasıl ilerlemeli?</b> Önce 1. kısımda <a href="#" data-go="theory:gp-surgery">mimari dönüşüm animasyonunu</a> oynatın, ardından 2–3. kısımlarda paralel kayıp ve 6 fazlı eğitim adımını kavrayın. Sonra <a href="#" data-go="train">Eğitim Stüdyosu</a> sekmesine geçip gerçek bir mini-GPT'yi canlı eğitirken ağın toplu röntgenini izleyin. Bir sonraki aşamada aynı derinliği <b>BERT</b> (çift yönlü Kodlayıcı) için kuracağız.`,
-      en: R`<b>How to read this chapter:</b> play the <a href="#" data-go="theory:gp-surgery">architecture morph animation</a> in section 1, master parallel targets and the 6 training phases in sections 2–3, then open the <a href="#" data-go="train">Training Studio</a> to train a real mini-GPT live while watching its whole-network X-ray. Next we will build the companion deep-dive for <b>BERT</b> (bidirectional Encoder).`,
+      tr: R`<b>Nasıl ilerlemeli?</b> Önce 1. kısımda <a href="#" data-go="theory:gp-surgery">mimari dönüşüm animasyonunu</a> oynatın, ardından 2–3. kısımlarda paralel kayıp ve 6 fazlı eğitim adımını kavrayın. Sonra <a href="#" data-go="train">Eğitim Stüdyosu</a> sekmesine geçip gerçek bir mini-GPT'yi canlı eğitirken ağın toplu röntgenini izleyin. Hemen ardından <a href="bert.html">Bölüm 10: BERT</a>'te aynı 2017 şemasının öteki yarısını (çift yönlü Kodlayıcı) keşfedeceğiz.`,
+      en: R`<b>How to read this chapter:</b> play the <a href="#" data-go="theory:gp-surgery">architecture morph animation</a> in section 1, master parallel targets and the 6 training phases in sections 2–3, then open the <a href="#" data-go="train">Training Studio</a> to train a real mini-GPT live while watching its whole-network X-ray. Immediately after, <a href="bert.html">Chapter 10: BERT</a> explores the mirror half of the 2017 blueprint (bidirectional Encoder).`,
     },
   ],
   compare: {
@@ -157,8 +157,8 @@ const S: Record<string, Section> = {
         en: R`Modern conversational GPTs are shaped in three sequential stages. <b>1. Pretraining:</b> >95% of total compute goes here — the model predicts the next token across trillions of unlabelled tokens and becomes a raw <i>text completer</i> (base model).`,
       },
       {
-        tr: R`<b>2. Gözetimli ince ayar ([[sft|SFT]]):</b> Aynı mimari, soru–cevap ve talimat örnekleriyle eğitilir; kayıp yalnızca cevap ve bitiş token'larına uygulanır. <b>3. Tercih hizalama (RLHF / DPO):</b> İki aday cevaptan hangisinin daha doğru, dürüst ve güvenli olduğu tercih verisiyle öğretilir. Yine de taze veya özel saha kayıtları için modeli harici kaynağa bağlamak gerekir (Bölüm 10: [[rag|RAG]]).`,
-        en: R`<b>2. Supervised Fine-Tuning ([[sft|SFT]]):</b> the same architecture trains on curated Q&A and instruction pairs with loss masked to the reply and stop token. <b>3. Preference Alignment (RLHF / DPO):</b> preference pairs teach calibrated honesty, helpfulness and safety. Even then, private or fresh engineering facts require connecting the model to external sources (Chapter 10: [[rag|RAG]]).`,
+        tr: R`<b>2. Gözetimli ince ayar ([[sft|SFT]]):</b> Aynı mimari, soru–cevap ve talimat örnekleriyle eğitilir; kayıp yalnızca cevap ve bitiş token'larına uygulanır. <b>3. Tercih hizalama (RLHF / DPO):</b> İki aday cevaptan hangisinin daha doğru, dürüst ve güvenli olduğu tercih verisiyle öğretilir. Yine de taze veya özel saha kayıtları için modeli harici kaynağa bağlamak gerekir (Bölüm 11: [[rag|RAG]]).`,
+        en: R`<b>2. Supervised Fine-Tuning ([[sft|SFT]]):</b> the same architecture trains on curated Q&A and instruction pairs with loss masked to the reply and stop token. <b>3. Preference Alignment (RLHF / DPO):</b> preference pairs teach calibrated honesty, helpfulness and safety. Even then, private or fresh engineering facts require connecting the model to external sources (Chapter 11: [[rag|RAG]]).`,
       },
     ],
     model: {

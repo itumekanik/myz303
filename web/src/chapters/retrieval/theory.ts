@@ -226,6 +226,12 @@ const CAPSTONE: { n: string; id: string; title: Text; idea: Text }[] = [
   },
   {
     n: "10",
+    id: "bert",
+    title: { tr: "BERT", en: "BERT" },
+    idea: { tr: "2017 → Çift yönlü Encoder & canlı MLM", en: "2017 → Bidirectional Encoder & live MLM" },
+  },
+  {
+    n: "11",
     id: "retrieval",
     title: { tr: "RAG", en: "RAG" },
     idea: { tr: "Açık kitap arama, dayanak ve doğrulama", en: "Open-book search, grounding & verification" },
@@ -740,8 +746,8 @@ export function buildRetrievalTheory(panel: HTMLElement): void {
         "p",
         {},
         {
-          tr: R`<b>Büyük resim:</b> 1. bölümde tek bir ağırlıklı toplamla (perceptron) başladık; 2. bölümde gizli katmanlar ve geri yayılımla doğrusal olmayan sınırları öğrendik; 3–4. bölümlerde görüntülere evrişim, maskeler ve ölçüm disiplinini getirdik; 5. bölümde zaman serilerine bellek ekledik; 6–8. bölümlerde metni token'lara, vektörlere, dikkate ve Transformer bloklarına dönüştürdük; 9. bölümde 2017 mimarisinden GPT'ye geçişi ve canlı next-token eğitimini açtık; 10. bölümde ise dil modelini dış kaynaklara ve mühendislik doğrulamasına bağladık.`,
-          en: R`<b>The big picture:</b> we started in chapter 1 with one weighted sum (the perceptron); unlocked nonlinear learning with hidden layers and backprop in chapter 2; brought convolutions, masks and evaluation rigour to images in chapters 3–4; added temporal memory in chapter 5; turned language into tokens, embeddings, attention and Transformer blocks in chapters 6–8; traced the architectural path into GPT and live next-token training in chapter 9; and grounded the model in external sources and engineering checks in chapter 10.`,
+          tr: R`<b>Büyük resim:</b> 1. bölümde tek bir ağırlıklı toplamla (perceptron) başladık; 2. bölümde gizli katmanlar ve geri yayılımla doğrusal olmayan sınırları öğrendik; 3–4. bölümlerde görüntülere evrişim, maskeler ve ölçüm disiplinini getirdik; 5. bölümde zaman serilerine bellek ekledik; 6–8. bölümlerde metni token'lara, vektörlere, dikkate ve Transformer bloklarına dönüştürdük; 9–10. bölümlerde 2017 mimarisinden GPT (üretici) ve BERT'e (çift yönlü anlayıcı) geçişi canlı eğitimle gördük; 11. bölümde ise dil modelini dış kaynaklara ve mühendislik doğrulamasına bağladık.`,
+          en: R`<b>The big picture:</b> we started in chapter 1 with one weighted sum (the perceptron); unlocked nonlinear learning with hidden layers and backprop in chapter 2; brought convolutions, masks and evaluation rigour to images in chapters 3–4; added temporal memory in chapter 5; turned language into tokens, embeddings, attention and Transformer blocks in chapters 6–8; mastered both GPT (causal Decoder) and BERT (bidirectional Encoder) via live training in chapters 9–10; and grounded the model in external sources and engineering checks in chapter 11.`,
         },
       ),
       capstoneGrid,

@@ -1,7 +1,7 @@
 {
   "$schema": "../chapter.schema.json",
   "id": "retrieval",
-  "order": 10,
+  "order": 11,
   "status": "ready",
   "year": "2020",
   "short": "RAG",
