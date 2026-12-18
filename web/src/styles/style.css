@@ -2274,6 +2274,113 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .ec-zip { align-items: center; }
 .ec-zip-status { color: var(--muted); font-size: 0.9em; }
 
+/* Chapter 6, Theory section 7: StatQuest-style 2D Word2Vec visual intuition bridge */
+.eb-w2v-section > .t-head,
+.eb-w2v-section > .eb-w2v-bridge { grid-column: 1 / -1; }
+.eb-w2v-section > .t-head { margin-bottom: -10px; }
+.eb-w2v-bridge {
+  display: grid; gap: 12px; min-width: 0;
+  padding: 16px 18px; border-radius: 12px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.eb-toy-head { display: grid; gap: 4px; }
+.eb-toy-kicker {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--accent-strong);
+}
+.eb-toy-title { margin: 0; font-size: 15.5px; color: var(--text); }
+.eb-toy-lead { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--text-2); max-width: 960px; }
+.eb-toy-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.eb-toy-stepbtns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.eb-toy-sents {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+  padding: 8px 10px; border-radius: 9px; background: var(--surface); border: 1px solid var(--border);
+}
+.eb-toy-sents-lbl { font-size: 12px; font-weight: 600; color: var(--muted); margin-right: 2px; }
+.eb-toy-sent {
+  display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px 6px; border-radius: 8px;
+  background: var(--surface-2); border: 1px solid transparent;
+}
+.eb-toy-sent.struct.is-match { border-color: color-mix(in srgb, var(--series-1) 55%, transparent); }
+.eb-toy-sent.hydro.is-match { border-color: color-mix(in srgb, var(--series-2) 55%, transparent); }
+.eb-toy-wchip {
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+  border-radius: 6px; padding: 2px 7px; font: 500 12.5px/1.3 var(--mono); cursor: pointer;
+}
+.eb-toy-wchip:hover { border-color: var(--axis); color: var(--text); }
+.eb-toy-wchip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.eb-toy-sent.struct .eb-toy-wchip.is-in { background: var(--series-1); border-color: var(--series-1); color: #ffffff; font-weight: 700; }
+.eb-toy-sent.hydro .eb-toy-wchip.is-in { background: var(--series-2); border-color: var(--series-2); color: #ffffff; font-weight: 700; }
+.eb-toy-sent.struct .eb-toy-wchip.is-out {
+  background: color-mix(in srgb, var(--series-1) 18%, var(--surface));
+  border-color: var(--series-1); color: var(--text); font-weight: 600;
+}
+.eb-toy-sent.hydro .eb-toy-wchip.is-out {
+  background: color-mix(in srgb, var(--series-2) 18%, var(--surface));
+  border-color: var(--series-2); color: var(--text); font-weight: 600;
+}
+.eb-toy-stage { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.eb-toy-panel {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 6px 8px; min-width: 0; display: grid; place-items: center;
+}
+.eb-toy-svg { width: 100%; height: auto; display: block; overflow: hidden; }
+.eb-svg-head { font-size: 11.5px; font-weight: 700; fill: var(--text); }
+.eb-svg-sub { font-size: 9.8px; fill: var(--muted); }
+.eb-svg-word { font-size: 11.5px; font-weight: 500; font-family: var(--mono); }
+.eb-svg-word.is-active { font-weight: 700; }
+.eb-svg-val { font-size: 10.5px; font-weight: 700; font-family: var(--mono); }
+.eb-svg-hid-tag { font-size: 9.8px; font-weight: 600; fill: var(--muted); }
+.eb-svg-hid-num { font-size: 11.5px; font-weight: 700; font-family: var(--mono); fill: var(--text); }
+.eb-svg-pill-text { font-size: 10px; font-weight: 700; font-family: var(--mono); fill: var(--text); }
+.eb-svg-star { font-size: 10px; fill: #ffffff; font-weight: 700; }
+.eb-svg-outword { font-size: 10.8px; font-family: var(--mono); }
+.eb-svg-outword.is-target { font-weight: 700; }
+.eb-svg-pct { font-size: 10px; font-family: var(--mono); fill: var(--muted); }
+.eb-svg-pct.is-target { fill: var(--text); font-weight: 700; }
+.eb-svg-axis { font-size: 9.5px; font-family: var(--mono); fill: var(--muted); }
+.eb-svg-maplbl { font-size: 11px; font-family: var(--mono); font-weight: 600; }
+.eb-svg-maplbl.is-active { font-weight: 800; }
+.eb-svg-foot { font-size: 9.6px; fill: var(--muted); }
+.eb-svg-node { cursor: pointer; }
+.eb-svg-node:focus-visible circle { stroke: var(--accent); stroke-width: 2.5; }
+.eb-toy-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+.eb-toy-metric {
+  display: grid; gap: 2px; padding: 7px 10px; border-radius: 8px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.eb-toy-mlbl { font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+.eb-toy-mval { font-size: 14.5px; font-variant-numeric: tabular-nums; color: var(--text); }
+.eb-toy-metric.good { border-color: color-mix(in srgb, var(--series-1) 55%, var(--border)); }
+.eb-toy-metric.good .eb-toy-mval { color: var(--accent-strong); }
+.eb-toy-metric.sep { border-color: color-mix(in srgb, var(--series-2) 55%, var(--border)); }
+.eb-toy-metric.warn .eb-toy-mval { color: var(--critical); }
+.eb-toy-bottom { display: grid; grid-template-columns: minmax(220px, 0.85fr) minmax(0, 1.35fr); gap: 12px; align-items: start; }
+.eb-toy-ewrap { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px; }
+.eb-toy-etable { font-size: 12.5px; }
+.eb-toy-etable th, .eb-toy-etable td { padding: 4px 8px; }
+.eb-toy-erow { cursor: pointer; }
+.eb-toy-erow:hover { background: var(--surface-2); }
+.eb-toy-erow.struct.is-active { background: color-mix(in srgb, var(--series-1) 16%, transparent); font-weight: 700; }
+.eb-toy-erow.hydro.is-active { background: color-mix(in srgb, var(--series-2) 16%, transparent); font-weight: 700; }
+.eb-toy-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.eb-toy-dot.struct { background: var(--series-1); }
+.eb-toy-dot.hydro { background: var(--series-2); }
+.eb-toy-note {
+  display: grid; gap: 8px; padding: 11px 14px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--border);
+  font-size: 13.2px; line-height: 1.55; color: var(--text-2);
+}
+.eb-toy-note p { margin: 0; }
+.eb-toy-stage-msg { color: var(--text); font-weight: 500; }
+.eb-toy-scale-msg {
+  padding-top: 8px; border-top: 1px dashed var(--border);
+  font-size: 12.6px; color: var(--muted);
+}
+@media (max-width: 900px) {
+  .eb-toy-stage, .eb-toy-bottom { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Chapter 7: attention. A weight shades a word or a cell with the first series colour (one hue, light to dark);
    the mix stops at 75% so the text on it stays readable in both themes */
 .at-sentence { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }

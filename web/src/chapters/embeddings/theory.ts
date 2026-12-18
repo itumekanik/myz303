@@ -11,6 +11,7 @@ import { KIT } from "../../shared/kit.js";
 import type { Text } from "../../shared/chapters.ts";
 import { T } from "./page.ts";
 import { bpeDemo, costDemo, countDemo, spaceDemo, textDemo, tfidfDemo, w2vDemo, wordsDemo } from "./theory-demos.ts";
+import { toyW2vBridge } from "./toy-w2v-demo.ts";
 
 const R = String.raw;
 const { html, formula, sectionCard, nextChapterCard } = KIT as {
@@ -218,20 +219,24 @@ const S: Record<string, Section> = {
     h: { tr: "Tahminle öğrenmek: word2vec", en: "Learning by prediction: word2vec" },
     p: [
       {
-        tr: R`[[word2vec|word2vec]] (Mikolov ve ark. 2013) saymak yerine tahmin eder. Skip-gram, ortadaki kelimeden komşularını tahmin etmeye çalışır. Her kelimenin iki vektörü vardır: merkez kelime olarak \(v\), başka bir kelimenin bağlamı olarak \(u\) (tek tablo kullanılsaydı bir kelimenin kendisiyle iç çarpımı \(v\cdot v = \|v\|^2\) hep en büyük olur ve kelimeler kendi kendilerinin komşusu gibi davranırdı); bir çiftin puanı \(u \cdot v\)'dir.`,
-        en: R`[[word2vec|word2vec]] (Mikolov et al. 2013) predicts instead of counting. Skip-gram tries to predict a word's neighbours from the centre word. Every word has two vectors: \(v\) as a centre word and \(u\) as a context word (with a single table, \(v \cdot v = \|v\|^2\) would always score highest, pushing every word to predict itself); a pair's score is \(u \cdot v\).`,
+        tr: R`[[word2vec|word2vec]] (Mikolov ve ark. 2013) saymak yerine tek gizli katmanlı bir sinir ağıyla komşu kelime tahmin eder. Yukarıdaki 8 kelimelik oyuncak ağda gördüğünüz gibi, gizli katmanda aktivasyon ve bias yoktur: bir [[one-hot|one-hot]] vektörü girdi tablosu \(E\) ile çarpmak yalnızca o kelimenin satırını seçer (Bölüm 2'deki doğrusal katmanın en yalın hâli). Yani eğitilen giriş ağırlıkları <b>bizzat kelimenin koordinatlarıdır</b> — aynı bağlamları paylaşan kelimelerin satırları gradyan inişiyle birbirine yapışır.`,
+        en: R`[[word2vec|word2vec]] (Mikolov et al. 2013) predicts neighbours with a single-hidden-layer network instead of counting. As the 8-word toy network above shows, the hidden layer has no activation and no bias: multiplying a [[one-hot|one-hot]] vector by the input table \(E\) simply picks that word's row (the barest form of Chapter 2's linear layer). The trained input weights <b>literally are the word's coordinates</b> — words that share contexts get pushed to the same region by gradient descent.`,
       },
       {
-        tr: R`Komşuyu 6.775 kelimenin hepsi arasından seçen tam bir softmax pahalıdır. [[negative-sampling|Negatif örnekleme]] bunun yerine ikili bir soru sorar: "bu çift gerçek mi, rastgele mi?" Kayıpta gerçek komşu için \(\sigma(u_o\cdot v)\) büyütülür; rastgele çekilmiş 5 gürültü kelimesi için \(1 - \sigma(u_k\cdot v) = \sigma(-u_k\cdot v)\) büyütülerek (formüldeki eksi işaretinin nedeni budur) puanları aşağı itilir. Gürültü kelimeleri sıklığın 0,75. kuvvetiyle orantılı çekilir — bu üs hem çok sık bağlaçları biraz dizginler hem de seyrek kelimelere şans verir.`,
-        en: R`A full softmax over all 6,775 words is expensive. [[negative-sampling|Negative sampling]] asks an easier binary question instead: "is this pair real or random?" The loss pushes \(\sigma(u_o\cdot v)\) up for the true neighbour and pushes \(1 - \sigma(u_k\cdot v) = \sigma(-u_k\cdot v)\) up (hence the minus sign in the formula) for 5 random "noise" words. Noise words are drawn in proportion to count to the power 0.75, which both reins in ubiquitous stopwords and gives rarer words a chance to be sampled.`,
+        tr: R`İki klasik mimari vardır: <b>Skip-gram</b> ortadaki kelimeden çevresindeki bağlam kelimelerini tahmin eder (yukarıda <code>1 → bağlam</code>); <b>CBOW</b> (<i>Continuous Bag of Words</i>) ise tersini yapar, çevredeki bağlam kelimelerinin vektörlerini gizli katmanda ortalayıp ortadaki hedef kelimeyi tahmin eder (<code>bağlam → 1</code>). CBOW sık kelimelerde daha hızlı ve pürüzsüzdür; Skip-gram ise her komşu çiftini ayrı eğitim örneği yaptığı için seyrek teknik terimlerde daha keskin vektörler öğrenir — bu yüzden mühendislik derlemimizde Skip-gram kullanıyoruz.`,
+        en: R`There are two classic variants: <b>Skip-gram</b> predicts surrounding context words from a centre word (<code>1 → context</code> above), whereas <b>CBOW</b> (<i>Continuous Bag of Words</i>) averages the surrounding context vectors in the hidden layer to predict the middle target word (<code>context → 1</code>). CBOW is faster and smooths frequent words; Skip-gram treats every neighbour pair as its own training example, giving sharper vectors for rarer technical terms — which is why we use Skip-gram on our engineering corpus.`,
       },
       {
-        tr: R`Gömme katmanı bir [[one-hot|one-hot]] vektörün bir matrisle çarpımıdır, yani matristen bir satır seçer: Bölüm 2'deki doğrusal katmanın biassız ve tek bir 1'li girdili hâli. İki tablonun parametresi \(2Vd = 2 \cdot 6775 \cdot 50 = 677.500\). Eğitim Bölüm 2'deki gibi gradyan inişidir; her adımda yalnızca o çiftlerin satırları değişir.`,
-        en: R`An embedding layer is a [[one-hot|one-hot]] vector times a matrix, so it picks a row of the matrix: chapter 2's linear layer without a bias and with an input holding a single 1. The two tables have \(2Vd = 2 \cdot 6775 \cdot 50 = 677{,}500\) parameters. Training is gradient descent as in chapter 2; each step changes only the rows of those pairs.`,
+        tr: R`Her kelimenin iki vektörü vardır: girdi tablosu \(E\)'de merkez vektörü \(v\), çıktı tablosu \(C\)'de bağlam vektörü \(u\) (tek tablo kullanılsaydı bir kelimenin kendisiyle iç çarpımı \(v\cdot v = \|v\|^2\) hep en büyük olur ve her kelime kendi kendisini tahmin etmeye kayardı); bir çiftin puanı \(u \cdot v\)'dir.`,
+        en: R`Every word has two vectors: \(v\) as a centre word in the input table \(E\), and \(u\) as a context word in the output table \(C\) (with a single table, \(v \cdot v = \|v\|^2\) would always score highest, pushing every word to predict itself); a pair's score is \(u \cdot v\).`,
       },
       {
-        tr: R`Sayım ile tahmin aynı yere varır: Levy ve Goldberg 2014, negatif örneklemeli skip-gram'ın kaydırılmış bir PMI matrisini örtük olarak çarpanlarına ayırdığını gösterdi. Ölçtük: iki uzayın aynı kelimeleri bir döndürmeden sonra ortalama 0,73 kosinüsle örtüşüyor. [[fasttext|fastText]] (Bojanowski ve ark. 2017) ise kelimeyi harf parçalarının toplamı olarak öğrenir; görülmemiş Türkçe biçimlere de vektör verir.`,
-        en: R`Counting and prediction arrive at the same place: Levy and Goldberg 2014 showed that skip-gram with negative sampling implicitly factorizes a shifted PMI matrix. We measured it: after one rotation the same words of the two spaces overlap with a mean cosine of 0.73. [[fasttext|fastText]] (Bojanowski et al. 2017) learns a word as the sum of its letter pieces; it gives unseen Turkish forms a vector too.`,
+        tr: R`Yukarıdaki 8 kelimelik oyuncak ağda tam Softmax ucuzdur; ama 6.775 kelimede her adımda bütün sözlük üzerinden Softmax hesaplamak pahalıdır. [[negative-sampling|Negatif örnekleme]] bunun yerine ikili bir soru sorar: "bu çift gerçek mi, rastgele mi?" Kayıpta gerçek komşu için \(\sigma(u_o\cdot v)\) büyütülür; rastgele çekilmiş 5 gürültü kelimesi için \(1 - \sigma(u_k\cdot v) = \sigma(-u_k\cdot v)\) büyütülerek (formüldeki eksi işaretinin nedeni budur) puanları aşağı itilir. Gürültü kelimeleri sıklığın 0,75. kuvvetiyle orantılı çekilir — bu üs hem çok sık bağlaçları biraz dizginler hem de seyrek kelimelere şans verir.`,
+        en: R`Full Softmax over 8 words is cheap in the toy network above, but computing a full Softmax over all 6,775 words at every step is expensive. [[negative-sampling|Negative sampling]] asks an easier binary question instead: "is this pair real or random?" The loss pushes \(\sigma(u_o\cdot v)\) up for the true neighbour and pushes \(1 - \sigma(u_k\cdot v) = \sigma(-u_k\cdot v)\) up (hence the minus sign in the formula) for 5 random "noise" words. Noise words are drawn in proportion to count to the power 0.75, which both reins in ubiquitous stopwords and gives rarer words a chance to be sampled.`,
+      },
+      {
+        tr: R`İki tablonun toplam parametresi \(2Vd = 2 \cdot 6775 \cdot 50 = 677.500\)'dür; eğitim Bölüm 2'deki gibi gradyan inişidir ve her adımda yalnızca o çiftlerin satırları değişir. Sayım ile tahmin aynı yere varır: Levy ve Goldberg (2014), negatif örneklemeli skip-gram'ın kaydırılmış bir PMI matrisini örtük olarak çarpanlarına ayırdığını gösterdi (ölçtük: iki uzayın aynı kelimeleri bir döndürmeden sonra ortalama 0,73 kosinüsle örtüşüyor). [[fasttext|fastText]] (Bojanowski ve ark. 2017) ise kelimeyi harf parçalarının toplamı olarak öğrenir; görülmemiş Türkçe biçimlere de vektör verir.`,
+        en: R`The two tables hold \(2Vd = 2 \cdot 6775 \cdot 50 = 677{,}500\) parameters; training is gradient descent as in chapter 2, updating only the rows of each pair's words. Counting and prediction arrive at the same place: Levy and Goldberg (2014) showed that skip-gram with negative sampling implicitly factorizes a shifted PMI matrix (we measured it: after one rotation, the same words of both spaces overlap with a mean cosine of 0.73). [[fasttext|fastText]] (Bojanowski et al. 2017) learns a word as the sum of its letter pieces, giving unseen Turkish forms a vector too.`,
       },
     ],
     model: {
@@ -330,7 +335,7 @@ const ORDER: [string, Section, Record<number, string | Text>, () => HTMLElement]
     },
     countDemo,
   ],
-  ["e-w2v", S.w2v, { 1: R`L = -\log \sigma(u_o \cdot v) - \sum_{k=1}^{5} \log \sigma(-u_k \cdot v)` }, w2vDemo],
+  ["e-w2v", S.w2v, { 3: R`L = -\log \sigma(u_o \cdot v) - \sum_{k=1}^{5} \log \sigma(-u_k \cdot v)` }, w2vDemo],
   [
     "e-space",
     S.space,
@@ -381,7 +386,13 @@ function build(): void {
       if (f) paragraphs.push(formula(typeof f === "string" ? f : T(f)));
     });
     paragraphs.push(html("div", { class: "in-model" }, s.model));
-    return sectionCard(id, k + 1, s.h, paragraphs, demo(), MATH_LINKS[id] ?? null);
+    const card = sectionCard(id, k + 1, s.h, paragraphs, demo(), MATH_LINKS[id] ?? null);
+    if (id === "e-w2v") {
+      card.classList.add("eb-w2v-section");
+      const headEl = card.querySelector(".t-head");
+      if (headEl) card.prepend(headEl, toyW2vBridge());
+    }
+    return card;
   });
   const recap = h(
     "div",

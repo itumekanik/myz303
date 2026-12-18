@@ -153,6 +153,31 @@ test.describe("chapter 6: embeddings", () => {
     void errors;
   });
 
+  test("theory 2D Word2Vec bridge: one-hot weights become 2D coordinates, plus Skip-gram vs CBOW", async ({ page, errors }) => {
+    await open(page, "embeddings.html#teori/e-w2v");
+    const toy = page.locator("#e-w2v-toy");
+    await expect(toy).toBeVisible();
+    await expect(toy.locator(".eb-toy-metrics")).toContainText("0 / 100");
+    await expect(toy.locator(".eb-toy-etable tbody tr")).toHaveCount(8);
+    // Advance 100 steps via +50 twice and verify unseen-together synonyms converge while domains separate
+    const step50 = toy.getByRole("button", { name: "+50 adım" });
+    await step50.click();
+    await step50.click();
+    await expect(toy.locator(".eb-toy-metrics")).toContainText("100 / 100");
+    await expect(toy.locator(".eb-toy-metrics")).toContainText("+1,00");
+    // Switch to CBOW mode, step +50, and verify language switch preserves step & translates labels
+    await toy.getByRole("button", { name: /CBOW/ }).click();
+    await expect(toy.locator(".eb-toy-metrics")).toContainText("0 / 100");
+    await toy.getByRole("button", { name: "+50 adım" }).click();
+    await expect(toy.locator(".eb-toy-metrics")).toContainText("50 / 100");
+    await page.locator('#lang-switch [data-lang="en"]').click();
+    await expect(toy.locator(".eb-toy-metrics")).toContainText("50 / 100");
+    await expect(toy.locator(".eb-toy-etable")).toContainText("column");
+    await expect(toy.locator(".eb-toy-etable")).toContainText("channel");
+    expect(await overflows(page)).toBe(false);
+    void errors;
+  });
+
   test("math: eight sections; the widgets compute with the engine, the corpus and the trained model", async ({ page, errors }) => {
     test.setTimeout(90_000);
     await open(page, "embeddings.html#matematik");

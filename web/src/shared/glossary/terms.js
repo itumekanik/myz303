@@ -1793,11 +1793,11 @@ export const GLOSSARY = {
   },
   word2vec: {
     group: "text",
-    name: { tr: "word2vec (skip-gram)", en: "word2vec (skip-gram)" },
+    name: { tr: "word2vec (skip-gram / CBOW)", en: "word2vec (skip-gram / CBOW)" },
     aka: ["word2vec", "skip-gram", "skipgram", "cbow", "mikolov", "sgns"],
     def: {
-      tr: "Kelime vektörlerini tahminle öğrenen yöntem (Mikolov ve ark. 2013). Skip-gram ortadaki kelimeden komşularını tahmin eder: her kelimenin bir kelime vektörü v, bir de bağlam vektörü u vardır; bir çiftin puanı u·v. Tam softmax yerine [[negative-sampling|negatif örnekleme]] kullanılır; sık kelimeler seyreltilir.",
-      en: "The method that learns word vectors by prediction (Mikolov et al. 2013). Skip-gram predicts a word's neighbours from the word: every word has a word vector v and a context vector u; a pair's score is u·v. Instead of a full softmax it uses [[negative-sampling|negative sampling]]; frequent words are thinned out.",
+      tr: "Kelime vektörlerini tahminle öğrenen yöntem (Mikolov ve ark. 2013). İki biçimi vardır: Skip-gram ortadaki kelimeden komşularını tahmin eder, CBOW ise çevredeki bağlam vektörlerinin ortalamasından ortadaki kelimeyi tahmin eder. Girdi tablosundaki ağırlıklar kelimenin gömme vektörü v'dir; çıktı tablosu bağlam vektörü u'yu tutar ve puan u·v olur. Büyük sözlükte tam softmax yerine [[negative-sampling|negatif örnekleme]] kullanılır; sık kelimeler seyreltilir.",
+      en: "The method that learns word vectors by prediction (Mikolov et al. 2013). It has two variants: Skip-gram predicts surrounding neighbours from the centre word, whereas CBOW averages the surrounding context vectors to predict the centre word. Input-layer weights form the word vector v and output weights form the context vector u, with score u·v. On large vocabularies it replaces full softmax with [[negative-sampling|negative sampling]] and thins frequent words.",
     },
     model: {
       tr: "50 boyut, ±5 kelimelik pencere, çift başına 5 gürültü kelimesi, 30 tur; bir turda yaklaşık 1,17 milyon çift. PyTorch'la eğitildi; Eğitim sekmesi aynısını tarayıcıda yapar.",
