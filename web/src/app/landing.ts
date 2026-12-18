@@ -233,6 +233,29 @@ function render(): void {
       ),
       el("ol", { class: "lp-list" }, ...CHAPTERS.map(chapterCard)),
     ),
+    el(
+      "section",
+      { class: "card lp-bonus" },
+      el(
+        "div",
+        { class: "lp-bonus-text" },
+        el(
+          "span",
+          { class: "lp-bonus-kicker" },
+          L({ tr: "Özel Uygulama · Önceden Eğitilmiş Model", en: "Special Lab · Pre-trained Model" }),
+        ),
+        el("h3", {}, L({ tr: "Türkçe Şiir GPT", en: "Turkish Poetry GPT" })),
+        el(
+          "p",
+          {},
+          L({
+            tr: "Türkçe şiirlerle önceden eğitilmiş 3,22M parametreli karakter-düzeyi GPT modelini yeniden eğitim beklemeden doğrudan tarayıcınızda çalıştırın.",
+            en: "Run the pre-trained 3.22M-parameter character-level Turkish poetry GPT directly in your browser without retraining.",
+          }),
+        ),
+      ),
+      el("a", { class: "btn primary lp-poetry-link", href: "siir-gpt.html" }, L({ tr: "Şiir GPT'yi aç →", en: "Open Poetry GPT →" })),
+    ),
     onServer ? serverCard() : offlineCard(offline, main.hasAttribute("data-offline-archive")),
     el("footer", { class: "lp-foot" }, versionLine("lp-version", { full: true })),
   );

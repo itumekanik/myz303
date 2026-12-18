@@ -1,0 +1,463 @@
+/* ---------- Dedicated Poetry GPT page (siir-gpt.html, app/poetry.ts) ---------- */
+.po-logo rect {
+  fill: var(--accent-fill);
+}
+.po-logo path {
+  fill: none;
+  stroke: var(--on-accent);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.po-logo circle {
+  fill: var(--on-accent);
+}
+
+.po-nav-link {
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.poetry-page {
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 20px 18px 40px;
+  display: grid;
+  gap: 18px;
+}
+
+.po-hero {
+  padding: 20px 22px;
+  display: grid;
+  gap: 12px;
+}
+.po-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--accent-strong);
+}
+.po-hero h2 {
+  font-size: clamp(20px, 2.8vw, 26px);
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+}
+.po-hero p {
+  color: var(--text-2);
+  line-height: 1.6;
+  max-width: 78ch;
+}
+
+.po-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.po-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.po-stat strong {
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+.po-workspace {
+  display: grid;
+  grid-template-columns: minmax(290px, 380px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.po-controls,
+.po-stage {
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+}
+
+.po-field {
+  display: grid;
+  gap: 7px;
+}
+.po-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.po-val {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--accent-strong);
+}
+
+.po-model-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.po-model-btn {
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--axis);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  display: grid;
+  gap: 2px;
+  font: inherit;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.po-model-btn:hover {
+  border-color: var(--accent-strong);
+}
+.po-model-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent-strong);
+}
+.po-model-btn strong {
+  font-size: 13px;
+  line-height: 1.25;
+}
+.po-model-btn span {
+  font-size: 11.5px;
+  color: var(--text-2);
+  font-family: var(--mono);
+}
+
+.po-prompt {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--axis);
+  background: var(--page);
+  color: var(--text);
+  font:
+    15px/1.55 Georgia,
+    "Times New Roman",
+    serif;
+}
+.po-prompt:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.po-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.po-chip {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  cursor: pointer;
+}
+.po-chip:hover {
+  border-color: var(--accent-strong);
+  color: var(--text);
+}
+
+.po-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.po-actions .btn {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.po-sliders {
+  display: grid;
+  gap: 12px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+.po-sliders input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent-fill);
+}
+.po-hint {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.po-seed-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.po-seed-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.po-seed-input {
+  width: 82px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--axis);
+  background: var(--page);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+/* Output poem card */
+.po-stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.po-stage-head h3 {
+  font-size: 16px;
+}
+.po-status {
+  font-size: 12.5px;
+  color: var(--text-2);
+  font-family: var(--mono);
+}
+
+.po-paper {
+  min-height: 300px;
+  padding: 20px 22px;
+  border-radius: 12px;
+  background: var(--page);
+  border: 1px solid var(--border);
+  font:
+    17px/1.75 Georgia,
+    "Palatino Linotype",
+    "Book Antiqua",
+    serif;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.po-paper-prompt {
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+.po-paper-gen {
+  color: var(--text);
+}
+.po-paper-empty {
+  color: var(--muted);
+  font-style: italic;
+  font-family: var(--font);
+  font-size: 14.5px;
+}
+.po-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  vertical-align: -0.15em;
+  margin-left: 1px;
+  background: var(--accent-strong);
+  animation: po-blink 0.9s steps(2, start) infinite;
+}
+@keyframes po-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.po-warn {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-strong);
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.po-stage-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Live next-character probability inspector */
+.po-probs {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 8px;
+}
+.po-probs-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.po-prob-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+.po-cand {
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: grid;
+  gap: 4px;
+}
+.po-cand.is-chosen {
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+.po-cand-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+.po-cand-ch {
+  font-weight: 700;
+  color: var(--text);
+}
+.po-cand-pct {
+  color: var(--text-2);
+}
+.po-cand-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--grid);
+  overflow: hidden;
+}
+.po-cand-fill {
+  height: 100%;
+  background: var(--accent-fill);
+  border-radius: 999px;
+}
+
+/* Collapsible technical note */
+.po-note {
+  padding: 16px 20px;
+}
+.po-note summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+}
+.po-note-body {
+  margin-top: 10px;
+  display: grid;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.po-note-body code {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.po-foot {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Landing page bonus Poetry GPT card */
+.lp-bonus {
+  padding: 18px 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border-left: 4px solid var(--accent-fill);
+}
+.lp-bonus-text {
+  display: grid;
+  gap: 4px;
+  max-width: 62ch;
+}
+.lp-bonus-kicker {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-strong);
+}
+.lp-bonus h3 {
+  font-size: 17px;
+  color: var(--text);
+}
+.lp-bonus p {
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+@media (max-width: 820px) {
+  .po-workspace {
+    grid-template-columns: 1fr;
+  }
+  .po-nav-link {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .poetry-page {
+    padding: 14px 12px 32px;
+  }
+  .po-controls,
+  .po-stage,
+  .po-hero {
+    padding: 15px;
+  }
+  .po-model-switch {
+    grid-template-columns: 1fr;
+  }
+  .po-paper {
+    padding: 15px;
+    font-size: 16px;
+  }
+}

@@ -10,6 +10,13 @@ The site shows the newest version here at the bottom of the start page and of th
 page title, top left). To release one, add a section below with the version and the date, set the
 same version in `web/package.json`, and push to `main`. The build fails if the two differ.
 
+## [1.13.0] - 2026-12-18
+
+### Added
+
+- **Dedicated Turkish Poetry GPT page (`siir-gpt.html`):** runs the pre-trained character-level Turkish poetry GPT PyTorch checkpoints (`mini_gpt_siir_5000.pth`, 3.22M parameters, 4 layers / 8 heads / 256d, and `model_siir.pth`, 0.43M parameters, 2 layers / 4 heads / 128d) directly in the browser without retraining, packaged as offline-compatible per-row int8 + gzip JS bundles (`100%` top-1 PyTorch logit parity on the 3.22M model).
+- Live KV-cached streaming poetry generation with temperature, Top-k, Top-p (nucleus), output length, fixed/random seed controls, ready-to-try Turkish verse starters, live top-6 next-character probability cards, and links from the landing page and Chapter 9 (GPT).
+
 ## [1.12.0] - 2026-12-18
 
 ### Added

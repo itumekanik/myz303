@@ -86,7 +86,7 @@ const katexWoff2Only = {
 };
 
 export function esbuildOptions({ dev, chapters, outdir = DIST, plugins = [], release = readRelease(ROOT) }) {
-  const entryPoints = { landing: join(SRC, "app/landing.ts"), app: join(SRC, "styles/app.css") };
+  const entryPoints = { landing: join(SRC, "app/landing.ts"), poetry: join(SRC, "app/poetry.ts"), app: join(SRC, "styles/app.css") };
   for (const c of chapters) if (c.url) entryPoints[c.id] = join(c.dir, "main.js");
   return {
     absWorkingDir: ROOT,
@@ -118,6 +118,7 @@ function assetNames(metafile) {
     const entry = info.entryPoint.replace(/\\/g, "/");
     if (entry.endsWith("styles/app.css")) names.css = name;
     else if (entry.endsWith("app/landing.ts")) names.landing = name;
+    else if (entry.endsWith("app/poetry.ts")) names.poetry = name;
     else names[entry.split("/").at(-2)] = name; // src/chapters/<id>/main.js
   }
   return names;
@@ -165,6 +166,8 @@ export function writePages({ chapters, metafile, dev, outdir = DIST, release = r
   }
   const landing = fill(read(join(SRC, "app/landing.html")), { favicon: FAVICON, styles, scripts: script(assets.landing) }, "index.html");
   writeFileSync(join(outdir, "index.html"), landing);
+  const poetry = fill(read(join(SRC, "app/poetry.html")), { favicon: FAVICON, styles, scripts: script(assets.poetry) }, "siir-gpt.html");
+  writeFileSync(join(outdir, "siir-gpt.html"), poetry);
   writeFileSync(join(outdir, "build.json"), `${JSON.stringify(release)}\n`);
   writeFileSync(join(outdir, ".nojekyll"), ""); // GitHub Pages: serve the files as they are
 }

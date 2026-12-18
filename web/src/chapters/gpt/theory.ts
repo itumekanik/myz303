@@ -333,6 +333,11 @@ function build(): void {
         "data-go": "practice",
         text: T({ tr: "Alıştırmalarla kendini sına →", en: "Test yourself in Practice →" }),
       }),
+      h("a", {
+        class: "btn small",
+        href: "siir-gpt.html",
+        text: T({ tr: "Türkçe Şiir GPT'yi dene (3,22M) →", en: "Try Turkish Poetry GPT (3.22M) →" }),
+      }),
     ),
     nextChapterCard(),
   );
