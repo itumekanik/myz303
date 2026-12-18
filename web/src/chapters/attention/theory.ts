@@ -11,6 +11,7 @@ import { KIT } from "../../shared/kit.js";
 import type { Text } from "../../shared/chapters.ts";
 import { T } from "./page.ts";
 import { dictDemo, fillDemo, headsDemo, limitDemo, orderDemo, poolDemo, scaleDemo, selfDemo } from "./theory-demos.ts";
+import { toyAttentionBridge } from "./toy-attention-demo.ts";
 
 const R = String.raw;
 const { html, formula, sectionCard, nextChapterCard } = KIT as {
@@ -173,8 +174,8 @@ const S: Record<string, Section> = {
     h: { tr: "Öz-dikkat: her kelime hem soran hem cevaplayan", en: "Self-attention: every word asks and answers" },
     p: [
       {
-        tr: R`[[self-attention|Öz-dikkatte]] sorgu, anahtar ve değer aynı cümleden gelir. Her kelimenin vektörü \(x_i\), öğrenilen üç matrisle üç ayrı role bürünür: <b>sorgu</b> \(q_i = x_i W_Q\) ("neyi arıyorum?"), <b>anahtar</b> \(k_i = x_i W_K\) ("bende hangi ipucu var? — eşleşme etiketi") ve <b>değer</b> \(v_i = x_i W_V\) ("seçilirsem karşı tarafa hangi bilgiyi göndereceğim?"). Anahtar ile değerin ayrı matrisler olması, bir kelimenin <i>eşleşmek için sunduğu etiketle</i> <i>aktardığı içeriği</i> ayırır. Bir başlık, kelime j'ye \(a_{ij} = \mathrm{softmax}_j(q_i\cdot k_j/\sqrt{d_h})\) ağırlığıyla bakar; modelimiz 50 bileşeni iki başlığa böldüğü için başlık genişliği \(d_h = 25\) ve bölen 5'tir.`,
-        en: R`In [[self-attention|self-attention]] queries, keys and values all come from the same sentence. Three learned matrices give each word vector \(x_i\) three roles: <b>query</b> \(q_i = x_i W_Q\) ("what am I looking for?"), <b>key</b> \(k_i = x_i W_K\) ("what clue do I advertise?"), and <b>value</b> \(v_i = x_i W_V\) ("what content do I send if picked?"). Separating \(W_K\) from \(W_V\) decouples the <i>label used for matching</i> from the <i>payload passed along</i>. Within a head, word i attends to word j with \(a_{ij} = \mathrm{softmax}_j(q_i\cdot k_j/\sqrt{d_h})\); splitting 50 dimensions across two heads gives head width \(d_h = 25\) and divisor 5.`,
+        tr: R`Yukarıdaki 5 × 2 matris stüdyosunda \(Q = K = V = X\) ile her adımı tek tek gördünüz. Gerçek [[self-attention|öz-dikkat]] katmanında ise her kelimenin vektörü \(x_i\), öğrenilen üç matrisle üç ayrı role bürünür: <b>sorgu</b> \(q_i = x_i W_Q\) ("neyi arıyorum?"), <b>anahtar</b> \(k_i = x_i W_K\) ("bende hangi ipucu var? — eşleşme etiketi") ve <b>değer</b> \(v_i = x_i W_V\) ("seçilirsem karşı tarafa hangi bilgiyi göndereceğim?"). Anahtar ile değerin ayrı matrisler olması, bir kelimenin <i>eşleşmek için sunduğu etiketle</i> <i>aktardığı içeriği</i> ayırır. Bir başlık, kelime j'ye \(a_{ij} = \mathrm{softmax}_j(q_i\cdot k_j/\sqrt{d_h})\) ağırlığıyla bakar; modelimiz 50 bileşeni iki başlığa böldüğü için başlık genişliği \(d_h = 25\) ve bölen 5'tir.`,
+        en: R`In the 5 × 2 matrix studio above you traced every step with \(Q = K = V = X\). In a full [[self-attention|self-attention]] layer, three learned matrices give each word vector \(x_i\) three distinct roles: <b>query</b> \(q_i = x_i W_Q\) ("what am I looking for?"), <b>key</b> \(k_i = x_i W_K\) ("what clue do I advertise?"), and <b>value</b> \(v_i = x_i W_V\) ("what content do I send if picked?"). Separating \(W_K\) from \(W_V\) decouples the <i>label used for matching</i> from the <i>payload passed along</i>. Within a head, word i attends to word j with \(a_{ij} = \mathrm{softmax}_j(q_i\cdot k_j/\sqrt{d_h})\); splitting 50 dimensions across two heads gives head width \(d_h = 25\) and divisor 5.`,
       },
       {
         tr: R`Sonuç bir matristir: dikkat matrisi A; satır i, kelime i'nin nereye baktığıdır. Toplanan değerler çıktı matrisi \(W_O\) ile karıştırılıp kelimenin kendi vektörüne eklenir ([[residual-connection|artık bağlantı]]: \(x_i + \dots\)); böylece kelimenin özgün kimliği korunurken cümleden gelen bağlam üzerine eklenir ve aynı kelime her cümlede farklı bir [[contextual-embedding|bağlama göre vektör]] \(h_i\) alır.`,
@@ -376,7 +377,17 @@ function build(): void {
       if (f) paragraphs.push(formula(typeof f === "string" ? f : T(f)));
     });
     paragraphs.push(html("div", { class: "in-model" }, s.model));
-    return sectionCard(id, k + 1, s.h, paragraphs, demo(), MATH_LINKS[id] ?? null);
+    const card = sectionCard(id, k + 1, s.h, paragraphs, demo(), MATH_LINKS[id] ?? null);
+    if (id === "a-self") {
+      card.classList.add("at-self-section");
+      const headEl = card.querySelector(".t-head");
+      const bridgeEl = card.querySelector(".t-bridge");
+      if (headEl) {
+        if (bridgeEl) card.prepend(headEl, bridgeEl, toyAttentionBridge());
+        else card.prepend(headEl, toyAttentionBridge());
+      }
+    }
+    return card;
   });
   const recap = h(
     "div",

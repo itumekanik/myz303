@@ -94,6 +94,38 @@ test.describe("chapter 7: attention", () => {
     void errors;
   });
 
+  test("theory 2D Self-Attention matrix studio: X → QKᵀ/√2 → exp → Softmax → A·V, causal mask, and live edits", async ({
+    page,
+    errors,
+  }) => {
+    await open(page, "attention.html#teori/a-self");
+    const toy = page.locator("#a-self-toy");
+    await expect(toy).toBeVisible();
+    await expect(toy.locator(".at-toy-mat")).toHaveCount(3);
+    // Default Concrete preset: basınç shifts right (+0,691)
+    await expect(toy.locator(".at-toy-inspector")).toContainText("+0,691");
+    // Switch to Hydraulics preset: identical starting [0.3, 0.4] basınç shifts opposite (−0,126; +0,707)
+    await toy.getByRole("button", { name: /Hidrolik/ }).click();
+    await expect(toy.locator(".at-toy-inspector")).toContainText("−0,126");
+    // Enable Causal Mask (−∞ · GPT): upper triangle shows −∞ and word 0 freezes at 0 (sabit)
+    await toy.getByRole("button", { name: /Nedensel maske/ }).click();
+    await expect(toy.locator(".at-toy-cellbtn.is-masked").first()).toHaveText("−∞");
+    await expect(toy.locator(".at-toy-delta.is-frozen")).toContainText("0 (sabit)");
+    await expect(toy.locator(".at-toy-inspector")).toContainText("exp(−∞) = 0");
+    // Edit a coordinate live and verify Reset restores it
+    const firstInput = toy.locator(".at-toy-num").first();
+    await firstInput.fill("1.5");
+    await expect(toy.getByRole("button", { name: "Sıfırla" })).toBeEnabled();
+    await toy.getByRole("button", { name: "Sıfırla" }).click();
+    await expect(firstInput).toHaveValue("0.3");
+    // Language switch preserves Hydraulics + Causal mask state
+    await page.locator('#lang-switch [data-lang="en"]').click();
+    await expect(toy.getByRole("button", { name: /Causal mask/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(toy.locator(".at-toy-inspector")).toContainText("pressure");
+    expect(await overflows(page)).toBe(false);
+    void errors;
+  });
+
   test("attention map: a test sentence, where a word looks, and the three models' guesses for a blank", async ({ page, errors }) => {
     test.setTimeout(90_000);
     await open(page, "attention.html#dikkat");

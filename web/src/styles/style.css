@@ -2383,6 +2383,86 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
 
 /* Chapter 7: attention. A weight shades a word or a cell with the first series colour (one hue, light to dark);
    the mix stops at 75% so the text on it stays readable in both themes */
+/* Chapter 7, Theory section 5 (#a-self): hand-traceable 2D Self-Attention Matrix Studio */
+.at-self-section > .t-head,
+.at-self-section > .t-bridge,
+.at-self-section > .at-self-bridge { grid-column: 1 / -1; }
+.at-self-section > .t-head { margin-bottom: -14px; }
+.at-self-section > .t-bridge { margin: 0; }
+.at-self-bridge {
+  display: grid; gap: 12px; min-width: 0;
+  padding: 16px 18px; border-radius: 12px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.at-toy-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.at-toy-toprow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(240px, 0.95fr); gap: 10px; align-items: stretch; }
+.at-toy-mats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.at-toy-mcard, .at-toy-svgcard {
+  display: grid; gap: 8px; align-content: start; min-width: 0;
+  padding: 10px 11px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.at-toy-svgcard { place-items: center; padding: 6px 8px; }
+.at-toy-svg { width: 100%; height: auto; display: block; overflow: hidden; }
+.at-toy-mhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; font-size: 12.5px; }
+.at-toy-msub { font-size: 11.2px; color: var(--muted); }
+.at-toy-io { font-size: 12px; }
+.at-toy-io th, .at-toy-io td { padding: 3px 5px; vertical-align: middle; }
+.at-toy-io tr.is-row { background: color-mix(in srgb, var(--series-1) 12%, transparent); }
+.at-toy-rowbtn {
+  border: 0; background: transparent; color: inherit; font: 600 12px/1.2 var(--mono);
+  cursor: pointer; padding: 2px 3px; border-radius: 4px; text-align: left; white-space: nowrap;
+}
+.at-toy-rowbtn:hover { color: var(--accent-strong); }
+.at-toy-rowbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.at-toy-num {
+  width: 4.4em; max-width: 100%; padding: 2px 4px; border-radius: 5px;
+  border: 1px solid var(--border); background: var(--page); color: var(--text);
+  font: 12px/1.3 var(--mono); font-variant-numeric: tabular-nums;
+}
+.at-toy-num:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.at-toy-delta { font-size: 11.5px; color: var(--text-2); white-space: nowrap; }
+.at-toy-delta.is-frozen { color: var(--series-2); font-weight: 700; }
+.at-toy-mat { font-size: 11.2px; border-collapse: separate; border-spacing: 2px; }
+.at-toy-mat thead th { font-weight: 600; font-family: var(--mono); font-size: 10.6px; text-align: center; padding: 2px 2px; color: var(--text-2); }
+.at-toy-mat thead th.is-col { color: var(--accent-strong); }
+.at-toy-mat tbody th { font-weight: 600; font-family: var(--mono); font-size: 10.6px; text-align: left; padding: 2px 4px 2px 2px; white-space: nowrap; color: var(--text-2); }
+.at-toy-mat tbody th.is-row { color: var(--accent-strong); }
+.at-toy-mat td.at-toy-cell { padding: 0; text-align: center; border-radius: 4px; }
+.at-toy-mat td.at-toy-cell.is-row, .at-toy-mat td.at-toy-cell.is-col { background: color-mix(in srgb, var(--series-1) 9%, transparent); }
+.at-toy-cellbtn {
+  width: 100%; min-width: 3.1em; padding: 4px 3px; border: 1px solid transparent; border-radius: 4px;
+  background: transparent; color: var(--text); cursor: pointer;
+  font: 11.2px/1.2 var(--mono); font-variant-numeric: tabular-nums;
+}
+.at-toy-cellbtn:hover { border-color: var(--axis); }
+.at-toy-cellbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.at-toy-cellbtn.is-focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); font-weight: 700; }
+.at-toy-cellbtn.is-masked { color: var(--muted); background: var(--surface-2); font-style: italic; }
+.at-toy-sumhead { border-left: 1px dashed var(--border); padding-left: 5px; }
+.at-toy-sumcell { font-size: 11px; text-align: right; padding: 3px 4px; border-left: 1px dashed var(--border); color: var(--text-2); white-space: nowrap; }
+.at-toy-sumcell.is-row { color: var(--text); font-weight: 700; }
+.at-toy-inspector {
+  display: grid; gap: 6px; padding: 11px 14px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--border); font-size: 12.8px; line-height: 1.5;
+}
+.at-toy-insp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.at-toy-eq { margin: 0; font-size: 12px; color: var(--text); overflow-wrap: anywhere; }
+.at-toy-takeaway {
+  margin: 2px 0 0; padding: 7px 10px; border-left: 3px solid var(--series-2);
+  border-radius: 0 7px 7px 0; background: color-mix(in srgb, var(--series-2) 10%, var(--surface));
+  color: var(--text); font-size: 12.8px;
+}
+@media (max-width: 1120px) {
+  .at-toy-toprow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .at-toy-svgcard { grid-column: 1 / -1; }
+  .at-toy-mats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .at-self-bridge { padding: 12px; }
+  .at-toy-toprow, .at-toy-mats { grid-template-columns: minmax(0, 1fr); }
+}
+
 .at-sentence { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .at-word {
   --w: 0%;
