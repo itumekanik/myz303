@@ -1603,6 +1603,14 @@
   .gp-kpi-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .gp-svg-host {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .gp-live-svg {
+    min-width: 420px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

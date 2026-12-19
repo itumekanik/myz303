@@ -2894,3 +2894,44 @@ button.tf-head { cursor: pointer; }
   border-radius: 2px;
 }
 .po-cand.is-pruned { opacity: 0.38; filter: grayscale(0.5); }
+
+/* =====================================================================
+ * Phase 7 — Visual Cohesion & Mobile Ergonomics
+ * ===================================================================== */
+.schematic-scroll,
+.yo-table-wrap,
+.rf-svg-wrap {
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 720px) {
+  .schematic-scroll::after {
+    content: "← Kaydırın →";
+    display: block;
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--muted);
+    padding-top: 4px;
+    letter-spacing: 0.03em;
+  }
+  html[lang="en"] .schematic-scroll::after {
+    content: "← Scroll →";
+  }
+  .rf-picker {
+    grid-template-columns: repeat(4, 38px);
+  }
+  .rf-cell {
+    height: 32px;
+    font-size: 0.74rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rf-cell,
+  .yo-qchip,
+  .rag-chunk-chip,
+  .po-cand {
+    transition: none;
+  }
+}
