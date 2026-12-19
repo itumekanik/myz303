@@ -23,40 +23,40 @@ const MODEL_META: Record<
   ModelId,
   {
     name: Text;
-    shortSpec: string;
+    shortSpec: Text;
     params: number;
     layers: number;
     heads: number;
     embd: number;
     block: number;
     vocab: number;
-    file: string;
-    bundleMb: string;
+    trainingInfo: Text;
+    bundleMb: Text;
   }
 > = {
   "poetry-gpt-5000": {
     name: { tr: "Büyük Şiir GPT (5000 adım)", en: "Large Poetry GPT (5000 steps)" },
-    shortSpec: "3.22M · 4L · 8H · 256d",
+    shortSpec: { tr: "3,22M · 4L · 8H · 256d", en: "3.22M · 4L · 8H · 256d" },
     params: 3_217_495,
     layers: 4,
     heads: 8,
     embd: 256,
     block: 64,
     vocab: 87,
-    file: "gpt/mini_gpt_siir_5000.pth",
-    bundleMb: "4.0 MB",
+    trainingInfo: { tr: "5.000 adım · Türkçe şiir derlemi", en: "5,000 steps · Turkish poetry corpus" },
+    bundleMb: { tr: "4,0 MB", en: "4.0 MB" },
   },
   "poetry-gpt-small": {
     name: { tr: "Mini Şiir GPT (1000 adım)", en: "Mini Poetry GPT (1000 steps)" },
-    shortSpec: "0.43M · 2L · 4H · 128d",
+    shortSpec: { tr: "0,43M · 2L · 4H · 128d", en: "0.43M · 2L · 4H · 128d" },
     params: 426_583,
     layers: 2,
     heads: 4,
     embd: 128,
     block: 64,
     vocab: 87,
-    file: "GPT_SIIR/model_siir.pth",
-    bundleMb: "0.6 MB",
+    trainingInfo: { tr: "1.000 adım · Türkçe şiir derlemi", en: "1,000 steps · Turkish poetry corpus" },
+    bundleMb: { tr: "0,6 MB", en: "0.6 MB" },
   },
 };
 
@@ -72,7 +72,7 @@ function el(tag: string, attrs: Record<string, string> = {}, ...children: Child[
 
 function showChar(ch: string): string {
   if (ch === "\n") return "↵ (\\n)";
-  if (ch === " ") return "␣ (boşluk)";
+  if (ch === " ") return L({ tr: "␣ (boşluk)", en: "␣ (space)" });
   if (ch === "\t") return "⇥";
   return ch;
 }
@@ -164,8 +164,8 @@ function updateLiveDisplay(): void {
     status.textContent = state.loadError;
   } else if (state.loading) {
     status.textContent = L({
-      tr: `Ağırlıklar yükleniyor (${MODEL_META[state.modelId].bundleMb})…`,
-      en: `Loading weights (${MODEL_META[state.modelId].bundleMb})…`,
+      tr: `Ağırlıklar yükleniyor (${L(MODEL_META[state.modelId].bundleMb)})…`,
+      en: `Loading weights (${L(MODEL_META[state.modelId].bundleMb)})…`,
     });
   } else if (state.generating) {
     const speed = state.charsPerSec > 0 ? ` · ${state.charsPerSec.toFixed(0)} ${L({ tr: "kar/sn", en: "ch/s" })}` : "";
@@ -385,7 +385,7 @@ function render(): void {
       {},
       L({
         tr: "Bu sayfa, PyTorch ile Türkçe şiir derlemi üzerinde önceden eğitilmiş GPT ağırlıklarını yeniden eğitim yapmadan doğrudan tarayıcıya taşır. Bir dize başlangıcı yazın; model her adımda 87 karakterlik Türkçe sözlük üzerinden bir sonraki harfi tahmin ederek şiiri sürdürür.",
-        en: "This page loads your pre-trained PyTorch Turkish poetry GPT weights directly in the browser without retraining. Type a verse starter and watch the model predict the next character step by step across its 87-character Turkish vocabulary.",
+        en: "This page loads pre-trained PyTorch Turkish poetry GPT weights directly in the browser without retraining. Type a verse starter and watch the model predict the next character step by step across its 87-character Turkish vocabulary.",
       }),
     ),
     el(
@@ -410,7 +410,7 @@ function render(): void {
         L({ tr: "Sözlük:", en: "Vocab:" }),
         el("strong", {}, `${meta.vocab} ${L({ tr: "karakter", en: "chars" })}`),
       ),
-      el("span", { class: "po-stat" }, L({ tr: "Kaynak:", en: "Checkpoint:" }), el("strong", {}, meta.file)),
+      el("span", { class: "po-stat" }, L({ tr: "Eğitim:", en: "Training:" }), el("strong", {}, L(meta.trainingInfo))),
     ),
   );
 
@@ -421,7 +421,7 @@ function render(): void {
       "button",
       { type: "button", class: "po-model-btn", "aria-pressed": String(state.modelId === id), "data-model": id },
       el("strong", {}, L(m.name)),
-      el("span", {}, `${m.shortSpec} · ${m.bundleMb}`),
+      el("span", {}, `${L(m.shortSpec)} · ${L(m.bundleMb)}`),
     );
     btn.addEventListener("click", () => {
       if (state.modelId === id) return;
@@ -729,8 +729,8 @@ function render(): void {
         "p",
         {},
         L({
-          tr: "Orijinal PyTorch modeliniz (GPTLanguageModel: Token + Position Embedding → Pre-LN Multi-Head Self-Attention + GELU FFN blokları → LayerNorm → Linear lm_head) yeniden eğitilmeden birebir dışa aktarıldı.",
-          en: "Your original PyTorch GPTLanguageModel (Token + Position Embeddings → Pre-LN Multi-Head Self-Attention + GELU FFN blocks → LayerNorm → Linear lm_head) was exported directly without retraining.",
+          tr: "PyTorch ile Türkçe şiir derlemi üzerinde eğitilmiş GPT modeli (GPTLanguageModel: Token + Konum Gömmesi → Pre-LN Çok Kafalı Öz-Dikkat + GELU FFN blokları → Katman Normu → Doğrusal Çıkış Matrisi) yeniden eğitilmeden doğrudan tarayıcıya aktarıldı.",
+          en: "The PyTorch GPTLanguageModel trained on a Turkish poetry corpus (Token + Position Embeddings → Pre-LN Multi-Head Self-Attention + GELU FFN blocks → LayerNorm → Linear Output Head) was exported directly without retraining.",
         }),
       ),
       el(

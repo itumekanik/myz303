@@ -18,8 +18,8 @@
       "en": "Does raising the confidence threshold change how many objects are in the image?"
     },
     "task": {
-      "tr": "Nesneler görünümünde bir görüntü seçin. Diğer ayarları sabit tutup güven eşiğini 0,25’ten 0,75’e çıkarın. İki listedeki tahminleri karşılaştırın.",
-      "en": "Choose an image in Objects. Keep the other settings fixed and raise the confidence threshold from 0.25 to 0.75. Compare the two lists of predictions."
+      "tr": "Nesneler görünümünde bir görüntü seçin. Diğer ayarları sabit tutup güven eşiğini 0,25’ten 0,75’e çıkarın. Sonuç tablosundaki bulunan sayısını ve 'Haritada incelenecek nesne' açılır listesini karşılaştırın.",
+      "en": "Choose an image in Objects. Keep the other settings fixed and raise the confidence threshold from 0.25 to 0.75. Compare the found count in the summary table and the 'Inspect an object on the map' dropdown."
     },
     "takeaway": {
       "tr": "Listeden çıkan her tahminin yanlış olduğunu söyleyebilir misiniz?",

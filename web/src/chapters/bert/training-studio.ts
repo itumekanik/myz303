@@ -443,7 +443,7 @@ function buildLiveBertSvg(s: BertSnapshot, phase: MicroPhase, selectedId: string
 function build(): void {
   const root = $("#bt-studio-app") as HTMLElement | null;
   if (!root) return;
-  const { studio: st, snap: s } = ensureStudio();
+  const { studio: st } = ensureStudio();
 
   const playBtn = h("button", {
     type: "button",
@@ -462,11 +462,314 @@ function build(): void {
   });
   const resetBtn = h("button", { type: "button", class: "btn", id: "bt-reset", text: T({ tr: "↺ Sıfırla", en: "↺ Reset" }) });
 
+  const kpiStrip = h("div", { class: "gp-kpi-strip", id: "bt-kpis", role: "status" });
+  const phaseBanner = h("div", { class: "gp-phase-banner", id: "bt-phase-banner", "aria-live": "polite" });
+  const svgHost = h("div", { class: "gp-svg-host" });
+  const inspector = h("div", { class: "gp-inspector", id: "bt-inspector" });
+  const mlmWrap = h("div", { class: "yo-table-wrap" });
+  const attnHost = h("div");
+  const gradBody = h("div");
+  const probeDynamic = h("div");
+
+  const plot = new XYPlot({
+    label: T({ tr: "MLM eğitim ve doğrulama kaybı eğrisi", en: "MLM train and validation loss curve" }),
+    height: 175,
+    xName: T({ tr: "adım", en: "step" }),
+    yName: T({ tr: "kayıp (nat)", en: "loss (nats)" }),
+  });
+
+  function updateLive(): void {
+    const s = snap ?? st.snapshot(uiState.probeSentence);
+
+    playBtn.textContent = runTimer ? T({ tr: "❚❚ Duraklat", en: "❚❚ Pause" }) : T({ tr: "▶ Canlı eğit", en: "▶ Train live" });
+    slowBtn.textContent = slowTimer
+      ? T({ tr: "⏹ Ağır çekimi durdur", en: "⏹ Stop slow-mo" })
+      : T({ tr: "🔬 Ağır çekim (6 faz)", en: "🔬 Slow-mo (6 phases)" });
+
+    const metricPill = (label: string, val: string, extraCls = "") =>
+      h(
+        "div",
+        { class: `gp-kpi ${extraCls}` },
+        h("span", { class: "gp-kpi-label", text: label }),
+        h("strong", { class: "gp-kpi-val", text: val }),
+      );
+    kpiStrip.replaceChildren(
+      metricPill(T({ tr: "Adım", en: "Step" }), `${s.step}`),
+      metricPill(T({ tr: "MLM kaybı", en: "MLM loss" }), nf(s.trainLoss, 3), s.trainLoss < 0.35 ? "good" : ""),
+      metricPill(T({ tr: "[MASK] doğruluğu", en: "[MASK] acc" }), pct(s.accuracy, 0), s.accuracy >= 0.85 ? "good" : ""),
+      metricPill(T({ tr: "Doğrulama kaybı", en: "Val loss" }), nf(s.valLoss, 3)),
+      metricPill(T({ tr: "Sol / Sağ dikkat", en: "Left / Right attn" }), `${pct(s.leftAttnShare, 0)} / ${pct(s.rightAttnShare, 0)}`),
+      metricPill(
+        T({ tr: "Küresel ‖g‖₂", en: "Global ‖g‖₂" }),
+        s.step === 0 ? "—" : `${nf(s.rawGradNorm, 2)}${s.clipped ? " ✂" : ""}`,
+        s.clipped ? "warn" : "",
+      ),
+      metricPill(T({ tr: "Parametre", en: "Params" }), fmtNum(s.totalParams, 0) as string),
+    );
+
+    const pCopy = PHASE_COPY[uiState.phase];
+    phaseBanner.className = `gp-phase-banner phase-${uiState.phase}`;
+    phaseBanner.replaceChildren(
+      h("span", { class: "gp-phase-tag", text: T(pCopy.badge) }),
+      h("span", { class: "gp-phase-desc", text: T(pCopy.desc) }),
+    );
+
+    const selMod = s.modules.find((m) => m.id === uiState.selectedModule) ?? s.modules[0];
+    const wCanvas = h("canvas", {
+      class: "gp-w-canvas",
+      role: "img",
+      "aria-label": T({ tr: `${moduleTitle(selMod)} canlı ağırlık matrisi kesiti`, en: `${moduleTitle(selMod)} live weight matrix slice` }),
+    }) as HTMLCanvasElement;
+    drawWeightMatrix(wCanvas, selMod.sample);
+    onThemeChange(wCanvas, () => drawWeightMatrix(wCanvas, selMod.sample));
+
+    inspector.replaceChildren(
+      h("div", {
+        class: "mini-title",
+        text: T({ tr: "Seçili modül röntgeni (şemadan blok seçin)", en: "Selected module X-ray (click any block)" }),
+      }),
+      h("h4", { text: moduleTitle(selMod) }),
+      h(
+        "dl",
+        { class: "gp-insp-grid" },
+        h("dt", { text: T({ tr: "Parametre", en: "Parameters" }) }),
+        h("dd", { text: selMod.kind === "head" ? T({ tr: "E ile bağlı (0 ek)", en: "Tied to E (0 extra)" }) : String(selMod.paramCount) }),
+        h("dt", { text: "‖W‖₂ / RMS" }),
+        h("dd", { text: `${nf(selMod.weightNorm, 3)} / ${nf(selMod.weightRms, 3)}` }),
+        h("dt", { text: T({ tr: "Aktivasyon ‖x‖", en: "Activation ‖x‖" }) }),
+        h("dd", { text: nf(selMod.actNorm, 3) }),
+        h("dt", { text: T({ tr: "Son gradyan ‖∇W‖", en: "Last grad ‖∇W‖" }) }),
+        h("dd", { text: s.step === 0 ? "—" : nf(selMod.gradNorm, 4) }),
+        h("dt", { text: T({ tr: "AdamW adımı ‖ΔW‖", en: "AdamW step ‖ΔW‖" }) }),
+        h("dd", { text: s.step === 0 ? "—" : nf(selMod.deltaNorm, 4) }),
+      ),
+      h(
+        "div",
+        { class: "gp-w-wrap" },
+        wCanvas,
+        h("p", {
+          class: "sub",
+          text: T({
+            tr: "Canlı ağırlık kesiti (mavi = pozitif, turuncu = negatif). Çift yönlü MLM gradyanları ağırlıkları birlikte şekillendirir.",
+            en: "Live weight slice (blue = positive, orange = negative). Bidirectional MLM gradients sculpt weights across every layer.",
+          }),
+        }),
+      ),
+    );
+
+    svgHost.replaceChildren(
+      buildLiveBertSvg(s, uiState.phase, selMod.id, (id) => {
+        uiState.selectedModule = id;
+        updateLive();
+      }),
+    );
+
+    mlmWrap.replaceChildren(
+      h(
+        "table",
+        { class: "yo-table compact gp-pred-table", id: "bt-mlm-table" },
+        h(
+          "thead",
+          {},
+          h(
+            "tr",
+            {},
+            h("th", { text: "#" }),
+            h("th", { text: T({ tr: "Sol bağlam + [MASK] + Sağ bağlam", en: "Left context + [MASK] + Right context" }) }),
+            h("th", { text: T({ tr: "Gerçek kelime", en: "True word" }) }),
+            h("th", { text: T({ tr: "P(hedef)", en: "P(target)" }) }),
+            h("th", { text: T({ tr: "En olası 3 tahmin", en: "Top-3 predictions" }) }),
+            h("th", { text: "−ln P" }),
+          ),
+        ),
+        h(
+          "tbody",
+          {},
+          ...s.cases.map((cs) =>
+            h(
+              "tr",
+              { class: cs.rank === 1 ? "gp-hit-row" : "" },
+              h("td", { text: String(cs.sentenceIdx + 1) }),
+              h(
+                "td",
+                { class: "gp-prefix-cell" },
+                h("span", { text: `${cs.leftTokens.join(" ")} ` }),
+                h("strong", { class: "bt-inline-mask", text: "[MASK]" }),
+                h("span", { class: "bt-inline-right", text: ` ${cs.rightTokens.join(" ")}` }),
+              ),
+              h("td", {}, h("span", { class: `tf-tok ${cs.rank === 1 ? "gp-tok-hit" : "gp-tok-target"}`, text: cs.targetToken })),
+              h(
+                "td",
+                { class: "gp-prob-cell" },
+                h(
+                  "span",
+                  { class: "eb-bar eb-bar-small" },
+                  h("span", {
+                    class: `eb-bar-fill ${cs.rank === 1 ? "gp-fill-good" : ""}`,
+                    style: `width:${Math.max(2, Math.round(cs.targetProb * 100))}%`,
+                  }),
+                ),
+                h("span", { class: "eb-num", text: pct(cs.targetProb, 1) }),
+              ),
+              h(
+                "td",
+                { class: "gp-top3-cell" },
+                ...cs.top3.map((g) =>
+                  h("span", { class: `gp-mini-cand ${g.id === cs.targetId ? "is-right" : ""}`, text: `${g.token} ${pct(g.prob, 0)}` }),
+                ),
+              ),
+              h("td", { class: "eb-num", text: nf(cs.loss, 2) }),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    attnHost.replaceChildren(
+      h(
+        "div",
+        { class: "gp-attn-grid" },
+        ...s.attentions.map((att) => {
+          const c = h("canvas", {
+            class: "gp-attn-canvas",
+            role: "img",
+            "aria-label": T({
+              tr: `Blok ${att.layer + 1} Kafa ${att.head + 1} çift yönlü dikkat haritası`,
+              en: `Block ${att.layer + 1} Head ${att.head + 1} bidirectional attention map`,
+            }),
+          }) as HTMLCanvasElement;
+          drawFullBidirectionalAttn(c, att);
+          onThemeChange(c, () => drawFullBidirectionalAttn(c, att));
+          return h(
+            "div",
+            { class: "gp-attn-tile" },
+            h("div", {
+              class: "mini-title",
+              text: T({ tr: `Blok ${att.layer + 1} · Kafa ${att.head + 1}`, en: `Block ${att.layer + 1} · Head ${att.head + 1}` }),
+            }),
+            c,
+            h("div", {
+              class: "bt-lr-badge",
+              text: T({
+                tr: `Sol ${pct(att.leftShare, 0)} · Sağ ${pct(att.rightShare, 0)}`,
+                en: `Left ${pct(att.leftShare, 0)} · Right ${pct(att.rightShare, 0)}`,
+              }),
+            }),
+            h("div", { class: "gp-attn-axis", text: s.inspectedTokens.join(" · ") }),
+          );
+        }),
+      ),
+    );
+
+    const xs = st.history.map((p) => p.step);
+    const trYs = st.history.map((p) => p.trainLoss);
+    const valYs = st.history.map((p) => p.valLoss);
+    const maxY = Math.max(1, ...trYs, ...valYs);
+    plot.set(
+      [
+        { name: T({ tr: "MLM eğitim", en: "MLM train" }), x: xs, y: trYs, color: "--series-1" },
+        { name: T({ tr: "Doğrulama", en: "Validation" }), x: xs, y: valYs, color: "--series-2", dash: [5, 4] },
+      ],
+      { x: [0, Math.max(10, s.step)], y: [0, Math.ceil(maxY * 2) / 2] },
+    );
+
+    const gradModules = s.modules.filter((m) => m.kind !== "head");
+    const peakG = Math.max(0.01, ...gradModules.map((m) => m.gradNorm));
+    gradBody.replaceChildren(
+      h(
+        "div",
+        { class: "gp-grad-bars" },
+        ...gradModules.map((m) =>
+          h(
+            "div",
+            { class: "gp-grad-row" },
+            h("span", { class: "gp-grad-name", text: moduleTitle(m) }),
+            h(
+              "span",
+              { class: "eb-bar eb-bar-small" },
+              h("span", {
+                class: `eb-bar-fill gp-fill-grad`,
+                style: `width:${s.step === 0 ? 0 : Math.max(3, Math.round((m.gradNorm / peakG) * 100))}%`,
+              }),
+            ),
+            h("span", { class: "eb-num", text: s.step === 0 ? "—" : nf(m.gradNorm, 3) }),
+          ),
+        ),
+      ),
+      h("div", { class: "mini-title gp-stream-title", text: T({ tr: "Artık akış normu ‖x‖", en: "Residual stream norm ‖x‖" }) }),
+      h(
+        "div",
+        { class: "gp-stream-strip" },
+        ...s.streamNorms.map((stN) => h("span", { class: "gp-stream-pill", text: `${stN.label}: ${nf(stN.value, 2)}` })),
+      ),
+    );
+
+    const probeSeq = st.trainSeqs[uiState.probeSentence];
+    uiState.probePos = Math.max(1, Math.min(probeSeq.length - 2, uiState.probePos));
+    const probeFull = st.probeMask(uiState.probeSentence, uiState.probePos, false);
+    const probeNoRight = st.probeMask(uiState.probeSentence, uiState.probePos, true);
+    const activeProbe = uiState.hideRight ? probeNoRight : probeFull;
+
+    const clickableWords = h(
+      "div",
+      { class: "tf-tokens bt-probe-words", id: "bt-probe-words" },
+      ...probeSeq.map((id, i) => {
+        const tok = st.vocab[id];
+        if (i === 0 || i === probeSeq.length - 1) return h("span", { class: "tf-tok gp-tok-dim", text: tok });
+        const hidden = uiState.hideRight && i > uiState.probePos;
+        const isMasked = i === uiState.probePos;
+        const b = h("button", {
+          type: "button",
+          class: `tf-tok ${isMasked ? "gp-tok-target" : hidden ? "gp-tok-future" : ""}`,
+          "aria-pressed": String(isMasked),
+          text: isMasked ? "[MASK]" : hidden ? "•••" : tok,
+        });
+        b.addEventListener("click", () => {
+          uiState.probePos = i;
+          updateLive();
+        });
+        return b;
+      }),
+    );
+
+    const probeBars = h(
+      "div",
+      { class: "gp-tug-bars", id: "bt-probe-out" },
+      ...activeProbe.top4.map((g) => {
+        const isTarget = g.token === activeProbe.targetToken;
+        return h(
+          "div",
+          { class: `gp-tug-row ${isTarget ? "is-target" : ""}` },
+          h("span", { class: "gp-tug-tok", text: isTarget ? `${g.token} ★` : g.token }),
+          h(
+            "span",
+            { class: "eb-bar" },
+            h("span", { class: `eb-bar-fill ${isTarget ? "gp-fill-good" : ""}`, style: `width:${Math.max(2, Math.round(g.prob * 100))}%` }),
+          ),
+          h("span", { class: "eb-num", text: pct(g.prob, 1) }),
+          h("span", { class: "gp-tug-grad", text: isTarget ? T({ tr: "hedef", en: "target" }) : "" }),
+        );
+      }),
+    );
+
+    probeDynamic.replaceChildren(
+      clickableWords,
+      probeBars,
+      h("p", {
+        class: "sub",
+        text: T({
+          tr: `Hedef “${activeProbe.targetToken}”: Çift yönlü ${pct(probeFull.targetProb, 1)} vs. Yalnız sol ${pct(probeNoRight.targetProb, 1)}.`,
+          en: `Target “${activeProbe.targetToken}”: Bidirectional ${pct(probeFull.targetProb, 1)} vs. Left-only ${pct(probeNoRight.targetProb, 1)}.`,
+        }),
+      }),
+    );
+  }
+
   playBtn.addEventListener("click", () => {
     if (runTimer) {
       stopTimers();
       uiState.phase = "idle";
-      build();
+      updateLive();
       return;
     }
     stopTimers();
@@ -481,23 +784,23 @@ function build(): void {
         stopTimers();
         uiState.phase = "idle";
       }
-      build();
+      updateLive();
     }, 95);
-    build();
+    updateLive();
   });
 
   stepBtn.addEventListener("click", () => {
     stopTimers();
     snap = st.stepOnce();
     uiState.phase = "update";
-    keepFocus(root, build);
+    updateLive();
   });
 
   slowBtn.addEventListener("click", () => {
     if (slowTimer) {
       stopTimers();
       uiState.phase = "idle";
-      build();
+      updateLive();
       return;
     }
     stopTimers();
@@ -510,10 +813,13 @@ function build(): void {
       const p = MICRO_ORDER[idx];
       uiState.phase = p;
       if (p === "backprop") snap = st.stepOnce();
-      build();
+      updateLive();
       idx++;
       if (idx < MICRO_ORDER.length) slowTimer = setTimeout(advance, 820);
-      else slowTimer = null;
+      else {
+        slowTimer = null;
+        updateLive();
+      }
     };
     advance();
   });
@@ -603,89 +909,6 @@ function build(): void {
     customBox = h("div", { class: "gp-custom-wrap" }, ta, apply);
   }
 
-  const metricPill = (label: string, val: string, extraCls = "") =>
-    h(
-      "div",
-      { class: `gp-kpi ${extraCls}` },
-      h("span", { class: "gp-kpi-label", text: label }),
-      h("strong", { class: "gp-kpi-val", text: val }),
-    );
-
-  const kpiStrip = h(
-    "div",
-    { class: "gp-kpi-strip", id: "bt-kpis", role: "status" },
-    metricPill(T({ tr: "Adım", en: "Step" }), `${s.step}`),
-    metricPill(T({ tr: "MLM kaybı", en: "MLM loss" }), nf(s.trainLoss, 3), s.trainLoss < 0.35 ? "good" : ""),
-    metricPill(T({ tr: "[MASK] doğruluğu", en: "[MASK] acc" }), pct(s.accuracy, 0), s.accuracy >= 0.85 ? "good" : ""),
-    metricPill(T({ tr: "Doğrulama kaybı", en: "Val loss" }), nf(s.valLoss, 3)),
-    metricPill(T({ tr: "Sol / Sağ dikkat", en: "Left / Right attn" }), `${pct(s.leftAttnShare, 0)} / ${pct(s.rightAttnShare, 0)}`),
-    metricPill(
-      T({ tr: "Küresel ‖g‖₂", en: "Global ‖g‖₂" }),
-      s.step === 0 ? "—" : `${nf(s.rawGradNorm, 2)}${s.clipped ? " ✂" : ""}`,
-      s.clipped ? "warn" : "",
-    ),
-    metricPill(T({ tr: "Parametre", en: "Params" }), fmtNum(s.totalParams, 0) as string),
-  );
-
-  const pCopy = PHASE_COPY[uiState.phase];
-  const phaseBanner = h(
-    "div",
-    { class: `gp-phase-banner phase-${uiState.phase}`, id: "bt-phase-banner", "aria-live": "polite" },
-    h("span", { class: "gp-phase-tag", text: T(pCopy.badge) }),
-    h("span", { class: "gp-phase-desc", text: T(pCopy.desc) }),
-  );
-
-  // Selected module X-ray inspector
-  const selMod = s.modules.find((m) => m.id === uiState.selectedModule) ?? s.modules[0];
-  const wCanvas = h("canvas", {
-    class: "gp-w-canvas",
-    role: "img",
-    "aria-label": T({ tr: `${moduleTitle(selMod)} canlı ağırlık matrisi kesiti`, en: `${moduleTitle(selMod)} live weight matrix slice` }),
-  }) as HTMLCanvasElement;
-  drawWeightMatrix(wCanvas, selMod.sample);
-  onThemeChange(wCanvas, () => drawWeightMatrix(wCanvas, selMod.sample));
-
-  const inspector = h(
-    "div",
-    { class: "gp-inspector", id: "bt-inspector" },
-    h("div", {
-      class: "mini-title",
-      text: T({ tr: "Seçili modül röntgeni (şemadan blok seçin)", en: "Selected module X-ray (click any block)" }),
-    }),
-    h("h4", { text: moduleTitle(selMod) }),
-    h(
-      "dl",
-      { class: "gp-insp-grid" },
-      h("dt", { text: T({ tr: "Parametre", en: "Parameters" }) }),
-      h("dd", { text: selMod.kind === "head" ? T({ tr: "E ile bağlı (0 ek)", en: "Tied to E (0 extra)" }) : String(selMod.paramCount) }),
-      h("dt", { text: "‖W‖₂ / RMS" }),
-      h("dd", { text: `${nf(selMod.weightNorm, 3)} / ${nf(selMod.weightRms, 3)}` }),
-      h("dt", { text: T({ tr: "Aktivasyon ‖x‖", en: "Activation ‖x‖" }) }),
-      h("dd", { text: nf(selMod.actNorm, 3) }),
-      h("dt", { text: T({ tr: "Son gradyan ‖∇W‖", en: "Last grad ‖∇W‖" }) }),
-      h("dd", { text: s.step === 0 ? "—" : nf(selMod.gradNorm, 4) }),
-      h("dt", { text: T({ tr: "AdamW adımı ‖ΔW‖", en: "AdamW step ‖ΔW‖" }) }),
-      h("dd", { text: s.step === 0 ? "—" : nf(selMod.deltaNorm, 4) }),
-    ),
-    h(
-      "div",
-      { class: "gp-w-wrap" },
-      wCanvas,
-      h("p", {
-        class: "sub",
-        text: T({
-          tr: "Canlı ağırlık kesiti (mavi = pozitif, turuncu = negatif). Çift yönlü MLM gradyanları ağırlıkları birlikte şekillendirir.",
-          en: "Live weight slice (blue = positive, orange = negative). Bidirectional MLM gradients sculpt weights across every layer.",
-        }),
-      }),
-    ),
-  );
-
-  const networkSvg = buildLiveBertSvg(s, uiState.phase, selMod.id, (id) => {
-    uiState.selectedModule = id;
-    build();
-  });
-
   const xrayCard = h(
     "div",
     { class: "card gp-xray-card" },
@@ -694,73 +917,13 @@ function build(): void {
       { class: "gp-card-head" },
       h("h3", {
         text: T({
-          tr: "1. Tüm BERT Ağının Canlı Toplu Durumu (Whole-Network X-Ray)",
-          en: "1. Whole-Network Collective State (Live BERT X-Ray)",
+          tr: "1. Tüm BERT Ağının Canlı Durumu (Ağ Röntgeni)",
+          en: "1. Whole-Network Live State (Live BERT X-Ray)",
         }),
       }),
       phaseBanner,
     ),
-    h("div", { class: "gp-xray-split" }, h("div", { class: "gp-svg-host" }, networkSvg), inspector),
-  );
-
-  // --- 2. Live [MASK] Fill-in-the-Blank Matrix across all 6 training sentences ---
-  const mlmTable = h(
-    "table",
-    { class: "yo-table compact gp-pred-table", id: "bt-mlm-table" },
-    h(
-      "thead",
-      {},
-      h(
-        "tr",
-        {},
-        h("th", { text: "#" }),
-        h("th", { text: T({ tr: "Sol bağlam + [MASK] + Sağ bağlam", en: "Left context + [MASK] + Right context" }) }),
-        h("th", { text: T({ tr: "Gerçek kelime", en: "True word" }) }),
-        h("th", { text: "P(hedef)" }),
-        h("th", { text: T({ tr: "En olası 3 tahmin", en: "Top-3 predictions" }) }),
-        h("th", { text: "−ln P" }),
-      ),
-    ),
-    h(
-      "tbody",
-      {},
-      ...s.cases.map((cs) =>
-        h(
-          "tr",
-          { class: cs.rank === 1 ? "gp-hit-row" : "" },
-          h("td", { text: String(cs.sentenceIdx + 1) }),
-          h(
-            "td",
-            { class: "gp-prefix-cell" },
-            h("span", { text: `${cs.leftTokens.join(" ")} ` }),
-            h("strong", { class: "bt-inline-mask", text: "[MASK]" }),
-            h("span", { class: "bt-inline-right", text: ` ${cs.rightTokens.join(" ")}` }),
-          ),
-          h("td", {}, h("span", { class: `tf-tok ${cs.rank === 1 ? "gp-tok-hit" : "gp-tok-target"}`, text: cs.targetToken })),
-          h(
-            "td",
-            { class: "gp-prob-cell" },
-            h(
-              "span",
-              { class: "eb-bar eb-bar-small" },
-              h("span", {
-                class: `eb-bar-fill ${cs.rank === 1 ? "gp-fill-good" : ""}`,
-                style: `width:${Math.max(2, Math.round(cs.targetProb * 100))}%`,
-              }),
-            ),
-            h("span", { class: "eb-num", text: pct(cs.targetProb, 1) }),
-          ),
-          h(
-            "td",
-            { class: "gp-top3-cell" },
-            ...cs.top3.map((g) =>
-              h("span", { class: `gp-mini-cand ${g.id === cs.targetId ? "is-right" : ""}`, text: `${g.token} ${pct(g.prob, 0)}` }),
-            ),
-          ),
-          h("td", { class: "eb-num", text: nf(cs.loss, 2) }),
-        ),
-      ),
-    ),
+    h("div", { class: "gp-xray-split" }, svgHost, inspector),
   );
 
   const mlmCard = h(
@@ -772,10 +935,9 @@ function build(): void {
         en: "2. Live [MASK] Prediction Matrix (Notice Rows 1 & 2: Identical Left, Different Right Cue!)",
       }),
     }),
-    h("div", { class: "yo-table-wrap" }, mlmTable),
+    mlmWrap,
   );
 
-  // --- 3. Live All-Layers × All-Heads FULL T × T Bidirectional Attention Heatmaps ---
   const sentSelect = h(
     "select",
     {
@@ -785,48 +947,14 @@ function build(): void {
     },
     ...st.trainLines.map((line, i) => h("option", { value: String(i), text: `${i + 1}. ${line}` })),
   ) as HTMLSelectElement;
-  sentSelect.value = String(s.inspectedIdx);
+  sentSelect.value = String((snap ?? st.snapshot(uiState.probeSentence)).inspectedIdx);
   sentSelect.addEventListener("change", () => {
     const i = Number(sentSelect.value);
     uiState.probeSentence = i;
     uiState.probePos = st.trainFocus[i];
     snap = st.snapshot(i);
-    build();
+    updateLive();
   });
-
-  const attnGrid = h(
-    "div",
-    { class: "gp-attn-grid" },
-    ...s.attentions.map((att) => {
-      const c = h("canvas", {
-        class: "gp-attn-canvas",
-        role: "img",
-        "aria-label": T({
-          tr: `Blok ${att.layer + 1} Başlık ${att.head + 1} çift yönlü dikkat haritası`,
-          en: `Block ${att.layer + 1} Head ${att.head + 1} bidirectional attention map`,
-        }),
-      }) as HTMLCanvasElement;
-      drawFullBidirectionalAttn(c, att);
-      onThemeChange(c, () => drawFullBidirectionalAttn(c, att));
-      return h(
-        "div",
-        { class: "gp-attn-tile" },
-        h("div", {
-          class: "mini-title",
-          text: T({ tr: `Blok ${att.layer + 1} · Başlık ${att.head + 1}`, en: `Block ${att.layer + 1} · Head ${att.head + 1}` }),
-        }),
-        c,
-        h("div", {
-          class: "bt-lr-badge",
-          text: T({
-            tr: `Sol ${pct(att.leftShare, 0)} · Sağ ${pct(att.rightShare, 0)}`,
-            en: `Left ${pct(att.leftShare, 0)} · Right ${pct(att.rightShare, 0)}`,
-          }),
-        }),
-        h("div", { class: "gp-attn-axis", text: s.inspectedTokens.join(" · ") }),
-      );
-    }),
-  );
 
   const attnCard = h(
     "div",
@@ -836,7 +964,7 @@ function build(): void {
       { class: "gp-card-head-row" },
       h("h3", {
         text: T({
-          tr: "3. Tüm Katman ve Başlıklarda Tam T × T Çift Yönlü Dikkat (Maske Yok!)",
+          tr: "3. Tüm Katman ve Kafalarda Tam T × T Çift Yönlü Dikkat (Maske Yok!)",
           en: "3. Full T × T Bidirectional Attention Across All Layers & Heads (No Causal Mask!)",
         }),
       }),
@@ -849,26 +977,7 @@ function build(): void {
         en: "The orange-framed row is [MASK]; emerald cells show weight pulled from right context (which GPT masked out completely).",
       }),
     }),
-    attnGrid,
-  );
-
-  // --- 4. Bottom 3-Card Collective Analytics + Interactive Click-to-Mask Probe ---
-  const plot = new XYPlot({
-    label: T({ tr: "MLM eğitim ve doğrulama kaybı eğrisi", en: "MLM train and validation loss curve" }),
-    height: 175,
-    xName: T({ tr: "adım", en: "step" }),
-    yName: T({ tr: "kayıp (nat)", en: "loss (nats)" }),
-  });
-  const xs = st.history.map((p) => p.step);
-  const trYs = st.history.map((p) => p.trainLoss);
-  const valYs = st.history.map((p) => p.valLoss);
-  const maxY = Math.max(1, ...trYs, ...valYs);
-  plot.set(
-    [
-      { name: T({ tr: "MLM eğitim", en: "MLM train" }), x: xs, y: trYs, color: "--series-1" },
-      { name: T({ tr: "Doğrulama", en: "Validation" }), x: xs, y: valYs, color: "--series-2", dash: [5, 4] },
-    ],
-    { x: [0, Math.max(10, s.step)], y: [0, Math.ceil(maxY * 2) / 2] },
+    attnHost,
   );
 
   const lossCard = h(
@@ -884,69 +993,11 @@ function build(): void {
     ),
   );
 
-  const gradModules = s.modules.filter((m) => m.kind !== "head");
-  const peakG = Math.max(0.01, ...gradModules.map((m) => m.gradNorm));
-  const gradBars = h(
-    "div",
-    { class: "gp-grad-bars" },
-    ...gradModules.map((m) =>
-      h(
-        "div",
-        { class: "gp-grad-row" },
-        h("span", { class: "gp-grad-name", text: moduleTitle(m) }),
-        h(
-          "span",
-          { class: "eb-bar eb-bar-small" },
-          h("span", {
-            class: "eb-bar-fill gp-fill-grad",
-            style: `width:${s.step === 0 ? 0 : Math.max(3, Math.round((m.gradNorm / peakG) * 100))}%`,
-          }),
-        ),
-        h("span", { class: "eb-num", text: s.step === 0 ? "—" : nf(m.gradNorm, 3) }),
-      ),
-    ),
-  );
-  const streamStrip = h(
-    "div",
-    { class: "gp-stream-strip" },
-    ...s.streamNorms.map((stN) => h("span", { class: "gp-stream-pill", text: `${stN.label}: ${nf(stN.value, 2)}` })),
-  );
   const gradCard = h(
     "div",
     { class: "card" },
     h("h3", { text: T({ tr: "Katman gradyanları ve artık akış", en: "Layer gradients & residual stream" }) }),
-    gradBars,
-    h("div", { class: "mini-title gp-stream-title", text: T({ tr: "Artık akış normu ‖x‖", en: "Residual stream norm ‖x‖" }) }),
-    streamStrip,
-  );
-
-  // Interactive Click-Any-Word [MASK] Probe + "Hide Right Context" ablation toggle!
-  const probeSeq = st.trainSeqs[uiState.probeSentence];
-  uiState.probePos = Math.max(1, Math.min(probeSeq.length - 2, uiState.probePos));
-  const probeFull = st.probeMask(uiState.probeSentence, uiState.probePos, false);
-  const probeNoRight = st.probeMask(uiState.probeSentence, uiState.probePos, true);
-  const activeProbe = uiState.hideRight ? probeNoRight : probeFull;
-
-  const clickableWords = h(
-    "div",
-    { class: "tf-tokens bt-probe-words", id: "bt-probe-words" },
-    ...probeSeq.map((id, i) => {
-      const tok = st.vocab[id];
-      if (i === 0 || i === probeSeq.length - 1) return h("span", { class: "tf-tok gp-tok-dim", text: tok });
-      const hidden = uiState.hideRight && i > uiState.probePos;
-      const isMasked = i === uiState.probePos;
-      const b = h("button", {
-        type: "button",
-        class: `tf-tok ${isMasked ? "gp-tok-target" : hidden ? "gp-tok-future" : ""}`,
-        "aria-pressed": String(isMasked),
-        text: isMasked ? "[MASK]" : hidden ? "•••" : tok,
-      });
-      b.addEventListener("click", () => {
-        uiState.probePos = i;
-        build();
-      });
-      return b;
-    }),
+    gradBody,
   );
 
   const hideRightSeg = seg<"full" | "left">(
@@ -958,28 +1009,8 @@ function build(): void {
     T({ tr: "Bağlam deneyi", en: "Context ablation" }),
     (v) => {
       uiState.hideRight = v === "left";
-      build();
+      updateLive();
     },
-  );
-
-  const probeBars = h(
-    "div",
-    { class: "gp-tug-bars", id: "bt-probe-out" },
-    ...activeProbe.top4.map((g) => {
-      const isTarget = g.token === activeProbe.targetToken;
-      return h(
-        "div",
-        { class: `gp-tug-row ${isTarget ? "is-target" : ""}` },
-        h("span", { class: "gp-tug-tok", text: isTarget ? `${g.token} ★` : g.token }),
-        h(
-          "span",
-          { class: "eb-bar" },
-          h("span", { class: `eb-bar-fill ${isTarget ? "gp-fill-good" : ""}`, style: `width:${Math.max(2, Math.round(g.prob * 100))}%` }),
-        ),
-        h("span", { class: "eb-num", text: pct(g.prob, 1) }),
-        h("span", { class: "gp-tug-grad", text: isTarget ? T({ tr: "hedef", en: "target" }) : "" }),
-      );
-    }),
   );
 
   const probeCard = h(
@@ -993,16 +1024,8 @@ function build(): void {
         en: "Click any word to replace it with [MASK]. After training, toggle “Hide right context!” to measure the real probability drop:",
       }),
     }),
-    clickableWords,
     h("div", { class: "eb-tools" }, hideRightSeg),
-    probeBars,
-    h("p", {
-      class: "sub",
-      text: T({
-        tr: `Hedef “${activeProbe.targetToken}”: Çift yönlü ${pct(probeFull.targetProb, 1)} vs. Yalnız sol ${pct(probeNoRight.targetProb, 1)}.`,
-        en: `Target “${activeProbe.targetToken}”: Bidirectional ${pct(probeFull.targetProb, 1)} vs. Left-only ${pct(probeNoRight.targetProb, 1)}.`,
-      }),
-    }),
+    probeDynamic,
   );
 
   const headerCard = h(
@@ -1035,6 +1058,7 @@ function build(): void {
   );
 
   root.replaceChildren(headerCard, xrayCard, mlmCard, attnCard, h("div", { class: "gp-bottom-grid" }, lossCard, gradCard, probeCard));
+  updateLive();
   mounted = true;
 }
 

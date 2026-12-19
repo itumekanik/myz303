@@ -390,7 +390,7 @@ canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; display: b
 .filter-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
 .filter-grid canvas { width: 100%; aspect-ratio: 1; border-radius: 4px; }
 .filter-grid:empty::before, .sample-grid:empty::before {
-  content: "Eğitim başlayınca görünür"; grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; padding: 24px 0; text-align: center;
+  content: "—"; grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; padding: 24px 0; text-align: center;
 }
 .scale-legend { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); margin-top: 12px; white-space: nowrap; }
 .card-head .scale-legend { margin-top: 4px; }
@@ -410,7 +410,7 @@ canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; display: b
 .sample.ok canvas { border-color: var(--good); }
 .sample.bad canvas { border-color: var(--critical); }
 .sample figcaption, .sample .caption { font-size: 11.5px; color: var(--text-2); text-align: center; line-height: 1.25; font-variant-numeric: tabular-nums; }
-.sample-grid.test:empty::before { content: "Yükleniyor…"; }
+.sample-grid.test:empty::before { content: "…"; }
 .sample .mark { font-weight: 700; }
 .sample.ok .mark { color: var(--good-text); }
 .sample.bad .mark { color: var(--critical-text); }
@@ -570,7 +570,7 @@ canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; display: b
 .pixwrap { position: relative; line-height: 0; max-width: 100%; }
 .pixwrap canvas, .t-fig > canvas { max-width: 100%; height: auto; border-radius: 3px; }
 .win-box, .cell-box, .orig-box { position: absolute; pointer-events: none; }
-.win-box, .cell-box { border: 2px solid var(--text); border-radius: 2px; box-shadow: 0 0 0 1px var(--surface); }
+.win-box, .cell-box { border: 2px solid #ffffff; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(0, 0, 0, 0.45); }
 .orig-box { border: 1px dashed #ffffff80; }
 #t-conv-out, #t-pool-out { cursor: crosshair; }
 .kernel-grid { display: grid; gap: 2px; }
@@ -704,7 +704,11 @@ canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; display: b
 #t-schematic { display: block; width: 100%; min-width: 820px; height: auto; }
 .schematic figcaption { margin-top: 8px; max-width: 940px; font-size: 12.5px; line-height: 1.5; color: var(--text-2); }
 .sch-stage { cursor: pointer; outline: none; }
-.sch-slab { fill: #211c22; stroke: var(--muted); stroke-width: 1; }
+.sch-slab { fill: var(--sch-slab, #211c22); stroke: var(--muted); stroke-width: 1; }
+:root[data-theme="dark"] .sch-slab { fill: #2f2c34; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .sch-slab { fill: #2f2c34; }
+}
 .sch-face { image-rendering: pixelated; }
 .sch-frame { fill: none; stroke: var(--muted); stroke-width: 1; }
 .sch-stage:hover .sch-frame, .sch-stage:focus-visible .sch-frame { stroke: var(--accent); stroke-width: 2.5; }
@@ -2247,19 +2251,15 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .eb-cooc { table-layout: auto; }
 .eb-cooc thead th { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-weight: 500; }
 .ei-rows { display: grid; gap: 6px; min-width: 0; }
-.ei-row { display: grid; grid-template-columns: minmax(6em, 9em) minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.ei-row { display: grid; grid-template-columns: minmax(6em, 9em) minmax(0, 1fr) 9.5em; gap: 10px; align-items: center; }
 .ei-name { font: 600 13px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ei-strip { display: block; width: 100%; height: 18px; image-rendering: pixelated; border-radius: 3px; }
 .ei-big { margin: 6px 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ei-step { margin-top: 6px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 8px 8px 0; }
 .ei-step p { margin: 0; line-height: 1.5; }
-@media (max-width: 720px) {
-  .ei-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-}
-.ei-row { grid-template-columns: minmax(6em, 9em) minmax(0, 1fr) 9.5em; }
 .eb-left td:first-child, .eb-left th:first-child { text-align: left; }
 @media (max-width: 720px) {
-  .ei-row { grid-template-columns: minmax(0, 1fr); }
+  .ei-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
 
 /* The text on the darkest cells of a shaded table: the page's ink in the light theme (white on the mid blue

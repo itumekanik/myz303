@@ -538,7 +538,7 @@ export function scaleDemo(): HTMLElement {
   const scale = seg(
     [
       ["yes", T({ tr: "√d'ye böl", en: "Divide by √d" })],
-      ["no", T({ tr: "Bölme", en: "Do not divide" })],
+      ["no", T({ tr: "Ölçekleme yok", en: "Unscaled" })],
     ],
     k.scaled ? "yes" : "no",
     T({ tr: "Ölçek", en: "Scale" }),

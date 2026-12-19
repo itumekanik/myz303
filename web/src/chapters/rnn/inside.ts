@@ -477,8 +477,8 @@ function render(): void {
         "ri-weights",
         T({ tr: "Ağırlıklar", en: "The weights" }),
         T({
-          tr: "Eğitimin bulduğu sayılar, PyTorch'un adlarıyla: her kapının girdi ağırlıkları (W_i·), tekrarlayan ağırlıkları (W_h·) ve biasları (b_i·, b_h·); sonra çıktı katmanı (V, c). Renkler bloğun en büyük değerine göre: kırmızı artı, mavi eksi.",
-          en: "The numbers training found, under PyTorch's names: every gate's input weights (W_i·), recurrent weights (W_h·) and biases (b_i·, b_h·); then the output layer (V, c). Colours are relative to the block's largest value: red positive, blue negative.",
+          tr: "Eğitim sonunda öğrenilen ağırlıklar PyTorch adlandırmasıyla gösterilir: her kapının girdi ağırlıkları (W_i·), tekrarlayan ağırlıkları (W_h·) ve biasları (b_i·, b_h·); ardından çıktı katmanı (V, bᵧ). Renkler bloğun en büyük değerine göre: kırmızı artı, mavi eksi.",
+          en: "The weights learned in training, under PyTorch's names: every gate's input weights (W_i·), recurrent weights (W_h·) and biases (b_i·, b_h·); then the output layer (V, bᵧ). Colours are relative to the block's largest value: red positive, blue negative.",
         }),
         h("div", { id: "ri-weights-body" }),
       ),
@@ -729,8 +729,8 @@ function rows(): void {
       T({ tr: "Çıktı ŷₜ ve gerçek", en: "Output ŷₜ and truth" }),
       `1 × ${steps}`,
       T({
-        tr: "ŷ = V h + c (cm); kalın çizgi Newmark'ın gerçek tepkisi.",
-        en: "ŷ = V h + c (cm); the thick line is Newmark's true response.",
+        tr: "ŷ = V h + bᵧ (cm); kalın çizgi Newmark'ın gerçek tepkisi.",
+        en: "ŷ = V h + bᵧ (cm); the thick line is Newmark's true response.",
       }),
       out,
     ),

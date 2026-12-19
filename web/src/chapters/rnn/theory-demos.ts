@@ -63,12 +63,31 @@ export function seqDemo(): HTMLElement {
     { at: b, label: "B" },
   ]);
   const note = caption();
-  note.textContent = T({
-    tr: `A anında (${nf(a * DT, 2)} s) zemin ivmesi ${nf(s.x[a], 3)} g, tepe yer değiştirmesi ${nf(s.y[a], 2)} cm. B anında (${nf(b * DT, 2)} s) ivme ${nf(s.x[b], 3)} g, yer değiştirme ${nf(s.y[b], 2)} cm. İvmeleri bir ondalığa yuvarlarsak ikisi de ${nf(s.x[a], 1)} g olur. Tepe iki anda zıt yönlerde. Modelin bu iki anı ayırt etmesine hangi geçmiş bilgiler yardım eder?`,
-    en: `At A (${nf(a * DT, 2)} s), ground acceleration is ${nf(s.x[a], 3)} g and roof displacement is ${nf(s.y[a], 2)} cm. At B (${nf(b * DT, 2)} s), acceleration is ${nf(s.x[b], 3)} g and displacement is ${nf(s.y[b], 2)} cm. Both accelerations round to ${nf(s.x[a], 1)} g at one decimal place. The roof is on opposite sides. What information from the past could help a model distinguish these moments?`,
-  });
+  let focused: "a" | "b" = "a";
+  const updateFocus = (which: "a" | "b") => {
+    focused = which;
+    const t = which === "a" ? a : b;
+    ground.setCursor(t);
+    roof.setCursor(t);
+    const lbl = which === "a" ? "A" : "B";
+    note.textContent = T({
+      tr: `${lbl} anında (${nf(t * DT, 2)} s) zemin ivmesi ${nf(s.x[t], 3)} g, tepe yer değiştirmesi ${nf(s.y[t], 2)} cm. A (${nf(s.x[a], 3)} g → ${nf(s.y[a], 2)} cm) ile B (${nf(s.x[b], 3)} g → ${nf(s.y[b], 2)} cm) tek ondalıkta aynı ivmeye (${nf(s.x[a], 1)} g) sahipken çatı zıt yönlerdedir.`,
+      en: `At ${lbl} (${nf(t * DT, 2)} s), ground acceleration is ${nf(s.x[t], 3)} g and roof displacement is ${nf(s.y[t], 2)} cm. A (${nf(s.x[a], 3)} g → ${nf(s.y[a], 2)} cm) and B (${nf(s.x[b], 3)} g → ${nf(s.y[b], 2)} cm) share the same rounded acceleration (${nf(s.x[a], 1)} g) while the roof leans opposite ways.`,
+    });
+  };
+  const momentSeg = seg<"a" | "b">(
+    [
+      ["a", T({ tr: `A anı (${nf(a * DT, 2)} s)`, en: `Moment A (${nf(a * DT, 2)} s)` })],
+      ["b", T({ tr: `B anı (${nf(b * DT, 2)} s)`, en: `Moment B (${nf(b * DT, 2)} s)` })],
+    ],
+    focused,
+    T({ tr: "İncelenen an", en: "Inspected moment" }),
+    updateFocus,
+  );
+  updateFocus("a");
   const result = big();
   const host = demo(
+    momentSeg,
     ground.wrap,
     roof.wrap,
     note,

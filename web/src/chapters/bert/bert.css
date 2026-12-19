@@ -58,13 +58,25 @@
   font-size: 0.7rem;
   color: var(--text-2);
 }
+:root {
+  --bt-mask: #7c3aed;
+}
+:root[data-theme="dark"] {
+  --bt-mask: #a78bfa;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bt-mask: #a78bfa;
+  }
+}
+
 .bt-mlm-mask .tf-tok {
-  background: color-mix(in srgb, var(--series-1) 20%, var(--surface));
-  border-color: var(--series-1);
+  background: color-mix(in srgb, var(--bt-mask) 20%, var(--surface));
+  border-color: var(--bt-mask);
   font-weight: 700;
 }
 .bt-mlm-mask .bt-mlm-tag {
-  color: var(--series-1);
+  color: var(--bt-mask);
   font-weight: 700;
 }
 .bt-mlm-random .tf-tok {

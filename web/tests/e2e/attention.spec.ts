@@ -63,7 +63,7 @@ test.describe("chapter 7: attention", () => {
     // 4: without √d the largest weight approaches 1
     await expect(page.locator("#a-scale .rq-readout")).toContainText("d = 128");
     await expect(page.locator("#a-scale .rq-readout")).toContainText("Ortalamada (300 çekiliş) en büyük ağırlık %3");
-    await page.locator("#a-scale").getByRole("button", { name: "Bölme" }).click();
+    await page.locator("#a-scale").getByRole("button", { name: "Ölçekleme yok" }).click();
     await expect(page.locator("#a-scale .rq-readout")).toContainText("Ortalamada (300 çekiliş) en büyük ağırlık %9");
     // 5, 6: the matrix, and "zayıf" as the first guess
     await expect(page.locator("#a-self .at-matrix")).toBeVisible();

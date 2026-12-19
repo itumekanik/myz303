@@ -161,7 +161,7 @@ const S: Record<string, Section> = {
         en: R`Softmax is hard against large gaps: when scores spread far apart, nearly 100% of the weight locks onto one word. In that flat regime, nudging a score barely moves the weights, so the gradient shrinks toward zero and attention cannot learn where to look. [[scaled-dot-product|Scaled dot-product attention]] (Vaswani et al. 2017) divides the score by \(\sqrt d\), bringing variance back to 1 at any dimension.`,
       },
       {
-        tr: R`<b>Deneyin:</b> Sağdaki demoda önce <b>Bölme</b> seçeneğine basın, sonra boyut \(d\)'yi 512'ye çekin: en yüksek ağırlığın nasıl %97 civarına kilitlendiğini görün; ardından <b>\(\sqrt d\) ile böl</b>'e dönün ve dağılımın her boyutta sağlıklı kaldığını karşılaştırın. 2. kısımdaki keskinlik β da softmax'tan önce skorların ölçeğini değiştiriyordu.`,
+        tr: R`<b>Deneyin:</b> Sağdaki demoda önce <b>Ölçekleme yok</b> seçeneğine basın, sonra boyut \(d\)'yi 512'ye çekin: en yüksek ağırlığın nasıl %97 civarına kilitlendiğini görün; ardından <b>\(\sqrt d\)'ye böl</b>'e dönün ve dağılımın her boyutta sağlıklı kaldığını karşılaştırın. 2. kısımdaki keskinlik β da softmax'tan önce skorların ölçeğini değiştiriyordu.`,
         en: R`<b>Try it:</b> in the demo on the right, first switch to <b>Unscaled</b>, then push dimension \(d\) to 512 and watch the top weight lock around 97%; switch back to <b>Divide by \(\sqrt d\)</b> to see the weights stay healthy across every dimension. The sharpness β in section 2 changed the scale before softmax in the same way.`,
       },
     ],

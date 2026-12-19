@@ -144,7 +144,7 @@ const BERT_CORPORA: Record<
         { line: "kolon düşey yükü zemine aktarır", focus: 2 },
         { line: "perde yatay yükü temele aktarır", focus: 2 },
       ],
-      val: [{ line: "yapı deprem yüküne güvenle karşılar", focus: 2 }],
+      val: [{ line: "yapı deprem yükünü güvenle karşılar", focus: 2 }],
     },
     en: {
       train: [
@@ -166,9 +166,9 @@ const BERT_CORPORA: Record<
         { line: "kayıt 18 mm yer değiştirme gösterdi", focus: 2 },
         { line: "kayıt 28 gün kür süresi gösterdi", focus: 2 },
         { line: "numune ikinci okumada çatlak verdi", focus: 2 },
-        { line: "numune birinci dökümde sertleşti verdi", focus: 2 },
+        { line: "numune birinci dökümde priz aldı", focus: 2 },
       ],
-      val: [{ line: "test c30 beton süresi verdi", focus: 2 }],
+      val: [{ line: "test c30 beton sonucu verdi", focus: 2 }],
     },
     en: {
       train: [

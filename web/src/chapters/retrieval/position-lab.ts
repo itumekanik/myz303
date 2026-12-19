@@ -44,7 +44,7 @@ export function positionLab(): HTMLElement {
   });
   const panel = h(
     "details",
-    { class: "rag-evidence-review", id: "rr-position-lab" },
+    { class: "rag-evidence-review", id: "rr-position-lab", "data-expand-on-jump": "true" },
     h("summary", {
       text: T({
         tr: "Cümleler yer değiştirirse kanıtı izleyebilir misiniz?",

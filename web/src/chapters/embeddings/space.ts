@@ -145,8 +145,8 @@ function drawMap(): void {
     legend(state.slots, state.shared || extra.size ? T({ tr: "başka dal ya da ortak", en: "another branch or shared" }) : undefined),
   );
   mapNote.textContent = T({
-    tr: `Seçilen dalların en az 10 kez geçen ${int(fit.length)} kelimesi. İki eksen, vektörlerdeki değişimin ${pct(P.variance[0] + P.variance[1])} kadarını gösteriyor. Haritaya tıklayın veya listeden bir kelime seçin. Haritadaki çizgiler ve aşağıdaki liste, ${d} boyutta bulunan en yakın komşuları gösterir.`,
-    en: `The ${int(fit.length)} words of the chosen branches that occur at least 10 times. The two axes show ${pct(P.variance[0] + P.variance[1])} of the variation in the vectors. Click the map or choose a word from the list. The lines on the map and the list below show the nearest neighbours found in ${d} dimensions.`,
+    tr: `Seçilen dalların en az 10 kez geçen ${int(fit.length)} kelimesi. İki eksen, vektörlerdeki değişimin ${pct(P.variance[0] + P.variance[1])} kadarını gösteriyor. Haritaya tıklayın veya listeden bir kelime seçin. Haritadaki çizgiler ve yukarıdaki komşu listesi, ${d} boyutta bulunan en yakın komşuları gösterir.`,
+    en: `The ${int(fit.length)} words of the chosen branches that occur at least 10 times. The two axes show ${pct(P.variance[0] + P.variance[1])} of the variation in the vectors. Click the map or choose a word from the list. The lines on the map and the neighbour list above show the nearest neighbours found in ${d} dimensions.`,
   });
 }
 

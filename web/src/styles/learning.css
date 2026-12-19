@@ -47,6 +47,9 @@
 [data-expand-on-jump] {
   scroll-margin-top: calc(var(--topbar-h, 59px) + 16px);
 }
+body[data-chapter="cnn"] #panel-theory [data-expand-on-jump] {
+  scroll-margin-top: calc(var(--topbar-h, 59px) + 84px);
+}
 #lesson-check:not([hidden]) {
   grid-column: 1 / -1;
   display: flex;
@@ -372,7 +375,7 @@ main > #lesson-check {
   margin-bottom: 2px;
   color: var(--text);
 }
-.rag-flow {
+.rag-theory-flow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -399,7 +402,7 @@ main > #lesson-check {
 }
 .rag-budget-bar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   border-radius: 8px;
   overflow: hidden;
   border: 1px solid var(--border);
@@ -408,10 +411,16 @@ main > #lesson-check {
   font-variant-numeric: tabular-nums;
 }
 .rag-budget-seg {
-  padding: 7px 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 7px 6px;
   text-align: center;
   line-height: 1.3;
-  border-right: 1px solid var(--border);
+  color: #ffffff;
+  font-weight: 600;
+  border-right: 1px solid rgba(255, 255, 255, 0.25);
 }
 .rag-budget-seg:last-child {
   border-right: none;
@@ -423,15 +432,34 @@ main > #lesson-check {
   margin: 12px 0;
 }
 .rag-capstone-item {
+  display: block;
+  text-decoration: none;
+  color: inherit;
   padding: 10px 12px;
   border-radius: 8px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   font-size: 0.84rem;
   line-height: 1.45;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+.rag-capstone-item:hover,
+.rag-capstone-item:focus-visible {
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+.rag-capstone-num {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--accent-strong);
+  margin-bottom: 2px;
 }
 .rag-capstone-item strong {
   display: block;
-  color: var(--accent-strong);
+  color: var(--text);
   margin-bottom: 2px;
 }

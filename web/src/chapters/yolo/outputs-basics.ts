@@ -401,7 +401,7 @@ export function apDemo(): HTMLElement {
       <line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(0)}" class="baseline"/><line x1="${X(0)}" y1="${Y(0)}" x2="${X(0)}" y2="${Y(1)}" class="baseline"/>
       <path d="${line}" class="yo-pr-line"/>${dots}
       <text x="${X(1)}" y="${H - 8}" text-anchor="end" class="tick">${T({ tr: "duyarlılık", en: "recall" })} →</text>
-      <text x="${X(0) + 6}" y="${Y(0) - 6}" class="tick">${T({ tr: "kesinlik", en: "precision" })} ↑</text>
+      <text x="${X(0) + 6}" y="${Y(1) + 10}" class="tick">${T({ tr: "kesinlik", en: "precision" })} ↑</text>
       <text x="${X(0) - 4}" y="${Y(0) + 4}" text-anchor="end" class="tick">0</text><text x="${X(0) - 4}" y="${Y(1) + 4}" text-anchor="end" class="tick">1</text>
       <text x="${X(1)}" y="${Y(0) + 14}" text-anchor="middle" class="tick">1</text>
     </svg>`;

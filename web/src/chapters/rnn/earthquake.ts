@@ -359,8 +359,8 @@ function render(): void {
     h("p", {
       class: "sub try-cue",
       text: T({
-        tr: "3 adımlık tur: (1) Aşağıda A ve B anlarına tıklayıp aynı ivmede çatının nasıl ters yöne gittiğini görün; (2) 'Akan bina'ya geçip aktivasyonsuz RNN'in kalıcı ötelenmeyi nasıl kaçırdığını, GRU'nun nasıl yakaladığını karşılaştırın; (3) 'Hasar' kaydırıcısını %2'ye çekip alarmın nasıl tetiklendiğini izleyin.",
-        en: "3-step tour: (1) click moments A and B below to see the roof lean opposite ways under nearly identical shaking; (2) switch to 'Yielding building' to watch the linear RNN miss permanent drift while GRU tracks it; (3) raise 'Damage' to 2% to watch the alarm fire.",
+        tr: "3 adımlık tur: (1) Aşağıda A ve B anlarına tıklayıp aynı ivmede çatının nasıl ters yöne gittiğini görün; (2) 'Akan (elasto-plastik) bina'ya geçip aktivasyonsuz RNN'in kalıcı ötelenmeyi nasıl kaçırdığını, GRU'nun nasıl yakaladığını karşılaştırın; (3) Tekrar 'Doğrusal bina'ya dönüp 'Rijitlik kaybı (hasar)' kaydırıcısını %2'ye çekerek alarmın nasıl tetiklendiğini izleyin.",
+        en: "3-step tour: (1) click moments A and B below to see the roof lean opposite ways under nearly identical shaking; (2) switch to 'Yielding building' to watch the linear RNN miss permanent drift while GRU tracks it; (3) switch back to 'Linear building' and raise 'Stiffness loss (damage)' to 2% to watch the alarm fire.",
       }),
     }),
     h(

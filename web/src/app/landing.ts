@@ -216,8 +216,8 @@ function render(): void {
           "span",
           {},
           L({
-            tr: "İleri bölümlerden inşaat örnekleri (Bölüm 8–9)",
-            en: "Civil engineering previews (Chapters 8–9)",
+            tr: "İleri bölümlerden inşaat örnekleri (Bölüm 8 ve 11)",
+            en: "Civil engineering previews (Chapters 8 & 11)",
           }),
         ),
         el(

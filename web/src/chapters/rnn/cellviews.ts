@@ -202,7 +202,7 @@ function simple(n: NeuronStep, yCm: number, aria: string): SVGSVGElement {
   );
   label(g, 150, 266, T({ tr: "bir sonraki adımda hₜ₋₁ olur", en: "becomes hₜ₋₁ at the next step" }), "ri-lbl");
   // the output layer
-  box(g, hx + 140, 156, 78, 40, linear ? "V h + D x" : "V h + c", `${n2(yCm)} cm`);
+  box(g, hx + 140, 156, 78, 40, linear ? "V h + D x" : "V h + bᵧ", `${n2(yCm)} cm`);
   label(g, hx + 140, 196, "ŷₜ", "ri-name", "middle");
   return root;
 }
@@ -291,7 +291,7 @@ function gru(n: NeuronStep, yCm: number, aria: string): SVGSVGElement {
     [520, 104],
     [520, 72],
   ]);
-  box(g, 590, 178, 86, 40, "V h + c", `${n2(yCm)} cm`);
+  box(g, 590, 178, 86, 40, "V h + bᵧ", `${n2(yCm)} cm`);
   label(g, 590, 216, "ŷₜ", "ri-name", "middle");
   line(g, [
     [560, 60],
@@ -397,7 +397,7 @@ function lstm(n: NeuronStep, yCm: number, aria: string): SVGSVGElement {
   ]);
   label(g, 570, 172, "hₜ", "ri-name");
   label(g, 570, 190, n2(n.h), "ri-val");
-  box(g, 596, 240, 80, 38, "V h + c", `${n2(yCm)} cm`);
+  box(g, 596, 240, 80, 38, "V h + bᵧ", `${n2(yCm)} cm`);
   line(g, [
     [596, 196],
     [596, 221],
@@ -489,6 +489,6 @@ export function equations(n: NeuronStep, yCm: number): string[] {
       lines.push(`h${k},ₜ = o${k} tanh(c${k},ₜ) = ${n2(G.o.value)} · tanh(${n2(n.c!)}) = ${n2(n.h)}`);
     }
   }
-  lines.push(`ŷₜ = (V hₜ ${n.kind === "linear" ? "+ D xₜ" : "+ c"}) · ${Y_SCALE} cm = ${n2(yCm)} cm`);
+  lines.push(`ŷₜ = (V hₜ ${n.kind === "linear" ? "+ D xₜ" : "+ bᵧ"}) · ${Y_SCALE} cm = ${n2(yCm)} cm`);
   return lines;
 }

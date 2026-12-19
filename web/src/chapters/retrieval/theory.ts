@@ -1,5 +1,5 @@
 /**
- * Chapter 9, Theory tab: six sections plus an intro and course capstone synthesis (Chapters 1 -> 9),
+ * Chapter 11, Theory tab: five sections plus an intro and course capstone synthesis (Chapters 1 -> 11),
  * teaching RAG, lexical vs semantic retrieval, chunking, context budgets, grounding & abstention,
  * and engineering verification. Interactive demos compute live with zero extra network calls.
  */
@@ -33,8 +33,8 @@ const INTRO = {
       en: R`[[rag|<b>RAG</b> (retrieval-augmented generation)]] first searches an external document index for relevant passages and then supplies them alongside the question (<a href="https://arxiv.org/abs/2005.11401">Original paper</a>, Lewis et al., 2020). The model weights stay fixed; what changes is the [[prompt|prompt]] text visible while writing the answer. The index can use word weights ([[tf-idf|TF-IDF]]) or encoder embeddings (<a href="transformer.html#teori/gt-family">Encoders and decoders</a>).`,
     },
     {
-      tr: R`Bu bölüm öğrenme yolunun kapanışıdır. Önce aşağıdaki 6 kısımda RAG'ın nasıl çalıştığını ve nerede kırılabileceğini kavrayın; sonra <b>Deneme alanı</b>nda K-17 kayıtları ve inşaat sözlüğü üzerinde bizzat sınayın.`,
-      en: R`This chapter closes the learning path. Read the 6 sections below to understand how RAG works and where it can fail, then test every mechanism live on the K-17 records and the civil engineering glossary in the <b>Playground</b>.`,
+      tr: R`Bu bölüm öğrenme yolunun kapanışıdır. Önce aşağıdaki 5 kısımda RAG'nin nasıl çalıştığını ve nerede kırılabileceğini kavrayın; sonra <b>Deneme alanı</b>nda K-17 kayıtları ve inşaat sözlüğü üzerinde bizzat sınayın.`,
+      en: R`This chapter closes the learning path. Read the 5 sections below to understand how RAG works and where it can fail, then test every mechanism live on the K-17 records and the civil engineering glossary in the <b>Playground</b>.`,
     },
   ],
   compare: {
@@ -131,7 +131,7 @@ const S: Record<string, Section> = {
     p: [
       {
         tr: R`Doğru pasaj bağlam penceresine girse bile dil modeli yine hata yapabilir: bir sayıyı başka bir cümleden karıştırabilir ya da kaynakta hiç olmayan bir cümleyi tırnak içine alıp "alıntı" diye sunabilir. Bu bölümdeki ve 8. bölüm Sohbet sekmesindeki deneyler [[grounding|<b>dayanağa bağlama</b>]] disiplinini üç basamakta kurar:`,
-        en: R`Even with the right passage in the prompt, a generator can still err: blending numbers across sentences or wrapping a fabricated sentence in quotation marks. The experiments across chapters 8 and 9 build [[grounding|<b>grounding</b>]] in three steps:`,
+        en: R`Even with the right passage in the prompt, a generator can still err: blending numbers across sentences or wrapping a fabricated sentence in quotation marks. The experiments across chapters 8, 9, and 11 build [[grounding|<b>grounding</b>]] in three steps:`,
       },
       {
         tr: R`<b>1) Serbest alıntı</b> modelin kaynağın metnini kendisinin kopyalamasını ister (uydurma alıntı riski yüksek). <b>2) Cümle kimliği işaretçisi</b> (<code>P1.2</code>) modelden yalnızca kısa bir kimlik yazmasını ister; gerçek cümle kaynak tablosundan deterministik kodla çekilir. <b>3) Önce dayanak</b> ([[reranking|yeniden sıralama]] + [[abstention|çekimserlik]]) ise üretimi bekletir: küçük bir seçici her cümleyi puanlar ve iki kapı uygular — en yüksek puan <b>eşiği</b> geçmeli ve ikinci adaydan en az <b>fark (margin)</b> kadar önde olmalıdır. İki kapıdan biri geçilmezse sistem tahminde bulunmak yerine çekimser kalır; üretimden sonra deterministik kontrol de sayı ile birimi seçilen cümlede ayrıca doğrular.`,
@@ -589,8 +589,8 @@ function limitsDemo(): HTMLElement {
         tr: "Kanıt cümlesi P1.1'den P1.2'ye taşındığında modelin seçimi değişiyor mu?",
         en: "Does the model still track the evidence when it moves from P1.1 to P1.2?",
       },
-      "practice:rr-course-finish",
-      { tr: "Bitirme deneyinde sına →", en: "Test in Final experiment →" },
+      "play:rr-position-lab",
+      { tr: "Konum laboratuvarında sına →", en: "Test in Position lab →" },
     ],
   ];
   return h(
@@ -625,39 +625,39 @@ export function buildRetrievalTheory(panel: HTMLElement): void {
   );
   const flow = h(
     "div",
-    { class: "rag-flow", "aria-label": T({ tr: "RAG boru hattı", en: "RAG pipeline" }) },
+    { class: "rag-theory-flow", "aria-label": T({ tr: "RAG boru hattı", en: "RAG pipeline" }) },
     h(
       "span",
       { class: "rag-flow-step" },
-      h("b", { text: T({ tr: "1. Dizinle", en: "1. Index" }) }),
+      h("strong", { text: T({ tr: "1. Dizinle", en: "1. Index" }) }),
       h("small", { text: T({ tr: "parçala + vektörle", en: "chunk + vectorize" }) }),
     ),
     h("span", { class: "rag-flow-arrow", "aria-hidden": "true", text: "→" }),
     h(
       "span",
       { class: "rag-flow-step" },
-      h("b", { text: T({ tr: "2. Getir", en: "2. Retrieve" }) }),
+      h("strong", { text: T({ tr: "2. Getir", en: "2. Retrieve" }) }),
       h("small", { text: T({ tr: "en ilgili k pasaj", en: "top k passages" }) }),
     ),
     h("span", { class: "rag-flow-arrow", "aria-hidden": "true", text: "→" }),
     h(
       "span",
       { class: "rag-flow-step" },
-      h("b", { text: T({ tr: "3. İsteme koy", en: "3. Pack" }) }),
+      h("strong", { text: T({ tr: "3. İsteme koy", en: "3. Pack" }) }),
       h("small", { text: T({ tr: "bağlam bütçesi", en: "context budget" }) }),
     ),
     h("span", { class: "rag-flow-arrow", "aria-hidden": "true", text: "→" }),
     h(
       "span",
       { class: "rag-flow-step" },
-      h("b", { text: T({ tr: "4. Üret", en: "4. Generate" }) }),
+      h("strong", { text: T({ tr: "4. Üret", en: "4. Generate" }) }),
       h("small", { text: T({ tr: "GPT cevap yazar", en: "GPT writes reply" }) }),
     ),
     h("span", { class: "rag-flow-arrow", "aria-hidden": "true", text: "→" }),
     h(
       "span",
       { class: "rag-flow-step" },
-      h("b", { text: T({ tr: "5. Doğrula", en: "5. Verify" }) }),
+      h("strong", { text: T({ tr: "5. Doğrula", en: "5. Verify" }) }),
       h("small", { text: T({ tr: "dayanak + birim", en: "evidence + units" }) }),
     ),
   );

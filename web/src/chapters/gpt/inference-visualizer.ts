@@ -218,7 +218,7 @@ function renderStageMathBody(
       { class: "gp-math-body" },
       h("code", {
         class: "gp-math-formula",
-        text: `x_out = x̃ + GELU(LN₂(x̃)·W₁ + b₁)·W₂ + b₂   (${d} → ${ffn.hiddenDim} nöron → ${d})`,
+        text: `x_out = x̃ + GELU(LN₂(x̃)·W₁ + b₁)·W₂ + b₂   (${d} → ${ffn.hiddenDim} ${T({ tr: "nöron", en: "neurons" })} → ${d})`,
       }),
       h("p", {
         class: "gp-math-explain",
@@ -240,7 +240,7 @@ function renderStageMathBody(
               "tr",
               {},
               h("th", { scope: "col", text: T({ tr: "En güçlü nöron", en: "Top neuron" }) }),
-              h("th", { scope: "col", text: "u (GELU öncesi)" }),
+              h("th", { scope: "col", text: T({ tr: "u (GELU öncesi)", en: "u (pre-GELU)" }) }),
               h("th", { scope: "col", text: "GELU(u)" }),
             ),
           ),
@@ -299,7 +299,7 @@ function renderStageMathBody(
               h("th", { scope: "col", text: T({ tr: "Bileşen", en: "Dim" }) }),
               h("th", { scope: "col", text: "h_final" }),
               h("th", { scope: "col", text: `× E["${sampled.token}"]` }),
-              h("th", { scope: "col", text: "= çarpım" }),
+              h("th", { scope: "col", text: T({ tr: "= çarpım", en: "= product" }) }),
             ),
           ),
           h(
@@ -1076,9 +1076,40 @@ export function gptInferenceVisualizer(): HTMLElement {
   const dialogTabs = h("div", { class: "gp-inf-stepbar" });
   const dialogTitle = h("h4", { class: "gp-dlg-title" });
   const dialogBody = h("div", { class: "gp-dlg-body" });
+  const dialogPrev = button(T({ tr: "← Önceki", en: "← Prev" }), () => {
+    stopLoop();
+    st.stage = (st.stage + 6) % 7;
+    draw();
+  });
+  dialogPrev.classList.add("small");
+  const dialogNext = button(T({ tr: "Sonraki →", en: "Next →" }), () => {
+    stopLoop();
+    st.stage = (st.stage + 1) % 7;
+    draw();
+  });
+  dialogNext.classList.add("small");
   const dialogClose = button(T({ tr: "× Kapat", en: "× Close" }), () => {
     if (dialog.open) dialog.close();
   });
+  dialogClose.classList.add("small");
+  const dialogTabButtons: HTMLButtonElement[] = STAGE_SHORT.map((lbl, idx) => {
+    const btn = h("button", {
+      type: "button",
+      class: "gp-step-pill",
+      "aria-pressed": "false",
+      text: T(lbl),
+    }) as HTMLButtonElement;
+    btn.addEventListener("click", () => {
+      stopLoop();
+      st.stage = idx;
+      draw();
+    });
+    return btn;
+  });
+  dialogTabs.replaceChildren(
+    h("span", { class: "eb-toy-sents-lbl", text: T({ tr: "Adım hesabı:", en: "Inspect step:" }) }),
+    ...dialogTabButtons,
+  );
   const dialog = h(
     "dialog",
     {
@@ -1086,12 +1117,16 @@ export function gptInferenceVisualizer(): HTMLElement {
       id: "gp-inf-dialog",
       "aria-label": T({ tr: "Adım ayrıntılı hesap penceresi", en: "Detailed step math pop-up" }),
     },
-    h("div", { class: "gp-dlg-head" }, dialogTitle, dialogClose),
+    h("div", { class: "gp-dlg-head" }, dialogTitle, h("div", { class: "eb-tools" }, dialogPrev, dialogNext, dialogClose)),
     dialogTabs,
     dialogBody,
   ) as HTMLDialogElement;
+  let popupTrigger: HTMLButtonElement | null = null;
   dialog.addEventListener("click", (e: Event) => {
     if (e.target === dialog && dialog.open) dialog.close();
+  });
+  dialog.addEventListener("close", () => {
+    popupTrigger?.focus();
   });
 
   // Transport buttons
@@ -1441,13 +1476,20 @@ export function gptInferenceVisualizer(): HTMLElement {
         tr: `Ayrıntılı Hesap · ${stageHeading}`,
         en: `Detailed Math · ${stageHeading}`,
       });
-      renderStepPills(dialogTabs);
+      dialogTabButtons.forEach((btn, idx) => {
+        btn.classList.toggle("is-cur", st.stage === idx);
+        btn.setAttribute("aria-pressed", String(st.stage === idx));
+      });
       dialogBody.replaceChildren(renderStageMathBody(model, tr, st.stage, sampled, st.temperature, true));
     };
     if (dialog.open) paintDialog();
 
-    const popupBtn = button(T({ tr: "⤢ Ayrıntılı açılım (Pop-up)", en: "⤢ Detailed math (Pop-up)" }), openPopup);
+    const popupBtn = button(
+      T({ tr: "⤢ Ayrıntılı hesap (Açılır pencere)", en: "⤢ Detailed math (Pop-up)" }),
+      openPopup,
+    ) as HTMLButtonElement;
     popupBtn.classList.add("small");
+    popupTrigger = popupBtn;
     mathCard.replaceChildren(
       h(
         "div",

@@ -2195,7 +2195,6 @@ export async function loadParams() {
   $("#t-filters-title").textContent = t(modelView.which === "initial" ? "th.filters.initial" : "th.filters.trained");
   const modelOption = $("#t-conv-kernel-select").querySelector('option[value="model"]');
   modelOption.disabled = !T.params;
-  if (T.params && !conv.picked) conv.kernel = "model";
   if (!T.params && conv.kernel === "model") conv.kernel = "sobelX";
   $("#t-conv-kernel-select").value = conv.kernel;
   $("#t-filter-group").hidden = !T.params;

@@ -1850,16 +1850,16 @@ export const GLOSSARY = {
     name: { tr: "Çok anlamlılık", en: "Polysemy" },
     aka: ["polysemy", "çok anlamlı", "eş sesli", "homonym", "bağlam", "context"],
     def: {
-      tr: "Bir kelimenin birden çok anlamı olması. Statik gömmeler her kelimeye tek vektör verdiği için anlamlar bir vektörde karışır. Cümleye göre değişen gömmeler (ELMo ve BERT, 2018) bu sınırı aşar; BERT, dikkat mekanizmasına dayanan Transformer'la çalışır (Bölüm 7 ve 8).",
-      en: "A word having more than one meaning. Static embeddings give every word one vector, so its meanings mix in one vector. Contextual embeddings, which change with the sentence (ELMo and BERT, 2018), get past this limit; BERT works with the Transformer, which is built on attention (chapters 7 and 8).",
+      tr: "Bir kelimenin birden çok anlamı olması. Statik gömmeler her kelimeye tek vektör verdiği için anlamlar bir vektörde karışır. Cümleye göre değişen gömmeler (ELMo ve BERT, 2018) bu sınırı aşar; BERT, dikkat mekanizmasına dayanan çift yönlü Transformer kodlayıcısıyla çalışır (Bölüm 7, 8 ve 10).",
+      en: "A word having more than one meaning. Static embeddings give every word one vector, so its meanings mix in one vector. Contextual embeddings, which change with the sentence (ELMo and BERT, 2018), get past this limit; BERT works with a bidirectional Transformer encoder built on attention (chapters 7, 8, and 10).",
     },
     model: {
       tr: "\"şerit\" hem taşıt şeridi hem şerit metre; \"kemer\" hem emniyet kemeri hem taşıyıcı kemer; \"şiddet\" hem riskin şiddeti hem deprem şiddeti.",
       en: "\"şerit\" is both a traffic lane and a measuring tape; \"kemer\" both a safety harness and an arch; \"şiddet\" both a risk's severity and an earthquake's intensity.",
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
-    see: ["embedding"],
-    link: [{ chapter: "embeddings", tab: "theory", section: "e-space" }, { chapter: "embeddings", tab: "space" }, { chapter: "attention", tab: "senses" }],
+    see: ["embedding", "bert"],
+    link: [{ chapter: "embeddings", tab: "theory", section: "e-space" }, { chapter: "embeddings", tab: "space" }, { chapter: "attention", tab: "senses" }, { chapter: "bert", tab: "theory", section: "bt-bidir" }],
   },
   "word-analogy": {
     group: "text",
