@@ -3,9 +3,6 @@ import { expect, open, overflows, test } from "./fixtures";
 test("lesson motion · perceptron rewinds an update and compares two learning rates", async ({ page, errors }) => {
   await open(page, "perceptron.html#teori/p-rule");
   const demo = page.locator("#p-rule");
-  await demo.locator("#p-loss-bridge summary").click();
-  await expect(demo.locator("#p-loss-bridge p")).toContainText("Doğru sınıfa daha yüksek olasılık");
-  await expect(demo.locator("#p-loss-bridge .katex-error")).toHaveCount(0);
   const next = demo.getByRole("button", { name: "Sonraki örnek" });
   const prev = demo.getByRole("button", { name: "Önceki örnek" });
   await next.click();
@@ -28,6 +25,9 @@ test("lesson motion · XOR keeps the current point, truth-table row and gate val
   await page.setViewportSize({ width: 320, height: 740 });
   await open(page, "perceptron.html#teori/p-xor");
   const demo = page.locator("#p-xor");
+  await demo.locator("#p-loss-bridge summary").click();
+  await expect(demo.locator("#p-loss-bridge p")).toContainText("Doğru sınıfa daha yüksek olasılık");
+  await expect(demo.locator("#p-loss-bridge .katex-error")).toHaveCount(0);
   await demo.getByRole("button", { name: "İki katman", exact: true }).click();
   const selected = demo.locator("tr.current td");
   const controls = demo.locator("#p-xor-steps");

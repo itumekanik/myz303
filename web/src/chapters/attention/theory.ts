@@ -39,8 +39,8 @@ const INTRO = {
       en: R`<strong>Try it first.</strong> “Buna güçlü kolon [MASK] kiriş denir.” (<code>[MASK]</code> marks a hidden blank: “strong column, [MASK] beam”.) Which word fits? Check the model’s guess on the <a href="#" data-go="attend">attention map</a>. Chapter 6’s [[corpus|corpus]] contains 210 documents and 21,310 sentences. By filling blanks in the training split, the model learns how to compute attention weights and recomputes them for every new sentence.`,
     },
     {
-      tr: R`Bölüm iki oturuma bölünebilir: 1–4. kısımlar mekanizmanın kendisi (tek vektörün sınırı, yumuşak sözlük, dikkatle ortalama, ölçek ve softmax), 5–8. kısımlar öz-dikkat katmanı (sorgu, anahtar ve değer; boşluk doldurarak öğrenmek; sıra ve konum; kafalar ve bağlama göre anlam). 6. bölümün kelime vektörleri, 3. bölümün [[softmax|softmax]]'ı ve 2. bölümün [[backprop|geri yayılımı]] burada temel kavramlardır.`,
-      en: R`The chapter can be split into two sessions: sections 1–4 are the mechanism itself (the limit of one vector, a soft dictionary, averaging with attention, scale and softmax), sections 5–8 the self-attention layer (query, key and value; learning by filling blanks; order and position; heads and meaning in context). Chapter 6's word vectors, chapter 3's [[softmax|softmax]] and chapter 2's [[backprop|backpropagation]] are the basics here.`,
+      tr: R`Bölüm iki oturuma bölünebilir: 1–4. kısımlar mekanizmanın kendisi (tek vektörün sınırı, yumuşak sözlük, dikkatle ortalama, ölçek ve softmax), 5–8. kısımlar öz-dikkat katmanı (sorgu, anahtar ve değer; boşluk doldurarak öğrenmek; sıra ve konum; kafalar ve bağlama göre anlam). 6. bölümün kelime vektörleri, 3. bölümün [[softmax|softmax]]'ı ve 2. bölümün [[backprop|geri yayılımı]] burada temel kavramlardır. <b>Sekme haritası:</b> <i>Teori</i> kavramları kurar; <i>Dikkat haritası</i> cümlelerde kafa ağırlıklarını canlı gösterir, <i>Anlamlar</i> çok anlamlı kelimelerin uzayını açar, <i>İç yapı</i> adım adım çarpımları, <i>Eğitim</i> ise tarayıcıda dikkat eğitimini çalıştırır.`,
+      en: R`The chapter can be split into two sessions: sections 1–4 are the mechanism itself (the limit of one vector, a soft dictionary, averaging with attention, scale and softmax), sections 5–8 the self-attention layer (query, key and value; learning by filling blanks; order and position; heads and meaning in context). Chapter 6's word vectors, chapter 3's [[softmax|softmax]] and chapter 2's [[backprop|backpropagation]] are the basics here. <b>Tab map:</b> <i>Theory</i> builds the concepts; <i>Attention map</i> inspects head weights on any sentence, <i>Meanings</i> explores polysemy spaces, <i>Inside</i> steps through products, and <i>Training</i> trains attention in the browser.`,
     },
   ],
   compare: {
@@ -119,8 +119,8 @@ const S: Record<string, Section> = {
         en: R`Attention is a soft dictionary. The [[query-key-value|query]] is compared with every key; the similarities are turned into weights that add up to 1 by [[softmax|softmax]]; the result is the weighted average of the values. "profil" (steel section) equals no key, but its vector is nearest that of "çelik" (steel) (cosine 0.65; the other keys at most 0.34): most of the weight goes to steel and the result comes near 78.5.`,
       },
       {
-        tr: R`Keskinlik β softmax'ın ne kadar sert olduğunu ayarlar. β büyüdükçe ağırlık en benzer anahtarda toplanır ve dikkat sözlüğe döner; β = 0'da her anahtar eşit sayılır ve sonuç değerlerin düz ortalamasıdır (23 kN/m³). Öğrenen bir ağda sorgu, anahtar ve değerin kendileri de öğrenilir: 5. kısım.`,
-        en: R`The sharpness β sets how hard the softmax is. The larger β, the more the weight gathers on the most similar key and attention turns back into a dictionary; at β = 0 every key counts the same and the result is the plain average of the values (23 kN/m³). In a network that learns, the query, the keys and the values are learned too: section 5.`,
+        tr: R`Keskinlik β softmax'ın ne kadar sert olduğunu ayarlar. β büyüdükçe ağırlık en benzer anahtarda toplanır ve dikkat sözlüğe döner; β = 0'da her anahtar eşit sayılır ve sonuç değerlerin düz ortalamasıdır (23 kN/m³). <b>Tarihten köprü:</b> Dikkat mekanizması ilk kez Bahdanau ve ark. (2014) tarafından RNN tabanlı makine çevirisinde <b>çapraz dikkat (cross-attention)</b> olarak doğdu — hedef dildeki kod çözücü (sorgu), kaynak dildeki kelimelere (anahtar/değer) tam da böyle yumuşak bir sözlük gibi bakıyordu. Öğrenilen sorgu, anahtar ve değerlerle cümlenin kendi kendisine baktığı <b>öz-dikkat</b> ise 5. kısımda.`,
+        en: R`The sharpness β sets how hard the softmax is. The larger β, the more the weight gathers on the most similar key and attention turns back into a dictionary; at β = 0 every key counts the same and the result is the plain average of the values (23 kN/m³). <b>Historical bridge:</b> attention first appeared in Bahdanau et al. (2014) as <b>cross-attention</b> in RNN translation — the target decoder (query) looked back at source words (keys/values) just like a soft dictionary. Section 5 turns this inward into learned <b>self-attention</b>.`,
       },
     ],
     model: {
@@ -174,12 +174,12 @@ const S: Record<string, Section> = {
     h: { tr: "Öz-dikkat: her kelime hem soran hem cevaplayan", en: "Self-attention: every word asks and answers" },
     p: [
       {
-        tr: R`Yukarıdaki 5 × 2 matris stüdyosunda \(Q = K = V = X\) ile her adımı tek tek gördünüz. Gerçek [[self-attention|öz-dikkat]] katmanında ise her kelimenin vektörü \(x_i\), öğrenilen üç matrisle üç ayrı role bürünür: <b>sorgu</b> \(q_i = x_i W_Q\) ("neyi arıyorum?"), <b>anahtar</b> \(k_i = x_i W_K\) ("bende hangi ipucu var? — eşleşme etiketi") ve <b>değer</b> \(v_i = x_i W_V\) ("seçilirsem karşı tarafa hangi bilgiyi göndereceğim?"). Anahtar ile değerin ayrı matrisler olması, bir kelimenin <i>eşleşmek için sunduğu etiketle</i> <i>aktardığı içeriği</i> ayırır. Bir kafa, kelime j'ye \(a_{ij} = \mathrm{softmax}_j(q_i\cdot k_j/\sqrt{d_h})\) ağırlığıyla bakar; modelimiz 50 bileşeni iki kafaya böldüğü için kafa genişliği \(d_h = 25\) ve bölen 5'tir.`,
-        en: R`In the 5 × 2 matrix studio above you traced every step with \(Q = K = V = X\). In a full [[self-attention|self-attention]] layer, three learned matrices give each word vector \(x_i\) three distinct roles: <b>query</b> \(q_i = x_i W_Q\) ("what am I looking for?"), <b>key</b> \(k_i = x_i W_K\) ("what clue do I advertise?"), and <b>value</b> \(v_i = x_i W_V\) ("what content do I send if picked?"). Separating \(W_K\) from \(W_V\) decouples the <i>label used for matching</i> from the <i>payload passed along</i>. Within a head, word i attends to word j with \(a_{ij} = \mathrm{softmax}_j(q_i\cdot k_j/\sqrt{d_h})\); splitting 50 dimensions across two heads gives head width \(d_h = 25\) and divisor 5.`,
+        tr: R`Gerçek [[self-attention|öz-dikkat]] katmanında cümlenin her kelimesi hem soran hem cevaplayan olur: her kelimenin vektörü \(x_i\), öğrenilen üç matrisle üç ayrı role bürünür — <b>sorgu</b> \(q_i = x_i W_Q\) ("neyi arıyorum?"), <b>anahtar</b> \(k_i = x_i W_K\) ("bende hangi ipucu var? — eşleşme etiketi") ve <b>değer</b> \(v_i = x_i W_V\) ("seçilirsem karşı tarafa hangi bilgiyi göndereceğim?"). Anahtar ile değerin ayrı matrisler olması, bir kelimenin <i>eşleşmek için sunduğu etiketle</i> <i>aktardığı içeriği</i> ayırır. Aşağıdaki 5 × 2 matris stüdyosu, mekanizmayı saydam biçimde görmek için \(W_Q = W_K = W_V = I\) (yani \(Q = K = V = X\)) alarak \(W_O\) ve \(+x_i\) artık bağlantısı olmadan saf çekirdek hesabı adım adım gösterir; ardından sağdaki demoda modelimizin öğrendiği tam matrislerle (\(d_h = 25\), bölen \(\sqrt{25} = 5\)) iki kafayı inceleyebilirsiniz.`,
+        en: R`In a full [[self-attention|self-attention]] layer, every word both asks and answers: three learned matrices give each word vector \(x_i\) three distinct roles — <b>query</b> \(q_i = x_i W_Q\) ("what am I looking for?"), <b>key</b> \(k_i = x_i W_K\) ("what clue do I advertise?"), and <b>value</b> \(v_i = x_i W_V\) ("what content do I pass along if picked?"). Separating \(W_K\) from \(W_V\) decouples the <i>matching label</i> from the <i>payload</i>. To make every multiplication transparent, the 5 × 2 matrix studio below sets \(W_Q = W_K = W_V = I\) (\(Q = K = V = X\)) without \(W_O\) or the \(+x_i\) residual; the demo on the right then runs our full trained layer with learned projections (\(d_h = 25\), divisor \(\sqrt{25} = 5\)).`,
       },
       {
-        tr: R`Sonuç bir matristir: dikkat matrisi A; satır i, kelime i'nin nereye baktığıdır. Toplanan değerler çıktı matrisi \(W_O\) ile karıştırılıp kelimenin kendi vektörüne eklenir ([[residual-connection|artık bağlantı]]: \(x_i + \dots\)); böylece kelimenin özgün kimliği korunurken cümleden gelen bağlam üzerine eklenir ve aynı kelime her cümlede farklı bir [[contextual-embedding|bağlama göre vektör]] \(h_i\) alır.`,
-        en: R`The result is the attention matrix A: row i shows where word i looks. The gathered values are mixed by an output matrix \(W_O\) and added back onto the word's own vector (a [[residual-connection|residual connection]]: \(x_i + \dots\)); this keeps the word's identity intact while adding context from the sentence, yielding a [[contextual-embedding|contextual vector]] \(h_i\) that changes with every sentence.`,
+        tr: R`Sonuç bir matristir: dikkat matrisi A; satır i, kelime i'nin nereye baktığıdır. Toplanan değerler çıktı projeksiyon matrisi \(W_O\) ile (çok kafalı yapıda bütün kafaların yan yana dizilen çıktılarını tekrar ortak \(d\) boyutuna harmanlayarak) birleştirilir ve kelimenin kendi vektörüne eklenir ([[residual-connection|artık bağlantı]]: \(x_i + \dots\)); böylece kelimenin özgün kimliği korunurken cümleden gelen bağlam üzerine eklenir ve aynı kelime her cümlede farklı bir [[contextual-embedding|bağlama göre vektör]] \(h_i\) alır.`,
+        en: R`The result is the attention matrix A: row i shows where word i looks. The gathered values are mixed by an output projection \(W_O\) (which blends all concatenated head outputs back into the shared \(d\)-dimensional space) and added onto the word's own vector (a [[residual-connection|residual connection]]: \(x_i + \dots\)); this keeps the word's identity intact while adding context from the sentence, yielding a [[contextual-embedding|contextual vector]] \(h_i\) that changes with every sentence.`,
       },
       {
         tr: R`Anahtarla sorgunun ayrı matrislerden gelmesi önemli: "zayıf"ın "kiriş"e bakması, "kiriş"in "zayıf"a bakmasıyla aynı olmak zorunda değil; üstelik softmax her satırı ayrı normalleştirir: matris simetrik değildir. Bütün kelimeler aynı anda hesaplanır: tekrarlayan ağ gibi bir önceki adımı beklemek yok.`,
@@ -203,8 +203,8 @@ const S: Record<string, Section> = {
         en: R`The output \(h_i\) at the blank is dotted with every word's embedding \(e_u\) and passed through softmax — geometrically, the model looks for the vocabulary word pointing closest to the context vector \(h_i\) (reusing the input embedding table at the output is called <b>tied weights</b>). The loss is minus the log probability of the true word ([[cross-entropy|cross-entropy]]). [[backprop|Backpropagation]] pushes its gradient back into \(W_O\), values, and through softmax into \(W_Q\) and \(W_K\): attending to the clues that fill the blank lowers the loss, so it is learned.`,
       },
       {
-        tr: R`6.775 kelimeye eşit olasılık veren modelin kaybı \(\ln 6775 = 8{,}82\). Python'da eğitilen modellerde ilk beş isabet, kelime sıklığıyla %9,4, eşit ağırlıklı bağlamla %15,3 ve öğrenilmiş dikkatle %19,8 oldu (bu eğitimlerin başlangıç sözlüğü bütün derlemi kullanmıştı). Eğitim sekmesinde yalnızca eğitim belgeleriyle yeniden kurulan dört modeli aynı test boşluklarında karşılaştırabilirsiniz.`,
-        en: R`A model that assigns equal probability to 6,775 words has a loss of \(\ln 6775 = 8.82\). In the Python runs, top-5 accuracy was 9.4% for word frequency, 15.3% for equal-weight context and 19.8% for learned attention (those runs built their starting vocabulary on the whole corpus). The Training tab compares four models built strictly from training documents on matching test blanks.`,
+        tr: R`6.775 kelimeye eşit olasılık veren modelin kaybı \(\ln 6775 = 8{,}82\). Python'da eğitilen modellerde ilk beş isabet, kelime sıklığıyla %9,4, eşit ağırlıklı bağlamla %15,3 ve öğrenilmiş dikkatle %19,8 oldu (sözlüğü yalnızca eğitim belgelerinden kuran temiz deney de <a href="#egitim" data-go="train:">Eğitim</a> sekmesinde).`,
+        en: R`A model that assigns equal probability to 6,775 words has a loss of \(\ln 6775 = 8.82\). In the Python runs, top-5 accuracy was 9.4% for word frequency, 15.3% for equal-weight context and 19.8% for learned attention (the strict training-only vocabulary comparison lives on the <a href="#egitim" data-go="train:">Training</a> tab).`,
       },
     ],
     model: {
@@ -220,8 +220,8 @@ const S: Record<string, Section> = {
         en: R`Without position codes or a position-dependent mask, self-attention scores depend only on word vectors. Reordering the words moves the matching weights and outputs with them. "güçlü kolon zayıf kiriş" (strong column, weak beam) and "zayıf kolon güçlü kiriş" (weak column, strong beam) use the same words. Which noun goes with each adjective depends on the order.`,
       },
       {
-        tr: R`Çözüm, her kelimenin vektörüne konumunun kodunu eklemek: [[positional-encoding|konum kodlaması]]. Neden doğrudan 0, 1, 2… sayısını eklemiyoruz? Çünkü büyük bir sıra numarası (örneğin 31) küçük gömme bileşenlerini ezer ve eğitimde görülmemiş uzunluklarda bozulur. Transformer bunun yerine bir saatin saniye, dakika ve saat ibreleri gibi farklı frekanslarda sinüs ve kosinüs dalgaları kullanır: tüm değerler [−1, 1] aralığında kalır, hızlı dalgalar komşu konumları, yavaş dalgalar uzak konumları ayırır ve her konum benzersiz bir parmak izi alır.`,
-        en: R`The answer is to add a code of its position to every word's vector: [[positional-encoding|positional encoding]]. Why not just add raw integers 0, 1, 2…? A large index like 31 would swamp small embedding coordinates and break on unseen lengths. Instead, the Transformer uses sine and cosine waves at different frequencies — like the second, minute and hour hands of a clock: every value stays in [−1, 1], fast waves separate neighbours, slow waves separate distant positions, and every slot gets a unique fingerprint.`,
+        tr: R`Çözüm, her kelimenin vektörüne konumunun kodunu eklemek: [[positional-encoding|konum kodlaması]]. Neden doğrudan 0, 1, 2… sayısını eklemiyoruz? Çünkü büyük bir sıra numarası (örneğin 31) küçük gömme bileşenlerini ezer ve eğitimde görülmemiş uzunluklarda bozulur. Transformer bunun yerine bir saatin saniye, dakika ve saat ibreleri gibi farklı frekanslarda sinüs ve kosinüs dalgaları kullanır: tüm değerler [−1, 1] aralığında kalır, hızlı dalgalar komşu konumları, yavaş dalgalar uzak konumları ayırır ve her konum benzersiz bir parmak izi alır. Konum kodunu vektörün ucuna birleştirmek yerine <b>topluyoruz</b> (\(x_p = e_p + P_p\)): böylece vektör boyutu \(d\) büyümeden kalır; yüksek boyutlu uzayda gömme ile konum dalgaları neredeyse dik yönlere yerleştiğinden ağ iki bilgiyi tek vektörün içinde ayrı ayrı okuyabilir.`,
+        en: R`The answer is to add a code of its position to every word's vector: [[positional-encoding|positional encoding]]. Why not just add raw integers 0, 1, 2…? A large index like 31 would swamp small embedding coordinates and break on unseen lengths. Instead, the Transformer uses sine and cosine waves at different frequencies — like the second, minute and hour hands of a clock: every value stays in [−1, 1], fast waves separate neighbours, slow waves separate distant positions, and every slot gets a unique fingerprint. We <b>add</b> the position vector instead of concatenating it (\(x_p = e_p + P_p\)): that keeps the dimension \(d\) fixed, and in high-dimensional space embeddings and position waves occupy nearly orthogonal directions so the network reads both cleanly inside one vector.`,
       },
       {
         tr: R`İki ayrı karşılaştırma yapın. Ağırlıkları öğrenen iki eğitimde konumu açınca ilk beş isabet %15,9'dan %19,8'e, ilk tahmin %4,6'dan %6,2'ye çıktı. Konumu açık tutup eşit karışım ağırlıklarını öğrenilen ağırlıklarla karşılaştırınca ilk beş %15,3'ten %19,8'e çıktı. Eşit ağırlıklı konumlu model ile öğrenilen ağırlıklı konumsuz model arasında iki ayar değişir. <a href="#" data-go="train:">Eğitim</a> tablosu ayarları ve ölçüm kapsamını gösterir.`,
@@ -245,8 +245,8 @@ const S: Record<string, Section> = {
         en: R`The output h is a word's contextual representation. "Basınç" occurs 236 times in its three largest branches (220 sentences): the nearest h in another sentence comes from the same branch 76% of the time (always guessing the largest branch gives 39%, and plain averaging of the other words gives 87%). Plain averaging winning here makes sense: it blends <i>every</i> topic word in the sentence equally, whereas a single-layer blank-filling model focuses tightly on the 1–2 immediate grammatical neighbours needed to predict the missing slot. So this metric tests broad topic clustering; inspect the sentences themselves in the <a href="#" data-go="senses">Meanings</a> tab to see sense distinctions.`,
       },
       {
-        tr: R`İki uyarı. Dikkat ağırlıkları bir açıklama değildir: bir kelimenin ağırlığının yüksek olması, modelin kararını o kelimenin belirlediğini kanıtlamaz (Jain ve Wallace 2019). Ve her kelime her kelimeye baktığı için maliyet cümle uzunluğunun karesiyle büyür: 32 kelimede 1.024 çift, 512 kelimede 262.144. Uzun metinler için daha az çifte bakan dikkat türleri geliştirildi.`,
-        en: R`Two warnings. Attention weights are not an explanation: a word's high weight does not prove that the word decided the model's answer (Jain and Wallace 2019). And since every word looks at every word, the cost grows with the square of the sentence length: 1,024 pairs for 32 words, 262,144 for 512. Kinds of attention that look at fewer pairs were developed for long texts.`,
+        tr: R`Üç uyarı. (1) <b>Dikkat tek başına yeterli değildir:</b> dikkat katmanı değer vektörlerinin ağırlıklı toplamını alır, yani konumlar arasında bilgi taşır ama her konumun içinde doğrusal olmayan bir özellik dönüşümü (MLP/FFN) yapmaz — bu yüzden Bölüm 8'deki Transformer bloğu her dikkat katmanının arkasına bir FFN (MLP) ekler. (2) <b>Dikkat ağırlıkları bir açıklama değildir:</b> bir kelimenin ağırlığının yüksek olması, modelin kararını o kelimenin belirlediğini kanıtlamaz (Jain ve Wallace 2019). (3) <b>Karesel maliyet:</b> her kelime her kelimeye baktığı için maliyet cümle uzunluğunun karesiyle büyür (32 kelimede 1.024 çift, 512 kelimede 262.144).`,
+        en: R`Three cautions. (1) <b>Attention alone is not enough:</b> attention takes a weighted sum of value vectors — moving information across positions — without performing a nonlinear feature transformation inside each position, which is why chapter 8's Transformer block pairs every attention layer with an FFN (MLP). (2) <b>Attention weights are not an explanation:</b> a high weight does not prove that word decided the output (Jain and Wallace 2019). (3) <b>Quadratic cost:</b> comparing every pair grows as \(n^2\) (1,024 pairs at 32 words, 262,144 at 512).`,
       },
     ],
     model: {
@@ -306,7 +306,7 @@ const ORDER: [string, Section, Record<number, string | Text>, () => HTMLElement]
     S.scale,
     {
       0: R`\mathrm{Var}(q\cdot k) = \sum_{j=1}^{d} \mathrm{Var}(q_j k_j) = d`,
-      1: R`\mathrm{Attention}(Q, K, V) = \mathrm{softmax}\!\left(\frac{QK^{\mathsf T}}{\sqrt d}\right)V`,
+      1: R`a_i = \mathrm{softmax}_i\!\left(\frac{q \cdot k_i}{\sqrt d}\right)`,
     },
     scaleDemo,
   ],
@@ -314,7 +314,7 @@ const ORDER: [string, Section, Record<number, string | Text>, () => HTMLElement]
     "a-self",
     S.self,
     {
-      0: R`\begin{gathered} Q = XW_Q,\quad K = XW_K,\quad V = XW_V \\ A = \mathrm{softmax}\!\left(\frac{QK^{\mathsf T}}{\sqrt{d_h}}\right) \end{gathered}`,
+      0: R`\begin{gathered} Q = XW_Q,\quad K = XW_K,\quad V = XW_V \\ \mathrm{Attention}(Q, K, V) = \mathrm{softmax}\!\left(\frac{QK^{\mathsf T}}{\sqrt{d_h}}\right)V \end{gathered}`,
       1: R`h_i = x_i + \Big(\sum_j a_{ij}\, v_j\Big)\, W_O`,
     },
     selfDemo,
@@ -382,9 +382,13 @@ function build(): void {
       card.classList.add("at-self-section");
       const headEl = card.querySelector(".t-head");
       const bridgeEl = card.querySelector(".t-bridge");
+      const firstP = card.querySelector(".t-text > p:not(.t-bridge)");
       if (headEl) {
-        if (bridgeEl) card.prepend(headEl, bridgeEl, toyAttentionBridge());
-        else card.prepend(headEl, toyAttentionBridge());
+        const leading: Node[] = [headEl];
+        if (bridgeEl) leading.push(bridgeEl);
+        if (firstP) leading.push(firstP);
+        leading.push(toyAttentionBridge());
+        card.prepend(...leading);
       }
     }
     return card;

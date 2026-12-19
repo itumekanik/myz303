@@ -726,21 +726,21 @@ canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; display: b
 .sch-bar { fill: var(--bar-muted); }
 .sch-bar.top { fill: var(--series-1); }
 
-/* ---------- Model switch (initial vs trained): floating, fixed to the window ---------- */
-.model-float {
-  position: fixed; right: 20px; bottom: 20px; z-index: 30;
-  display: none; align-items: center;
-  padding: 0; border-radius: 12px;
-  background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow);
-}
-body[data-tab="infer"] .model-float, body[data-tab="theory"] .model-float { display: flex; }
-/* Room at the bottom of the page, so the panel never hides the last content */
-body[data-tab="infer"] main, body[data-tab="theory"] main { padding-bottom: 76px; }
-.model-float .model-switch { flex: none; border-radius: 11px; }
-.model-float .model-switch button { font-size: 13px; padding: 6px 12px; }
-@media (max-width: 720px) {
-  .model-float { right: 12px; bottom: 12px; }
-}
+/* ---------- Model switch (initial vs trained): docked in Theory bar & Inference bar ---------- */
+.model-switch-host { margin-left: auto; }
+.model-switch-host .model-switch { flex: none; border-radius: 10px; }
+.model-switch-host .model-switch button { font-size: 12.5px; padding: 5px 11px; }
+.infer-model-bar { justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.infer-model-bar .try-cue { margin: 0; flex: 1 1 420px; }
+.train-status-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.pg-btn-groups { display: grid; gap: 10px; }
+.pg-btn-group { display: grid; gap: 6px; padding: 8px 10px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border); }
+.pg-group-label { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.bn-maps-details { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; background: var(--surface-2); }
+.bn-maps-details > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent-strong); }
+.bn-maps-details[open] > summary { margin-bottom: 10px; }
+.bn-hist-stack { display: grid; gap: 12px; }
+.bn-stage-card { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
 .model-tag {
   padding: 2px 9px; border-radius: 999px; border: 1px solid transparent;
   font-size: 11.5px; font-weight: 600; background: var(--accent-soft); color: var(--accent-strong);
@@ -1037,7 +1037,6 @@ h2 > .info-btn { vertical-align: 2px; }
 @media (min-width: 1500px) {
   body.glossary-open { padding-right: 420px; }
   body.glossary-open .glossary { top: 0; }
-  body.glossary-open .model-float { right: 440px; }
 }
 @media (prefers-reduced-motion: reduce) { .glossary, .glossary.open { transition: none; } }
 
@@ -1344,11 +1343,7 @@ h2 > .info-btn { vertical-align: 2px; }
   .brand-sub, .badge-long { display: none; }
 }
 @media (max-width: 1180px) {
-  #model-badge { display: none; }
-}
-/* The CNN page has six tabs: its model badge gives way earlier */
-@media (max-width: 1400px) {
-  body[data-chapter="cnn"] #model-badge { display: none; }
+  .topbar #model-badge { display: none; }
 }
 @media (max-width: 1040px) {
   .topbar { flex-wrap: wrap; padding: 10px 16px; gap: 10px 12px; }
@@ -1372,7 +1367,7 @@ h2 > .info-btn { vertical-align: 2px; }
   .topbar:has(:focus-visible) { transition: none; }
   .logo { width: 30px; height: 30px; }
   .brand-title { font-size: 15px; }
-  .h1-tail, .glossary-btn-text, #device-badge { display: none; }
+  .h1-tail, .glossary-btn-text, .topbar #device-badge { display: none; }
   .glossary-btn { padding: 5px 9px; }
   .badges { gap: 6px; }
 }
@@ -1792,8 +1787,14 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
 /* Theory demos (theory-demos.ts) */
 .yo-demo .yo-tile { max-width: 560px; }
 .yo-demo-body { display: grid; gap: 10px; min-width: 0; }
-.yo-gate { display: grid; gap: 8px; justify-items: start; padding: 14px; border: 1px dashed var(--axis); border-radius: 10px; background: var(--surface-2); }
+.yo-gate { display: grid; gap: 10px; justify-items: start; padding: 14px; border: 1px dashed var(--axis); border-radius: 10px; background: var(--surface-2); }
 .yo-gate .sub { margin: 0; }
+.yo-gate-preview { display: grid; gap: 6px; width: 100%; }
+.yo-preview-canvas { width: 100%; max-width: 420px; border-radius: 8px; opacity: 0.92; }
+.rq-advanced { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--surface-2); }
+.rq-advanced > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent-strong); }
+.rq-advanced-body { display: grid; gap: 10px; margin-top: 10px; }
+.ri-signal-compact { padding: 8px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12.5px; }
 .yo-drag { touch-action: none; cursor: grab; }
 .yo-drag:active { cursor: grabbing; }
 .yo-chips { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; color: var(--text-2); }
@@ -2276,8 +2277,11 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
 
 /* Chapter 6, Theory section 7: StatQuest-style 2D Word2Vec visual intuition bridge */
 .eb-w2v-section > .t-head,
+.eb-w2v-section > p,
 .eb-w2v-section > .eb-w2v-bridge { grid-column: 1 / -1; }
 .eb-w2v-section > .t-head { margin-bottom: -10px; }
+.eb-w2v-section > p,
+.at-self-section > p:not(.t-bridge) { margin: 0; color: var(--text-2); line-height: 1.68; max-width: 920px; }
 .eb-w2v-bridge {
   display: grid; gap: 12px; min-width: 0;
   padding: 16px 18px; border-radius: 12px;
@@ -2385,7 +2389,7 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
    the mix stops at 75% so the text on it stays readable in both themes */
 /* Chapter 7, Theory section 5 (#a-self): hand-traceable 2D Self-Attention Matrix Studio */
 .at-self-section > .t-head,
-.at-self-section > .t-bridge,
+.at-self-section > p,
 .at-self-section > .at-self-bridge { grid-column: 1 / -1; }
 .at-self-section > .t-head { margin-bottom: -14px; }
 .at-self-section > .t-bridge { margin: 0; }
@@ -2453,11 +2457,16 @@ a.pc-next.link:focus-visible { outline: 2px solid var(--accent); outline-offset:
   border-radius: 0 7px 7px 0; background: color-mix(in srgb, var(--series-2) 10%, var(--surface));
   color: var(--text); font-size: 12.8px;
 }
+@media (max-width: 1360px) {
+  .at-toy-mats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 1120px) {
   .at-toy-toprow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .at-toy-svgcard { grid-column: 1 / -1; }
-  .at-toy-mats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.eb-cm-details { border: 1px solid var(--border); border-radius: 9px; padding: 8px 12px; background: var(--surface-2); }
+.eb-cm-details > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent-strong); }
+.eb-cm-details[open] > summary { margin-bottom: 10px; }
 @media (max-width: 760px) {
   .at-self-bridge { padding: 12px; }
   .at-toy-toprow, .at-toy-mats { grid-template-columns: minmax(0, 1fr); }

@@ -388,10 +388,10 @@ export function toyAttentionBridge(): HTMLElement {
   const maskSeg = seg(
     [
       ["unmasked", T({ tr: "Maskesiz (Çift yönlü · BERT)", en: "Unmasked (Bidirectional · BERT)" })],
-      ["causal", T({ tr: "Nedensel maske (−∞ · GPT)", en: "Causal mask (−∞ · GPT)" })],
+      ["causal", T({ tr: "Nedensel maske (−∞ · GPT ön izleme)", en: "Causal mask (−∞ · GPT preview)" })],
     ],
     toyAttnState.causal ? "causal" : "unmasked",
-    T({ tr: "Dikkat maskesi", en: "Attention mask" }),
+    T({ tr: "Dikkat maskesi (Bölüm 8–10 ön izlemesi)", en: "Attention mask (Ch. 8–10 preview)" }),
     (v) => {
       toyAttnState.causal = v === "causal";
       paintComputed();

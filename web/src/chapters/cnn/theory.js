@@ -85,10 +85,11 @@ export function percentile(sorted, q) {
   return sorted[clamp(Math.round(q * (sorted.length - 1)), 0, sorted.length - 1)];
 }
 
-/** What ReLU sees in SimpleCNN for the selected filter: BatchNorm(Conv1(x)), 24x24. */
-export function featureMap() {
+/** Conv1 feature map for the selected filter; withBn=false avoids leaking §7 BatchNorm into §2–3. */
+export function featureMap(withBn = true) {
   if (T.params) {
     const { out, oh, ow } = conv2d(T.image.x, SIZE, SIZE, T.params.conv1.weight[T.filter], 5, T.params.conv1.bias[T.filter]);
+    if (!withBn) return { z: out, rows: oh, cols: ow, title: t("th.conv1out", { n: T.filter + 1 }) };
     return { z: batchNormEval(out, T.filter), rows: oh, cols: ow, title: t("th.bnout", { n: T.filter + 1 }) };
   }
   const { out, oh, ow } = conv2d(T.image.x, SIZE, SIZE, KERNELS.sobelX.values, 3);
@@ -633,19 +634,14 @@ export const BN_TEXT = {
   "flow.affine": { tr: "öğrenilen ölçek ve kayma", en: "learned scale and shift" },
   "flow.relu": { tr: "sonraki işlem", en: "next operation" },
 
-  "s1.h": { tr: "Sorun: her kanal farklı bir ölçekte", en: "The problem: every channel has its own scale" },
+  "s1.h": { tr: "Sorun ve havuzlanan değerler: her kanal ayrı ölçeklenir", en: "The problem and pooled axes: every channel has its own scale" },
   "s1.p": {
-    tr: "<p><b>BatchNorm neyi normalleştirir?</b> SimpleCNN'de sıra <b>Conv1 → BatchNorm → ReLU</b>'dur; yani BatchNorm'un girdisi \\(x\\), 1. kısımda gördüğümüz Conv1 [[feature-map|öznitelik haritalarıdır]] (filtre başına 24×24 = 576 sayı).</p><p>Conv1'in 32 [[kernel|filtresinin]] her biri farklı bir desene bakar ve çıktıları farklı aralıklarda olur: kiminin değerleri dar bir aralıkta toplanır, kimininki geniş bir aralığa yayılır; kiminin ortalaması pozitif, kiminin negatiftir. Üstelik ağırlıklar her adımda değiştiği için bu aralıklar eğitim boyunca kayar; sonraki katman sürekli hareket eden girdilere uyum sağlamak zorunda kalır. BatchNorm'u öneren makale (Ioffe ve Szegedy, 2015) bu kaymayı asıl sorun olarak gördü; Santurkar ve arkadaşları (2018) ise yararın daha çok kayıp yüzeyini düzgünleştirmesinden geldiğini gösterdi. Pratikteki sonuç açık: BatchNorm'lu ağlar daha büyük [[learning-rate|öğrenme oranlarıyla]], daha hızlı ve kararlı eğitilir.</p><p>Grafikte her çubuk, bir kanalın bu batch'teki değer aralığıdır (ortalama ± 1 standart sapma). Mavi bant, normalleştirmeden sonra <b>bütün kanalların</b> geleceği ortak cetveldir: dar kanallar genişler, geniş olanlar daralır, kaymış olanlar ortalanır.</p>",
-    en: "<p><b>What does BatchNorm normalize?</b> In SimpleCNN the order is <b>Conv1 → BatchNorm → ReLU</b>, so BatchNorm's input \\(x\\) is the Conv1 [[feature-map|feature maps]] from section 1 (24×24 = 576 numbers per filter).</p><p>Each of Conv1's 32 [[kernel|filters]] looks for a different pattern, and their outputs sit in very different ranges: some stay narrow, others spread wide; some have a positive mean, others a negative one. Since weights change at every step, those ranges also drift during training, forcing the next layer to chase a moving target. The original paper (Ioffe and Szegedy, 2015) blamed this drift; Santurkar and colleagues (2018) showed the gain comes largely from smoothing the loss landscape. Either way, the practical outcome is clear: networks with BatchNorm train faster and more stably with larger [[learning-rate|learning rates]].</p><p>In the chart, each bar shows one channel's range in this batch (mean ± 1 standard deviation). The blue band is the common ruler where <b>every channel</b> lands after normalization: narrow channels widen, wide ones shrink, shifted ones center on zero.</p>",
+    tr: "<p>SimpleCNN'de sıra <b>Conv1 → BatchNorm → ReLU</b>'dur; yani BatchNorm'un girdisi \\(x\\), Conv1'in 32 [[feature-map|öznitelik haritasıdır]] (görüntü başına 24×24 = 576 sayı). Her [[kernel|filtre]] farklı bir ölçekte tepki verir ve ağırlıklar güncellendikçe bu aralıklar kayar; BatchNorm kanalları ortak cetvele çekip kayıp yüzeyini düzgünleştirerek daha hızlı ve kararlı eğitim sağlar (Ioffe &amp; Szegedy, 2015; Santurkar vd., 2018).</p><p><b>Hangi değerler birlikte havuzlanır?</b> 4B <b>(görüntü, kanal, satır, sütun)</b> tensöründe BatchNorm her <b>kanalı</b> ayrı ele alır ve o kanalın batch'teki bütün görüntülerdeki bütün piksellerinden <b>tek bir μ ve tek bir σ</b> hesaplar (32 kanal için 32 çift). Tek bir görüntünün ya da pikselin kendi istatistiği yoktur. (Tam bağlı katmanlardaki <code>BatchNorm1d</code>'de ise satır/sütun olmadığından yalnızca batch boyunca hesaplanır.)</p>",
+    en: "<p>In SimpleCNN the order is <b>Conv1 → BatchNorm → ReLU</b>, so BatchNorm's input \\(x\\) is Conv1's 32 [[feature-map|feature maps]] (24×24 = 576 values per image). Each [[kernel|filter]] responds on a different scale and drifts as weights update; BatchNorm pulls channels onto a shared ruler and smooths the loss landscape for faster, steadier training (Ioffe &amp; Szegedy, 2015; Santurkar et al., 2018).</p><p><b>Which values are pooled together?</b> In the 4D <b>(image, channel, row, column)</b> tensor, BatchNorm treats each <b>channel</b> separately and computes <b>one μ and one σ</b> over every pixel of every image in the batch for that channel (32 pairs for 32 channels). A single image or pixel has no statistics of its own. (In <code>BatchNorm1d</code> after fully connected layers, there are no rows or columns, so pooling runs over the batch only.)</p>",
   },
-  "s1.cap": { tr: "Bir çubuğa tıklayarak o filtreyi seçin; sonraki adımlar seçili filtre için hesaplanır.", en: "Click a bar to select that filter; the next steps are computed for the selected filter." },
-
-  "s2.h": { tr: "Hangi değerler birlikte normalleştirilir?", en: "Which values are normalized together?" },
-  "s2.p": {
-    tr: "<p>En çok karıştırılan nokta burası. Conv1'in çıktısı 4 boyutlu bir [[tensor|tensördür]]: <b>(görüntü, kanal, satır, sütun)</b>. BatchNorm her <b>kanal</b> için ayrı çalışır ve o kanalın batch'teki <b>bütün görüntülerdeki bütün konumlarını</b> tek bir havuzda toplar.</p><p>Yani seçili filtre için sağdaki haritaların bütün piksellerinden <b>tek bir μ ve tek bir σ</b> hesaplanır ve hepsine aynı işlem uygulanır. 32 kanal için toplam 32 μ ve 32 σ vardır. Tek bir görüntünün ya da tek bir pikselin kendi istatistiği yoktur.</p><p class=\"bn-note\">Tam bağlı katmanlardan sonra kullanılan <code>BatchNorm1d</code>'de satır ve sütun yoktur: her nöron için yalnızca batch boyunca hesaplanır.</p>",
-    en: "<p>This is the part most often misunderstood. Conv1's output is a 4-dimensional [[tensor|tensor]]: <b>(image, channel, row, column)</b>. BatchNorm works on each <b>channel</b> separately and pools <b>every position in every image</b> of the batch for that channel.</p><p>So for the selected filter, <b>one μ and one σ</b> are computed from all the pixels of the maps on the right, and the same operation is applied to all of them. For 32 channels there are 32 μ and 32 σ in total. A single image, or a single pixel, has no statistics of its own.</p><p class=\"bn-note\">In <code>BatchNorm1d</code>, used after fully connected layers, there are no rows and columns: each neuron is normalized over the batch only.</p>",
-  },
-  "s2.cap": { tr: "Bir haritanın üzerine gelin ya da dokunun: o pikselin değerini sonraki adımlarda izleyin.", en: "Hover over or tap a map: follow that pixel's value through the next steps." },
+  "s1.cap": { tr: "Üstteki grafikte bir kanal çubuğuna tıklayarak o filtreyi seçin; alttan izlemek istediğiniz (görüntü, satır, sütun) pikselini belirleyin.", en: "Click a bar above to pick a filter; below, choose the (image, row, column) pixel to trace." },
+  "maps.summary": { tr: "Batch'teki 48 öznitelik haritasını aç ve piksel seç", en: "Open the 48 batch feature maps to pick a pixel" },
+  "s2.cap": { tr: "Bir haritanın üzerine gelin ya da dokunun: o pikselin değeri 2. adımda canlı izlenir.", en: "Hover over or tap a map: that pixel is traced live in step 2." },
   "axes.image": { tr: "görüntü", en: "images" },
   "axes.channel": { tr: "kanal", en: "channels" },
   "axes.row": { tr: "satır", en: "rows" },
@@ -653,31 +649,19 @@ export const BN_TEXT = {
   "axes.pooled": { tr: "birlikte", en: "pooled" },
   "axes.separate": { tr: "ayrı ayrı", en: "separately" },
 
-  "s3.h": { tr: "Kanalın ortalamasını ve standart sapmasını hesapla", en: "Compute the channel's mean and standard deviation" },
+  "s2.h": { tr: "Normalleştir ve öğrenilen γ, β ile ayarla", en: "Normalize, then scale and shift with learned γ and β" },
+  "s2.p": {
+    tr: "<p>Önce havuzdaki \\(m\\) değerden batch ortalaması \\(\\mu_B\\) ve varyansı \\(\\sigma_B^2\\) hesaplanır, ardından her değer sıfır ortalama ve birim varyansa yakın bir cetvele çekilir:</p><div class=\"formula small\">\\(\\displaystyle \\hat{x} = \\frac{x - \\mu_B}{\\sqrt{\\sigma_B^2 + \\varepsilon}} \\qquad\\longrightarrow\\qquad y = \\gamma\\,\\hat{x} + \\beta\\)</div><p><b>Neden hemen ardından γ ve β uyguluyoruz?</b> Normalleştirme ortalamayı 0'a çeker; hemen arkasında [[relu|ReLU]] geldiğinden her kanalın kabaca yarısı sıfırlanırdı. Öğrenilen <b>γ</b> (ölçek) ve <b>β</b> (kayma) ağın her kanalda ReLU'dan geçecek oranı özgürce ayarlamasını sağlar — gerekirse normalleştirmeyi tamamen geri alabilir. (Evrişim biası ortalamadan çıkarılırken silindiği için BatchNorm öncesi katmanlarda genelde <code>bias=False</code> kullanılır.)</p><p><b>Deneyin:</b> Sağdaki üç histogram aynı eksendedir; seçtiğiniz pikselin turuncu çizgiyle nasıl taşındığını izleyin ve β sürgüsüyle ReLU'dan geçen oranı değiştirin.</p>",
+    en: "<p>First the batch mean \\(\\mu_B\\) and variance \\(\\sigma_B^2\\) of the \\(m\\) pooled values are computed, then every value is pulled onto a ruler near mean 0 and variance 1:</p><div class=\"formula small\">\\(\\displaystyle \\hat{x} = \\frac{x - \\mu_B}{\\sqrt{\\sigma_B^2 + \\varepsilon}} \\qquad\\longrightarrow\\qquad y = \\gamma\\,\\hat{x} + \\beta\\)</div><p><b>Why apply γ and β right after?</b> Normalization forces the mean to 0; with [[relu|ReLU]] right behind it, roughly half of every channel would be zeroed out. Learned <b>γ</b> (scale) and <b>β</b> (shift) let the network choose how much of each channel survives ReLU — even undoing normalization if needed. (Since subtracting the mean cancels any constant offset, convolutions before BatchNorm usually set <code>bias=False</code>.)</p><p><b>Try it:</b> all three histograms on the right share one x-axis; watch the orange marker trace your chosen pixel and drag β to shift how much passes ReLU.</p>",
+  },
+  h1: { tr: "1 · Giriş x (Conv1 çıktısı) · gölgeli alan μ ± σ", en: "1 · Input x (Conv1 output) · shaded area μ ± σ" },
+  h2: { tr: "2 · Normalleştirilmiş x̂ · gölgeli alan −1 … 1", en: "2 · Normalized x̂ · shaded area −1 … 1" },
+  h3: { tr: "3 · Çıktı y = γ·x̂ + β · 0'ın sağı ReLU'dan geçer", en: "3 · Output y = γ·x̂ + β · right of 0 passes ReLU" },
+
+  "s3.h": { tr: "Eğitimde ve çıkarımda farklı çalışır", en: "Training vs inference: batch stats vs running stats" },
   "s3.p": {
-    tr: "<p>Havuzdaki \\(m\\) değerin ortalaması \\(\\mu_B\\) ve varyansı \\(\\sigma_B^2\\) hesaplanır (B: batch):</p><div class=\"formula small\">\\(\\displaystyle \\mu_B = \\frac{1}{m}\\sum_{i=1}^{m} x_i \\qquad \\sigma_B^2 = \\frac{1}{m}\\sum_{i=1}^{m} (x_i - \\mu_B)^2\\)</div><p>Bunlar <b>bu batch'in</b> istatistikleridir; başka bir batch'te biraz farklı çıkarlar. Yukarıdaki <b>Yeni batch</b> düğmesiyle deneyin.</p>",
-    en: "<p>The mean \\(\\mu_B\\) and variance \\(\\sigma_B^2\\) of the \\(m\\) pooled values are computed (B: batch):</p><div class=\"formula small\">\\(\\displaystyle \\mu_B = \\frac{1}{m}\\sum_{i=1}^{m} x_i \\qquad \\sigma_B^2 = \\frac{1}{m}\\sum_{i=1}^{m} (x_i - \\mu_B)^2\\)</div><p>These are <b>this batch's</b> statistics; another batch gives slightly different ones. Try the <b>New batch</b> button above.</p>",
-  },
-  h1: { tr: "BatchNorm'un girdisi x (Conv1'in çıktısı) · gölgeli alan μ ± σ", en: "BatchNorm's input x (Conv1's output) · shaded area μ ± σ" },
-
-  "s4.h": { tr: "Normalleştir: ortalamayı çıkar, standart sapmaya böl", en: "Normalize: subtract the mean, divide by the standard deviation" },
-  "s4.p": {
-    tr: "<div class=\"formula small\">\\(\\displaystyle \\hat{x} = \\frac{x - \\mu_B}{\\sqrt{\\sigma_B^2 + \\varepsilon}}\\)</div><p>Kanalın ortalaması 0'a kayar. Yeni varyans \\(\\sigma_B^2/(\\sigma_B^2 + \\varepsilon)\\) olur ve çoğu kanalda 1'e yakındır; tüm değerler aynıysa yeni varyans da 0'dır ve her normalleştirilmiş değer 0 çıkar.</p><p>ε (0,00001) sıfıra bölmeyi önler. Üstteki ve alttaki histogramlar aynı eksende çizilmiştir.</p><p class=\"bn-note\">Evrişimin biası her değere aynı sabiti ekler; ortalama çıkarılırken bu sabit de silinir. Bu yüzden BatchNorm'dan önce gelen katmanlarda bias çoğu zaman kapatılır (<code>bias=False</code>).</p>",
-    en: "<div class=\"formula small\">\\(\\displaystyle \\hat{x} = \\frac{x - \\mu_B}{\\sqrt{\\sigma_B^2 + \\varepsilon}}\\)</div><p>The channel mean moves to 0. Its new variance is \\(\\sigma_B^2/(\\sigma_B^2 + \\varepsilon)\\), close to 1 in most channels. If all values are identical, the variance and every normalized value are 0.</p><p>ε (0.00001) prevents division by zero. Both histograms use the same axis.</p><p class=\"bn-note\">A convolution bias adds the same constant to every value. Subtracting the mean removes that constant. That is why layers immediately before BatchNorm often turn their bias off (<code>bias=False</code>).</p>",
-  },
-  h2: { tr: "Normalleştirilmiş x̂ · gölgeli alan −1 … 1", en: "Normalized x̂ · shaded area −1 … 1" },
-
-  "s5.h": { tr: "Ölçekle ve kaydır: γ ve β", en: "Scale and shift: γ and β" },
-  "s5.p": {
-    tr: "<div class=\"formula small\">\\(\\displaystyle y = \\gamma\\, \\hat{x} + \\beta\\)</div><p><b>Neden hemen ardından tekrar ölçekleyip kaydırıyoruz?</b> 4. adım her kanalı 0 ortalamasına zorlar; oysa hemen arkasında [[relu|ReLU]] vardır ve ortalama 0 kaldığında her kanalın kabaca yarısı negatife düşüp sıfırlanır. Her kanalın öğrenilen iki parametresi bu kısıtı kaldırır: <b>γ</b> dağılımı genişletir/daraltır, <b>β</b> ortalamayı kaydırarak kanalın ne kadarının ReLU'dan geçeceğini ayarlar (sabit bir kanalda normalleştirilmiş değerler 0 olduğundan çıktı her konumda β olur).</p><p>γ ve β, ağırlıklar gibi [[backprop|geri yayılımla]] öğrenilir; ağ isterse (belirli bir batch için γ = √(σ² + ε) ve β = μ seçerek) normalleştirmeyi tamamen geri alabilecek ifade gücünü korur. <b>Deneyin:</b> Sağdaki β kaydırıcısını sola ve sağa çekip histogramın 0 çizgisinin sağında kalan (ReLU'dan geçen) oranın nasıl değiştiğini izleyin; sonra <b>Modelin γ, β değerleri</b> ile eğitimin bulduğu konuma dönün.</p>",
-    en: "<div class=\"formula small\">\\(\\displaystyle y = \\gamma\\, \\hat{x} + \\beta\\)</div><p><b>Why scale and shift right after normalizing?</b> Step 4 forces every channel to mean 0, yet [[relu|ReLU]] sits right after it — leaving the mean at 0 would zero out roughly half of every channel. Two learned parameters per channel restore that freedom: <b>γ</b> sets the spread and <b>β</b> shifts the center so the network controls how much of the channel survives ReLU (for a constant channel, all normalized values are 0, so every output equals β).</p><p>Like the weights, γ and β are learned with [[backprop|backpropagation]], so the layer never loses expressive power (for a given batch, γ = √(σ² + ε) and β = μ would undo normalization altogether). <b>Try it:</b> drag the β slider left and right and watch the share passing ReLU (right of 0) move; then press <b>Model's γ and β</b> to restore what training learned.</p>",
-  },
-  h3: { tr: "BatchNorm çıktısı y · sağdaki kısım ReLU'dan geçer", en: "BatchNorm output y · the part right of 0 passes ReLU" },
-
-  "s6.h": { tr: "Eğitimde ve çıkarımda farklı çalışır", en: "It works differently in training and at inference" },
-  "s6.p": {
-    tr: "<p>Yukarıdaki \\(\\mu_B\\) ve \\(\\sigma_B\\) bu batch'ten hesaplandı; eğitimde ([[train-eval|<code>model.train()</code>]]) tam olarak böyle çalışır. Ama [[inference|çıkarımda]] tek bir görüntü gelebilir ve bir görüntünün sonucunun yanındaki başka görüntülere bağlı olması istenmez.</p><p>Bu yüzden BatchNorm, eğitimin her adımında batch istatistiklerinin [[moving-average|hareketli ortalamasını]] günceller ve çıkarımda (<code>model.eval()</code>) bunları kullanır. Bu ortalamalar öğrenilmez, yalnızca biriktirilir ve [[checkpoint|checkpoint]]'e γ ve β ile birlikte kaydedilir. <b>Deneyin:</b> Yukarıdaki <b>Yeni batch</b>'e birkaç kez basın; sağda <i>Eğitim</i> kartındaki μ ve σ küçük oynamalar yaparken <i>Çıkarım</i> kartındaki kayıtlı istatistiklerin sabit kaldığını görün.</p>",
-    en: "<p>The \\(\\mu_B\\) and \\(\\sigma_B\\) above were computed from this batch; that is exactly how it works in training ([[train-eval|<code>model.train()</code>]]). But at [[inference|inference]] a single image may come in, and an image's result should not depend on the other images next to it.</p><p>That is why, at every training step, BatchNorm updates a [[moving-average|moving average]] of the batch statistics, and uses those at inference (<code>model.eval()</code>). They are not learned, only accumulated, and they are saved in the [[checkpoint|checkpoint]] together with γ and β. <b>Try it:</b> click <b>New batch</b> above a few times; watch μ and σ wobble slightly on the <i>Training</i> card while the saved statistics on the <i>Inference</i> card stay fixed.</p>",
+    tr: "<p>Eğitimde ([[train-eval|<code>model.train()</code>]]) \\(\\mu_B\\) ve \\(\\sigma_B\\) o anki batch'ten hesaplanır. Ama [[inference|çıkarımda]] tek bir görüntü gelebilir ve bir görüntünün tahmini yanındaki diğer görüntülere bağlı olmamalıdır.</p><p>Bu yüzden BatchNorm, eğitimin her adımında batch istatistiklerinin [[moving-average|hareketli ortalamasını]] biriktirir ve çıkarımda (<code>model.eval()</code>) bu sabit değerleri kullanır. <b>Deneyin:</b> Yukarıdaki <b>Yeni batch</b>'e birkaç kez basın; <i>Eğitim</i> kartı hafifçe oynarken <i>Çıkarım</i> kartının sabit kaldığını görün.</p>",
+    en: "<p>During training ([[train-eval|<code>model.train()</code>]]), \\(\\mu_B\\) and \\(\\sigma_B\\) come from the current batch. At [[inference|inference]], however, images may arrive one at a time and one image's prediction must not depend on its neighbours in a batch.</p><p>BatchNorm therefore tracks a [[moving-average|running average]] of the batch statistics during training and freezes it for <code>model.eval()</code>. <b>Try it:</b> press <b>New batch</b> above a few times and watch <i>Training</i> wobble slightly while <i>Inference</i> stays fixed.</p>",
   },
 
   model: {
@@ -1067,7 +1051,7 @@ export function updateActivation() {
   });
   if (!T.image) return;
 
-  const { z, rows, cols, title } = featureMap();
+  const { z, rows, cols, title } = featureMap(false);
   const a = z.map(fn.f);
   const scale = Math.max(maxAbs(z), maxAbs(a));
   act.data = { z, a, rows, cols };
@@ -1103,8 +1087,8 @@ export function setupPool() {
 
 export function updatePool() {
   if (!T.image) return;
-  const { z, rows, cols } = featureMap();
-  const x = relu(z);   // SimpleCNN pools the ReLU output
+  const { z, rows, cols } = featureMap(false);
+  const x = relu(z);   // smallest CNN: Conv1 -> ReLU -> MaxPool
   const { out, oh, ow } = pool2(x, rows, cols, pool.mode);
   const scale = maxOf(x);
   pool.data = { x, rows, cols, out, oh, ow };

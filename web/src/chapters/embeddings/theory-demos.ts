@@ -778,36 +778,46 @@ export function tfidfDemo(): HTMLElement {
     };
     matrix.replaceChildren(
       h(
-        "table",
-        {
-          class: "yo-table eb-cm",
-          "aria-label": T({
-            tr: "Karışıklık matrisi: satırlar gerçek dal, sütunlar tahmin",
-            en: "Confusion matrix: rows are the true branch, columns the predicted one",
+        "details",
+        { class: "eb-cm-details", id: "e-tfidf-cm" },
+        h("summary", {
+          text: T({
+            tr: "15 × 15 dal karışıklık matrisini aç",
+            en: "Open the 15 × 15 branch confusion matrix",
           }),
-        },
-        h("thead", {}, h("tr", {}, h("td", {}), ...names.map((b) => h("th", { scope: "col", title: bname(b), text: short(b) })))),
-        h(
-          "tbody",
-          {},
-          ...cm.map((row, i) => {
-            const n = row.reduce((s, v) => s + v, 0) || 1;
-            return h(
-              "tr",
-              {},
-              h("th", { scope: "row", title: bname(names[i]), text: short(names[i]) }),
-              ...row.map((v, j) => h("td", { class: i === j ? "eb-cm-diag" : "", style: shade(v / n), text: v ? String(v) : "" })),
-            );
-          }),
-        ),
-      ),
-      h("p", {
-        class: "sub",
-        text: T({
-          tr: "Satırlar gerçek dal, sütunlar modelin tahmini (tam ad için kısaltmanın üzerine gelin).",
-          en: "Rows are the true branch, columns the predicted one (hover a short label for the full name).",
         }),
-      }),
+        h(
+          "table",
+          {
+            class: "yo-table eb-cm",
+            "aria-label": T({
+              tr: "Karışıklık matrisi: satırlar gerçek dal, sütunlar tahmin",
+              en: "Confusion matrix: rows are the true branch, columns the predicted one",
+            }),
+          },
+          h("thead", {}, h("tr", {}, h("td", {}), ...names.map((b) => h("th", { scope: "col", title: bname(b), text: short(b) })))),
+          h(
+            "tbody",
+            {},
+            ...cm.map((row, i) => {
+              const n = row.reduce((s, v) => s + v, 0) || 1;
+              return h(
+                "tr",
+                {},
+                h("th", { scope: "row", title: bname(names[i]), text: short(names[i]) }),
+                ...row.map((v, j) => h("td", { class: i === j ? "eb-cm-diag" : "", style: shade(v / n), text: v ? String(v) : "" })),
+              );
+            }),
+          ),
+        ),
+        h("p", {
+          class: "sub",
+          text: T({
+            tr: "Satırlar gerçek dal, sütunlar modelin tahmini (tam ad için kısaltmanın üzerine gelin).",
+            en: "Rows are the true branch, columns the predicted one (hover a short label for the full name).",
+          }),
+        }),
+      ),
     );
     train.remove();
   };

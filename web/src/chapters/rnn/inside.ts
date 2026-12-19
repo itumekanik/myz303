@@ -457,10 +457,10 @@ function render(): void {
         "ri-signals",
         T({ tr: "Sinyaller zamanda", en: "Signals over time" }),
         T({
-          tr: "Isı haritalarında her satır bir nöron, her sütun bir an (0,02 s). Anı ve nöronu kaydırıcılarla veya bir hücre seçerek değiştirin. Seçili hücrelerin sayıları her haritanın yanında yer alır.",
-          en: "Each heat-map row is a neuron and each column a moment (0.02 s). Change the moment and neuron using the sliders or by selecting a cell. The selected cell values are shown next to each map.",
+          tr: "Isı haritalarında her satır bir nöron, her sütun bir an (0,02 s). Haritada doğrudan bir hücreye tıklayabilir ya da klavyeyle hızlı inceleme için aşağıdaki senkronize çubuğu kullanabilirsiniz; seçili hücrenin değeri her haritanın yanında yer alır.",
+          en: "Each heat-map row is a neuron and each column a moment (0.02 s). Click any cell on the map directly or use the synced keyboard bar below; the selected cell value appears next to each map.",
         }),
-        h("div", { class: "ri-signal-controls" }, signalTime, signalNeuron, signalStatus),
+        h("div", { class: "ri-signal-controls ri-signal-compact" }, signalTime, signalNeuron, signalStatus),
         forgetGuide,
         h("div", { id: "ri-rows" }),
       ),

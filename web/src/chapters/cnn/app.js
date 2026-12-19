@@ -537,8 +537,15 @@ export function describeModels(model) {
       ? modelSourceText(model)
       : t("model.notrained");
   for (const el of document.querySelectorAll("[data-model-desc]")) el.textContent = text;
-  const float = document.querySelector(".model-float");
-  if (float) float.title = `${L({ tr: "Gösterilen model", en: "Model shown" })}: ${text}`;
+  const host = $("#cnn-model-switch-host");
+  if (host) host.title = `${L({ tr: "Gösterilen model", en: "Model shown" })}: ${text}`;
+}
+
+function dockModelSwitch(tab) {
+  const host = $("#cnn-model-switch-host");
+  if (!host) return;
+  const target = tab === "infer" ? $("#infer-model-bar") : $("#theory-bar");
+  if (target && host.parentElement !== target) target.append(host);
 }
 
 document.addEventListener("click", (event) => {
@@ -979,6 +986,7 @@ Object.assign(TABS, {
 // The CNN page's own reactions to a tab change
 document.addEventListener("tab-shown", (event) => {
   if (zoom.dialog.open) zoom.dialog.close();
+  dockModelSwitch(event.detail);
   if (event.detail === "infer") syncInference();
 });
 

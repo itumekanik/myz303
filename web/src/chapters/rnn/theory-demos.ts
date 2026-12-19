@@ -4,13 +4,13 @@
  * (about 0.3 MB, loaded when the tab opens). The main record is test record 17 (PGA 0.32 g), as on the
  * Earthquake tab.
  */
-import { h } from "../../shared/core.js";
+import { h, watchSize } from "../../shared/core.js";
 import { stepPlayer } from "../../shared/step-player.ts";
 import { forward, gradientThroughTime, predict, X_SCALE, type Kind, type Model } from "../../engines/rnn/cells.ts";
 import { eigenvalueOf, eigenvalues, nrmse, percentile, periodDamping, residual, type Complex } from "../../engines/rnn/metrics.ts";
 import { DT, ELASTIC, Rand, sample, YIELDING, type Building } from "../../engines/rnn/quake.ts";
 import { runSliced, Trainer } from "../../engines/rnn/train.ts";
-import { MODEL_NAMES, SeriesPlot, T, legend, loadModels, nf, slider, unitCircle, type Loaded } from "./page.ts";
+import { MODEL_NAMES, SeriesPlot, T, legend, loadModels, nf, onThemeChange, slider, unitCircle, type Loaded } from "./page.ts";
 import { alarmErrors, discreteBuilding, MAIN_RECORD, sameInputMoments, TOY, toyOutputs, toySteps, WINDOWS } from "./lessons.ts";
 
 export { MAIN_RECORD };
@@ -688,6 +688,12 @@ export function readDemo(): HTMLElement {
   let damage = 0.01;
   let noise = 0.05;
   const strip = h("canvas", { class: "rq-strip", role: "img" }) as HTMLCanvasElement;
+  let lastStrip: { healthy: number[]; damaged: number[]; thr: number } | null = null;
+  const repaintStrip = () => {
+    if (lastStrip) paintStrip(strip, lastStrip.healthy, lastStrip.damaged, lastStrip.thr);
+  };
+  watchSize(strip, repaintStrip);
+  onThemeChange(strip, repaintStrip);
   const read = big();
   const host = demo();
   let run = 0;
@@ -703,7 +709,8 @@ export function readDemo(): HTMLElement {
     if (mine !== run) return;
     const fa = healthy.filter((e) => e > thr).length;
     const det = damaged.filter((e) => e > thr).length;
-    paintStrip(strip, healthy, damaged, thr);
+    lastStrip = { healthy, damaged, thr };
+    repaintStrip();
     strip.setAttribute(
       "aria-label",
       T({

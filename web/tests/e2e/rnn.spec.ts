@@ -311,6 +311,7 @@ test.describe("chapter 5: rnn", () => {
     await plots.first().locator("summary").click();
     await plots.first().locator("input").fill("1");
     await expect(plots.first().locator(".plot-reader-value")).toContainText("1,14043 NRMSE");
+    await page.locator("#rt-advanced summary").click();
     await page.getByRole("slider", { name: "Öğrenme oranı" }).fill("-1");
     await page.getByRole("slider", { name: /Gradyan kırpma/ }).fill("0");
     await root.locator("#rt-start").click();

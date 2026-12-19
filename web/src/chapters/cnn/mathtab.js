@@ -185,21 +185,10 @@ const SECTIONS = [
         en: R`[[relu|ReLU]] is a gate in the backward pass: it lets the gradient through unchanged for positive inputs and blocks it for negative ones (the derivative is undefined at \(z = 0\); PyTorch uses 0). A neuron that is never positive gets no gradient and can never learn again: a "dead ReLU".`,
       } },
       { h: { tr: "Sigmoid ve kaybolan gradyan", en: "Sigmoid and the vanishing gradient" } },
-      { derive: { title: { tr: "Hatırlatma: sigmoid'in türevi (MLP bölümü)", en: "Recap: the derivative of the sigmoid (chapter 2)" }, steps: [
-        { tex: R`\sigma(z) = \frac{1}{1+e^{-z}} = \left(1+e^{-z}\right)^{-1}`, why: { tr: "Tanım.", en: "The definition." } },
-        { tex: R`\sigma'(z) = -\left(1+e^{-z}\right)^{-2}\cdot\left(-e^{-z}\right) = \frac{e^{-z}}{\left(1+e^{-z}\right)^2}`, why: {
-          tr: R`Zincir kuralı: dış fonksiyon \(u^{-1}\), iç fonksiyon \(u = 1+e^{-z}\).`,
-          en: R`The chain rule: outer function \(u^{-1}\), inner function \(u = 1+e^{-z}\).` } },
-        { tex: R`\sigma'(z) = \frac{1}{1+e^{-z}}\cdot\frac{e^{-z}}{1+e^{-z}} = \sigma(z)\,\bigl(1-\sigma(z)\bigr)`, why: {
-          tr: R`Çünkü \(1-\sigma(z) = \frac{e^{-z}}{1+e^{-z}}\). Türev, fonksiyonun kendi değerinden hesaplanır; ileri yayılımda bulunan \(\sigma(z)\) saklanıp geri yayılımda kullanılır.`,
-          en: R`Because \(1-\sigma(z) = \frac{e^{-z}}{1+e^{-z}}\). The derivative is computed from the function's own value; the \(\sigma(z)\) found in the forward pass is kept for the backward pass.` } },
-        { tex: R`\max_z \sigma'(z) = \sigma'(0) = \tfrac{1}{2}\cdot\tfrac{1}{2} = \tfrac{1}{4}`, why: {
-          tr: R`\(u(1-u)\) en büyük değerini \(u = 1/2\)'de alır.`,
-          en: R`\(u(1-u)\) is largest at \(u = 1/2\).` } },
-      ] } },
+      { eq: R`\sigma'(z) = \sigma(z)\bigl(1-\sigma(z)\bigr) \le \tfrac{1}{4} \qquad \tanh'(z) = 1 - \tanh^2(z) \le 1` },
       { p: {
-        tr: R`Gradyan \(\ell\) katman geriye giderken her katmanda bir \(f'\) ile çarpılır. Sigmoid'de bu çarpanların her biri en fazla \(1/4\) olduğu için (ağırlıkların etkisi bir yana) gradyan \((1/4)^\ell\) hızıyla küçülür: 10 katmanda yaklaşık milyonda bire iner ([[vanishing-gradient|kaybolan gradyan]]). ReLU'nun pozitif taraftaki türevi 1 olduğu için bu sorun yaşanmaz; derin ağlarda ReLU'nun tercih edilmesinin ana nedeni budur. Tanh, sigmoid'in ölçeklenmiş hâlidir: \(\tanh(z) = 2\sigma(2z)-1\), \(\tanh'(z) = 1-\tanh^2(z)\). Türevi en fazla 1'dir ama \(|z|\) büyüdükçe o da sıfıra yaklaşır (doyma).`,
-        en: R`Going back through \(\ell\) layers, the gradient is multiplied by an \(f'\) in every layer. For the sigmoid each factor is at most \(1/4\), so (leaving the weights aside) the gradient shrinks like \((1/4)^\ell\): to about one millionth after 10 layers (the [[vanishing-gradient|vanishing gradient]]). ReLU's derivative is 1 on the positive side, so it does not have this problem; that is the main reason deep networks prefer it. Tanh is a rescaled sigmoid: \(\tanh(z) = 2\sigma(2z)-1\), \(\tanh'(z) = 1-\tanh^2(z)\). Its derivative is at most 1, but it also approaches zero as \(|z|\) grows (saturation).`,
+        tr: R`Adım adım türetmesini <a href="#" data-go="math:mm-act" data-chapter="mlp">Bölüm 2 Matematik</a> sekmesinde yaptık. Burada önemli olan derinlik etkisidir: gradyan \(\ell\) katman geriye giderken her katmanda bir \(f'\) ile çarpılır. Sigmoid'de her çarpan en fazla \(1/4\) olduğu için (ağırlıklar bir yana) gradyan \((1/4)^\ell\) hızıyla küçülür — 10 katmanda milyonda bire iner ([[vanishing-gradient|kaybolan gradyan]]). ReLU'nun pozitif taraftaki türevi 1 olduğu için bu sorun yaşanmaz; derin CNN'lerde ReLU'nun tercih edilmesinin ana nedeni budur.`,
+        en: R`We derived these step by step in <a href="#" data-go="math:mm-act" data-chapter="mlp">chapter 2's Math tab</a>. What matters here is depth: going back through \(\ell\) layers multiplies the gradient by \(f'\) at every layer. For the sigmoid each factor is at most \(1/4\), so (weights aside) the gradient shrinks as \((1/4)^\ell\) — about one millionth after 10 layers ([[vanishing-gradient|vanishing gradient]]). ReLU keeps a slope of 1 on the positive side, which is the main reason deep CNNs prefer it.`,
       } },
       { links: [["theory", "t-act"], ["math", "mm-act", "mlp"]] },
     ],
@@ -266,25 +255,10 @@ const SECTIONS = [
       } },
       { eq: R`\mathbf{y} = \mathbf{W}\mathbf{x} + \mathbf{b} \qquad y_j = \sum_{i} W_{j i}\, x_i + b_j` },
       { p: {
-        tr: R`Bu, <a href="#" data-go="math:mm-forward" data-chapter="mlp">MLP bölümündeki</a> \(\mathbf z^{(l)} = \mathbf W^{(l)}\mathbf a^{(l-1)} + \mathbf b^{(l)}\) satırının ta kendisidir: FC1 ve FC2, SimpleCNN'in sonunda 1024 → 512 → 10 bir MLP oluşturur. Aşağıdaki gradyanlar da MLP bölümünün (3) ve (4) denklemleri ile (2)'nin \(\mathbf W^\top\boldsymbol\delta\) kısmıdır; burada kısaca tekrar ediyoruz.`,
-        en: R`This is exactly the line \(\mathbf z^{(l)} = \mathbf W^{(l)}\mathbf a^{(l-1)} + \mathbf b^{(l)}\) of <a href="#" data-go="math:mm-forward" data-chapter="mlp">chapter 2</a>: FC1 and FC2 form a 1024 → 512 → 10 MLP at the end of SimpleCNN. The gradients below are chapter 2's equations (3) and (4) and the \(\mathbf W^\top\boldsymbol\delta\) part of (2); we repeat them briefly here.`,
+        tr: R`Bu, <a href="#" data-go="math:mm-backprop" data-chapter="mlp">Bölüm 2 Matematik</a> sekmesindeki \(\mathbf z^{(l)} = \mathbf W^{(l)}\mathbf a^{(l-1)} + \mathbf b^{(l)}\) katmanının ta kendisidir: FC1 ve FC2, SimpleCNN'in sonunda 1024 → 512 → 10 bir MLP oluşturur. Geri yayılım kurallarını orada türettik; burada yalnızca batch biçimini özetliyoruz (\(\Delta\in\mathbb{R}^{N\times512}\), \(X\in\mathbb{R}^{N\times1024}\)):`,
+        en: R`This is the exact \(\mathbf z^{(l)} = \mathbf W^{(l)}\mathbf a^{(l-1)} + \mathbf b^{(l)}\) layer from <a href="#" data-go="math:mm-backprop" data-chapter="mlp">chapter 2's Math tab</a>: FC1 and FC2 form a 1024 → 512 → 10 MLP at the end of SimpleCNN. We derived its backward pass there; here we recall the compact batch form (\(\Delta\in\mathbb{R}^{N\times512}\), \(X\in\mathbb{R}^{N\times1024}\)):`,
       } },
-      { h: { tr: "Geri yayılım", en: "Backward pass" } },
-      { derive: { title: { tr: "Matris, bias ve girdi gradyanı", en: "Matrix, bias and input gradients" }, steps: [
-        { tex: R`\frac{\partial y_j}{\partial W_{ji}} = x_i \;\;\Rightarrow\;\; \frac{\partial L}{\partial W_{ji}} = \delta_j\, x_i`, why: {
-          tr: R`\(W_{ji}\) yalnızca \(y_j\)'de ve \(x_i\) çarpanıyla geçer.`,
-          en: R`\(W_{ji}\) appears only in \(y_j\), multiplied by \(x_i\).` } },
-        { tex: R`\frac{\partial L}{\partial \mathbf{W}} = \boldsymbol{\delta}\,\mathbf{x}^{\top}`, why: {
-          tr: R`Bütün \((j,i)\)'ler birlikte bir dış çarpımdır: \(512\times1\) çarpı \(1\times1024\) = \(512\times1024\), yani \(\mathbf{W}\) ile aynı şekil. Gradyan her zaman parametreyle aynı şekildedir; hesabı kontrol etmenin kolay bir yolu.`,
-          en: R`All \((j,i)\) together form an outer product: \(512\times1\) times \(1\times1024\) = \(512\times1024\), the shape of \(\mathbf{W}\). A gradient always has the shape of its parameter; an easy way to check a calculation.` } },
-        { tex: R`\frac{\partial L}{\partial \mathbf{b}} = \boldsymbol{\delta}`, why: { tr: R`Çünkü \(\partial y_j/\partial b_j = 1\).`, en: R`Because \(\partial y_j/\partial b_j = 1\).` } },
-        { tex: R`\frac{\partial L}{\partial x_i} = \sum_j W_{ji}\,\delta_j \;\;\Rightarrow\;\; \frac{\partial L}{\partial \mathbf{x}} = \mathbf{W}^{\top}\boldsymbol{\delta}`, why: {
-          tr: R`\(x_i\) bütün \(y_j\)'lere katkı verir ve katkılar toplanır. İleri yayılımda \(\mathbf{W}\), geri yayılımda transpozu \(\mathbf{W}^\top\) kullanılır.`,
-          en: R`\(x_i\) contributes to every \(y_j\), and the contributions add up. The forward pass uses \(\mathbf{W}\), the backward pass its transpose \(\mathbf{W}^\top\).` } },
-        { tex: R`\frac{\partial L}{\partial \mathbf{W}} = \sum_{n=1}^{N} \boldsymbol{\delta}^{(n)}\,\mathbf{x}^{(n)\top} = \Delta^{\top} X`, why: {
-          tr: R`Bir batch'te her görüntünün dış çarpımı toplanır. Satırları \(\mathbf{x}^{(n)}\) olan \(X\in\mathbb{R}^{N\times1024}\) ve satırları \(\boldsymbol\delta^{(n)}\) olan \(\Delta\in\mathbb{R}^{N\times512}\) ile bu tek bir matris çarpımıdır; [[gpu|GPU]]'lar tam olarak bu işlemde hızlıdır.`,
-          en: R`In a batch the outer products of all images add up. With \(X\in\mathbb{R}^{N\times1024}\) (rows \(\mathbf{x}^{(n)}\)) and \(\Delta\in\mathbb{R}^{N\times512}\) (rows \(\boldsymbol\delta^{(n)}\)) this is a single matrix product, exactly the operation [[gpu|GPUs]] are fast at.` } },
-      ] } },
+      { eq: R`\frac{\partial L}{\partial \mathbf{W}} = \boldsymbol{\delta}\,\mathbf{x}^{\top} = \Delta^{\top} X \qquad \frac{\partial L}{\partial \mathbf{b}} = \boldsymbol{\delta} \qquad \frac{\partial L}{\partial \mathbf{x}} = \mathbf{W}^{\top}\boldsymbol{\delta}` },
       { h: { tr: "Sayılarla küçük bir örnek", en: "A small example with numbers" } },
       { eq: {
         tr: R`\mathbf{W} = \begin{pmatrix} 1 & -1 & 2 \\ 0 & 3 & 1 \end{pmatrix},\;\; \mathbf{x} = \begin{pmatrix} 2 \\ 1 \\ -1 \end{pmatrix},\;\; \mathbf{b} = \begin{pmatrix} 0{,}5 \\ -1 \end{pmatrix} \;\;\Rightarrow\;\; \mathbf{y} = \begin{pmatrix} 2 - 1 - 2 + 0{,}5 \\ 0 + 3 - 1 - 1 \end{pmatrix} = \begin{pmatrix} -0{,}5 \\ 1 \end{pmatrix}`,

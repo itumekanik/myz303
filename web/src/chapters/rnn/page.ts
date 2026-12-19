@@ -361,8 +361,13 @@ export function unitCircle(truth: Complex, path: Complex[][], label: string, siz
     for (let a = -Math.PI / 2; a <= Math.PI / 2; a += 0.01) if (Math.cos(a) >= lo) ctx.lineTo(X(Math.cos(a)), Y(Math.sin(a)));
     ctx.stroke();
     ctx.fillStyle = colorOf("--muted");
-    ctx.font = "11px system-ui, sans-serif";
-    ctx.fillText("|λ| = 1", X(lo + 0.07), Y(0.84 * R));
+    ctx.font = "10.5px system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(T({ tr: "|λ| < 1 · sönüm", en: "|λ| < 1 · decay" }), X(lo + 0.02), Y(0.86 * R));
+    ctx.fillText("|λ| = 1", X(Math.min(0.95, lo + 0.25)), Y(0.68 * R));
+    ctx.textAlign = "right";
+    ctx.fillText(T({ tr: "|λ| > 1 · patlama", en: "|λ| > 1 · explode" }), size - 4, Y(-0.84 * R));
+    ctx.textAlign = "left";
     const mark = (l: Complex, color: string, r: number, ring = false) => {
       ctx.beginPath();
       ctx.arc(X(l.re), Y(l.im), r, 0, 2 * Math.PI);

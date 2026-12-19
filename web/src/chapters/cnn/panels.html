@@ -1,8 +1,12 @@
 <!-- ============================== TRAINING ============================== -->
 <section class="panel" id="panel-train" role="tabpanel" aria-labelledby="tab-train" hidden>
+  <div class="train-status-bar">
+    <span class="badge" id="device-badge" title="Eğitimin çalıştığı cihaz">—</span>
+    <span class="badge" id="model-badge" title="Çıkarımda kullanılan model"><span class="badge-dot"></span><span id="model-badge-text">Model yok</span></span>
+  </div>
   <div class="row row-top">
     <form class="card controls" id="train-form" autocomplete="off">
-      <h2><span data-i18n="train.settings">Ayarlar</span> <button type="button" class="info-btn" data-info="settings" aria-expanded="false">i</button></h2>
+      <h2><span data-i18n="train.settings">Ayarlar</span></h2>
       <p class="sub" data-i18n="train.defaults">Varsayılanlar <code>SimpleCNN.py</code> ile aynı. <span data-engine="browser">Eğitim bu tarayıcıda çalışır. Model ayarlarını doğrulama sonuçlarıyla karşılaştırın.</span><span data-engine="server">Eğitim bu bilgisayarda PyTorch ile çalışır. Model ayarlarını doğrulama sonuçlarıyla karşılaştırın.</span></p>
       <div class="fields">
         <div><span class="label-row"><label for="cnn-epochs" data-i18n="train.f.epochs">Epoch sayısı</label> <button type="button" class="info-btn" data-info="epoch" aria-expanded="false">i</button></span><input id="cnn-epochs" name="epochs" type="number" min="1" max="50" step="1" value="10" required></div>
@@ -20,13 +24,13 @@
 
     <div class="card stages">
       <div class="card-head">
-        <h2><span data-i18n="train.stages">Aşamalar</span> <button type="button" class="info-btn" data-info="stages" aria-expanded="false">i</button></h2>
+        <h2><span data-i18n="train.stages">Aşamalar</span></h2>
         <span class="state-pill" id="state-pill">Hazır</span>
       </div>
       <ol class="stepper" id="stepper">
-        <li data-stage="loading"><span class="step-dot"><span>1</span></span><span class="step-label"><span data-i18n="stage.loading">Veri yükleme</span> <button type="button" class="info-btn" data-info="stage.loading" aria-expanded="false">i</button></span><span class="step-hint" data-hint>MNIST yüklenir, bölünür</span></li>
-        <li data-stage="training"><span class="step-dot"><span>2</span></span><span class="step-label"><span data-i18n="stage.training">Eğitim</span> <button type="button" class="info-btn" data-info="stage.training" aria-expanded="false">i</button></span><span class="step-hint" data-hint>Ağırlıklar güncellenir</span></li>
-        <li data-stage="validating"><span class="step-dot"><span>3</span></span><span class="step-label"><span data-i18n="stage.validating">Doğrulama</span> <button type="button" class="info-btn" data-info="stage.validating" aria-expanded="false">i</button></span><span class="step-hint" data-hint>Görülmemiş veride ölçüm</span></li>
+        <li data-stage="loading"><span class="step-dot"><span>1</span></span><span class="step-label"><span data-i18n="stage.loading">Veri yükleme</span></span><span class="step-hint" data-hint>MNIST yüklenir, bölünür</span></li>
+        <li data-stage="training"><span class="step-dot"><span>2</span></span><span class="step-label"><span data-i18n="stage.training">Eğitim</span></span><span class="step-hint" data-hint>Ağırlıklar güncellenir</span></li>
+        <li data-stage="validating"><span class="step-dot"><span>3</span></span><span class="step-label"><span data-i18n="stage.validating">Doğrulama</span></span><span class="step-hint" data-hint>Görülmemiş veride ölçüm</span></li>
         <li data-stage="saving"><span class="step-dot"><span>4</span></span><span class="step-label"><span data-i18n="stage.saving">Kayıt</span> <button type="button" class="info-btn" data-info="stage.saving" aria-expanded="false">i</button></span><span class="step-hint" data-hint></span></li>
       </ol>
       <div class="loop-note" aria-hidden="true"><span data-i18n="train.loopnote">↻ 2 ve 3 her epoch'ta tekrarlanır</span></div>
@@ -38,7 +42,7 @@
           <span class="progress-value" id="epoch-progress-value">—</span>
         </div>
         <div class="progress-row">
-          <span class="progress-label"><span data-i18n="train.total">Toplam</span> <button type="button" class="info-btn" data-info="progress" aria-expanded="false">i</button></span>
+          <span class="progress-label"><span data-i18n="train.total">Toplam</span></span>
           <div class="meter" role="progressbar" aria-label="Toplam ilerleme" id="total-meter" data-i18n-attr="aria-label=a.totalprog"><div class="meter-fill" id="total-progress"></div></div>
           <span class="progress-value" id="total-progress-value">—</span>
         </div>
@@ -50,11 +54,11 @@
           <span class="loop-count" id="step-count">Toplam adım: 0</span>
         </div>
         <ol class="chips">
-          <li class="chip"><code>optimizer.<wbr>zero_grad()</code><span data-i18n="chip.zero">Gradyanları sıfırla</span><button type="button" class="info-btn" data-info="chip.zero" aria-expanded="false">i</button></li>
-          <li class="chip"><code>model(x)</code><span data-i18n="chip.forward">İleri yayılım</span><button type="button" class="info-btn" data-info="chip.forward" aria-expanded="false">i</button></li>
-          <li class="chip"><code>criterion(out,&nbsp;y)</code><span data-i18n="chip.loss">Kaybı hesapla</span><button type="button" class="info-btn" data-info="chip.loss" aria-expanded="false">i</button></li>
-          <li class="chip"><code>loss.<wbr>backward()</code><span data-i18n="chip.backward">Geri yayılım</span><button type="button" class="info-btn" data-info="chip.backward" aria-expanded="false">i</button></li>
-          <li class="chip"><code>optimizer.<wbr>step()</code><span data-i18n="chip.step">Ağırlıkları güncelle</span><button type="button" class="info-btn" data-info="chip.step" aria-expanded="false">i</button></li>
+          <li class="chip"><code>optimizer.<wbr>zero_grad()</code><span data-i18n="chip.zero">Gradyanları sıfırla</span></li>
+          <li class="chip"><code>model(x)</code><span data-i18n="chip.forward">İleri yayılım</span></li>
+          <li class="chip"><code>criterion(out,&nbsp;y)</code><span data-i18n="chip.loss">Kaybı hesapla</span></li>
+          <li class="chip"><code>loss.<wbr>backward()</code><span data-i18n="chip.backward">Geri yayılım</span></li>
+          <li class="chip"><code>optimizer.<wbr>step()</code><span data-i18n="chip.step">Ağırlıkları güncelle</span></li>
         </ol>
       </div>
     </div>
@@ -63,17 +67,17 @@
   <div class="banner inline" id="run-banner" hidden></div>
 
   <div class="tiles">
-    <div class="tile"><span class="tile-label">Epoch <button type="button" class="info-btn" data-info="epoch" aria-expanded="false">i</button></span><span class="tile-value" id="tile-epoch">—</span><span class="tile-sub" id="tile-epoch-sub">henüz başlamadı</span></div>
-    <div class="tile"><span class="tile-label"><span data-i18n="tile.loss">Eğitim kaybı</span> <button type="button" class="info-btn" data-info="tile.loss" aria-expanded="false">i</button></span><span class="tile-value" id="tile-loss">—</span><span class="tile-sub" data-i18n="tile.loss.sub">son batch'lerin ortalaması</span></div>
-    <div class="tile"><span class="tile-label"><span data-i18n="tile.val">Doğrulama doğruluğu</span> <button type="button" class="info-btn" data-info="tile.val" aria-expanded="false">i</button></span><span class="tile-value" id="tile-val">—</span><span class="tile-sub" id="tile-val-sub">her epoch sonunda</span></div>
+    <div class="tile"><span class="tile-label">Epoch</span><span class="tile-value" id="tile-epoch">—</span><span class="tile-sub" id="tile-epoch-sub">henüz başlamadı</span></div>
+    <div class="tile"><span class="tile-label"><span data-i18n="tile.loss">Eğitim kaybı</span></span><span class="tile-value" id="tile-loss">—</span><span class="tile-sub" data-i18n="tile.loss.sub">son batch'lerin ortalaması</span></div>
+    <div class="tile"><span class="tile-label"><span data-i18n="tile.val">Doğrulama doğruluğu</span></span><span class="tile-value" id="tile-val">—</span><span class="tile-sub" id="tile-val-sub">her epoch sonunda</span></div>
     <div class="tile">
-      <span class="tile-label"><span data-i18n="tile.test">Test doğruluğu</span> <button type="button" class="info-btn" data-info="tile.test" aria-expanded="false">i</button></span>
+      <span class="tile-label"><span data-i18n="tile.test">Test doğruluğu</span></span>
       <span class="tile-value" id="tile-test">—</span>
       <span class="tile-sub" id="tile-test-sub" role="status" aria-atomic="true">model seçildikten sonra</span>
       <span class="tile-sub" id="test-seen" hidden data-i18n data-en="You have already seen this test. If you used it to choose settings, evaluate the result on fresh data.">Bu testi daha önce gördünüz. Ayar seçerken kullandıysanız sonucu yeni verilerle değerlendirin.</span>
       <button type="button" class="btn small" id="btn-final-test" hidden data-i18n data-en="Run the final test">Son testi çalıştır</button>
     </div>
-    <div class="tile"><span class="tile-label"><span data-i18n="tile.time">Süre</span> <button type="button" class="info-btn" data-info="tile.time" aria-expanded="false">i</button></span><span class="tile-value" id="tile-time">—</span><span class="tile-sub" id="tile-time-sub">&nbsp;</span></div>
+    <div class="tile"><span class="tile-label"><span data-i18n="tile.time">Süre</span></span><span class="tile-value" id="tile-time">—</span><span class="tile-sub" id="tile-time-sub">&nbsp;</span></div>
   </div>
 
   <div class="card chart-card">
@@ -103,7 +107,7 @@
     </div>
     <div class="card chart-card">
       <div class="card-head">
-        <div><h2><span data-i18n="chart.acc">Doğruluk</span> <button type="button" class="info-btn" data-info="accuracy" aria-expanded="false">i</button></h2><p class="sub" data-i18n="chart.acc.sub">Doğru sınıflandırılan görüntü oranı</p></div>
+        <div><h2><span data-i18n="chart.acc">Doğruluk</span></h2><p class="sub" data-i18n="chart.acc.sub">Doğru sınıflandırılan görüntü oranı</p></div>
         <div class="legend">
           <span class="legend-item" data-i18n="legend.train"><span class="key-line s1"></span>Eğitim</span>
           <span class="legend-item" data-i18n="legend.val"><span class="key-line s2"></span>Doğrulama</span>
@@ -126,7 +130,7 @@
     </div>
     <div class="card">
       <div class="card-head">
-        <div><h2><span data-i18n="train.samples">Doğrulama örnekleri</span> <button type="button" class="info-btn" data-info="samples" aria-expanded="false">i</button></h2><p class="sub" id="samples-sub">Eğitim başlayınca 16 sabit doğrulama görüntüsü burada tahmin edilir.</p></div>
+        <div><h2><span data-i18n="train.samples">Doğrulama örnekleri</span></h2><p class="sub" id="samples-sub">Eğitim başlayınca 16 sabit doğrulama görüntüsü burada tahmin edilir.</p></div>
       </div>
       <div class="sample-grid" id="samples"></div>
     </div>
@@ -134,7 +138,7 @@
 
   <div class="row two">
     <div class="card">
-      <h2><span data-i18n="train.table">Epoch tablosu</span> <button type="button" class="info-btn" data-info="table" aria-expanded="false">i</button></h2>
+      <h2><span data-i18n="train.table">Epoch tablosu</span></h2>
       <div class="table-wrap">
         <table class="data-table" id="history-table">
           <thead><tr data-i18n="train.table.head"><th>Epoch</th><th>Eğitim kaybı</th><th>Eğitim doğr.</th><th>Doğrulama kaybı</th><th>Doğrulama doğr.</th><th>Süre</th></tr></thead>
@@ -143,7 +147,7 @@
       </div>
     </div>
     <div class="card">
-      <h2><span data-i18n="train.log">Kayıt</span> <button type="button" class="info-btn" data-info="log" aria-expanded="false">i</button></h2>
+      <h2><span data-i18n="train.log">Kayıt</span></h2>
       <pre class="log" id="log" role="log" tabindex="0" aria-label="Eğitim çıktısı" data-i18n-attr="aria-label=a.log">Eğitim başladığında çıktılar burada görünür.</pre>
     </div>
   </div>
@@ -151,10 +155,12 @@
 
 <!-- ============================== INFERENCE ============================== -->
 <section class="panel" id="panel-infer" role="tabpanel" aria-labelledby="tab-infer" hidden>
+  <div class="theory-bar infer-model-bar" id="infer-model-bar">
+    <p class="sub try-cue" data-i18n="infer.try"><b>İpucu:</b> Sağdaki üç sabit test örneğini (<i>Belirgin doğru</i>, <i>Yakın skorlar</i>, <i>Yüksek skorlu hata</i>) sırayla açın; aşağıda renk ölçeğini <b>Katman içi ortak tepe değeri</b>ne alıp hangi kanalların gerçekten sustuğunu görün. Yan taraftaki anahtarla <b>Eğitim öncesi</b> rastgele modelle karşılaştırabilirsiniz.</p>
+  </div>
   <div class="banner inline" id="no-model" hidden data-i18n="infer.nomodel">
     Henüz eğitilmiş bir model yok. <strong>Eğitim</strong> sekmesinden eğitimi başlatın; ilk epoch bittiğinde burada deneyebilirsiniz. Bu arada <strong>Eğitim öncesi</strong> modeli seçerek rastgele ağırlıklı ağın ne yaptığını görebilirsiniz.
   </div>
-  <p class="sub try-cue" data-i18n="infer.try"><b>İpucu:</b> Sağdaki üç sabit test örneğini (<i>Belirgin doğru</i>, <i>Yakın skorlar</i>, <i>Yüksek skorlu hata</i>) sırayla açın; aşağıda renk ölçeğini <b>Katman içi ortak tepe değeri</b>ne alıp hangi kanalların gerçekten sustuğunu görün. Sağ alttaki anahtarla <b>Eğitim öncesi</b> rastgele modelle karşılaştırabilirsiniz.</p>
 
   <div class="row infer-top">
     <div class="card draw-card">
@@ -244,6 +250,13 @@
       <span class="tb-value" id="t-filter-label">#1</span>
       <button type="button" class="btn small icon" id="t-filter-next" aria-label="Sonraki filtre" data-i18n-attr="aria-label=a.nextfilter">›</button>
     </div>
+    <div class="tb-group model-switch-host" id="cnn-model-switch-host" aria-label="Gösterilen model" data-i18n-attr="aria-label=a.float">
+      <span class="tb-label" data-i18n="a.float">Gösterilen model</span>
+      <div class="seg model-switch" role="group" aria-label="Gösterilen model" data-i18n-attr="aria-label=a.float">
+        <button type="button" data-model="initial" aria-pressed="false" data-i18n="model.initial">Eğitim öncesi</button>
+        <button type="button" data-model="trained" aria-pressed="true" data-i18n="model.trained">Eğitilmiş</button>
+      </div>
+    </div>
   </div>
 
   <div class="card t-intro">
@@ -252,7 +265,7 @@
       <p data-i18n="th.intro.p1"><a href="mlp.html#teori/ml-images" data-go="theory:ml-images" data-chapter="mlp">Bölüm 2</a>'nin sonunda MLP'nin görüntülerdeki iki zayıflığını gördük: görüntüyü 784 sayılık bir vektöre düzleştirdiği için piksellerin komşuluğunu bilmez ve aynı çizgiyi her konumda ayrı ağırlıklarla yeniden öğrenmek zorundadır. Bir [[cnn|CNN]] (evrişimli sinir ağı) ikisini iki fikirle çözer: <b>yerel bağlantı</b> (her nöron görüntünün yalnızca küçük bir bölgesine bakar) ve <b>ağırlık paylaşımı</b> (aynı küçük [[kernel|filtre]] görüntünün her yerinde kullanılır). Böylece kenar, köşe, kıvrım gibi yerel desenleri yakalar ve onları katman katman birleştirerek "bu bir 7" gibi bir karara varır.</p>
       <p data-i18n="th.intro.prev">Geri kalanı önceki bölümlerden tanıdık: her nöron yine <a href="perceptron.html#teori/p-neuron" data-go="theory:p-neuron" data-chapter="perceptron">Bölüm 1</a>'deki hesabı yapar (ağırlıklı toplam, bias, aktivasyon), ağ yine bir [[loss|kaybı]] [[backprop|geri yayılım]] ve [[gradient-descent|gradyan inişiyle]] küçülterek öğrenir ve SimpleCNN'in son iki katmanı küçük bir [[mlp|MLP]]'dir. Fikrin kökü Kunihiko Fukushima'nın <i>Neocognitron</i>'udur (1980); Yann LeCun ve arkadaşları 1989'da evrişimli bir ağı geri yayılımla eğitip el yazısı posta kodlarını okuttu. Aynı ekip 1998'de LeNet-5'i ve bu bölümde kullanılan MNIST veri setini yayımladı; 2012'de ReLU, dropout ve GPU'larla eğitilen çok daha derin bir CNN olan AlexNet, ImageNet yarışmasını büyük farkla kazandı. Örnekler, yukarıda seçili görüntü ve modelin gerçek [[parameter|ağırlıklarıyla]] tarayıcınızda canlı hesaplanır.</p>
       <p data-i18n="th.intro.goals"><b>Bu bölümün sonunda</b> bir evrişim çıktısının tek bir pikselini elle hesaplayabilecek ve katman çıktılarının boyutunu bulabileceksiniz; havuzlama, BatchNorm ve Dropout'un ne yaptığını ve eğitimde ve [[inference|çıkarımda]] nasıl farklı davrandıklarını açıklayabileceksiniz; SimpleCNN'in 28×28 bir görüntüyü 10 olasılığa nasıl çevirdiğini adım adım izleyebileceksiniz. 1–5. kısımlar en küçük CNN'i baştan sona anlatır: evrişim, aktivasyon, havuzlama, tam bağlı katman ve softmax, sonra da ağın nasıl eğitildiği. 6 ve 7. kısımlar, SimpleCNN'in eğitimi iyileştirmek için eklediği iki katmandır: Dropout ve BatchNorm. İlk oturum için 1–5. kısımlar yeterlidir; 6 ve 7'ye sonra dönebilirsiniz. Aşağıdaki şema ise katmanları verinin ağdaki sırasıyla gösterir.</p>
-      <p data-i18n="th.intro.p2"><b>Eğitimin etkisini görmek için</b> sağ alttaki <b>Gösterilen model</b> anahtarıyla <i>Eğitim öncesi</i> ve <i>Eğitilmiş</i> arasında geçiş yapın: eğitim öncesi model, eğitimin başladığı rastgele ağırlıklardır. Filtrelerin, [[feature-map|öznitelik haritalarının]] ve tahminin nasıl değiştiğine bakın.</p>
+      <p data-i18n="th.intro.p2"><b>Eğitimin etkisini görmek için</b> yukarıdaki araç çubuğundaki <b>Gösterilen model</b> anahtarıyla <i>Eğitim öncesi</i> ve <i>Eğitilmiş</i> arasında geçiş yapın: eğitim öncesi model, eğitimin başladığı rastgele ağırlıklardır. Filtrelerin, [[feature-map|öznitelik haritalarının]] ve tahminin nasıl değiştiğine bakın.</p>
     </div>
     <figure class="schematic">
       <div class="schematic-scroll">
@@ -325,7 +338,7 @@
       <div class="formula" id="t-act-formula"></div>
       <p id="t-act-desc"></p>
       <p data-i18n="th.act.try"><b>Deneyin:</b> ReLU ile Sigmoid'i karşılaştırın. ReLU'dan sonra haritanın büyük kısmı tam 0'dır (örnekteki "Negatif değerlerin oranı" kadarı); geriye yalnızca filtrenin güçlü tepki verdiği yerler kalır. Sigmoid'den sonra hiçbir değer 0 olmaz: desenin olmadığı yerler bile 0 ile 0,5 arasında bir değer taşır.</p>
-      <div class="in-model" data-i18n="th.act.model"><b>SimpleCNN'de:</b> [[relu|ReLU]], her [[batchnorm|BatchNorm]] katmanından (7. kısım) sonra ve FC1 çıktısında kullanılır. Hesabı ucuzdur ve pozitif tarafta türevi 1 olduğu için [[gradient|gradyanı]] küçültmez; Bölüm 2'deki [[vanishing-gradient|kaybolan gradyan]] sorununu büyük ölçüde azaltır. Bedeli: negatif tarafta türevi 0'dır; hiçbir girdide pozitif olmayan bir nöron öğrenemez ("ölü ReLU"). Leaky ReLU bunun için geliştirilmiştir.</div>
+      <div class="in-model" data-i18n="th.act.model"><b>SimpleCNN'de:</b> [[relu|ReLU]], her evrişim bloğunun ve FC1'in çıktısında kullanılır (tam ağda evrişim ile ReLU arasında bir de 7. kısımda göreceğimiz [[batchnorm|BatchNorm]] katmanı yer alır; burada ham Conv1 çıktısına doğrudan ReLU uyguluyoruz). Hesabı ucuzdur ve pozitif tarafta türevi 1 olduğu için [[gradient|gradyanı]] küçültmez; Bölüm 2'deki [[vanishing-gradient|kaybolan gradyan]] sorununu büyük ölçüde azaltır. Bedeli: negatif tarafta türevi 0'dır; hiçbir girdide pozitif olmayan bir nöron öğrenemez ("ölü ReLU"). Leaky ReLU bunun için geliştirilmiştir.</div>
     </div>
     <div class="t-demo">
       <div class="t-controls"><div class="seg" id="t-act-seg" role="group" aria-label="Aktivasyon fonksiyonu" data-i18n-attr="aria-label=a.act"></div></div>
@@ -488,17 +501,10 @@
       <li class="bn-step" id="t-bn-s1">
         <div class="bn-step-text"><h3><span class="bn-step-num">1</span><span data-bn="s1.h"></span></h3><div data-bn="s1.p"></div></div>
         <div class="bn-step-vis">
-          <div class="chart" id="t-bn-channels" data-height="220"></div>
+          <div class="chart" id="t-bn-channels" data-height="210"></div>
           <div class="bn-calc" id="t-bn-chstats"></div>
           <p class="sub" data-bn="s1.cap"></p>
-        </div>
-      </li>
-
-      <li class="bn-step" id="t-bn-s2">
-        <div class="bn-step-text"><h3><span class="bn-step-num">2</span><span data-bn="s2.h"></span></h3><div data-bn="s2.p"></div></div>
-        <div class="bn-step-vis">
           <div class="bn-axes" id="t-bn-axes"></div>
-          <div class="bn-maps" id="t-bn-maps"></div>
           <form class="t-controls cnn-coordinate-fields" id="t-bn-coordinates">
             <label><span data-i18n data-en="Batch image">Batch'teki görüntü</span> <input id="t-bn-image" type="number" min="1" step="1" value="1" required></label>
             <label><span data-i18n data-en="Row">Satır</span> <input id="t-bn-row" type="number" min="1" max="24" step="1" value="1" required></label>
@@ -506,42 +512,42 @@
             <button class="btn small" type="submit" data-i18n data-en="Trace the value">Değeri izle</button>
           </form>
           <p class="sub" id="t-bn-readout" role="status"></p>
-          <p class="sub" data-bn="s2.cap"></p>
+          <details class="bn-maps-details" id="t-bn-maps-details">
+            <summary data-bn="maps.summary"></summary>
+            <div class="bn-maps" id="t-bn-maps"></div>
+            <p class="sub" data-bn="s2.cap"></p>
+          </details>
+        </div>
+      </li>
+
+      <li class="bn-step" id="t-bn-s2">
+        <div class="bn-step-text"><h3><span class="bn-step-num">2</span><span data-bn="s2.h"></span></h3><div data-bn="s2.p"></div></div>
+        <div class="bn-step-vis">
+          <div class="bn-stats" id="t-bn-stats"></div>
+          <div class="bn-hist-stack">
+            <div class="bn-stage-card">
+              <figure class="t-fig hist"><div class="chart" id="t-bn-h1" data-height="125"></div><figcaption data-bn="h1"></figcaption></figure>
+              <div class="bn-calc" id="t-bn-c1"></div>
+            </div>
+            <div class="bn-stage-card">
+              <figure class="t-fig hist"><div class="chart" id="t-bn-h2" data-height="125"></div><figcaption data-bn="h2"></figcaption></figure>
+              <div class="bn-calc" id="t-bn-c2"></div>
+            </div>
+            <div class="bn-stage-card">
+              <div class="t-controls">
+                <label>γ <input type="range" id="t-bn-gamma" min="0" max="3" step="0.01"><output id="t-bn-gamma-v"></output></label>
+                <label>β <input type="range" id="t-bn-beta" min="-3" max="3" step="0.01"><output id="t-bn-beta-v"></output></label>
+                <button type="button" class="btn small" id="t-bn-reset" data-i18n="th.bn.reset">Modelin γ, β değerleri</button>
+              </div>
+              <figure class="t-fig hist"><div class="chart" id="t-bn-h3" data-height="125"></div><figcaption data-bn="h3"></figcaption></figure>
+              <div class="bn-calc" id="t-bn-c3"></div>
+            </div>
+          </div>
         </div>
       </li>
 
       <li class="bn-step" id="t-bn-s3">
         <div class="bn-step-text"><h3><span class="bn-step-num">3</span><span data-bn="s3.h"></span></h3><div data-bn="s3.p"></div></div>
-        <div class="bn-step-vis">
-          <div class="bn-stats" id="t-bn-stats"></div>
-          <figure class="t-fig hist"><div class="chart" id="t-bn-h1" data-height="150"></div><figcaption data-bn="h1"></figcaption></figure>
-          <div class="bn-calc" id="t-bn-c1"></div>
-        </div>
-      </li>
-
-      <li class="bn-step" id="t-bn-s4">
-        <div class="bn-step-text"><h3><span class="bn-step-num">4</span><span data-bn="s4.h"></span></h3><div data-bn="s4.p"></div></div>
-        <div class="bn-step-vis">
-          <figure class="t-fig hist"><div class="chart" id="t-bn-h2" data-height="150"></div><figcaption data-bn="h2"></figcaption></figure>
-          <div class="bn-calc" id="t-bn-c2"></div>
-        </div>
-      </li>
-
-      <li class="bn-step" id="t-bn-s5">
-        <div class="bn-step-text"><h3><span class="bn-step-num">5</span><span data-bn="s5.h"></span></h3><div data-bn="s5.p"></div></div>
-        <div class="bn-step-vis">
-          <div class="t-controls">
-            <label>γ <input type="range" id="t-bn-gamma" min="0" max="3" step="0.01"><output id="t-bn-gamma-v"></output></label>
-            <label>β <input type="range" id="t-bn-beta" min="-3" max="3" step="0.01"><output id="t-bn-beta-v"></output></label>
-            <button type="button" class="btn small" id="t-bn-reset" data-i18n="th.bn.reset">Modelin γ, β değerleri</button>
-          </div>
-          <figure class="t-fig hist"><div class="chart" id="t-bn-h3" data-height="150"></div><figcaption data-bn="h3"></figcaption></figure>
-          <div class="bn-calc" id="t-bn-c3"></div>
-        </div>
-      </li>
-
-      <li class="bn-step" id="t-bn-s6">
-        <div class="bn-step-text"><h3><span class="bn-step-num">6</span><span data-bn="s6.h"></span></h3><div data-bn="s6.p"></div></div>
         <div class="bn-step-vis">
           <div class="bn-modes" id="t-bn-modes"></div>
         </div>
@@ -551,14 +557,13 @@
     <div class="in-model bn-model" data-bn="model"></div>
   </article>
 
-  <!-- Recap and self-check (reuses the intro card's text styles) -->
+  <!-- Recap and modern CNN / Ch 4 bridge -->
   <div class="card t-intro" id="t-recap">
     <div class="t-intro-text">
-      <h2 data-i18n="th.recap.h">Özet ve kendinizi sınayın</h2>
-      <p data-i18n="th.recap.p"><b>Özet:</b> Bir CNN, MLP'nin nöronunu, kaybını ve öğrenme yöntemini olduğu gibi kullanır; yeni olan, görüntünün yapısına uygun katmanlardır. [[convolution|<b>Evrişim</b>]] küçük bir filtreyi her konumda yeniden kullanarak yerel desenleri bulur; [[relu|<b>ReLU</b>]] doğrusal olmayan adımı ekler; [[pooling|<b>havuzlama</b>]] haritaları küçültüp [[receptive-field|algı alanını]] büyütür. Sonda düzleştirilen öznitelikleri bir MLP sınıflandırır; [[softmax|softmax]] ve [[cross-entropy|çapraz entropi]] tahmini ölçer, [[backprop|geri yayılım]] ve [[adam|Adam]] 582.218 parametrenin hepsini günceller. Eğitimi iki katman iyileştirir: [[dropout|<b>Dropout</b>]] [[overfitting|aşırı uyumu]] azaltır, [[batchnorm|<b>BatchNorm</b>]] her kanalı ortak bir ölçeğe getirip eğitimi kolaylaştırır. İkisi de eğitimde ve çıkarımda farklı davranır.</p>
-      <p data-i18n="th.recap.q"><b>Kendinizi sınayın:</b> (1) 28×28 bir girişe 3×3'lük bir filtre padding 0, stride 1 ile uygulanırsa çıktı kaç × kaç olur? (2) Bir Conv2 filtresinde kaç ağırlık vardır ve neden 25 değil? (3) Bütün skorları 0 olan bir modelin çapraz entropi kaybı kaçtır? (4) Dropout çıkarımda neden kapalıdır ve eğitimde kalan değerler neden 1/(1 − p) ile büyütülür? Önce kendiniz cevaplayın, sonra aşağıdan kontrol edin.</p>
-      <details class="t-answers" data-i18n="th.recap.a"><summary>Cevaplar</summary><p>(1) \((28 - 3 + 2\cdot 0)/1 + 1 = 26\), yani 26×26 (Evrişim kısmındaki formül). (2) 32·5·5 = 800 ağırlık (ve 1 bias): Conv2'nin girdisinde 32 kanal vardır ve her filtre hepsine birden bakar. (3) Her rakam %10 alır: \(-\ln 0{,}1 = \ln 10 \approx 2{,}30\). (4) Çıkarımda tahminin rastgele değil, ağın tamamından gelmesini isteriz; eğitimde kalan değerler 1/(1 − p) ile büyütüldüğü için her değerin beklenen değeri zaten aynıdır, çıkarımda bir düzeltme gerekmez.</p></details>
-      <p data-i18n="th.recap.next"><b>Sıradaki adım ne?</b> SimpleCNN, ortalanmış tek bir rakama tek bir etiket atar. Gerçek bir uydu ya da drone görüntüsünde ise onlarca bina yan yanadır: modelin yalnızca "ne var?" sorusunu değil, <b>"her biri tam olarak nerede ve kaç metrekare?"</b> sorularını da yanıtlaması gerekir. Bölüm 4'teki YOLO tam olarak bu adımı atar.</p>
+      <h2 data-i18n="th.recap.h">Özet ve modern CNN'lere köprü</h2>
+      <p data-i18n="th.recap.p"><b>Özet:</b> Bir CNN, MLP'nin nöronunu, kaybını ve öğrenme yöntemini olduğu gibi kullanır; yeni olan, görüntünün yapısına uygun katmanlardır. [[convolution|<b>Evrişim</b>]] küçük bir filtreyi her konumda yeniden kullanarak yerel desenleri bulur; [[relu|<b>ReLU</b>]] doğrusal olmayan adımı ekler; [[pooling|<b>havuzlama</b>]] haritaları küçültüp [[receptive-field|algı alanını]] büyütür. Sonda düzleştirilen öznitelikleri bir MLP sınıflandırır; [[softmax|softmax]] ve [[cross-entropy|çapraz entropi]] tahmini ölçer, [[backprop|geri yayılım]] ve [[adam|Adam]] 582.218 parametrenin hepsini günceller. Eğitimi iki katman iyileştirir: [[dropout|<b>Dropout</b>]] [[overfitting|aşırı uyumu]] azaltır, [[batchnorm|<b>BatchNorm</b>]] her kanalı ortak bir ölçeğe getirip eğitimi kolaylaştırır. İkisi de eğitimde ve çıkarımda farklı davranır. Bilgilerinizi puanlanan <a href="#alistirma" data-go="practice:">Alıştırma</a> sekmesinde 25 etkileşimli soruyla sınayabilirsiniz.</p>
+      <div class="in-model" data-i18n="th.recap.modern"><b>SimpleCNN'den modern mimarilere dört adım:</b> (1) <b>3-kanallı RGB giriş:</b> MNIST tek kanallı (gri tonlu) idi; gerçek renkli görüntüler <code>3×H×W</code> (Kırmızı, Yeşil, Mavi) geldiğinden ilk katmandaki her filtre de Conv2'deki gibi 3 boyutlu (<code>3×k×k</code>) bir bloktur. (2) <b>Flatten + FC yerine GAP ve uzamsal haritalar:</b> SimpleCNN'in parametrelerinin %90'ı FC1'dedir ve Flatten konum bilgisini dağıtır; modern sınıflandırıcılar her kanalın ortalamasını alan <i>Global Average Pooling</i> (GAP) kullanır, nesne tespiti ise uzamsal ızgarayı hiç düzleştirmeden korur. (3) <b>Artık (skip) bağlantılar (ResNet):</b> Onlarca katmanlı derin CNN'lerde gradyanın kaybolmaması için katman çıktısına girdinin kendisi eklenir (\(y = F(x) + x\)) — aynı fikri Bölüm 8'de Transformer bloklarında da göreceğiz. (4) <b>Veri artırma ve karışıklık matrisi:</b> Gerçek projelerde görüntülere hafif döndürme/kırpma (<i>data augmentation</i>) uygulanır ve tek bir doğruluk yüzdesi yerine 10×10 <i>karışıklık matrisiyle</i> (confusion matrix) hangi sınıfların (ör. 4↔9, 3↔5) karıştığı incelenir.</div>
+      <p data-i18n="th.recap.next"><b>Sıradaki adım ne?</b> SimpleCNN, ortalanmış tek bir rakama tek bir etiket atar. Gerçek bir uydu ya da drone görüntüsünde ise onlarca bina yan yanadır: modelin yalnızca "ne var?" sorusunu değil, <b>"her biri tam olarak nerede ve kaç metrekare?"</b> sorularını da yanıtlaması gerekir. Bölüm 4'teki YOLO, düzleştirmeyi bırakıp uzamsal öznitelik haritalarını koruyarak tam da bu adımı atar.</p>
     </div>
   </div>
 </section>

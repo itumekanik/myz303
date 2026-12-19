@@ -99,11 +99,96 @@ export function resetDemos(): void {
   waiting.clear();
 }
 
+type GatePreview = "grid" | "nms" | "masks" | "metrics" | "area";
+
+const PREVIEW_NOTE: Record<GatePreview, Text> = {
+  grid: {
+    tr: "Ön izleme: 640×640 görüntüyü tarayan çok ölçekli ızgara (canlı aday skorları için modeli çalıştırın).",
+    en: "Preview: multi-scale grid over the 640×640 tile (run the model for live candidate scores).",
+  },
+  nms: {
+    tr: "Ön izleme: aynı binanın komşu hücrelerinden doğan çakışan aday kutular (adım adım NMS için modeli çalıştırın).",
+    en: "Preview: overlapping duplicate candidates around buildings (run the model to step through NMS).",
+  },
+  masks: {
+    tr: "Ön izleme: referans örnek maskeleri (32 prototip haritası ve katsayıları için modeli çalıştırın).",
+    en: "Preview: reference instance masks (run the model to inspect the 32 prototype maps and coefficients).",
+  },
+  metrics: {
+    tr: "Ön izleme: 51 referans binalı Paris karesi (canlı TP/FP/FN ve PR eğrisi için modeli çalıştırın).",
+    en: "Preview: the dense Paris tile with 51 reference buildings (run the model for live TP/FP/FN and PR curve).",
+  },
+  area: {
+    tr: "Ön izleme: küçük bir binada ±1 prototip pikseli belirsizliği (etkileşimli alan hesabı için modeli çalıştırın).",
+    en: "Preview: ±1 prototype-pixel outline uncertainty on a small house (run the model for interactive area checks).",
+  },
+};
+
+function gatePreview(name: string, kind: GatePreview): HTMLElement {
+  const view = new TileView(T(PREVIEW_NOTE[kind]));
+  view.canvas.classList.add("yo-preview-canvas");
+  void tileOf(name).then((tile) => {
+    const s = tile.sample;
+    const polys = s.polygons.map((p) => ({ cls: p.cls, xy: p.xy.map((v, i) => v * (i % 2 ? s.height : s.width)) }));
+    const boxes = polys.map((p) => ({ cls: p.cls, box: boundsOf(p.xy) }));
+    if (kind === "grid") {
+      view.show(tile.image, s.width, s.height, [
+        {
+          paint: (ctx, sc, dpr) => {
+            ctx.strokeStyle = "rgba(255, 220, 60, 0.35)";
+            ctx.lineWidth = 1 * dpr;
+            const n = 20;
+            for (let k = 1; k < n; k++) {
+              const x = ((k * s.width) / n) * sc;
+              const y = ((k * s.height) / n) * sc;
+              ctx.beginPath();
+              ctx.moveTo(x, 0);
+              ctx.lineTo(x, s.height * sc);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.moveTo(0, y);
+              ctx.lineTo(s.width * sc, y);
+              ctx.stroke();
+            }
+          },
+          boxes: boxes.slice(0, 6).map((b) => ({ box: b.box, rgb: SEG_RGB[b.cls], dashed: true })),
+        },
+      ]);
+    } else if (kind === "nms") {
+      const dupes = boxes.slice(0, 8).flatMap((b) => [
+        { box: b.box, rgb: SEG_RGB[b.cls] },
+        { box: [b.box[0] + 6, b.box[1] + 5, b.box[2] + 6, b.box[3] + 5] as Box, rgb: MATCH_RGB.wrong, dashed: true },
+        { box: [b.box[0] - 5, b.box[1] + 4, b.box[2] - 5, b.box[3] + 4] as Box, rgb: MATCH_RGB.wrong, dashed: true },
+      ]);
+      view.show(tile.image, s.width, s.height, [{ boxes: dupes }]);
+    } else if (kind === "masks") {
+      view.show(tile.image, s.width, s.height, [{ polygons: polys.map((p, k) => ({ xy: p.xy, rgb: hue(k), width: 1.3, fill: 0.4 })) }]);
+    } else if (kind === "metrics") {
+      view.show(tile.image, s.width, s.height, [{ boxes: boxes.map((b) => ({ box: b.box, rgb: MATCH_RGB.hit })) }]);
+    } else {
+      const sorted = boxes
+        .filter((b) => b.cls === 0)
+        .sort((a, b) => (a.box[2] - a.box[0]) * (a.box[3] - a.box[1]) - (b.box[2] - b.box[0]) * (b.box[3] - b.box[1]));
+      const small = sorted[Math.min(4, sorted.length - 1)]?.box ?? [160, 160, 220, 220];
+      const pad = 4;
+      view.show(tile.image, s.width, s.height, [
+        {
+          boxes: [
+            { box: [small[0] - pad, small[1] - pad, small[2] + pad, small[3] + pad], rgb: MATCH_RGB.wrong, dashed: true },
+            { box: small, rgb: MATCH_RGB.hit },
+          ],
+        },
+      ]);
+    }
+  });
+  return h("div", { class: "yo-gate-preview" }, view.canvas, h("p", { class: "sub", text: T(PREVIEW_NOTE[kind]) }));
+}
+
 /**
- * A demo that needs the network: a button until the reader asks (or another demo already did), then
- * `ready(run)` fills `body`.
+ * A demo that needs the network: shows an instant visual preview and a button until the reader asks
+ * (or another demo already did), then `ready(run)` fills `body`.
  */
-function needsModel(name: string, body: HTMLElement, ready: (run: Run) => void): HTMLElement {
+function needsModel(name: string, body: HTMLElement, ready: (run: Run) => void, preview?: GatePreview): HTMLElement {
   const gate = h("div", { class: "yo-gate" });
   const start = () => {
     waiting.delete(start);
@@ -133,6 +218,7 @@ function needsModel(name: string, body: HTMLElement, ready: (run: Run) => void):
       for (const other of [...waiting]) other();
     });
     waiting.add(start);
+    if (preview) gate.append(gatePreview(name, preview));
     gate.append(
       button,
       h("p", {
@@ -634,12 +720,17 @@ export function gridDemo(): HTMLElement {
     counts,
   );
   return demo(
-    needsModel(MAIN_TILE, body, (r) => {
-      run = r;
-      // open on the scale where most candidates pass the threshold
-      const totals = aboveByLevel().map((n) => n[0] + n[1]);
-      (pick.children[totals.indexOf(Math.max(...totals))] as HTMLButtonElement).click();
-    }),
+    needsModel(
+      MAIN_TILE,
+      body,
+      (r) => {
+        run = r;
+        // open on the scale where most candidates pass the threshold
+        const totals = aboveByLevel().map((n) => n[0] + n[1]);
+        (pick.children[totals.indexOf(Math.max(...totals))] as HTMLButtonElement).click();
+      },
+      "grid",
+    ),
   );
 }
 
@@ -809,10 +900,15 @@ export function nmsDemo(): HTMLElement {
     evidence,
   );
   return demo(
-    needsModel(MAIN_TILE, body, (r) => {
-      run = r;
-      recompute(nmsState.at);
-    }),
+    needsModel(
+      MAIN_TILE,
+      body,
+      (r) => {
+        run = r;
+        recompute(nmsState.at);
+      },
+      "nms",
+    ),
   );
 }
 
@@ -971,37 +1067,42 @@ export function masksDemo(): HTMLElement {
     ),
   );
   return demo(
-    needsModel(MAIN_TILE, body, (r) => {
-      run = r;
-      objects = objectsOf(r.seg, NC, r.rgb, { conf: 0.25, iou: 0.7 });
-      const { protos } = r.seg;
-      const n = protos.width * protos.height;
-      protoCells = Array.from({ length: protos.k }, (_, k) => {
-        const plane = protos.data.subarray(k * n, (k + 1) * n);
-        let max = 1e-6;
-        for (const v of plane) max = Math.max(max, Math.abs(v));
-        const c = h("canvas", { class: "px", width: protos.width, height: protos.height }) as HTMLCanvasElement;
-        paint(
-          c,
-          Array.from(plane, (v) => v / max),
-          protos.width,
-          protos.height,
-          "div",
-          true,
-        );
-        const b = h("button", { type: "button", class: "yo-proto", title: `P${k + 1}` }, c, h("output"));
-        b.addEventListener("click", () => {
-          proto = k;
-          buildSlider();
-          draw();
+    needsModel(
+      MAIN_TILE,
+      body,
+      (r) => {
+        run = r;
+        objects = objectsOf(r.seg, NC, r.rgb, { conf: 0.25, iou: 0.7 });
+        const { protos } = r.seg;
+        const n = protos.width * protos.height;
+        protoCells = Array.from({ length: protos.k }, (_, k) => {
+          const plane = protos.data.subarray(k * n, (k + 1) * n);
+          let max = 1e-6;
+          for (const v of plane) max = Math.max(max, Math.abs(v));
+          const c = h("canvas", { class: "px", width: protos.width, height: protos.height }) as HTMLCanvasElement;
+          paint(
+            c,
+            Array.from(plane, (v) => v / max),
+            protos.width,
+            protos.height,
+            "div",
+            true,
+          );
+          const b = h("button", { type: "button", class: "yo-proto", title: `P${k + 1}` }, c, h("output"));
+          b.addEventListener("click", () => {
+            proto = k;
+            buildSlider();
+            draw();
+          });
+          return b;
         });
-        return b;
-      });
-      protoGrid.replaceChildren(...protoCells);
-      const fields = objects.map((o, k) => [o, k] as const).filter(([o]) => o.cls === 1);
-      const start = fields.length ? fields.sort((a, b) => b[0].mask.area - a[0].mask.area)[0][1] : 0;
-      if (objects.length) choose(start);
-    }),
+        protoGrid.replaceChildren(...protoCells);
+        const fields = objects.map((o, k) => [o, k] as const).filter(([o]) => o.cls === 1);
+        const start = fields.length ? fields.sort((a, b) => b[0].mask.area - a[0].mask.area)[0][1] : 0;
+        if (objects.length) choose(start);
+      },
+      "masks",
+    ),
   );
 }
 
@@ -1161,13 +1262,18 @@ export function metricsDemo(): HTMLElement {
     ),
   );
   return demo(
-    needsModel(DENSE_TILE, body, (r) => {
-      run = r;
-      // like validation: keep almost every candidate, the curve is drawn over all of them
-      all = objectsOf(r.seg, NC, r.rgb, { conf: 0.01, iou: 0.7 });
-      recompute();
-      draw();
-    }),
+    needsModel(
+      DENSE_TILE,
+      body,
+      (r) => {
+        run = r;
+        // like validation: keep almost every candidate, the curve is drawn over all of them
+        all = objectsOf(r.seg, NC, r.rgb, { conf: 0.01, iou: 0.7 });
+        recompute();
+        draw();
+      },
+      "metrics",
+    ),
   );
 }
 
@@ -1315,13 +1421,18 @@ export function areaDemo(): HTMLElement {
     readout,
   );
   return demo(
-    needsModel(DENSE_TILE, body, (r) => {
-      run = r;
-      objects = objectsOf(r.seg, NC, r.rgb, { conf: 0.25, iou: 0.7 }).filter((o) => o.cls === 0);
-      // start with a small house: the effect is the lesson
-      const order = objects.map((_, k) => k).sort((a, b) => objects[a].mask.area - objects[b].mask.area);
-      chosen = order[Math.floor(order.length / 4)] ?? 0;
-      draw();
-    }),
+    needsModel(
+      DENSE_TILE,
+      body,
+      (r) => {
+        run = r;
+        objects = objectsOf(r.seg, NC, r.rgb, { conf: 0.25, iou: 0.7 }).filter((o) => o.cls === 0);
+        // start with a small house: the effect is the lesson
+        const order = objects.map((_, k) => k).sort((a, b) => objects[a].mask.area - objects[b].mask.area);
+        chosen = order[Math.floor(order.length / 4)] ?? 0;
+        draw();
+      },
+      "area",
+    ),
   );
 }

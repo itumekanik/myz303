@@ -125,8 +125,12 @@ const S: Record<string, Section> = {
         en: R`The same W, U and b are used at every instant. This is the counterpart in time of the weight sharing of a CNN: a [[convolution|convolution]] applies the same filter everywhere in an image, an RNN the same cell at every instant of a record. That is why it works on a 20-second record and on a 60-second one alike; its number of parameters does not depend on the length of the record.`,
       },
       {
-        tr: R`Ağı [[unrolling|zamanda açınca]] her an bir katman olur: 1000 anlık bir kayıt, katmanları aynı ağırlıkları paylaşan 1000 katmanlı bir ağdır. Görev türleri: çoktan çoğa (her an bir tahmin; bu bölümdeki deprem → tepki), çoktan bire (bütün kayıttan tek cevap: "hasar var mı?") ve sıradakini tahmin (zaman serisi tahmini). İlk tekrarlayan ağlar 1980'lerde önerildi (Jordan 1986, Elman 1990); LSTM 1997'de geldi. Gelecekteki girdiyi de kullanan çift yönlü RNN'ler, gerçek zamanlı tahminde kullanılamadığı için burada yok.`,
-        en: R`[[unrolling|Unrolled in time]], every instant becomes a layer: a record of 1000 instants is a network of 1000 layers that share the same weights. Kinds of task: many-to-many (a prediction at every instant; the earthquake → response of this chapter), many-to-one (one answer from the whole record: "is there damage?") and next-value prediction (time-series forecasting). The first recurrent networks were proposed in the 1980s (Jordan 1986, Elman 1990); LSTM came in 1997. Bidirectional RNNs, which also use the future input, are left out: they cannot predict in real time.`,
+        tr: R`Ağı [[unrolling|zamanda açınca]] her an bir katman olur: 1000 anlık bir kayıt, katmanları aynı ağırlıkları paylaşan 1000 katmanlı bir ağdır. Görev türleri: çoktan çoğa (her an bir tahmin; bu bölümdeki deprem → tepki), çoktan bire (bütün kayıttan tek cevap: "hasar var mı?") ve sıradakini tahmin (zaman serisi tahmini). İlk tekrarlayan ağlar 1980'lerde önerildi (Jordan 1986, Elman 1990); LSTM 1997'de geldi.`,
+        en: R`[[unrolling|Unrolled in time]], every instant becomes a layer: a record of 1000 instants is a network of 1000 layers that share the same weights. Kinds of task: many-to-many (a prediction at every instant; the earthquake → response of this chapter), many-to-one (one answer from the whole record: "is there damage?") and next-value prediction (time-series forecasting). The first recurrent networks were proposed in the 1980s (Jordan 1986, Elman 1990); LSTM came in 1997.`,
+      },
+      {
+        tr: R`<b>Gerçek projelerde üç yaygın RNN uzantısı:</b> (1) <b>Çift yönlü (Bidirectional) RNN</b> diziyi hem baştan sona hem sondan başa okuyarak gelecekteki bağlamı da kullanır (çevrimdışı analiz ve dil sınıflandırması için güçlüdür; ancak gerçek zamanlı deprem izlemede gelecek bilinmediğinden burada kullanmıyoruz). (2) <b>Çok katmanlı (Stacked) RNN</b> bir katmanın \(h_t\) çıktısını ikinci bir RNN katmanına girdi verir. (3) <b>Kodlayıcı–Kod Çözücü (Seq2Seq)</b> tüm girdiyi tek bir son gizli durum vektöründe özetleyip farklı uzunlukta bir çıktı dizisi (ör. çeviri) üretir — bu tek-vektör darboğazı Bölüm 7'de Dikkat (Attention) mekanizmasının doğuş nedeni olacaktır.`,
+        en: R`<b>Three common RNN extensions in practice:</b> (1) <b>Bidirectional RNNs</b> read both forward and backward to use future context (great for offline analysis and text, though impossible for real-time seismic monitoring where the future is unknown). (2) <b>Multi-layer (stacked) RNNs</b> feed one RNN layer's \(h_t\) sequence into another. (3) <b>Encoder–Decoder (Seq2Seq)</b> compresses an input sequence into a single final hidden vector to generate an output of different length (e.g. translation) — that single-vector bottleneck directly motivated Attention in chapter 7.`,
       },
     ],
     model: {
@@ -138,8 +142,8 @@ const S: Record<string, Section> = {
     h: { tr: "Fizikle köprü: bina zaten bir RNN", en: "A bridge to physics: the building is an RNN" },
     p: [
       {
-        tr: R`Tek katlı bir bina bir [[sdof|tek serbestlik dereceli sistemdir]]: kütle m, rijitlik k, sönüm c. Zemin \(a_g\) ivmesiyle sarsılınca tepenin zemine göre yer değiştirmesi u hareket denklemini sağlar:`,
-        en: R`A one-storey building is a [[sdof|single-degree-of-freedom system]]: mass m, stiffness k, damping c. When the ground shakes with acceleration \(a_g\), the roof's displacement u relative to the ground satisfies the equation of motion:`,
+        tr: R`<b>Özet sezgi:</b> Fizikteki bir binanın bir sonraki an nereye gideceğini belirlemek için yalnızca iki sayı yeterlidir: şu anki yer değiştirmesi ve şu anki hızı. Bir sonraki 0,02 saniyede bu iki sayı doğrusal bir kurala göre güncellenir — yani fiziksel bina zaten 2 nöronlu, aktivasyonsuz bir RNN gibi davranır. Tek katlı bir bina bir [[sdof|tek serbestlik dereceli sistemdir]]: kütle m, rijitlik k, sönüm c. Zemin \(a_g\) ivmesiyle sarsılınca tepenin zemine göre yer değiştirmesi u hareket denklemini sağlar:`,
+        en: R`<b>Plain-language intuition:</b> to predict where a linear building moves next, only two numbers matter: its current displacement and current velocity. Every 0.02 s step updates those two numbers by a linear rule — meaning the physical building already behaves like a 2-neuron linear RNN. Formally, a one-storey building is a [[sdof|single-degree-of-freedom system]] (mass m, stiffness k, damping c) whose roof displacement u under ground acceleration \(a_g\) obeys:`,
       },
       {
         tr: R`Yer değiştirmeyi ve hızı bir [[state-space|durum vektöründe]] toplayalım: \(s = [u, \dot u]\). Denklem birinci mertebeden olur: \(\dot s = A s + B a_g\). Tek sayılık \(\dot s = a s\) denkleminin bir adım sonraki çözümü \(s(t+\Delta t) = e^{a\Delta t}s(t)\) idi; iki boyutlu vektörde bunun bire bir karşılığı matris üsteli \(A_d = e^{A\Delta t}\)'dir. Zemin ivmesini her 0,02 saniyelik adımda sabit sayıp tam çözünce bir adımlık güncelleme çıkar:`,
@@ -159,8 +163,8 @@ const S: Record<string, Section> = {
     h: { tr: "Ağ binayı tanıdı mı? Özdeğerler", en: "Has the network recognised the building? Eigenvalues" },
     p: [
       {
-        tr: R`Aktivasyonsuz RNN'i yalnızca kayıtlarla eğitelim; W'yi kimse söylemesin. Ağın binayı öğrenip öğrenmediğini W'nin [[eigenvalue|özdeğerlerinden]] okuyabiliriz. Sönümlü bir salınım bir adımda karmaşık bir sayıyla çarpılır:`,
-        en: R`Train the linear RNN on records only; nobody tells it W. Whether the network has learned the building can be read from the [[eigenvalue|eigenvalues]] of W. In one step a damped oscillation is multiplied by a complex number:`,
+        tr: R`<b>Özet sezgi:</b> Bir RNN'in ağırlık matrisi \(W\)'nin sayıları ilk bakışta anlamsız görünür, ama bu matrisin iki [[eigenvalue|özdeğeri]] bize binanın tüm kimliğini (salınım periyodunu ve sönümünü) doğrudan söyler. Aktivasyonsuz RNN'i yalnızca kayıtlarla eğitelim; \(W\)'yi kimse söylemesin. Sönümlü bir salınım bir adımda karmaşık bir sayıyla çarpılır:`,
+        en: R`<b>Plain-language intuition:</b> the raw entries of an RNN's weight matrix \(W\) look opaque, yet its two [[eigenvalue|eigenvalues]] reveal the building's entire physical identity (its natural period and damping). Train the linear RNN on records only; nobody tells it \(W\). In one step a damped oscillation is multiplied by a complex number:`,
       },
       {
         tr: R`Özdeğerleri karmaşık düzlemdeki <b>birim çembere</b> göre okumak çok kolaydır: çemberin <i>içindeyse</i> (\(|\lambda| < 1\)) salınım sönümlenip durur, <i>üzerindeyse</i> (\(|\lambda| = 1\)) sönümsüz sonsuza sürer, <i>dışındaysa</i> (\(|\lambda| > 1\)) patlayıp kararsızlaşır. Özdeğerin açısı salınımın frekansını ([[natural-period|periyodu]]), büyüklüğü her adımda ne kadar söndüğünü ([[damping-ratio|sönüm oranını]]) verir. Üstelik özdeğerler taban değişiminden etkilenmez: ağın gizli nöronları u ve \(\dot u\) olmak zorunda değildir, herhangi bir karışımları olabilir; özdeğerler yine aynıdır.`,
@@ -226,8 +230,8 @@ const S: Record<string, Section> = {
         en: R`[[lstm|LSTM]] (Hochreiter and Schmidhuber 1997) runs a [[cell-state|cell state]] \(c_t\) beside the hidden state like an express <b>conveyor belt / highway</b>. Rather than multiplying by a matrix every step, the cell state updates by <b>addition</b>, controlled by [[gate|gates]] (\(\odot\) is element-wise multiplication) and a candidate update \(g_t\) (from \(\tanh\)). Gates are numbers in (0, 1) from a [[sigmoid|sigmoid]], acting like valves: forget gate \(f\), input gate \(i\), and output gate \(o\).`,
       },
       {
-        tr: R`Doğrudan hücre yolunda her bileşen yalnızca unutma kapısıyla çarpılır (kapılar sabitken türev \(\operatorname{diag}(f_t)\); tam gradyan \(h_{t-1}\) üzerinden kapılara ve \(g_t\)'ye giden yolları da ekler). Bu yolda 100 adım sonra \(0{,}9^{100} \approx \%0{,}003\) iken \(0{,}99^{100} \approx \%37\) kalır. İlk LSTM'de unutma kapısı yoktu; Gers, Schmidhuber ve Cummins 1999–2000'de ekledi. Eğitimde unutma kapısının biasını 0 yerine 1 ile başlatırız, çünkü \(\sigma(0)=0{,}50\) iken \(\sigma(1)\approx 0{,}73\)'tür — böylece kapılar başlangıçtan itibaren açık durur ve gradyan geriye akabilir.`,
-        en: R`Along the direct cell path each component is multiplied only by its forget gate (derivative \(\operatorname{diag}(f_t)\) with gates fixed; the full gradient also sums paths through \(h_{t-1}\) into the gates and \(g_t\)). Over 100 steps \(0.9^{100} \approx 0.003\%\) whereas \(0.99^{100} \approx 37\%\). The original LSTM had no forget gate (added by Gers, Schmidhuber and Cummins in 1999–2000). We initialize the forget-gate bias to 1 instead of 0 because \(\sigma(1) \approx 0.73\) vs \(\sigma(0) = 0.50\), keeping memory open from epoch 1 so gradients flow back.`,
+        tr: R`Doğrudan hücre yolunda her bileşen yalnızca unutma kapısıyla çarpılır (tam Jacobian türetmesi <a href="#matematik/rm-lstm" data-go="math:rm-lstm">Matematik</a> sekmesinde). Bu otoyolda 100 adım sonra \(0{,}9^{100} \approx \%0{,}003\) iken \(0{,}99^{100} \approx \%37\) kalır. İlk LSTM'de unutma kapısı yoktu; Gers, Schmidhuber ve Cummins 1999–2000'de ekledi. Eğitimde unutma kapısının biasını 0 yerine 1 ile başlatırız, çünkü \(\sigma(0)=0{,}50\) iken \(\sigma(1)\approx 0{,}73\)'tür — böylece kapılar başlangıçtan itibaren açık durur ve gradyan geriye akabilir.`,
+        en: R`Along the direct cell highway each component is multiplied only by its forget gate (full Jacobian derivation on the <a href="#matematik/rm-lstm" data-go="math:rm-lstm">Math</a> tab). Over 100 steps \(0.9^{100} \approx 0.003\%\) whereas \(0.99^{100} \approx 37\%\). The original LSTM had no forget gate (added by Gers, Schmidhuber and Cummins in 1999–2000). We initialize the forget-gate bias to 1 instead of 0 because \(\sigma(1) \approx 0.73\) vs \(\sigma(0) = 0.50\), keeping memory open from epoch 1 so gradients flow back.`,
       },
       {
         tr: R`[[gru|<b>GRU</b>]] (Cho ve arkadaşları 2014), aynı kapı fikrini daha sade kurar: ayrı bir hücre durumu \(c_t\) yoktur, iki kapı yeter — sıfırlama kapısı \(r_t\) yeni adayı (\(n_t\)) kurarken geçmişten ne kadar yararlanılacağını seçer, güncelleme kapısı \(z_t\) ise eski bellekle yeni aday arasında doğrudan karışım yapar: \(h_t = (1 - z_t)\odot n_t + z_t\odot h_{t-1}\) (\(z_t \approx 1\) iken bellek olduğu gibi taşınır). Daha az parametresi vardır ve çoğu görevde LSTM ile yarışır.`,
@@ -284,6 +288,10 @@ const RECAP = {
   a: {
     tr: R`(1) Üç sigmoid kapısı ve bir tanh aday güncellemesi: \(4 \cdot 16 \cdot (1 + 16 + 2) = 1216\). Çıkış katmanıyla 1233. (2) Doğrudan hücre yolunda \(0{,}99^{100} \approx 0{,}37\). (3) \(T' = T/\sqrt{1 - 0{,}19} = T/0{,}9\) ile %11,1 uzar. (4) Bu bir dışkestirimdir: eğitimde hiç görmediği 0,8 g genliğinde doğrusal olmayan aktivasyonlar eğitim aralığı dışına taşar ve doğrusal binada GRU'nun NRMSE'si 0,030'dan 0,19'a fırlar (üstelik bu hata artışı, aktivasyonlar şiddetli doymaya ulaşmasa bile görülebilir).`,
     en: R`(1) Three sigmoid gates and one tanh candidate update give \(4 \cdot 16 \cdot (1 + 16 + 2) = 1216\). With the output layer, 1233. (2) On the direct cell path \(0.99^{100} \approx 0.37\). (3) \(T' = T/\sqrt{1 - 0.19} = T/0.9\), or 11.1% longer. (4) This is extrapolation: at 0.8 g, well outside its 0.4 g training range, the GRU's nonlinear activations behave unpredictably and its NRMSE on the linear building jumps from 0.030 to 0.19 (even without extreme saturation).`,
+  },
+  limits: {
+    tr: R`<b>RNN'lerin iki temel sınırı (neden Bölüm 7'de Dikkat ve Bölüm 8'de Transformer doğdu?):</b> (1) <b>Sıralı işlem darboğazı:</b> \(h_t\)'yi hesaplamak için \(h_{t-1}\)'in bitmesi beklenmek zorundadır; bu yüzden binlerce adımlık bir kayıt ya da metin GPU üzerinde zaman ekseninde paralelleştirilemez. (2) <b>Sabit boyutlu darboğaz vektörü:</b> Bütün geçmiş — ne kadar uzun olursa olsun — tek bir sabit boyutlu \(h_t\) (veya \(c_t\)) vektörüne sıkıştırılır; uzak adımlar arasında doğrudan kestirme bağlantı yoktur. Bölüm 7'deki <b>Dikkat (Attention)</b> mekanizması her konumun geçmişteki her konuma tek adımda, paralel olarak bakmasını sağlayarak bu iki sınırı birden aşacaktır.`,
+    en: R`<b>Two fundamental limits of RNNs (why Attention in ch. 7 and Transformers in ch. 8 emerged):</b> (1) <b>Sequential bottleneck:</b> computing \(h_t\) must wait for \(h_{t-1}\), so long records or documents cannot be parallelized across time on a GPU. (2) <b>Fixed-size vector bottleneck:</b> the entire past — however long — must squeeze through one fixed-width \(h_t\) (or \(c_t\)) vector with no direct shortcut to distant positions. Chapter 7's <b>Attention</b> breaks both limits by letting every position look directly at every other position in parallel.`,
   },
   next: {
     tr: R`<b>Sıradaki adım ne?</b> Deprem kayıtları zaten hazır sayılardan oluşan dizilerdi. Peki sıra <b>metin</b> olduğunda — bir yönetmelik maddesi, teknik şartname ya da kullanıcı sorusu — ağ harfleri ve kelimeleri nasıl sayılara çevirir? Bölüm 6'daki [[token|tokenleştirme]] ve [[embedding|gömme vektörleri]], dili sinir ağlarının okuyabileceği bir geometriye dönüştürür.`,
@@ -372,6 +380,54 @@ function build(): void {
       paragraphs.push(html("p", {}, p));
       const f = formulas[i];
       if (f) paragraphs.push(formula(typeof f === "string" ? f : T(f)));
+      if (id === "r-lstm" && i === 2) {
+        paragraphs.push(
+          h(
+            "div",
+            { class: "yo-table-wrap" },
+            h(
+              "table",
+              { class: "yo-table yo-compare" },
+              h(
+                "thead",
+                {},
+                h(
+                  "tr",
+                  {},
+                  h("th", { scope: "col", text: T({ tr: "Özellik", en: "Property" }) }),
+                  h("th", { scope: "col", text: "LSTM" }),
+                  h("th", { scope: "col", text: "GRU" }),
+                ),
+              ),
+              h(
+                "tbody",
+                {},
+                h(
+                  "tr",
+                  {},
+                  h("th", { scope: "row", text: T({ tr: "Kapı sayısı", en: "Gates" }) }),
+                  h("td", { text: T({ tr: "3 kapı (f, i, o) + aday g", en: "3 gates (f, i, o) + candidate g" }) }),
+                  h("td", { text: T({ tr: "2 kapı (r, z) + aday n", en: "2 gates (r, z) + candidate n" }) }),
+                ),
+                h(
+                  "tr",
+                  {},
+                  h("th", { scope: "row", text: T({ tr: "Bellek durumu", en: "Memory state" }) }),
+                  h("td", { text: T({ tr: "İki ayrı vektör: cₜ (uzun) ve hₜ (çıktı)", en: "Two vectors: cₜ (long) & hₜ (output)" }) }),
+                  h("td", { text: T({ tr: "Tek birleşik vektör: yalnızca hₜ", en: "One unified vector: hₜ only" }) }),
+                ),
+                h(
+                  "tr",
+                  {},
+                  h("th", { scope: "row", text: T({ tr: "Parametre / Akan bina (H=32)", en: "Params / Yielding (H=32)" }) }),
+                  h("td", { text: T({ tr: "4.513 param · NRMSE 0,11", en: "4,513 params · NRMSE 0.11" }) }),
+                  h("td", { text: T({ tr: "3.393 param (−%25) · NRMSE 0,074", en: "3,393 params (−25%) · NRMSE 0.074" }) }),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
     });
     paragraphs.push(html("div", { class: "in-model" }, s.model));
     return sectionCard(id, k + 1, s.h, paragraphs, demo(), MATH_LINKS[id] ?? null);
@@ -384,6 +440,7 @@ function build(): void {
       { class: "t-intro-text" },
       h("h2", { text: T(RECAP.h) }),
       html("p", {}, RECAP.p),
+      html("div", { class: "in-model" }, RECAP.limits),
       html("p", {}, RECAP.q),
       h("details", { class: "t-answers" }, h("summary", { text: T({ tr: "Cevaplar", en: "Answers" }) }), html("p", {}, RECAP.a)),
       html("p", {}, RECAP.next),
@@ -412,7 +469,7 @@ function build(): void {
       nextChapterCard(),
     ),
   );
-  panel.replaceChildren(intro, schematicCard(), ...sections, recap);
+  panel.replaceChildren(intro, sections[0], sections[1], schematicCard(), ...sections.slice(2), recap);
   built = true;
 }
 

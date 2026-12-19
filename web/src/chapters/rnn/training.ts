@@ -192,6 +192,16 @@ function controls(): HTMLElement {
     disabled: lock || !trainer?.epoch,
   }) as HTMLButtonElement;
   again.addEventListener("click", () => reset());
+  const primarySliders = [sliders[0], sliders[1], sliders[2], sliders[4]];
+  const advancedSliders = [sliders[3], sliders[5], sliders[6], sliders[7]];
+  const advanced = h(
+    "details",
+    { class: "rq-advanced", id: "rt-advanced" },
+    h("summary", {
+      text: T({ tr: "İleri ayarlar (η, kırpma, BPTT penceresi, kayıt)", en: "Advanced settings (η, clipping, BPTT window, records)" }),
+    }),
+    h("div", { class: "rq-advanced-body" }, ...advancedSliders),
+  );
   return h(
     "div",
     { class: "card rq-controls" },
@@ -222,7 +232,8 @@ function controls(): HTMLElement {
       },
       lock,
     ),
-    ...sliders,
+    ...primarySliders,
+    advanced,
     h("p", { class: "sub", id: "rt-estimate" }),
     h("div", { class: "rq-buttons" }, start, again),
   );
