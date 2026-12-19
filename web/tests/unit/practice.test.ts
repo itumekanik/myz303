@@ -17,6 +17,7 @@ import { MODEL_ORDER, weightsOf, type AttentionFile } from "../../src/engines/at
 import { corpusData } from "../../src/engines/attention/sentences.ts";
 import type { Weights } from "../../src/engines/attention/model.ts";
 import { buildPractice as buildTfPractice, type TfLab } from "../../src/chapters/transformer/questions.ts";
+import { buildGptPractice } from "../../src/chapters/gpt/questions.ts";
 import { gptOf, vitOf, type TransformerFile } from "../../src/engines/transformer/data.ts";
 import { corpusOf, modelOf, type CorpusFile, type ModelsFile } from "../../src/engines/text/corpus.ts";
 import { unitRows, wordBranches } from "../../src/engines/text/space.ts";
@@ -189,20 +190,14 @@ const BANKS = [
   {
     name: "transformer",
     sections: buildTfPractice(tfLab),
-    count: 36,
-    theory: [
-      "gt-block",
-      "gt-next",
-      "gt-measure",
-      "gt-tokens",
-      "gt-write",
-      "gt-facts",
-      "gt-layers",
-      "gt-family",
-      "gt-pretrain",
-      "gt-vit",
-      undefined,
-    ],
+    count: 21,
+    theory: ["gt-family", "gt-block", "gt-next", "gt-tokens", "gt-measure", "gt-pretrain", "gt-vit", undefined],
+  },
+  {
+    name: "gpt",
+    sections: buildGptPractice(() => tfLab().then((x) => x.gpt)),
+    count: 25,
+    theory: ["gp-surgery", "gp-causal", "gp-studio", "gp-kvcache", "gp-inference", "gp-lifecycle", undefined],
   },
 ];
 const questions = BANKS.flatMap((b) => b.sections.flatMap((s) => s.questions));

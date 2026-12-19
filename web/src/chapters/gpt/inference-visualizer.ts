@@ -97,14 +97,15 @@ function renderStageMathBody(
   const rowsLimit = expanded ? d : 6;
 
   if (stage === 0) {
-    // 1. Token Embedding × √d + Positional Code
+    // 1. Token Embedding (+ optional √d scaling) + Positional Code
+    const hasScale = Math.abs(det.scaleEmbed - 1) > 1e-6;
     const rows = Array.from({ length: rowsLimit }, (_, k) =>
       h(
         "tr",
         {},
         h("th", { scope: "row", class: "eb-mono", text: `d${k}` }),
         h("td", { class: "eb-mono", text: snf(lastRow.embed[k], 3) }),
-        h("td", { class: "eb-mono", text: snf(lastRow.embed[k] * det.scaleEmbed, 3) }),
+        hasScale ? h("td", { class: "eb-mono", text: snf(lastRow.embed[k] * det.scaleEmbed, 3) }) : null,
         h("td", { class: "eb-mono", text: snf(lastRow.posVec[k], 3) }),
         h("td", { class: "eb-mono gp-math-res", text: snf(lastRow.inputVec[k], 3) }),
       ),
@@ -114,14 +115,21 @@ function renderStageMathBody(
       { class: "gp-math-body" },
       h("code", {
         class: "gp-math-formula",
-        text: `x₀["${lastRow.token}", pos=${lastRow.pos}] = E[#${lastRow.id}] · √${d} + P[${lastRow.pos}]   (√${d} = ${nf(det.scaleEmbed, 0)}, ‖x₀‖ = ${nf(tr.stages[0].norm, 2)})`,
+        text: hasScale
+          ? `x₀["${lastRow.token}", pos=${lastRow.pos}] = E[#${lastRow.id}] · √${d} + P[${lastRow.pos}]   (‖x₀‖ = ${nf(tr.stages[0].norm, 2)})`
+          : `x₀["${lastRow.token}", pos=${lastRow.pos}] = E[#${lastRow.id}] + P[${lastRow.pos}]   (‖x₀‖ = ${nf(tr.stages[0].norm, 2)})`,
       }),
       h("p", {
         class: "gp-math-explain",
-        text: T({
-          tr: `Son girdi token'ı "${lastRow.token}" (sözlük kimliği #${lastRow.id}) için E tablosundan 16 sayılık satır okunur, √16 = 4 ile ölçeklenir ve konum ${lastRow.pos}'nin konum vektörü P[${lastRow.pos}] eklenir.`,
-          en: `For the last input token "${lastRow.token}" (vocab ID #${lastRow.id}), its 16-number row is looked up in E, scaled by √16 = 4, and added to position ${lastRow.pos}'s vector P[${lastRow.pos}].`,
-        }),
+        text: hasScale
+          ? T({
+              tr: `Son girdi token'ı "${lastRow.token}" (sözlük kimliği #${lastRow.id}) için E tablosundan 16 sayılık satır okunur, √${d} ile ölçeklenir ve konum ${lastRow.pos}'nin konum vektörü P[${lastRow.pos}] eklenir.`,
+              en: `For the last input token "${lastRow.token}" (vocab ID #${lastRow.id}), its 16-number row is looked up in E, scaled by √${d}, and added to position ${lastRow.pos}'s vector P[${lastRow.pos}].`,
+            })
+          : T({
+              tr: `Son girdi token'ı "${lastRow.token}" (sözlük kimliği #${lastRow.id}) için E tablosundan 16 sayılık satır okunur ve öğrenilen konum vektörü P[${lastRow.pos}] doğrudan toplanır (öğrenilen konumda GPT-2 gibi ölçek = 1 kullanılır; sabit sinüs konumunda ise E·√d uygulanır).`,
+              en: `For the last input token "${lastRow.token}" (vocab ID #${lastRow.id}), its 16-number row in E is added directly to learned position vector P[${lastRow.pos}] (learned positions use scale = 1 like GPT-2; fixed sinusoids scale by √d).`,
+            }),
       }),
       h(
         "div",
@@ -137,7 +145,7 @@ function renderStageMathBody(
               {},
               h("th", { scope: "col", text: T({ tr: "Bileşen", en: "Dim" }) }),
               h("th", { scope: "col", text: `E["${lastRow.token}"]` }),
-              h("th", { scope: "col", text: `× √${d}` }),
+              hasScale ? h("th", { scope: "col", text: `× √${d}` }) : null,
               h("th", { scope: "col", text: `+ P[${lastRow.pos}]` }),
               h("th", { scope: "col", text: "= x₀" }),
             ),
@@ -149,7 +157,7 @@ function renderStageMathBody(
         ? h("p", {
             class: "at-toy-msub",
             text: T({
-              tr: "İlk 6 bileşen gösteriliyor — tüm 16 bileşen için ⤢ Ayrıntılı açılım (Pop-up) düğmesine tıklayın.",
+              tr: "İlk 6 bileşen gösteriliyor — tüm 16 bileşen için ⤢ Ayrıntılı hesap (Açılır pencere) düğmesine tıklayın.",
               en: "Showing first 6 of 16 dimensions — click ⤢ Detailed math (Pop-up) to inspect all 16.",
             }),
           })
@@ -414,6 +422,8 @@ interface LangInfState {
   topK: number;
   topP: number;
   sampleSeed: number;
+  embOpen: boolean;
+  tableOpen: boolean;
 }
 
 const MAX_GEN_TOKENS = 11;
@@ -425,11 +435,13 @@ function makeInitialState(lang: InferenceLang): LangInfState {
   return {
     starter,
     allIds: [0, sid],
-    stage: 5, // Land on Final LN → W_U initially so full 2D path + next-token bullseye is immediately visible
+    stage: 1, // Enter cleanly at Block 1 Attention so students step forward layer-by-layer
     temperature: 0.8,
     topK: 6,
     topP: 0.95,
     sampleSeed: 1,
+    embOpen: false,
+    tableOpen: false,
   };
 }
 
@@ -1067,9 +1079,43 @@ export function gptInferenceVisualizer(): HTMLElement {
   });
   const netHost = h("div", { class: "gp-inf-panel" });
   const spaceHost = h("div", { class: "gp-inf-panel" });
+  const pcaHint = h(
+    "p",
+    { class: "sub", id: "gp-inf-pca-hint" },
+    h("strong", { text: T({ tr: "2B PCA haritası nasıl okunur? ", en: "How to read the 2D PCA map: " }) }),
+    T({
+      tr: "Modelin gerçek vektörleri 16 boyutludur; PCA en yüksek varyansı taşıyan iki dik ekseni (PC1, PC2) seçip ekrana yansıtır. İki nokta 2B'de yakın görünse de gerçek benzerlik ve logit her zaman 16 boyutta (cos₁₆ ve h · E) hesaplanır.",
+      en: "The model's true vectors live in 16 dimensions; PCA picks the two orthogonal axes (PC1, PC2) capturing the most variance to project onto screen. True similarity and logits are always computed in full 16D (cos₁₆ and h · E).",
+    }),
+  );
+  const top3Strip = h("div", { class: "eb-tools", id: "gp-inf-top3" });
   const mathCard = h("div", { class: "gp-math-card", id: "gp-inf-math-card" });
   const embedHost = h("div", { class: "gp-inf-embeds", id: "gp-inf-embeds" });
+  const embedDetails = h(
+    "details",
+    { class: "tc-reference", id: "gp-inf-emb-details", open: st.embOpen },
+    h("summary", {
+      text: T({
+        tr: "16 boyutlu gömme (E, P) ve artık akış (h) vektör şeritlerini aç",
+        en: "Expand 16D embedding (E, P) and residual-stream (h) strips",
+      }),
+    }),
+    embedHost,
+  ) as HTMLDetailsElement;
+  embedDetails.addEventListener("toggle", () => (st.embOpen = embedDetails.open));
   const tableHost = h("div", { class: "yo-table-wrap gp-inf-twrap" });
+  const tableDetails = h(
+    "details",
+    { class: "tc-reference", id: "gp-inf-table-details", open: st.tableOpen },
+    h("summary", {
+      text: T({
+        tr: "Tüm Logit → z/T → Softmax aday tablosunu aç (ilk 6 aday)",
+        en: "Expand full Logit → z/T → Softmax candidate table (top 6)",
+      }),
+    }),
+    tableHost,
+  ) as HTMLDetailsElement;
+  tableDetails.addEventListener("toggle", () => (st.tableOpen = tableDetails.open));
   const noteHost = h("div", { class: "gp-inf-note", "aria-live": "polite" });
 
   // Clean native <dialog> pop-up for projecting full per-step formulas & all 16D numbers
@@ -1161,7 +1207,7 @@ export function gptInferenceVisualizer(): HTMLElement {
   const resetBtn = button(T({ tr: "Sıfırla", en: "Reset" }), () => {
     stopLoop();
     st.allIds = starterIdsFor(model, st.starter);
-    st.stage = 5;
+    st.stage = 1;
     st.sampleSeed = 1;
     draw();
   });
@@ -1237,9 +1283,12 @@ export function gptInferenceVisualizer(): HTMLElement {
     ioBanner,
     stepBar,
     h("div", { class: "gp-inf-stage" }, netHost, spaceHost),
+    pcaHint,
+    top3Strip,
+    noteHost,
     mathCard,
-    embedHost,
-    h("div", { class: "gp-inf-bottom" }, tableHost, noteHost),
+    embedDetails,
+    tableDetails,
     dialog,
   );
 
@@ -1344,7 +1393,7 @@ export function gptInferenceVisualizer(): HTMLElement {
           stopLoop();
           st.starter = tok;
           st.allIds = starterIdsFor(model, tok);
-          st.stage = 5;
+          st.stage = 1;
           st.sampleSeed = 1;
           draw();
         });
@@ -1616,7 +1665,17 @@ export function gptInferenceVisualizer(): HTMLElement {
 
     embedHost.replaceChildren(promptEmbPanel, morphPanel);
 
-    // 3. Render live z → z/T → Softmax(z/T) candidate table (Top 6)
+    // 3. Compact Top-3 probability summary + collapsible full Top-6 table
+    const top3 = tr.candidates.slice(0, 3);
+    top3Strip.replaceChildren(
+      h("span", { class: "eb-toy-sents-lbl", text: T({ tr: "En olası 3 aday:", en: "Top-3 candidates:" }) }),
+      ...top3.map((c) =>
+        h("span", {
+          class: `gp-mini-cand ${c.id === sampled.id ? "is-right" : ""}`,
+          text: `${c.id === sampled.id ? "★ " : ""}${c.token} · ${pct(c.prob, 1)}`,
+        }),
+      ),
+    );
     const top6 = tr.candidates.slice(0, 6);
     const greedy = st.temperature <= 1e-6;
     tableHost.replaceChildren(

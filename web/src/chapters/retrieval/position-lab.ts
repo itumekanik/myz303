@@ -12,7 +12,6 @@ const orders = [sample, { ...sample, sentences: [...sample.sentences].reverse() 
 const question = CASES[0].question;
 const evidence = sample.sentences[0];
 const state = {
-  open: false,
   guesses: ["", ""],
   runs: [] as FinishRun[],
   first: 0,
@@ -43,15 +42,17 @@ export function positionLab(): HTMLElement {
     return choice;
   });
   const panel = h(
-    "details",
-    { class: "rag-evidence-review", id: "rr-position-lab", "data-expand-on-jump": "true" },
-    h("summary", {
+    "section",
+    { class: "card eb-card eb-rows", id: "rr-position-lab", "aria-labelledby": "rr-position-title" },
+    h("h3", {
+      id: "rr-position-title",
       text: T({
-        tr: "Cümleler yer değiştirirse kanıtı izleyebilir misiniz?",
-        en: "Can you track the evidence when sentences swap places?",
+        tr: "Konum duyarlılığı: cümleler yer değiştirirse kanıtı izleyebilir misiniz?",
+        en: "Position bias: can you track the evidence when sentences swap places?",
       }),
     }),
     h("p", {
+      class: "sub",
       text: T({
         tr: "Burada cümlelerin sırası ters çevrilirken kimlikler yeni konuma göre (P1.1, P1.2) yeniden atanır. İki dizilişte de “K-17 ikinci okumada 18 mm yer değiştirdi” iddiasını destekleyen cümleyi seçin; GPT’ye aynı soruyu iki kez sorup kanıtı takip edip edemediğini göreceğiz.",
         en: "Here the sentences reverse order and IDs (P1.1, P1.2) are reassigned by position. In both orders, pick the sentence supporting “K-17 moved 18 mm at the second reading”; we will ask GPT twice to see whether it still tracks the evidence.",
@@ -78,13 +79,9 @@ export function positionLab(): HTMLElement {
         ),
       ),
     ),
-    run,
+    h("div", { class: "eb-tools" }, run),
     feedback,
-  ) as HTMLDetailsElement;
-  panel.open = state.open;
-  panel.addEventListener("toggle", () => {
-    if (panel.isConnected) state.open = panel.open;
-  });
+  );
 
   function render() {
     if (state.runs.length !== 2) return;

@@ -22,7 +22,7 @@ import {
 import { h } from "../../shared/core.js";
 import { doublePress } from "../../shared/ui.ts";
 import { sourceAnswerCheckView } from "../../shared/source-answer-check.ts";
-import { int, nf, T } from "./page.ts";
+import { int, nf, T } from "./lab.ts";
 
 const secondPress = doublePress();
 
@@ -509,10 +509,11 @@ export function evidenceFirstAssessmentCard(base: Gpt, view: EvidenceFirstView, 
       render();
     }
   }
-  const linked = location.hash === "#sohbet/" + answerCheckId;
+  const linked = location.hash === "#deneme/" + answerCheckId || location.hash === "#sohbet/" + answerCheckId;
   if (linked && !view.checkLinkSeen) {
     view.open = true;
     view.caseId ??= answerCheckExamples[0].id;
+    if (!view.file && !view.loadError) void load();
   }
   view.checkLinkSeen = linked;
   const file = view.file;

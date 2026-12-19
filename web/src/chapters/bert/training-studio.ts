@@ -594,7 +594,26 @@ function build(): void {
                 "td",
                 { class: "gp-prefix-cell" },
                 h("span", { text: `${cs.leftTokens.join(" ")} ` }),
-                h("strong", { class: "bt-inline-mask", text: "[MASK]" }),
+                h("strong", {
+                  class:
+                    cs.corruptionKind === "random"
+                      ? "bt-inline-mask bt-inline-rand"
+                      : cs.corruptionKind === "keep"
+                        ? "bt-inline-mask bt-inline-keep"
+                        : "bt-inline-mask",
+                  title:
+                    cs.corruptionKind === "random"
+                      ? T({ tr: "80/10/10 kuralı: %10 rastgele bozulan konum", en: "80/10/10 rule: 10% random replacement" })
+                      : cs.corruptionKind === "keep"
+                        ? T({ tr: "80/10/10 kuralı: %10 değiştirilmeden kalan konum", en: "80/10/10 rule: 10% kept unchanged" })
+                        : T({ tr: "%80 [MASK] ile gizlenen konum", en: "80% replaced with [MASK]" }),
+                  text:
+                    cs.corruptionKind === "random"
+                      ? T({ tr: `[rastgele: ${cs.shownToken}]`, en: `[rand: ${cs.shownToken}]` })
+                      : cs.corruptionKind === "keep"
+                        ? T({ tr: `[aynı: ${cs.shownToken}]`, en: `[keep: ${cs.shownToken}]` })
+                        : cs.shownToken,
+                }),
                 h("span", { class: "bt-inline-right", text: ` ${cs.rightTokens.join(" ")}` }),
               ),
               h("td", {}, h("span", { class: `tf-tok ${cs.rank === 1 ? "gp-tok-hit" : "gp-tok-target"}`, text: cs.targetToken })),
@@ -1049,6 +1068,13 @@ function build(): void {
       text: T({
         tr: "3 hızlı deney: (1) 🔬 Ağır çekim (6 faz) ile tek bir MLM adımında turuncu gradyanların sol ve sağ bağlama yayılışını izleyin. (2) ▶ Canlı eğit'e basıp 1. ve 2. satırlardaki aynı sol önekli cümlelerin nasıl ayrıştığını görün. (3) Altta “Sağ bağlamı kapat!” düğmesiyle çift yönlü gücün etkisini bizzat ölçün.",
         en: "3 quick experiments: (1) Press 🔬 Slow-mo (6 phases) to trace one MLM step across the network. (2) Click ▶ Train live to watch Rows 1 & 2 (identical left prefix!) separate cleanly. (3) Click “Hide right context!” below to measure bidirectional gain live.",
+      }),
+    }),
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Mimari notu: Orijinal 2018 BERT Post-LN, iki segment ve 4d FFN kullanır; bu canlı mini-BERT stüdyosu hızlı ve kararlı yakınsama için Pre-LN, tek segment ve 2d FFN kullanır. 80/10/10 seçiliyken 2. tabloda gerçekten [MASK], [rastgele: …] ve [aynı: …] bozmaları aynı canlı ağırlıklarla puanlanır.",
+        en: "Architecture note: original 2018 BERT uses Post-LN, two segments and a 4d FFN; this live mini-BERT studio uses Pre-LN, single segments and a 2d FFN for fast, stable convergence. With 80/10/10 active, Table 2 scores genuine [MASK], [rand: …] and [keep: …] corruptions live.",
       }),
     }),
     h("div", { class: "eb-tools gp-transport" }, playBtn, stepBtn, slowBtn, resetBtn),

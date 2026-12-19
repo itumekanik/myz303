@@ -1,6 +1,6 @@
 import { h } from "../../shared/core.js";
 import type { AssessmentCase, AssessmentModel, AssessmentOutcome, ChatAssessment } from "../../engines/transformer/chat.ts";
-import { int, T } from "./page.ts";
+import { int, T } from "./lab.ts";
 
 export interface AssessmentView {
   open: boolean;

@@ -30,7 +30,7 @@ import {
   topK,
   withLab,
   type Lab,
-} from "./page.ts";
+} from "./lab.ts";
 import { routePilot, writingDraftLink } from "./route-task.ts";
 
 /** A written token: its number, its probability under the model (temperature 1), and the candidates it was drawn from. */

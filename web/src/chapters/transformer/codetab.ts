@@ -16,7 +16,7 @@ import { h } from "../../shared/core.js";
 import { loadCorpusFile } from "../../engines/text/corpus.ts";
 import { corpusArchive } from "../embeddings/zip.ts";
 import { npzOf } from "./npz.ts";
-import { gptLab, int, nf, T } from "./page.ts";
+import { gptLab, int, nf, T } from "./lab.ts";
 
 const R = String.raw;
 const F = "Transformer_Corpus.py";
@@ -546,7 +546,7 @@ const CODE = [
           },
         },
       },
-      { links: [{ tab: "theory", section: "gt-intro" }, { tab: "generate" }] },
+      { links: [{ tab: "theory", section: "gt-intro" }, { tab: "inside" }] },
     ],
   },
   {
@@ -602,7 +602,7 @@ const CODE = [
           en: R`Week 12's Python corner is dictionaries: this file uses them in two more ways. The model's forward pass can take a <code>keep</code> dictionary and puts the attention maps into it (<code>keep.setdefault("maps", []).append(A)</code>): a way to collect what happens inside without changing what the function returns. In fine-tuning the step size is chosen from a dictionary: <code>{"probe": 3e-3, "finetune": 3e-4, "scratch": 1e-3}[mode]</code>.`,
         },
       },
-      { links: [{ tab: "train" }] },
+      { links: [{ tab: "inside" }] },
     ],
   },
   {
@@ -861,7 +861,12 @@ const CODE = [
           en: R`The page's model keeps its numbers in 8 bits; its test loss is still 3.765. All the outputs below were made with this model: the same as on the page.`,
         },
       },
-      { links: [{ tab: "train" }, { tab: "math", section: "gm-train" }] },
+      {
+        links: [
+          { tab: "math", section: "gm-train" },
+          { tab: "theory", section: "gt-pretrain" },
+        ],
+      },
     ],
   },
   {
@@ -924,7 +929,7 @@ const CODE = [
           en: R`Every token's probability and its surprise in bits (−log₂ p), under the GPT and under the trigram counting model. The most expensive is the text's first token “K” (14.6 bits): anything can start a document. “▁düşey” and “▁teme” are expensive too, but after “▁teme” the “le” gets 89.5%. On most tokens the two models are close; on “▁yük” the trigram model is surer (30.7% against 1.9%): in the training text it counted “▁yük” often after “lar ▁düşey”. The GPT's lead shows on the whole test text (below).`,
         },
       },
-      { links: [{ tab: "generate" }, { tab: "theory", section: "gt-write" }, { tab: "math", section: "gm-sample" }] },
+      { links: [{ tab: "math", section: "gm-sample" }, { tab: "inside" }] },
     ],
   },
   {
@@ -951,7 +956,12 @@ const CODE = [
           en: R`Frequency alone gives 3.074, the bigram 2.051, the trigram 1.869 and GPT 1.723 bits per character. They all score the same test targets and reset their input context at the same window boundaries. Counting uses at most two input tokens and GPT at most 128. When comparing tokenizers, divide the total loss by the number of test characters.`,
         },
       },
-      { links: [{ tab: "theory", section: "gt-measure" }, { tab: "generate" }] },
+      {
+        links: [
+          { tab: "theory", section: "gt-measure" },
+          { tab: "math", section: "gm-loss" },
+        ],
+      },
     ],
   },
   {
@@ -995,7 +1005,7 @@ const CODE = [
           en: R`The same table as in the Layers tab. Block 1 · head 4 gives 60% of its weight to the token before; the heads of the later blocks look 12 to 24 tokens back on average. The “spread evenly” row is a head that shares its weight evenly: no head gives [DOC] clearly more. The last line is the copy test: when a run of random tokens is written twice, the loss on the second copy does not fall; this model did not learn to copy.`,
         },
       },
-      { links: [{ tab: "layers" }, { tab: "theory", section: "gt-layers" }] },
+      { links: [{ tab: "inside" }, { tab: "theory", section: "gt-block" }] },
     ],
   },
   {
@@ -1032,7 +1042,7 @@ const CODE = [
           en: R`The two-layer toy hardly rises above 25% until step 900 (chance is 4%), then jumps to 91% within 300 steps. The one-layer model stays around 30% for 1,500 steps. A head of the first layer writes the symbol before into every place; with it, a head of the second layer finds the current symbol's earlier occurrence and takes what came after it: two steps, two layers. The Training tab trains the same toy on the page.`,
         },
       },
-      { links: [{ tab: "train" }, { tab: "theory", section: "gt-layers" }] },
+      { links: [{ tab: "theory", section: "gt-block" }, { tab: "inside" }] },
     ],
   },
   {
@@ -1110,7 +1120,12 @@ const CODE = [
           en: R`<code>web/tools/chat_curriculum.json</code> contains the question-answer pairs and their splits. The packaged model is evaluated in two tests. Answering a reworded question about a taught concept and answering a question about an unseen concept are separate skills. Try both in Chat with the archive model. <code>web/tools/train_civil.py</code> starts from the same base weights for civil engineering. It combines definitions from <code>civil_curriculum.tsv</code> and course questions. Prompts in <code>civil_eval.json</code> are development probes excluded from training and validation.`,
         },
       },
-      { links: [{ tab: "theory", section: "gt-pretrain" }, { tab: "train", section: "tw-chat-training" }, { tab: "chat" }] },
+      {
+        links: [
+          { tab: "theory", section: "gt-pretrain" },
+          { tab: "theory", section: "gt-family" },
+        ],
+      },
     ],
   },
   {

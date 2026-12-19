@@ -56,8 +56,9 @@ function inspectAnswer(question: string, resolution: PointerResolution): HTMLEle
           text: T({ tr: "Kaynakta bir kelimeyi değiştir", en: "Change one word in the source" }),
         }),
         h("a", {
-          href: "transformer.html#sohbet/tc-answer-check",
-          text: T({ tr: "Sohbet’te hatalı örnekleri karşılaştır", en: "Compare failure cases in Chat" }),
+          href: "#deneme/tc-answer-check",
+          "data-go": "play:tc-answer-check",
+          text: T({ tr: "Kanıt kayıtlarında hatalı örnekleri karşılaştır", en: "Compare failure cases in Evidence Benchmarks" }),
         }),
       ),
     ),

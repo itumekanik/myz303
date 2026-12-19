@@ -1,13 +1,36 @@
-<!-- Theory: theory.ts builds the animated architecture-surgery and GPT training progression sections -->
+<!-- Theory: theory.ts builds the animated architecture-surgery, 2D inference space, and GPT training sections -->
 <section class="panel" id="panel-theory" role="tabpanel" aria-labelledby="tab-theory">
   <p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p>
 </section>
 
-<!-- Training: training-studio.ts runs a real Float64 mini-GPT live with whole-network collective state X-ray -->
+<!-- Training: training-studio.ts runs a real Float64 mini-GPT live, plus collapsible 1.07M archive & SFT training -->
 <section class="panel" id="panel-train" role="tabpanel" aria-labelledby="tab-train" hidden>
   <div id="gp-studio">
     <div id="gp-studio-app"><p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p></div>
   </div>
+  <details class="card eb-card" id="gp-archive-details" data-expand-on-jump="true" style="margin-top: 1.25rem">
+    <summary data-i18n data-en="1.07M GPT archive training (4,000 steps), SFT loss masking &amp; 2-layer induction-head toy">
+      1,07M GPT arşiv eğitimi (4.000 adım), SFT kayıp maskelemesi ve 2 katmanlı tümevarım kafası oyuncağı
+    </summary>
+    <div id="tw-root" style="margin-top: 1rem">
+      <p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p>
+    </div>
+  </details>
+</section>
+
+<!-- Generate: transformer/generate.ts lets the 1.07M GPT write on, find copied runs, and score text -->
+<section class="panel" id="panel-generate" role="tabpanel" aria-labelledby="tab-generate" hidden>
+  <div id="tg-root"><p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p></div>
+</section>
+
+<!-- Chat: transformer/chat.ts compares Base GPT vs SFT Chat & Civil-Engineering GPT -->
+<section class="panel" id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" hidden>
+  <div id="tc-root"><p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p></div>
+</section>
+
+<!-- Layers: transformer/layers.ts shows attention heads across all 4 blocks and the logit lens -->
+<section class="panel" id="panel-layers" role="tabpanel" aria-labelledby="tab-layers" hidden>
+  <div id="tl-root"><p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p></div>
 </section>
 
 <!-- Math: shared/lesson.js renders mathtab.ts -->

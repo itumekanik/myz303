@@ -96,7 +96,8 @@ async function lookUp() {
 }
 
 export function evidenceTask(): HTMLElement {
-  const pilot = transfer?.pilot ? pilotReceipt(transfer.pilot) : null;
+  const showPilot = Boolean(transfer?.pilot) || new URLSearchParams(location.search).get("pilot") === "1";
+  const pilot = showPilot ? pilotReceipt(transfer?.pilot ?? { startedAt: Date.now(), chatAt: Date.now(), evidenceAt: Date.now() }) : null;
   const field = (key: "claim" | "query" | "source" | "quote", label: string, max: number, rows?: number) => {
     const id = "rr-claim-" + key;
     const input = h(rows ? "textarea" : "input", { class: rows ? "eb-text" : "eb-input eb-wide", id, maxlength: max, rows }) as

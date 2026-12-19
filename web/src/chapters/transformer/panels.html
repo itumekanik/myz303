@@ -1,35 +1,16 @@
-<!-- Theory: theory.ts builds the sections and their demos -->
+<!-- Theory: theory.ts builds the Transformer architecture blueprint sections and live demos -->
 <section class="panel" id="panel-theory" role="tabpanel" aria-labelledby="tab-theory">
   <p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p>
 </section>
 
-<!-- Generate: generate.ts lets the GPT write on, finds copied runs, scores a text -->
-<section class="panel" id="panel-generate" role="tabpanel" aria-labelledby="tab-generate" hidden>
-  <div id="tg-root"><p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p></div>
-</section>
-
-<section class="panel" id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" hidden>
-  <div id="tc-root"><p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p></div>
-</section>
-
-<!-- Layers: layers.ts shows the attention of every block and head, and the logit lens -->
-<section class="panel" id="panel-layers" role="tabpanel" aria-labelledby="tab-layers" hidden>
-  <div id="tl-root"><p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p></div>
-</section>
-
-<!-- Training: training.ts trains the copying toy in this browser and shows the GPT's own training -->
-<section class="panel" id="panel-train" role="tabpanel" aria-labelledby="tab-train" hidden>
-  <div id="tw-root"><p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p></div>
+<!-- Inside: inside.ts takes a short text through a Transformer block number by number -->
+<section class="panel" id="panel-inside" role="tabpanel" aria-labelledby="tab-inside" hidden>
+  <div id="ti-root"><p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p></div>
 </section>
 
 <!-- ViT: vit.ts reads digits with the Vision Transformer -->
 <section class="panel" id="panel-vit" role="tabpanel" aria-labelledby="tab-vit" hidden>
   <div id="tv-root"><p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p></div>
-</section>
-
-<!-- Inside: inside.ts takes a short text through a block number by number -->
-<section class="panel" id="panel-inside" role="tabpanel" aria-labelledby="tab-inside" hidden>
-  <div id="ti-root"><p class="placeholder" data-i18n data-en="Loading…">Yükleniyor…</p></div>
 </section>
 
 <!-- Math: shared/lesson.js renders mathtab.ts -->
@@ -52,7 +33,7 @@
     <nav class="tut-toc" aria-label="Rehber adımları" data-i18n-attr="aria-label=a.toc">
       <div class="tut-toc-head">
         <span class="tb-label" data-i18n="code.step">Adım adım</span>
-        <strong data-i18n data-en="A small GPT that writes, and a ViT">Metin yazan küçük bir GPT ve bir ViT</strong>
+        <strong data-i18n data-en="The Transformer block and ViT in PyTorch">PyTorch'ta Transformer bloğu ve ViT</strong>
       </div>
       <ol id="gc-toc"></ol>
     </nav>

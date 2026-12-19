@@ -9,7 +9,7 @@ import { L } from "../../shared/i18n.js";
 import { createLesson } from "../../shared/lesson.js";
 import type { Text } from "../../shared/chapters.ts";
 import { gelu, lrAt } from "../../engines/transformer/gpt.ts";
-import { slider, XYPlot } from "./page.ts";
+import { slider, XYPlot } from "./lab.ts";
 import { gptParameters } from "./theory-demos.ts";
 
 const R = String.raw;
@@ -555,7 +555,7 @@ const MATH = [
         },
       },
       { widget: "temperature" },
-      { links: [{ tab: "theory", section: "gt-write" }, { tab: "generate" }] },
+      { links: [{ tab: "theory", section: "gt-next" }, { tab: "inside" }] },
     ],
   },
   {
@@ -598,7 +598,7 @@ const MATH = [
         },
       },
       { widget: "schedule" },
-      { links: [{ tab: "train" }] },
+      { links: [{ tab: "theory", section: "gt-pretrain" }] },
     ],
   },
   {

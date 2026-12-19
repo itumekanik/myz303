@@ -7,7 +7,7 @@
 import { h } from "../../shared/core.js";
 import { trace, type Trace } from "../../engines/transformer/gpt.ts";
 import { lens, type LensRow } from "../../engines/transformer/read.ts";
-import { EXAMPLES, button, heatCanvas, keepFocus, nf, pc, pcs, pct, showToken, T, tokenChips, topK, withLab, type Lab } from "./page.ts";
+import { EXAMPLES, button, heatCanvas, keepFocus, nf, pc, pcs, pct, showToken, T, tokenChips, topK, withLab, type Lab } from "./lab.ts";
 
 const state = { text: EXAMPLES[0], block: 0, head: 3, token: null as number | null, row: 0, column: 0 };
 /** what is typed into the text box but not shown yet: a redraw must not lose it */

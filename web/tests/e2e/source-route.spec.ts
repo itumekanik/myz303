@@ -2,7 +2,7 @@ import { expect, open, overflows, test } from "./fixtures";
 
 test("source route carries a written beginning into Chat and a chosen claim into RAG", async ({ page, errors }) => {
   test.setTimeout(120_000);
-  await open(page, "transformer.html#uretim");
+  await open(page, "gpt.html#uretim");
 
   const pilot = page.locator("#tg-pilot");
   await pilot.locator("summary").click();

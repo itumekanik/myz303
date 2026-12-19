@@ -144,7 +144,7 @@ export function civilPanel() {
       submit,
       h("a", {
         class: "btn small",
-        href: "transformer.html#sohbet/tc-question",
+        href: "gpt.html#sohbet/tc-question",
         text: T({ tr: "İki GPT’yi karşılaştır", en: "Compare the two GPTs" }),
       }),
     ),

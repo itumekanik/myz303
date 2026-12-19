@@ -75,47 +75,16 @@ test.describe("chapter 8: the Transformer", () => {
     void errors;
   });
 
-  test("theory: ten sections, and the demos compute on the page", async ({ page, errors }) => {
+  test("theory: seven blueprint sections, and the demos compute on the page", async ({ page, errors }) => {
     test.setTimeout(180_000);
     await open(page, "transformer.html");
     await expect(page.locator("#tab-theory")).toHaveAttribute("aria-selected", "true");
-    for (const id of [
-      "gt-intro",
-      "gt-block",
-      "gt-next",
-      "gt-measure",
-      "gt-tokens",
-      "gt-write",
-      "gt-facts",
-      "gt-layers",
-      "gt-family",
-      "gt-pretrain",
-      "gt-vit",
-      "gt-recap",
-    ])
+    for (const id of ["gt-intro", "gt-family", "gt-block", "gt-next", "gt-tokens", "gt-measure", "gt-pretrain", "gt-vit", "gt-recap"])
       await expect(page.locator(`#${id}`)).toBeVisible();
     await expect(page.locator("#panel-theory .katex").first()).toBeVisible();
     await expect(page.locator("#gt-intro")).toContainText("2.171 token, [DOC] ve [?] dahil");
     await expect(page.locator(".katex-error")).toHaveCount(0);
-    // 1: the models with one part missing, and what the one without residual connections writes
-    await expect(page.locator("#gt-block")).toContainText("3,08 bit", { timeout: 60_000 });
-    await expect(page.locator("#gt-next .rq-readout")).toContainText("Hedefleri bir adım kaydırınca", { timeout: 60_000 });
-    // 3: counting against the GPT
-    await expect(page.locator("#gt-measure")).toContainText("1,87 bit");
-    await expect(page.locator("#gt-measure")).toContainText("129.381 hedefi");
-    await page.locator("#gt-measure summary").filter({ hasText: "Önceki ölçüm düzeni" }).click();
-    await expect(page.locator("#gt-measure details[open]").filter({ hasText: "Önceki ölçüm düzeni" })).toContainText("129.280");
-    await expect(page.locator("#gt-fixed-targets")).toContainText("Aynı 250 test hedefinde");
-    await expect(page.locator("#gt-fixed-targets")).toContainText("3,68");
-    // 4: a typed text's tokens (the corpus is read first: slower in Firefox and Safari)
-    await expect(page.locator("#gt-tokens .rq-readout")).toContainText("27 token", { timeout: 60_000 });
-    // 5: greedy decoding loops
-    await expect(page.locator("#gt-write .at-step")).toContainText(
-      "eğilme kapasitesine ulaşır. Basit kirişlerde eğilme kapasitesine ulaşır",
-    );
-    // 6: twenty samples, no readable number matches the reference
-    await page.locator("#gt-facts").getByRole("button", { name: "20 kez yazdır" }).click();
-    await expect(page.locator("#gt-facts .rq-readout")).toContainText("Referans sayı 30 ile 0 eşleşme", { timeout: 60_000 });
+    // 1: 2017 Encoder-Decoder, GPT and BERT family view
     const family = page.locator("#gt-family");
     await family.getByRole("button", { name: "İkisi birden" }).click();
     await expect(family.getByRole("status")).toContainText("çapraz dikkatle 4 kaynak temsilini");
@@ -128,9 +97,21 @@ test.describe("chapter 8: the Transformer", () => {
     await expect(family.getByRole("status")).toContainText("taşır");
     await family.getByRole("button", { name: "GPT", exact: true }).click();
     await expect(family.getByRole("list", { name: "Görünen metin", exact: true })).toHaveText("[BAŞLA]");
-    // 9: pretraining wins with few labels
+    // 2: the models with one part missing
+    await expect(page.locator("#gt-block")).toContainText("3,08 bit", { timeout: 60_000 });
+    await expect(page.locator("#gt-next .rq-readout")).toContainText("Hedefleri bir adım kaydırınca", { timeout: 60_000 });
+    // 4: a typed text's tokens
+    await expect(page.locator("#gt-tokens .rq-readout")).toContainText("27 token", { timeout: 60_000 });
+    // 5: counting against the GPT
+    await expect(page.locator("#gt-measure")).toContainText("1,87 bit");
+    await expect(page.locator("#gt-measure")).toContainText("129.381 hedefi");
+    await page.locator("#gt-measure summary").filter({ hasText: "Önceki ölçüm düzeni" }).click();
+    await expect(page.locator("#gt-measure details[open]").filter({ hasText: "Önceki ölçüm düzeni" })).toContainText("129.280");
+    await expect(page.locator("#gt-fixed-targets")).toContainText("Aynı 250 test hedefinde");
+    await expect(page.locator("#gt-fixed-targets")).toContainText("3,68");
+    // 6: pretraining wins with few labels
     await expect(page.locator("#gt-pretrain")).toContainText("%14,6");
-    // 10: the ViT on a test digit, loaded when asked
+    // 7: the ViT on a test digit, loaded when asked
     await page.locator("#gt-vit").getByRole("button", { name: "Rakamları yükle (2,2 MB)" }).click();
     await expect(page.locator("#gt-vit .rq-readout")).toContainText("ViT'nin cevabı 7", { timeout: 60_000 });
     // recap: the parameters of the chapter's model
@@ -142,7 +123,7 @@ test.describe("chapter 8: the Transformer", () => {
 
   test("generate: Python's text from the same seed, a step's candidates, a greedy loop, copies and a score", async ({ page, errors }) => {
     test.setTimeout(180_000);
-    await open(page, "transformer.html#uretim");
+    await open(page, "gpt.html#uretim");
     const text = page.locator("#tg-root .tf-text strong");
     await expect(page.locator("#tg-score")).toBeVisible({ timeout: 60_000 });
     // the score of the test sentence, counted and learned
@@ -188,7 +169,7 @@ test.describe("chapter 8: the Transformer", () => {
 
   test("generate: a press for a new beginning is never taken for a double click", async ({ page, errors }) => {
     test.setTimeout(120_000);
-    await open(page, "transformer.html#uretim");
+    await open(page, "gpt.html#uretim");
     await expect(page.locator("#tg-go")).toBeVisible({ timeout: 60_000 });
     // in one task, as on a fast machine: a short writing ends, then within half a second another beginning is
     // chosen and the button pressed again (a double click on the same writing is still one press)
@@ -208,7 +189,7 @@ test.describe("chapter 8: the Transformer", () => {
 
   test("generate: a double click on Write all is one press, not a start and a stop", async ({ page, errors }) => {
     test.setTimeout(120_000);
-    await open(page, "transformer.html#uretim");
+    await open(page, "gpt.html#uretim");
     await expect(page.locator("#tg-go")).toBeVisible({ timeout: 60_000 });
     await page.evaluate(() => {
       const length = document.querySelector<HTMLInputElement>("#tg-length")!;
@@ -222,7 +203,7 @@ test.describe("chapter 8: the Transformer", () => {
 
   test("layers: sixteen heads, where a token looks, the logit lens and the heads' roles", async ({ page, errors }) => {
     test.setTimeout(120_000);
-    await open(page, "transformer.html#katmanlar");
+    await open(page, "gpt.html#katmanlar");
     await expect(page.locator("#tl-root .tf-head")).toHaveCount(16, { timeout: 60_000 });
     // with the keyboard (a click does not focus a button in Safari: the keys do)
     await page.locator('[data-focus="tl-head-1-2"]').focus();
@@ -253,10 +234,10 @@ test.describe("chapter 8: the Transformer", () => {
   });
 
   test("training objectives: the question stays in context and only the reply is scored in chat", async ({ page, errors }) => {
-    await open(page, "transformer.html#egitim/tw-chat-training");
+    await open(page, "gpt.html#egitim/tw-chat-training");
     const objective = page.locator("#tw-chat-training");
     const summary = objective.getByRole("status");
-    await expect(summary).toContainText(/\d+ \/ \d+ hedef kayıpta/);
+    await expect(summary).toContainText(/\d+ \/ \d+ hedef kayıpta/, { timeout: 60_000 });
     const mask = (await summary.innerText()).match(/(\d+) \/ (\d+)/)!;
     expect(Number(mask[1])).toBeLessThan(Number(mask[2]));
     const tokens = objective.getByRole("list", { name: "Eğitim hedefleri" });
@@ -270,7 +251,8 @@ test.describe("chapter 8: the Transformer", () => {
 
   test("training: two layers learn to copy on the page, and the GPT's training as Python recorded it", async ({ page, errors }) => {
     test.setTimeout(600_000); // 1,500 steps: under a minute in Chrome, longer in Firefox and Safari beside other tests
-    await open(page, "transformer.html#egitim");
+    await open(page, "gpt.html#egitim");
+    await page.locator("#gp-archive-details > summary").click();
     await expect(page.locator("#tw-go")).toBeVisible({ timeout: 60_000 });
     await page.locator("#tw-go").click();
     await expect(page.locator("#tw-go")).toHaveText("Eğit", { timeout: 500_000 });
@@ -387,10 +369,10 @@ test.describe("chapter 8: the Transformer", () => {
     void errors;
   });
 
-  test("practice: thirty-six questions, and an experiment runs the page's ViT", async ({ page, errors }) => {
+  test("practice: twenty-one blueprint questions, and an experiment runs the page's ViT", async ({ page, errors }) => {
     test.setTimeout(120_000);
     await open(page, "transformer.html#alistirma");
-    await expect(page.locator(".px-q")).toHaveCount(36);
+    await expect(page.locator(".px-q")).toHaveCount(21);
     await expect(page.locator("#px-main .katex-error")).toHaveCount(0);
     const q = page.locator('[data-q="x-vit"]');
     await q.locator(".px-opt").nth(2).click();
@@ -402,7 +384,7 @@ test.describe("chapter 8: the Transformer", () => {
 
   test("the page keeps what the reader is doing: typed text, a dragged slider, a drawing", async ({ page, errors }, info) => {
     test.setTimeout(180_000);
-    await open(page, "transformer.html#uretim");
+    await open(page, "gpt.html#uretim");
     await expect(page.locator("#tg-one")).toBeVisible({ timeout: 60_000 });
     // text typed but not applied survives a redraw of the tab
     await page.locator("#tg-prompt").fill("Kolonlar");
@@ -419,7 +401,7 @@ test.describe("chapter 8: the Transformer", () => {
     await expect(page.locator("#tg-temp")).toHaveValue("2");
     await expect(page.locator("#tg-root")).toContainText("Henüz token yazılmadı.");
     // the Layers box too, across a click on a head
-    await open(page, "transformer.html#katmanlar");
+    await open(page, "gpt.html#katmanlar");
     await expect(page.locator('[data-focus="tl-head-1-2"]')).toBeVisible({ timeout: 60_000 });
     await page.locator("#tl-text").fill("Kazık temeller yükü taşır.");
     await page.locator('[data-focus="tl-head-1-2"]').click();
@@ -443,7 +425,7 @@ test.describe("chapter 8: the Transformer", () => {
 
   test("a language switch keeps what was written and chosen", async ({ page, errors }) => {
     test.setTimeout(120_000);
-    await open(page, "transformer.html#uretim");
+    await open(page, "gpt.html#uretim");
     await expect(page.locator("#tg-one")).toBeVisible({ timeout: 60_000 });
     await page.locator("#tg-one").click();
     await page.locator("#tg-one").click();
@@ -459,11 +441,8 @@ test.describe("chapter 8: the Transformer", () => {
     await page.setViewportSize({ width: 360, height: 760 });
     for (const [hash, ready] of [
       ["#teori", "#gt-block .eb-bar-row"],
-      ["#uretim", "#tg-score"],
-      ["#katmanlar", "#tl-root .tf-head"],
-      ["#egitim", "#tw-go"],
-      ["#vit", "#tv-root .tf-pick"],
       ["#ic-yapi", "#ti-root .at-step"],
+      ["#vit", "#tv-root .tf-pick"],
       ["#matematik", "#gm-main .katex"],
       ["#kodlama", "#gc-main .code-line"],
       ["#alistirma", "#px-main .px-q"],

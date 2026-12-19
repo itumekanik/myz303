@@ -1,5 +1,5 @@
 import { h, svg } from "../../shared/core.js";
-import { keepFocus, seg, T } from "./page.ts";
+import { keepFocus, seg, T } from "./lab.ts";
 import { doublePress } from "../../shared/ui.ts";
 
 const secondPlay = doublePress();

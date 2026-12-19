@@ -12,7 +12,7 @@ import { runSliced } from "../../engines/run.ts";
 import { initWeights, params, trace } from "../../engines/transformer/gpt.ts";
 import { TOY, toyConfig, ToyTrainer, toySequence, type Toy } from "../../engines/transformer/train.ts";
 import { chatTrainingCard } from "./chat-training-lesson.ts";
-import { button, heatCanvas, int, keepFocus, lineLegend, nf, pct, seg, slider, T, withLab, XYPlot, type Lab } from "./page.ts";
+import { button, heatCanvas, int, keepFocus, lineLegend, nf, pct, seg, slider, T, withLab, XYPlot, type Lab } from "./lab.ts";
 
 const state = { layers: 2, heads: 2, seed: 0, replay: 4000 };
 
@@ -511,18 +511,34 @@ function render(): void {
   );
 }
 
+function revealTargetedSection(): void {
+  const hash = location.hash;
+  if (!hash.startsWith("#egitim/")) return;
+  const id = hash.slice("#egitim/".length).split("?")[0];
+  if (!id || !id.startsWith("tw-")) return;
+  const hostDetails = root().closest("details");
+  if (hostDetails) hostDetails.open = true;
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: "instant", block: "start" });
+}
+
 function start(): void {
-  if (started) return;
+  if (started) {
+    revealTargetedSection();
+    return;
+  }
   started = true;
   withLab(root(), (l) => {
     L = l;
     render();
+    revealTargetedSection();
   });
 }
 
 document.addEventListener("tab-shown", (e) => {
   if ((e as CustomEvent).detail === "train") start();
 });
+window.addEventListener("hashchange", revealTargetedSection);
 document.addEventListener("lang-change", () => {
   if (L) render();
 });

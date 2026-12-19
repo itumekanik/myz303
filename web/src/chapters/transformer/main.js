@@ -5,12 +5,8 @@
 import "../../shared/core.js";
 import "./page.ts";
 import "./theory.ts";
-import "./generate.ts";
-import "./chat.ts";
-import "./layers.ts";
-import "./training.ts";
-import "./vit.ts";
 import "./inside.ts";
+import "./vit.ts";
 import "./mathtab.ts";
 import "./codetab.ts";
 import "./practice.ts";

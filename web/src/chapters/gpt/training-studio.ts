@@ -1110,13 +1110,60 @@ function build(): void {
         en: "3 quick experiments: (1) Press 🔬 Slow-mo (6 phases) to watch the blue forward and orange backward waves. (2) Click ▶ Train live to watch loss drop from ~3.0 to <0.1 as attention heads sharpen. (3) Switch Pre-LN vs Post-LN or try Custom text.",
       }),
     }),
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Ölçek notu: Bu stüdyo 6 cümlelik küçük bir öğretim kümesi kullanır; eğitim kaybının ~0,05'e inmesi ve %100 doğruluğa ulaşması eğitim örneklerini ezberlemenin doğal sonucudur. Gerçek metin genellemesi milyonlarca token gerektirir — aşağıda 1,07M parametreli arşiv GPT eğitimini ve 3,22M parametreli Türkçe Şiir GPT'yi inceleyebilirsiniz.",
+        en: "Scale note: This studio uses a 6-sentence teaching set, so reaching ~0.05 loss and 100% accuracy reflects expected memorization on a toy corpus. Real generalization requires millions of tokens — inspect the 1.07M archive GPT run below or try the 3.22M Turkish Poetry GPT.",
+      }),
+    }),
     h("div", { class: "eb-tools gp-transport" }, playBtn, stepBtn, slowBtn, resetBtn),
     h("div", { class: "gp-config-bar" }, presetSeg, layersSeg, headsSeg, normSeg, lrSeg),
     customBox,
     kpiStrip,
   );
 
-  root.replaceChildren(headerCard, xrayCard, predCard, attnCard, h("div", { class: "gp-bottom-grid" }, lossCard, gradCard, genCard));
+  const poetryBridge = h(
+    "div",
+    { class: "card eb-card", style: "margin-top: 1rem" },
+    h("h3", {
+      text: T({
+        tr: "Gerçek ölçekte bir GPT denemesi: Türkçe Şiir GPT (3,22M)",
+        en: "Try a larger trained GPT: Turkish Poetry GPT (3.22M)",
+      }),
+    }),
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Yukarıdaki mini-GPT mekaniği canlı göstermek için 6 cümleyle saniyeler içinde eğitilir. Aynı GPT mimarisinin gerçek Türkçe şiir derlemiyle önceden eğitilmiş 3,22 milyon parametreli sürümünü yeniden eğitim beklemeden doğrudan tarayıcıda çalıştırabilirsiniz.",
+        en: "The mini-GPT above trains in seconds on 6 sentences to expose every weight and gradient. You can also run a 3.22M-parameter character-level GPT pre-trained on real Turkish poetry directly in your browser without retraining.",
+      }),
+    }),
+    h(
+      "div",
+      { class: "eb-tools" },
+      h("a", {
+        class: "btn small primary",
+        href: "siir-gpt.html",
+        text: T({ tr: "Türkçe Şiir GPT'yi aç (3,22M) →", en: "Open Turkish Poetry GPT (3.22M) →" }),
+      }),
+      h("button", {
+        type: "button",
+        class: "btn small",
+        "data-go": "generate",
+        text: T({ tr: "1,07M İnşaat GPT ile üret →", en: "Generate with 1.07M Civil GPT →" }),
+      }),
+    ),
+  );
+
+  root.replaceChildren(
+    headerCard,
+    xrayCard,
+    predCard,
+    attnCard,
+    h("div", { class: "gp-bottom-grid" }, lossCard, gradCard, genCard),
+    poetryBridge,
+  );
   updateLive();
   mounted = true;
 }

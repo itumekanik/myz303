@@ -47,8 +47,13 @@ test.describe("chapter 9: dedicated GPT", () => {
     await expect(studio).toBeVisible();
     await expect(studio.locator("#gp-inf-io")).toContainText("GİRDİ (PROMPT)");
     await expect(studio.locator("#gp-inf-io")).toContainText("ÇIKTI (SONRAKİ TOKEN)");
-    await expect(studio.locator("#gp-inf-embeds .gp-vec-strip").first()).toBeVisible();
+    await expect(studio.locator("#gp-inf-pca-hint")).toContainText("PCA");
+    await expect(studio.locator("#gp-inf-top3 .gp-mini-cand")).toHaveCount(3);
     await expect(studio.locator(".gp-inf-svg")).toHaveCount(2);
+    // Progressive disclosure: expand 16D vector strips and full 6-row candidate table on demand
+    await studio.locator("#gp-inf-emb-details summary").click();
+    await expect(studio.locator("#gp-inf-embeds .gp-vec-strip").first()).toBeVisible();
+    await studio.locator("#gp-inf-table-details summary").click();
     await expect(studio.locator(".gp-inf-twrap .gp-inf-table tbody tr")).toHaveCount(6);
     await expect(studio.locator(".gp-inf-stats")).toContainText("[BAŞLA] kolon");
     // Step 1 token forward and confirm the generated token appends to the prompt sequence
@@ -127,7 +132,7 @@ test.describe("chapter 9: dedicated GPT", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
     await open(page, "gpt.html#alistirma");
-    await expect(page.locator("#px-toc li")).toHaveCount(4);
+    await expect(page.locator("#px-toc li")).toHaveCount(7);
     const exp = page.locator("#exercise-gp-exp-converge");
     await exp.locator('input[type="radio"]').first().check();
     await exp.getByRole("button", { name: "Tahmini sına" }).click();
@@ -137,12 +142,12 @@ test.describe("chapter 9: dedicated GPT", () => {
 
   test("fits a phone (375px): every tab has zero horizontal overflow in both languages", async ({ page, errors }) => {
     await page.setViewportSize({ width: 375, height: 800 });
-    for (const hash of ["#teori", "#egitim", "#matematik", "#alistirma"]) {
+    for (const hash of ["#teori", "#egitim", "#uretim", "#sohbet", "#katmanlar", "#matematik", "#alistirma"]) {
       await open(page, `gpt.html${hash}`);
       expect(await overflows(page)).toBe(false);
     }
     await page.locator('#lang-switch [data-lang="en"]').click();
-    for (const hash of ["#teori", "#egitim", "#matematik", "#alistirma"]) {
+    for (const hash of ["#teori", "#egitim", "#uretim", "#sohbet", "#katmanlar", "#matematik", "#alistirma"]) {
       await open(page, `gpt.html${hash}`);
       expect(await overflows(page)).toBe(false);
     }

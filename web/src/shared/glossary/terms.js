@@ -2020,7 +2020,7 @@ export const GLOSSARY = {
     link: [
       { chapter: "gpt", tab: "theory", section: "gp-surgery" },
       { chapter: "gpt", tab: "train" },
-      { chapter: "transformer", tab: "generate" },
+      { chapter: "gpt", tab: "generate" },
     ],
   },
   "feed-forward": {
@@ -2054,7 +2054,7 @@ export const GLOSSARY = {
       en: "Each position can see itself and earlier positions. In A B C, position B uses A and B to predict C. The score for C is set to \\(-\\infty\\) before [[softmax|softmax]], giving it zero weight. This keeps the target hidden even when all training rows are computed together.",
     },
     see: ["gpt", "self-attention"],
-    link: [{ chapter: "transformer", tab: "theory", section: "gt-next-motion" }, { chapter: "transformer", tab: "layers" }],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-next-motion" }, { chapter: "gpt", tab: "layers" }],
   },
   "language-model": {
     group: "transformer",
@@ -2087,7 +2087,7 @@ export const GLOSSARY = {
       en: "A [[language-model|language model]] that predicts the next token from at most n − 1 previous tokens. Suppose “it is” occurred 10 times in training, followed by “sunny” 6 times. A trigram model estimates 6 / 10 for this continuation before smoothing. Smoothing allocates some probability to unseen continuations.",
     },
     see: ["language-model"],
-    link: [{ chapter: "transformer", tab: "theory", section: "gt-measure" }, { chapter: "transformer", tab: "generate" }],
+    link: [{ chapter: "transformer", tab: "theory", section: "gt-measure" }, { chapter: "gpt", tab: "generate" }],
   },
   "greedy-decoding": {
     group: "transformer",
@@ -2098,7 +2098,7 @@ export const GLOSSARY = {
       en: "Choosing the most likely token at every step of writing. It is deterministic but often falls into a loop: once the text repeats itself the context repeats too, and the same tokens are again the most likely.",
     },
     see: ["temperature", "top-k-top-p"],
-    link: [{ chapter: "transformer", tab: "theory", section: "gt-write" }],
+    link: [{ chapter: "gpt", tab: "theory", section: "gp-inference" }, { chapter: "gpt", tab: "generate" }],
   },
   temperature: {
     group: "transformer",
@@ -2109,7 +2109,7 @@ export const GLOSSARY = {
       en: "The number the scores are divided by before sampling: \\(p_i \\propto e^{z_i/T}\\). \\(T < 1\\) sharpens the distribution (safe, repetitive text), \\(T > 1\\) flattens it (varied but broken text); \\(T \\to 0\\) is [[greedy-decoding|greedy decoding]]. It does not change the model, only how it is sampled.",
     },
     see: ["top-k-top-p", "softmax"],
-    link: [{ chapter: "transformer", tab: "theory", section: "gt-write" }, { chapter: "transformer", tab: "generate" }],
+    link: [{ chapter: "gpt", tab: "theory", section: "gp-inference" }, { chapter: "gpt", tab: "generate" }],
   },
   "top-k-top-p": {
     group: "transformer",
@@ -2120,7 +2120,7 @@ export const GLOSSARY = {
       en: "In generation, top-k keeps the k most likely tokens. Top-p adds probabilities in descending order until the sum first reaches or exceeds p. For 0.60, 0.25 and 0.15, setting p to 0.8 keeps the first two. Their probabilities are renormalized to sum to 1. [[retrieval-k|Retrieval k]] controls a separate choice.",
     },
     see: ["temperature"],
-    link: [{ chapter: "transformer", tab: "theory", section: "gt-write" }],
+    link: [{ chapter: "gpt", tab: "theory", section: "gp-inference" }, { chapter: "gpt", tab: "generate" }],
   },
   hallucination: {
     group: "transformer",
@@ -2136,7 +2136,7 @@ export const GLOSSARY = {
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
     see: ["language-model"],
-    link: [{ chapter: "transformer", tab: "theory", section: "gt-facts" }],
+    link: [{ chapter: "gpt", tab: "generate" }, { chapter: "retrieval", tab: "theory", section: "rr-why-rag" }],
   },
   "logit-lens": {
     group: "transformer",
@@ -2147,7 +2147,7 @@ export const GLOSSARY = {
       en: "Reading a Transformer's residual stream between the blocks with the last normalisation and the output layer: what would the model write if it stopped at that block? It shows how the prediction forms block by block.",
     },
     see: ["residual-connection"],
-    link: [{ chapter: "transformer", tab: "theory", section: "gt-layers" }, { chapter: "transformer", tab: "layers" }],
+    link: [{ chapter: "gpt", tab: "layers" }],
   },
   "induction-head": {
     group: "transformer",
@@ -2158,7 +2158,7 @@ export const GLOSSARY = {
       en: "An attention head that copies the continuation of a sequence seen earlier in the text: it finds the current token's earlier occurrence and writes what came after it. It needs two layers: a head of the first carries the token before into every place, a head of the second matches with it. It is counted as the first step of in-context learning in large models (Olsson et al. 2022).",
     },
     see: ["multi-head-attention"],
-    link: [{ chapter: "transformer", tab: "theory", section: "gt-layers" }, { chapter: "transformer", tab: "train" }],
+    link: [{ chapter: "gpt", tab: "train" }, { chapter: "gpt", tab: "layers" }],
   },
   gelu: {
     group: "transformer",
@@ -2217,7 +2217,7 @@ export const GLOSSARY = {
       en: "Teaching a pretrained language model to answer instructions using question–reply demonstrations. A base GPT often continues a question with prose or another question; in SFT the question stays in context while the loss is masked to score only the reply tokens and end marker ([SON]), teaching the model to answer and stop cleanly.",
     },
     see: ["gpt", "fine-tuning", "rag", "prompt"],
-    link: [{ chapter: "transformer", tab: "theory", section: "gt-sft" }, { chapter: "transformer", tab: "train", section: "tw-chat-training" }, { chapter: "transformer", tab: "chat" }],
+    link: [{ chapter: "gpt", tab: "theory", section: "gp-lifecycle" }, { chapter: "gpt", tab: "train", section: "tw-chat-training" }, { chapter: "gpt", tab: "chat" }],
   },
   prompt: {
     group: "transformer",
@@ -2228,7 +2228,7 @@ export const GLOSSARY = {
       en: "The input text sent to a language model, including any role markers (such as <code>Soru:</code> / <code>Cevap:</code>), instructions, and retrieved passages. Even with fixed weights, prompt wording, formatting, and passage order strongly shape what the model generates.",
     },
     see: ["context-window", "sft", "rag"],
-    link: [{ chapter: "transformer", tab: "chat" }, { chapter: "retrieval", tab: "play", section: "rr-generation" }],
+    link: [{ chapter: "gpt", tab: "chat" }, { chapter: "retrieval", tab: "play", section: "rr-generation" }],
   },
   "context-window": {
     group: "retrieval",
@@ -2315,7 +2315,7 @@ export const GLOSSARY = {
       en: "Explicitly stating that the available evidence is insufficient instead of guessing when sources are missing, conflicting, or below threshold. Appropriate abstention prevents [[hallucination|hallucination]], whereas abstaining when the source clearly answers the question is an unnecessary refusal.",
     },
     see: ["hallucination", "grounding", "reranking"],
-    link: [{ chapter: "retrieval", tab: "theory", section: "rr-grounding" }, { chapter: "transformer", tab: "chat" }],
+    link: [{ chapter: "retrieval", tab: "theory", section: "rr-grounding" }, { chapter: "retrieval", tab: "play", section: "rr-benchmarks" }],
   },
   reranking: {
     group: "retrieval",

@@ -216,15 +216,11 @@ function render(): void {
           "span",
           {},
           L({
-            tr: "İleri bölümlerden inşaat örnekleri (Bölüm 8 ve 11)",
-            en: "Civil engineering previews (Chapters 8 & 11)",
+            tr: "İleri bölümlerden inşaat örnekleri (Bölüm 9 ve 11)",
+            en: "Civil engineering previews (Chapters 9 & 11)",
           }),
         ),
-        el(
-          "a",
-          { class: "btn small", href: "transformer.html#sohbet/tc-question" },
-          L({ tr: "İki modele soru sor", en: "Ask both models" }),
-        ),
+        el("a", { class: "btn small", href: "gpt.html#sohbet/tc-question" }, L({ tr: "İki modele soru sor", en: "Ask both models" })),
         el(
           "a",
           { class: "btn small", href: "retrieval.html#deneme/rr-civil" },

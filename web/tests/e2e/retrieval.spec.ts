@@ -313,9 +313,9 @@ test("retrieval: the sentence ID renders only the actual sentence in the matched
   await expect(check.locator("[data-source-answer-source-amounts]")).toHaveText("6");
   await expect(check.locator("blockquote")).toHaveText("Montajda 6 kayış takıldı.");
   await expect(check.locator("[data-source-answer-release]")).toHaveText("6.");
-  await expect(check.getByRole("link", { name: "Sohbet’te hatalı örnekleri karşılaştır" })).toHaveAttribute(
+  await expect(check.getByRole("link", { name: "Kanıt kayıtlarında hatalı örnekleri karşılaştır" })).toHaveAttribute(
     "href",
-    "transformer.html#sohbet/tc-answer-check",
+    "#deneme/tc-answer-check",
   );
 
   expect(await overflows(page)).toBe(false);

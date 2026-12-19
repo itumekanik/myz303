@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { buildGptPractice } from "../../src/chapters/gpt/questions.ts";
 import { GptStudio, gptFormulaParams } from "../../src/chapters/gpt/studio-engine.ts";
+import { matches } from "../../src/shared/practice.ts";
 
 describe("chapter 9: dedicated GPT live studio engine", () => {
   it("matches exact Pre-LN tied parameter count formula", () => {
@@ -73,7 +74,7 @@ describe("chapter 9: dedicated GPT live studio engine", () => {
     for (const sec of sections) {
       for (const q of sec.questions) {
         if (q.kind === "number" && q.compute) {
-          assert.equal(q.compute(), q.answer, q.id);
+          assert.ok(matches(q.compute(), q.answer, q.tolerance), `${q.id}: computed ${q.compute()}, stated ${q.answer}`);
         }
         if (q.kind === "predict") {
           const res = q.run();

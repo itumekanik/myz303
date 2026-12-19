@@ -452,19 +452,37 @@ export class BertStudio {
     const { dim: d, V, heads } = this.cfg;
     const scores = new Float64Array(V);
 
-    // 1. Evaluate every training sentence's focus slot with [MASK]
+    // 1. Evaluate every training sentence's focus slot.
+    // Under 80/10/10 policy, showcase real corrupted inputs honestly: mostly [MASK], plus 1 random-replaced
+    // and 1 unchanged case when >= 6 sentences exist (so Table 2 matches the active training policy!).
     const cases: MaskedCaseResult[] = [];
     let trainLossSum = 0;
     let trainHits = 0;
+    const totalCases = this.trainSeqs.length;
+    const contentCount = Math.max(1, V - 3);
     this.trainSeqs.forEach((seq, si) => {
       const mPos = this.trainFocus[si];
+      const targetId = seq[mPos];
       const masked = seq.slice();
-      masked[mPos] = 2; // [MASK]
+      let corruptionKind: "mask" | "random" | "keep" = "mask";
+      let shownToken = MASK_TOK;
+      if (this.opts.maskPolicy === "80-10-10" && totalCases >= 6 && si === totalCases - 2) {
+        let pick = 3 + ((si * 7 + 5) % contentCount);
+        if (pick === targetId && contentCount > 1) pick = 3 + ((pick - 3 + 1) % contentCount);
+        masked[mPos] = pick;
+        corruptionKind = "random";
+        shownToken = this.vocab[pick];
+      } else if (this.opts.maskPolicy === "80-10-10" && totalCases >= 6 && si === totalCases - 1) {
+        masked[mPos] = targetId;
+        corruptionKind = "keep";
+        shownToken = this.vocab[targetId];
+      } else {
+        masked[mPos] = 2; // [MASK]
+      }
       const tr = trace(this.w, masked);
       scoresOf(this.w, tr.z, mPos * d, scores);
       const probs = Float64Array.from(scores);
       softmaxInPlace(probs);
-      const targetId = seq[mPos];
       const targetProb = Math.max(1e-9, probs[targetId]);
       const loss = -Math.log(targetProb);
       const ranked = Array.from({ length: V }, (_, id) => ({ id, token: this.vocab[id], prob: probs[id] })).sort((a, b) => b.prob - a.prob);
@@ -476,8 +494,8 @@ export class BertStudio {
         maskPos: mPos,
         leftTokens: seq.slice(0, mPos).map((id) => this.vocab[id]),
         rightTokens: seq.slice(mPos + 1).map((id) => this.vocab[id]),
-        shownToken: MASK_TOK,
-        corruptionKind: "mask",
+        shownToken,
+        corruptionKind,
         targetId,
         targetToken: this.vocab[targetId],
         targetProb,

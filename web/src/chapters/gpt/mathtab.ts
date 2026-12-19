@@ -180,8 +180,8 @@ Z &= \mathrm{LN}_{\text{final}}\!\big(X^{(N)}\big)\,E^{\top} \in \mathbb{R}^{T \
       },
       {
         model: {
-          tr: R`<strong>Ağırlık bağlama (Weight Tying):</strong> Çıkış projeksiyonu ayrı bir \(V \times d\) matris yerine giriş gömme tablosunun devriği \(E^\top\) olarak paylaşılır; hem parametre tasarrufu sağlar hem de giriş-çıkış vektör uzayını hizalar.`,
-          en: R`<strong>Weight tying:</strong> sharing \(E^\top\) as the output projection avoids storing a second \(V \times d\) matrix and keeps input and output token spaces aligned.`,
+          tr: R`<strong>Ağırlık bağlama ve giriş ölçekleme notu:</strong> Çıkış projeksiyonu ayrı bir \(V \times d\) matris yerine giriş gömme tablosunun devriği \(E^\top\) olarak paylaşılır. Öğrenilen konum vektörleriyle (GPT-2 ve bu bölümün canlı mini-GPT'si) giriş doğrudan \(X^{(0)}_t = E[x_t] + P[t]\) toplamıdır; sabit sinüs konumlarında (2017 Transformer ve Bölüm 8'in 1,07M modeli) sinüslerin \([-1,1]\) genliği gömmeleri bastırmasın diye \(E[x_t] \cdot \sqrt{d} + P[t]\) ölçeklemesi uygulanır.`,
+          en: R`<strong>Weight tying &amp; embedding scale note:</strong> sharing \(E^\top\) as the output projection avoids storing a second \(V \times d\) matrix. With learned position embeddings (GPT-2 and this chapter's live mini-GPT), the input is simply \(X^{(0)}_t = E[x_t] + P[t]\); with fixed sinusoidal encodings (2017 Transformer and Chapter 8's 1.07M model), token embeddings are scaled by \(\sqrt{d}\) first so \([-1,1]\) sinusoids do not overwhelm them.`,
         },
       },
     ],

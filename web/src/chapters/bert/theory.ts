@@ -32,8 +32,8 @@ const INTRO = {
       en: R`In Chapter 9, [[gpt|GPT]] kept the right <b>Decoder</b> tower from 2017's <i>Attention Is All You Need</i> to predict the next token left-to-right. That same year (2018), [[bert|<b>BERT</b>]] (<i>Bidirectional Encoder Representations from Transformers</i>) took the exact complementary cut: it dropped the Decoder and centered on the left <b>bidirectional Encoder</b> tower.`,
     },
     {
-      tr: R`Neden? Çünkü bir cümleyi <i>derinlemesine anlamak</i> — sınıflandırmak, içinden kesin bir ölçüm çıkarmak ya da belgeler arasında anlamsal arama yapmak — için bir kelimenin hem <b>soluna</b> hem <b>sağına</b> aynı anda bakmak gerekir. Bu bölümde 2017 şemasından BERT'e dönüşümü animasyonla izliyor ve <a href="#" data-go="train">Canlı MLM Stüdyosunda</a> gerçek bir çift yönlü mini-BERT eğitiyoruz.`,
-      en: R`Why? Deep language understanding — classification, extracting exact measurements, or semantic document search — needs every token to read both its <b>left</b> and <b>right</b> context simultaneously. Here we animate the morph from 2017 into BERT and train a real bidirectional mini-BERT live in the <a href="#" data-go="train">MLM Training Studio</a>.`,
+      tr: R`Neden? Çünkü bir cümleyi <i>derinlemesine anlamak</i> — sınıflandırmak, içinden kesin bir ölçüm çıkarmak ya da belgeler arasında anlamsal arama yapmak — için bir kelimenin hem <b>soluna</b> hem <b>sağına</b> aynı anda bakmak gerekir. 7. bölümde tek bir dikkat katmanıyla basit <code>[MASK]</code> boşluk doldurma göreviyle tanışmıştık; burada bu fikri çok katmanlı derin çift yönlü Kodlayıcıya ve <b>80/10/10</b> maskeleme kuralına yükseltip <a href="#" data-go="train">Canlı MLM Stüdyosunda</a> gerçek bir mini-BERT eğitiyoruz.`,
+      en: R`Why? Deep language understanding — classification, extracting exact measurements, or semantic document search — needs every token to read both its <b>left</b> and <b>right</b> context simultaneously. Chapter 7 introduced simple <code>[MASK]</code> fill-in-the-blank with one attention layer; here we elevate that idea to a deep stacked bidirectional Encoder with the <b>80/10/10</b> masking rule and train a real mini-BERT live in the <a href="#" data-go="train">MLM Training Studio</a>.`,
     },
   ],
   compare: {
@@ -87,8 +87,8 @@ const S: Record<string, Section> = {
       },
     ],
     model: {
-      tr: R`<strong>Şimdi deneyin:</strong> Sağda <b>▶ Dönüşümü oynat</b> düğmesine basıp GPT ile BERT'in aynı 2017 çiziminin iki yarısı olduğunu görsel olarak karşılaştırın.`,
-      en: R`<strong>Try it now:</strong> press <b>▶ Play morph</b> on the right and see visually how GPT and BERT are opposite halves of the same 2017 diagram.`,
+      tr: R`<strong>Şimdi deneyin:</strong> Sağda <b>▶ Dönüşümü oynat</b> düğmesine basıp GPT ile BERT'in aynı 2017 çiziminin iki yarısı olduğunu görsel olarak karşılaştırın. <em>Stüdyo şeffaflık notu:</em> Orijinal 2018 BERT Post-LN, iki segment ve 4d FFN kullanır; tarayıcıdaki canlı mini-BERT stüdyosu ise saniyeler içinde kararlı yakınsama için Pre-LN, tek segment ve 2d FFN sadeleştirmesiyle çalışır.`,
+      en: R`<strong>Try it now:</strong> press <b>▶ Play morph</b> on the right and see visually how GPT and BERT are opposite halves of the same 2017 diagram. <em>Studio transparency note:</em> original 2018 BERT used Post-LN, two segments and a 4d FFN; our live browser mini-BERT studio simplifies to Pre-LN, single-segment input and a 2d FFN for fast, stable in-browser convergence.`,
     },
   },
   bidir: {
@@ -112,8 +112,8 @@ const S: Record<string, Section> = {
     h: { tr: "Maskeli Dil Modelleme (MLM) ve 80 / 10 / 10 kuralı", en: "Masked Language Modeling (MLM) & the 80 / 10 / 10 rule" },
     p: [
       {
-        tr: R`Çift yönlü bir ağda GPT gibi "sonraki kelimeyi tahmin et" diyemeyiz — çünkü \(t+1\). kelime zaten sağ bağlamda açıkça görünür ve model kendi cevabını hileyle kopyalar! BERT'in zekice çözümü <b>Maskeli Dil Modelleme (MLM)</b>dir: cümledeki token'ların rastgele <b>%15</b>'ini seç, gizle ve kaybı <b>yalnızca o %15 konumda</b> hesapla.`,
-        en: R`You cannot train a bidirectional network with GPT's next-token objective — token \(t+1\) is already visible to the right, so the model would trivially copy the answer! BERT's solution is <b>Masked Language Modeling (MLM)</b>: pick a random <b>15%</b> of tokens, corrupt them, and compute loss <b>only on those 15% positions</b>.`,
+        tr: R`7. bölümdeki tek katmanlı dikkat deneyinde gizlenen kelimeleri hep <code>[MASK]</code> yapmıştık. Çift yönlü çok katmanlı bir ağda da GPT gibi "sonraki kelimeyi tahmin et" diyemeyiz — çünkü \(t+1\). kelime zaten sağ bağlamda açıkça görünür ve model kendi cevabını hileyle kopyalar! BERT'in çözümü <b>Maskeli Dil Modelleme (MLM)</b>dir: cümledeki token'ların rastgele <b>%15</b>'ini seç, boz ve kaybı <b>yalnızca o %15 konumda</b> hesapla.`,
+        en: R`In Chapter 7's single-layer attention experiment every hidden word became <code>[MASK]</code>. In a deep bidirectional network we likewise cannot train with GPT's next-token objective — token \(t+1\) is already visible to the right, so the model would trivially copy the answer! BERT's solution is <b>Masked Language Modeling (MLM)</b>: pick a random <b>15%</b> of tokens, corrupt them, and compute loss <b>only on those 15% positions</b>.`,
       },
       {
         tr: R`Peki seçilen %15'in hepsini <code>[MASK]</code> yapsak ne olur? Ön eğitimde model yalnızca <code>[MASK]</code> gördüğü konumları ciddiye alır, oysa ince ayarda (sınıflandırma, QA, arama) metinde hiç <code>[MASK]</code> yoktur! Bu uyumsuzluğu çözmek için BERT <b>80 / 10 / 10 kuralını</b> uygular: seçilen konumların %80'i <code>[MASK]</code> olur, %10'u rastgele başka bir kelimeyle değiştirilir, %10'una hiç dokunulmaz — böylece model <i>her kelimenin</i> doğruluğunu bağlamdan sınamak zorunda kalır.`,
@@ -146,8 +146,8 @@ const S: Record<string, Section> = {
     h: { tr: "[CLS], [SEP], Segment gömmeleri ve NSP → RoBERTa", en: "[CLS], [SEP], Segment embeddings & NSP → RoBERTa" },
     p: [
       {
-        tr: R`Soru–cevap veya iki cümle arasındaki mantıksal ilişkiyi çözmek için BERT tek dizide iki segment alabilir: <code>[CLS] Cümle A [SEP] Cümle B [SEP]</code>. Her token'ın giriş vektörü üç tablonun toplamıdır: <b>Token gömmesi \(E\)</b> + <b>Segment gömmesi (\(S_A\) veya \(S_B\))</b> + <b>Konum gömmesi \(P\)</b>.`,
-        en: R`For question answering or sentence-pair tasks, BERT packs two segments into one input: <code>[CLS] Sentence A [SEP] Sentence B [SEP]</code>. Each token starts as the sum of three learned tables: <b>Token \(E\)</b> + <b>Segment (\(S_A\) or \(S_B\))</b> + <b>Position \(P\)</b>.`,
+        tr: R`Soru–cevap veya iki cümle arasındaki mantıksal ilişkiyi çözmek için BERT tek dizide iki segment alabilir: <code>[CLS] Cümle A [SEP] Cümle B [SEP]</code>. Her token'ın giriş vektörü üç tablonun toplamıdır: <b>Token gömmesi \(E\)</b> + <b>Segment gömmesi (\(S_A\) veya \(S_B\))</b> + <b>Konum gömmesi \(P\)</b>. Ayrıca BERT, GPT'nin boşluk önekli BPE'sinden (<code>▁kiriş</code>) farklı olarak <b>WordPiece</b> alt-kelime bölücüsü kullanır: kelimenin devam parçaları <code>##</code> önekiyle işaretlenir (ör. <code>kiriş</code> + <code>##ler</code> + <code>##de</code>).`,
+        en: R`For question answering or sentence-pair tasks, BERT packs two segments into one input: <code>[CLS] Sentence A [SEP] Sentence B [SEP]</code>. Each token starts as the sum of three learned tables: <b>Token \(E\)</b> + <b>Segment (\(S_A\) or \(S_B\))</b> + <b>Position \(P\)</b>. Unlike GPT's space-prefixed BPE (<code>▁kiriş</code>), BERT uses <b>WordPiece</b> subwords that mark continuation pieces with <code>##</code> (e.g., <code>kiriş</code> + <code>##ler</code> + <code>##de</code>).`,
       },
       {
         tr: R`2018'deki orijinal BERT, MLM'nin yanında bir de <b>Sonraki Cümle Tahmini (NSP)</b> eğitmişti: B cümlesi gerçekten A'nın devamı mı (IsNext) yoksa rastgele başka bir belgeden mi (NotNext)? 2019'da <b>RoBERTa</b> önemli bir deneyle şunu kanıtladı: NSP beklenenden kolay bir konu eşleştirmesine dönüşüyordu — NSP'yi kaldırıp her epoch'ta <b>dinamik maskeleme</b> ve daha büyük batch kullanmak BERT'i belirgin biçimde güçlendirdi.`,
@@ -272,11 +272,27 @@ function build(): void {
     return sectionCard(id, idx + 1, sec.h, body, demo(), MATH_LINKS[id]);
   });
 
+  const familyTriad = h(
+    "div",
+    { class: "in-model", style: "margin: 0.9rem 0" },
+    h("strong", {
+      text: T({
+        tr: "Üç Transformer ailesi tamamlandı (Bölüm 8–10): ",
+        en: "The three Transformer families complete (Chapters 8–10): ",
+      }),
+    }),
+    T({
+      tr: "Yalnız Kodlayıcı (BERT / RoBERTa → çift yönlü anlama ve anlamsal arama), Yalnız Kod Çözücü (GPT / LLaMA → nedensel metin üretimi ve sohbet) ve Kodlayıcı–Kod Çözücü (2017 Vaswani / T5 / BART → bir metni iki yandan okuyup başka bir metne çevirme veya özetleme). Şimdi Bölüm 11'de bu aileleri harici bilgiyle birleştiriyoruz!",
+      en: "Encoder-Only (BERT / RoBERTa → bidirectional understanding and semantic retrieval), Decoder-Only (GPT / LLaMA → causal generation and chat), and Encoder–Decoder (2017 Vaswani / T5 / BART → reading a source bidirectionally to translate or summarize into a target). Next in Chapter 11 we combine them with external evidence!",
+    }),
+  );
+
   const recap = h(
     "div",
     { class: "card t-recap", id: "bt-recap" },
     h("h2", { text: T(RECAP.h) }),
     html("p", {}, RECAP.p),
+    familyTriad,
     html("p", { class: "t-self" }, RECAP.q),
     h("details", { class: "t-answers" }, h("summary", { text: T({ tr: "Kısa cevaplar", en: "Short answers" }) }), html("p", {}, RECAP.a)),
     h(

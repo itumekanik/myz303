@@ -31,7 +31,7 @@ import {
   vitLab,
   XYPlot,
   type Lab,
-} from "./page.ts";
+} from "./lab.ts";
 
 const demo = (...children: (Node | null)[]): HTMLElement => h("div", { class: "t-demo eb-demo" }, ...children);
 const head = (text: string): HTMLElement => h("div", { class: "rq-demo-head", text });

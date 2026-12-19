@@ -20,7 +20,7 @@ test("GPT chat compares real completions and exposes each generated token", asyn
   test.setTimeout(100_000);
   const sample = trainedExport().examples[0];
   await page.setViewportSize({ width: 375, height: 790 });
-  await open(page, "transformer.html#sohbet");
+  await open(page, "gpt.html#sohbet");
   const question = page.getByRole("textbox", { name: "Başlangıç veya soru" });
   await expect(question).toHaveValue(sample.question, { timeout: 30_000 });
   const run = page.getByRole("button", { name: "İki modeli çalıştır" });
@@ -70,7 +70,7 @@ test("GPT chat compares sentence IDs and free quotations and replays a held-out 
   const file = dataExport<PointerFile>("transformer-citations");
   const item = file.assessment.cases.find((candidate) => candidate.outputs.chat.evidenceCorrect)!;
   await page.setViewportSize({ width: 320, height: 780 });
-  await open(page, "transformer.html#sohbet");
+  await open(page, "retrieval.html#deneme");
   const panel = page.locator("#tc-pointer");
   await expect(panel).toBeVisible({ timeout: 60_000 }); // three models load first (slower in Firefox and WebKit)
   await expect(panel).not.toHaveAttribute("open");
@@ -153,7 +153,7 @@ test("GPT chat replays evidence selection before asking the same model for an an
   const [passageId, position] = selected.split(".");
   const sentence = item.passages.find((passage) => passage.id === passageId)!.sentences[Number(position) - 1];
   await page.setViewportSize({ width: 320, height: 780 });
-  await open(page, "transformer.html#sohbet");
+  await open(page, "retrieval.html#deneme");
   const panel = page.locator("#tc-evidence-first");
   await expect(panel).toBeVisible({ timeout: 60_000 }); // three models load first (slower in Firefox and WebKit)
   await expect(panel).not.toHaveAttribute("open");
@@ -228,7 +228,7 @@ test("GPT chat replays evidence selection before asking the same model for an an
 test("GPT chat checks units before releasing a draft and shows what a matching number can miss", async ({ page, errors }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 320, height: 780 });
-  await open(page, "transformer.html#sohbet/tc-answer-check");
+  await open(page, "retrieval.html#deneme/tc-answer-check");
   const panel = page.locator("#tc-evidence-first");
   await expect(panel).toBeVisible({ timeout: 60_000 }); // three models load first (slower in Firefox and WebKit)
   await expect(panel).toHaveAttribute("open");
@@ -282,7 +282,7 @@ test("GPT chat assessment separates grounded answers from abstention and exposes
   const sourceCase = assessment.cases.find((item) => item.source && item.expected === "abstain")!;
   expect(sourceCase).toBeDefined();
   await page.setViewportSize({ width: 375, height: 790 });
-  await open(page, "transformer.html#sohbet");
+  await open(page, "retrieval.html#deneme");
   const panel = page.locator("#tc-assessment");
   await panel.locator("summary").first().click();
   const answerable = panel.getByRole("table", { name: "Cevaplanabilir " + assessment.answerable + " soru" });
@@ -327,7 +327,7 @@ test("GPT chat displays separate answer and literal evidence checks and replays 
   expect(item).toBeDefined();
   if (!item) return;
   await page.setViewportSize({ width: 320, height: 780 });
-  await open(page, "transformer.html#sohbet");
+  await open(page, "retrieval.html#deneme");
   const panel = page.locator("#tc-grounded");
   await panel.locator("summary").first().click();
   const table = panel.getByRole("table", { name: "Ayrı tutulan sorulardaki sonuçlar" });

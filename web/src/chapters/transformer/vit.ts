@@ -10,7 +10,7 @@ import { preprocessDrawing } from "../../engines/cnn/drawing.ts";
 import { clsAttention, positionSimilarity, swapPatches, vitForward, type VitPass } from "../../engines/transformer/vit.ts";
 import { sci } from "../../shared/plots.ts";
 import { onThemeChange } from "../../shared/ui.ts";
-import { button, color, int, keepFocus, nf, pct, T, type VitLab, vitLab } from "./page.ts";
+import { button, color, int, keepFocus, nf, pct, T, type VitLab, vitLab } from "./lab.ts";
 
 /**
  * Test digits to pick: the first of every digit in MNIST's test set (0 … 9), and two the page's ViT gets wrong:

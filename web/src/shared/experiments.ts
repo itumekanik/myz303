@@ -77,35 +77,29 @@ const experiments: Catalog = {
   transformer: {
     theory: [
       both("Metin ve MNIST", "Text and MNIST"),
-      both("Hazır GPT ve ViT", "Bundled GPT and ViT"),
+      both("Hazır Transformer ve ViT", "Bundled Transformer and ViT"),
       web,
       both("Mimari", "Architecture"),
     ],
-    generate: [civil, gpt, web, both("Başlangıç metni", "Prompt")],
-    chat: [civil, both("Temel GPT ve ince ayarlı modeller", "Base GPT and fine-tuned models"), web, both("Soru", "Question")],
-    layers: [text, gpt, web, head],
-    train: [
-      both("Semboller / metin", "Symbols / text"),
-      both("Canlı kopyalama + GPT kaydı", "Live copying + GPT replay"),
-      web,
-      both("Katman sayısı", "Layer count"),
-    ],
-    vit: [both("MNIST / çizim", "MNIST / drawing"), both("Hazır ViT", "Bundled ViT"), web, both("Rakam", "Digit")],
     inside: [text, gpt, web, head],
+    vit: [both("MNIST / çizim", "MNIST / drawing"), both("Hazır ViT", "Bundled ViT"), web, both("Rakam", "Digit")],
   },
   gpt: {
     theory: [
       both("2017 şeması ve örnek cümleler", "2017 blueprint & worked sentences"),
-      both("Animasyonlu GPT dönüşümü", "Animated GPT morph"),
+      both("Animasyonlu GPT dönüşümü & 2B uzay", "Animated GPT morph & 2D space"),
       web,
-      both("Mimari adımı", "Morph step"),
+      both("Mimari adımı & sıcaklık", "Morph step & temperature"),
     ],
     train: [
       both("İnşaat / kalıp / özel metin", "Civil / pattern / custom text"),
-      both("Canlı Float64 mini-GPT", "Live Float64 mini-GPT"),
+      both("Canlı Float64 mini-GPT + 1,07M arşiv", "Live Float64 mini-GPT + 1.07M archive"),
       web,
       both("Blok, kafa, Pre/Post-LN", "Blocks, heads, Pre/Post-LN"),
     ],
+    generate: [civil, gpt, web, both("Başlangıç metni", "Prompt")],
+    chat: [civil, both("Temel GPT ve SFT modelleri", "Base GPT and SFT models"), web, both("Soru", "Question")],
+    layers: [text, gpt, web, head],
   },
   bert: {
     theory: [

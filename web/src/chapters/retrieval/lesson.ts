@@ -9,7 +9,9 @@ import { scoreTrace, type TracePlace } from "./score-trace.ts";
 import { courseFinish } from "./course-finish.ts";
 import { evidenceTask } from "./evidence-task.ts";
 import { civilPanel } from "../../shared/civil-qa.ts";
+import { benchmarksPanel } from "./benchmarks.ts";
 import { generationCard } from "./generation.ts";
+import { positionLab } from "./position-lab.ts";
 import { sourceConflictLab } from "./source-conflict-lab.ts";
 import { sourceContrastLab } from "./source-contrast-lab.ts";
 import { buildRetrievalTheory } from "./theory.ts";
@@ -328,9 +330,30 @@ for (const next of passages) {
       ["rr-generation", { tr: "2. GPT karşılaştırma", en: "2. GPT comparison" }],
       ["rr-source-contrast", { tr: "3. Tek kelime farkı", en: "3. One-word shift" }],
       ["rr-source-conflict", { tr: "4. Çelişen kayıtlar", en: "4. Conflicting records" }],
-      ["rr-civil", { tr: "5. İnşaat sözlüğü", en: "5. Civil glossary" }],
-      ["rr-claim", { tr: "6. Kendi iddianı sına", en: "6. Test a claim" }],
+      ["rr-position-lab", { tr: "5. Konum duyarlılığı", en: "5. Position bias" }],
+      ["rr-civil-claim", { tr: "6. İnşaat derlemi & iddia", en: "6. Civil corpus & claim" }],
+      ["rr-benchmarks", { tr: "7. Kanıt kayıtları", en: "7. Evidence records" }],
     ].map(([id, label]) => h("button", { type: "button", class: "section-pill", "data-go": `play:${id}`, text: T(label as Text) })),
+  );
+
+  const civilClaimSection = h(
+    "section",
+    { class: "card eb-card eb-rows", id: "rr-civil-claim" },
+    h("h2", {
+      text: T({
+        tr: "İnşaat derleminde ara ve kendi iddianı sına",
+        en: "Search the civil-engineering corpus & test your own claim",
+      }),
+    }),
+    h("p", {
+      class: "sub",
+      text: T({
+        tr: "Yukarıdaki laboratuvarlar tek değişkeni izole etmek için kontrollü kurgusal kayıtlar (K-17, montaj, rozet) kullanır. Aşağıda ise gerçek Türkçe inşaat derlemi ve sözlüğü üzerinde önce terim sorgulayıp ardından kendi seçtiğiniz bir iddiayı kaynakla sınayabilirsiniz.",
+        en: "The labs above use controlled fictional records (K-17, assembly, badges) to isolate one variable at a time. Below, query the real Turkish civil-engineering corpus and verify a claim of your own against its passages.",
+      }),
+    }),
+    civilPanel(),
+    evidenceTask(),
   );
 
   draw();
@@ -344,8 +367,8 @@ for (const next of passages) {
         h("p", {
           class: "sub",
           text: T({
-            tr: "Önce iki hazır sorguyu sırayla deneyin: sorgu, kurgu belgelerde hangi kelimelerin aranacağını belirlerken görevdeki soru sabit kalır. Bulduğunuz pasajla aday cevabı kontrol edin; sonra GPT’nin aynı soruya verdiği cevapları karşılaştırın.",
-            en: "Try the two preset queries in turn. A query controls which terms to look for in the fictional records. The task question stays fixed. Check the prepared answer against the retrieved passage, then compare GPT’s replies to the same question.",
+            tr: "Önce iki hazır sorguyu sırayla deneyin: kontrollü kurgusal kayıtlar (K-17, etiket, montaj) modelin ön eğitimde ezberlemiş olabileceği olgulardan arındırıldığı için RAG'nin tek başına etkisini temiz biçimde ölçer. Bulduğunuz pasajla aday cevabı kontrol edin; sonra GPT’nin aynı soruya verdiği cevapları karşılaştırın.",
+            en: "Try the two preset queries in turn: these controlled fictional records (K-17, label, assembly) cannot be memorized from pretraining, cleanly isolating the effect of retrieval. Check the prepared answer against the retrieved passage, then compare GPT’s replies to the same question.",
           }),
         }),
         h(
@@ -397,8 +420,9 @@ for (const next of passages) {
       generation.element,
       sourceContrastLab(),
       sourceConflictLab(),
-      civilPanel(),
-      evidenceTask(),
+      positionLab(),
+      civilClaimSection,
+      benchmarksPanel(),
       h("a", {
         class: "btn primary",
         href: "#alistirma/rr-course-finish",

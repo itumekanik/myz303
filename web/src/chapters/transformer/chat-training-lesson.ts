@@ -2,7 +2,7 @@ import { h } from "../../shared/core.js";
 import { promptWithRoles } from "../../engines/transformer/chat.ts";
 import { surprise } from "../../engines/transformer/read.ts";
 import type { Gpt } from "../../engines/transformer/data.ts";
-import { int, keepFocus, nf, seg, showToken, T } from "./page.ts";
+import { int, keepFocus, nf, seg, showToken, T } from "./lab.ts";
 
 const QUESTION = "BERT iki yana bakar mı?";
 const ANSWER = "Evet.";

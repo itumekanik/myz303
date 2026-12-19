@@ -1,7 +1,7 @@
 import { h } from "../../shared/core.js";
 import { parseEvidenceReply, type EvidenceAssessment, type EvidenceCase, type EvidenceModel } from "../../engines/transformer/chat.ts";
 import { isAbstention } from "../../engines/transformer/evidence-pointer.ts";
-import { int, T } from "./page.ts";
+import { int, T } from "./lab.ts";
 
 export interface EvidenceView {
   open: boolean;

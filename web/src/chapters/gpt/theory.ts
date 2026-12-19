@@ -37,8 +37,8 @@ const INTRO = {
       en: R`This chapter gives two visual answers: <b>(1)</b> which parts of the 2017 blueprint were removed or rewired to create GPT, and <b>(2)</b> how weights, activations, causal attention heads and gradients evolve <b>across the entire network at once</b> during next-token training.`,
     },
     {
-      tr: R`<b>Nasıl ilerlemeli?</b> Önce 1. kısımda <a href="#" data-go="theory:gp-surgery">mimari dönüşüm animasyonunu</a> oynatın, ardından 2–3. kısımlarda paralel kayıp ve 6 fazlı eğitim adımını kavrayın. Sonra <a href="#" data-go="train">Eğitim Stüdyosu</a> sekmesine geçip gerçek bir mini-GPT'yi canlı eğitirken ağın toplu röntgenini izleyin. Hemen ardından <a href="bert.html">Bölüm 10: BERT</a>'te aynı 2017 şemasının öteki yarısını (çift yönlü Kodlayıcı) keşfedeceğiz.`,
-      en: R`<b>How to read this chapter:</b> play the <a href="#" data-go="theory:gp-surgery">architecture morph animation</a> in section 1, master parallel targets and the 6 training phases in sections 2–3, then open the <a href="#" data-go="train">Training Studio</a> to train a real mini-GPT live while watching its whole-network X-ray. Immediately after, <a href="bert.html">Chapter 10: BERT</a> explores the mirror half of the 2017 blueprint (bidirectional Encoder).`,
+      tr: R`<b>7 sekmenin haritası:</b> <i>Teori</i>'de 2017 mimarisinden GPT'ye dönüşümü, 6 fazlı eğitimi, 2B gömme uzayı çıkarımını ve KV-Cache'i izleyin; <i>Eğitim</i>'de canlı Float64 mini-GPT'yi (ve 1,07M arşiv/SFT deneylerini) çalıştırın; <i>Üretim</i>'de 1,07M GPT ile sıcaklık/top-p ve halüsinasyonu test edin; <i>Sohbet</i>'te Temel GPT ile SFT kopyasını karşılaştırın; <i>Katmanlar</i>'da 16 dikkat kafasını ve logit lens'i inceleyin; <i>Matematik</i> ve <i>Alıştırma</i> ile pekiştirin.`,
+      en: R`<b>Map of the 7 tabs:</b> in <i>Theory</i> follow the 2017 → GPT morph, 6-phase training, 2D embedding-space inference and KV-Cache; in <i>Training</i> train a live Float64 mini-GPT (plus 1.07M archive & SFT studies); in <i>Generate</i> test temperature/top-p and hallucination on the 1.07M GPT; in <i>Chat</i> compare Base GPT against its SFT copy; in <i>Layers</i> inspect all 16 heads and the logit lens; deepen with <i>Math</i> and <i>Practice</i>.`,
     },
   ],
   compare: {
@@ -163,8 +163,8 @@ const S: Record<string, Section> = {
       },
     ],
     model: {
-      tr: R`<strong>Şimdi deneyin:</strong> Sağda 3 evre arasında geçiş yapın ve aynı beton sorusunun nasıl farklı biçimlerde yanıtlandığını inceleyin.`,
-      en: R`<strong>Try it now:</strong> switch between the 3 stages on the right and compare how the same engineering question is handled at each stage.`,
+      tr: R`<strong>Şimdi deneyin:</strong> Sağda 3 evre arasında geçiş yapın; ardından <a href="#" data-go="chat">Sohbet</a> sekmesinde Temel GPT ile SFT uygulanmış sohbet modelini yan yana çalıştırın ve <a href="#egitim/tw-chat-training" data-go="train:tw-chat-training">Eğitim sekmesindeki SFT kayıp maskelemesi</a> deneyini inceleyin.`,
+      en: R`<strong>Try it now:</strong> switch between the 3 stages on the right; then compare Base GPT vs its SFT chat copy live in the <a href="#" data-go="chat">Chat</a> tab and inspect <a href="#egitim/tw-chat-training" data-go="train:tw-chat-training">SFT loss masking</a> inside Training.`,
     },
   },
   inference: {
@@ -233,7 +233,6 @@ const ORDER: [string, Section, Record<number, string>, () => HTMLElement][] = [
     },
     prelnDemo,
   ],
-  ["gp-lifecycle", S.lifecycle, {}, lifecycleDemo],
   [
     "gp-inference",
     S.inference,
@@ -243,6 +242,7 @@ const ORDER: [string, Section, Record<number, string>, () => HTMLElement][] = [
     gptInferenceVisualizer,
   ],
   ["gp-kvcache", S.kvcache, {}, kvCacheDemo],
+  ["gp-lifecycle", S.lifecycle, {}, lifecycleDemo],
 ];
 
 const MATH_LINKS: Record<string, string> = {
@@ -319,13 +319,25 @@ function build(): void {
         type: "button",
         class: "btn small primary",
         "data-go": "train",
-        text: T({ tr: "Canlı GPT Eğitim Stüdyosunu aç →", en: "Open Live GPT Training Studio →" }),
+        text: T({ tr: "Canlı GPT Eğitim Stüdyosu →", en: "Live GPT Training Studio →" }),
       }),
       h("button", {
         type: "button",
         class: "btn small",
-        "data-go": "math",
-        text: T({ tr: "GPT matematiğini incele →", en: "Study GPT math →" }),
+        "data-go": "generate",
+        text: T({ tr: "Üretim (1,07M GPT) →", en: "Generate (1.07M GPT) →" }),
+      }),
+      h("button", {
+        type: "button",
+        class: "btn small",
+        "data-go": "chat",
+        text: T({ tr: "Sohbet (Temel vs SFT) →", en: "Chat (Base vs SFT) →" }),
+      }),
+      h("button", {
+        type: "button",
+        class: "btn small",
+        "data-go": "layers",
+        text: T({ tr: "Katmanlar & Logit Lens →", en: "Layers & Logit Lens →" }),
       }),
       h("button", {
         type: "button",
@@ -336,7 +348,7 @@ function build(): void {
       h("a", {
         class: "btn small",
         href: "siir-gpt.html",
-        text: T({ tr: "Türkçe Şiir GPT'yi dene (3,22M) →", en: "Try Turkish Poetry GPT (3.22M) →" }),
+        text: T({ tr: "Türkçe Şiir GPT (3,22M) →", en: "Turkish Poetry GPT (3.22M) →" }),
       }),
     ),
     nextChapterCard(),

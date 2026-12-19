@@ -13,7 +13,7 @@ import {
 } from "../../engines/transformer/evidence-pointer.ts";
 import { h } from "../../shared/core.js";
 import { doublePress } from "../../shared/ui.ts";
-import { int, T } from "./page.ts";
+import { int, T } from "./lab.ts";
 
 const secondPress = doublePress();
 

@@ -510,7 +510,7 @@ export function traceInferenceStep(
   });
 
   const details: StepMathDetails = {
-    scaleEmbed: Math.sqrt(d),
+    scaleEmbed: studio.cfg.scale ? Math.sqrt(d) : 1,
     lnFinalMean: tr.mz[last],
     lnFinalStd: stdFromR(tr.rz[last]),
     attnBlocks,

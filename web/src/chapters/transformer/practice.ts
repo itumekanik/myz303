@@ -3,7 +3,7 @@
  * page's GPT (gptLab(): no corpus needed) and the ViT with MNIST's test digits (vitLab()), as the other tabs load them.
  */
 import { createPractice } from "../../shared/practice-view.js";
-import { gptLab, vitLab } from "./page.ts";
+import { gptLab, vitLab } from "./lab.ts";
 import { buildPractice, type TfLab } from "./questions.ts";
 
 let tfPromise: Promise<TfLab> | null = null;

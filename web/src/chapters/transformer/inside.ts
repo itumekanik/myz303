@@ -7,7 +7,7 @@
  */
 import { h } from "../../shared/core.js";
 import { scoresOf, softmaxInPlace, trace, type Trace } from "../../engines/transformer/gpt.ts";
-import { candidateList, int, keepFocus, nf, pcs, seg, showToken, T, tokenChips, topK, withLab, type Lab } from "./page.ts";
+import { candidateList, int, keepFocus, nf, pcs, seg, showToken, T, tokenChips, topK, withLab, type Lab } from "./lab.ts";
 
 const TEXTS = ["Beton basınca dayanır.", "Kolonlar düşey yükleri taşır.", "Kanalda akım hızlanır."];
 const SHOW = 5; // numbers shown of every vector

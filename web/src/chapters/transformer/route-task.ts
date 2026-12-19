@@ -1,6 +1,6 @@
 import { claimHref, type PilotTimes } from "../../shared/claim-transfer.ts";
 import { h } from "../../shared/core.js";
-import { T } from "./page.ts";
+import { T } from "./lab.ts";
 
 interface WritingDraft {
   prompt: string;

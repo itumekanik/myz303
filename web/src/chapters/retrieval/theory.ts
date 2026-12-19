@@ -29,12 +29,12 @@ const INTRO = {
   },
   p: [
     {
-      tr: R`[[rag|<b>RAG</b> (getirim destekli üretim)]], önce ilgili pasajları dış bir belge dizininde arar, sonra bulunan metinleri soruyla birlikte dil modeline verir (<a href="https://arxiv.org/abs/2005.11401">Özgün çalışma</a>, Lewis ve ark., 2020). Bu deneyde modelin ağırlıkları sabit kalır: değişen şey, modelin cevabı yazarken okuyabildiği [[prompt|istem]] metnidir. Bir belge dizinini kelime ağırlıklarıyla ([[tf-idf|TF-IDF]]) ya da bir kodlayıcının gömmeleriyle (<a href="transformer.html#teori/gt-family">Kodlayıcı ve kod çözücü</a>) kurabilirsiniz.`,
-      en: R`[[rag|<b>RAG</b> (retrieval-augmented generation)]] first searches an external document index for relevant passages and then supplies them alongside the question (<a href="https://arxiv.org/abs/2005.11401">Original paper</a>, Lewis et al., 2020). The model weights stay fixed; what changes is the [[prompt|prompt]] text visible while writing the answer. The index can use word weights ([[tf-idf|TF-IDF]]) or encoder embeddings (<a href="transformer.html#teori/gt-family">Encoders and decoders</a>).`,
+      tr: R`[[rag|<b>RAG</b> (getirim destekli üretim)]], önce ilgili pasajları dış bir belge dizininde arar, sonra bulunan metinleri soruyla birlikte dil modeline verir (<a href="https://arxiv.org/abs/2005.11401">Özgün çalışma</a>, Lewis ve ark., 2020). Bu yaklaşımda üretici dil modelinin (Bölüm 9: [[gpt|GPT]]) ağırlıkları sabit kalır: değişen şey, cevabı yazarken okuyabildiği [[prompt|istem]] metnidir. Modern RAG sistemlerinde belge dizini kelime ağırlıklarıyla ([[tf-idf|TF-IDF]] / BM25) ve <a href="bert.html">Bölüm 10: BERT</a>'in çift yönlü kodlayıcı gömmeleriyle birlikte kurulur.`,
+      en: R`[[rag|<b>RAG</b> (retrieval-augmented generation)]] first searches an external document index for relevant passages and then supplies them alongside the question (<a href="https://arxiv.org/abs/2005.11401">Original paper</a>, Lewis et al., 2020). The generator's weights (Chapter 9: [[gpt|GPT]]) stay fixed; what changes is the [[prompt|prompt]] text visible while writing the answer. Modern RAG combines lexical scoring ([[tf-idf|TF-IDF]] / BM25) with bidirectional encoder embeddings from <a href="bert.html">Chapter 10: BERT</a>.`,
     },
     {
-      tr: R`Bu bölüm öğrenme yolunun kapanışıdır. Önce aşağıdaki 5 kısımda RAG'nin nasıl çalıştığını ve nerede kırılabileceğini kavrayın; sonra <b>Deneme alanı</b>nda K-17 kayıtları ve inşaat sözlüğü üzerinde bizzat sınayın.`,
-      en: R`This chapter closes the learning path. Read the 5 sections below to understand how RAG works and where it can fail, then test every mechanism live on the K-17 records and the civil engineering glossary in the <b>Playground</b>.`,
+      tr: R`Bu bölüm öğrenme yolunun kapanışıdır: Bölüm 9'un üretici <b>GPT</b>'si ile Bölüm 10'un çift yönlü anlayıcı <b>BERT</b>'i burada tek bir doğrulanabilir mühendislik boru hattında buluşur. Önce aşağıdaki 5 kısımda RAG'nin mimarisini ve kırılma noktalarını kavrayın; sonra <b>Deneme alanı</b>nda K-17 kayıtları ve inşaat sözlüğü üzerinde bizzat sınayın.`,
+      en: R`This chapter closes the learning path by uniting Chapter 9's generative <b>GPT</b> with Chapter 10's bidirectional <b>BERT</b> inside one verifiable engineering pipeline. Read the 5 sections below to understand how modern RAG works and where it fails, then test every mechanism live in the <b>Playground</b>.`,
     },
   ],
   compare: {
@@ -46,12 +46,12 @@ const INTRO = {
     ],
     rows: [
       [
-        { tr: "Ön eğitim (Bölüm 8)", en: "Pretraining (Ch. 8)" },
+        { tr: "Ön eğitim (Bölüm 8–10)", en: "Pretraining (Ch. 8–10)" },
         { tr: "Tüm ağırlıklar (pahalı)", en: "All weights (expensive)" },
-        { tr: "Dil yapısı ve genel alan örüntüleri", en: "Language patterns and broad domain style" },
+        { tr: "Dil yapısı, bağlam anlayışı ve alan üslubu", en: "Language patterns, context & domain style" },
       ],
       [
-        { tr: "SFT (Bölüm 8)", en: "SFT (Ch. 8)" },
+        { tr: "SFT (Bölüm 9: GPT)", en: "SFT (Ch. 9: GPT)" },
         { tr: "Ağırlıklar (küçük ince ayar)", en: "Weights (small update)" },
         { tr: "Soru-cevap biçimi ve durma davranışı", en: "Q&A format and knowing when to stop" },
       ],
@@ -69,8 +69,8 @@ const S: Record<string, Section> = {
     h: { tr: "Açık kitap sınavı ve 4 aşamalı hata merdiveni", en: "An open-book exam and the 4-stage failure ladder" },
     p: [
       {
-        tr: R`8. bölümde hem Temel GPT'nin hem de [[sft|SFT]] uygulanmış sohbet modelinin akıcı Türkçe yazarken sayıları kolayca uydurabildiğini gördük ([[hallucination|halüsinasyon]]). Bunun nedeni basittir: yalnızca ağırlıklara dayanan bir model <b>kapalı kitap sınava</b> girer; yeni bir yönetmelik maddesi, dün alınan bir saha ölçümü ya da eğitimde seyrek geçen bir değer ağırlıklarda güvenilir biçimde durmaz.`,
-        en: R`In chapter 8 both the base GPT and its [[sft|SFT]] chat copy wrote fluent Turkish while inventing numbers ([[hallucination|hallucination]]). A parametric-only model sits a <b>closed-book exam</b>: a revised building code clause, yesterday's field measurement, or a rare number is not reliably stored in its weights.`,
+        tr: R`9. bölümde (GPT) hem Temel GPT'nin hem de [[sft|SFT]] uygulanmış sohbet modelinin akıcı Türkçe yazarken sayıları kolayca uydurabildiğini gördük ([[hallucination|halüsinasyon]]). Bunun nedeni basittir: yalnızca ağırlıklara dayanan bir model <b>kapalı kitap sınava</b> girer; yeni bir yönetmelik maddesi, dün alınan bir saha ölçümü ya da eğitimde seyrek geçen bir değer ağırlıklarda güvenilir biçimde durmaz.`,
+        en: R`In Chapter 9 (GPT) both the base GPT and its [[sft|SFT]] chat copy wrote fluent Turkish while inventing numbers ([[hallucination|hallucination]]). A parametric-only model sits a <b>closed-book exam</b>: a revised building code clause, yesterday's field measurement, or a rare number is not reliably stored in its weights.`,
       },
       {
         tr: R`[[rag|RAG]], sınava <b>açık kitap</b> girmektir: modelin ağırlıklarına dokunmadan, her soruda ilgili belgeleri bulup istemin içine koyarız. Bir rapor güncellendiğinde modeli yeniden eğitmek gerekmez; yalnızca belge dizinini güncellemek yeter. Ancak açık kitap da hatasız değildir: yanlış bir RAG cevabı geldiğinde suçu hemen modele atmak yerine sağdaki dört aşamalı merdiveni sırayla denetlemek gerekir.`,
@@ -84,21 +84,21 @@ const S: Record<string, Section> = {
   },
   search: {
     h: {
-      tr: "Belge bulma: kelime araması, anlamsal arama ve parçalama",
-      en: "Finding passages: lexical search, semantic search and chunking",
+      tr: "Belge bulma: BM25, BERT Bi-Encoder, Hibrit RRF, Vektör İndeksi ve Parçalama",
+      en: "Finding passages: BM25, BERT Bi-Encoder, Hybrid RRF, Vector Index & Chunking",
     },
     p: [
       {
-        tr: R`Dış belgeleri taramanın iki ana yolu vardır. <b>Kelime tabanlı arama</b> ([[tf-idf|TF-IDF]] veya BM25) sorgudaki kelimelerin belgede kaç kez geçtiğine ve derlemde ne kadar seyrek olduğuna bakar; <code>K-17</code>, <code>C30/37</code>, <code>TBDY 2018</code> gibi birebir kod ve numaralarda çok keskindir. <b>[[semantic-search|Anlamsal arama]]</b> ise 6. bölümdeki gömme vektörlerini veya bir kodlayıcıyı kullanarak anlamca yakın metinleri (örneğin <i>donatı</i> ile <i>çelik çubuk</i>, ya da <i>kür</i> ile <i>kürünün</i>) yakalar.`,
-        en: R`Two main families search an index. <b>Lexical search</b> ([[tf-idf|TF-IDF]] or BM25) scores exact word overlap weighted by rarity; it shines on precise codes like <code>K-17</code>, <code>C30/37</code> or <code>TBDY 2018</code>. <b>[[semantic-search|Semantic search]]</b> compares dense embeddings (chapter 6 or a neural encoder) so synonyms or Turkish suffixes (<i>kür</i> vs <i>kürünün</i>) still match even without identical spelling.`,
+        tr: R`Dış belgeleri taramanın iki ana yolu vardır. <b>Kelime tabanlı arama</b> ([[tf-idf|TF-IDF]] ve onun modern sürümü <b>BM25</b>) sorgu kelimelerinin sıklığına ve derlemdeki nadirliğine bakar; BM25 terim tekrarına <i>doygunluk</i> (aynı kelimenin 20 kez geçmesi 2 kez geçmesinden 10 kat iyi değildir) ve <i>belge uzunluğu normalizasyonu</i> ekleyerek <code>K-17</code>, <code>C30/37</code>, <code>TBDY 2018</code> gibi birebir kodlarda keskin sonuç verir. <b>[[semantic-search|Anlamsal (yoğun) arama]]</b> ise <a href="bert.html">Bölüm 10'daki BERT-tabanlı</a> bir <b>Bi-Encoder</b> ile soruyu ve her parçayı bağımsız olarak yoğun vektörlere çevirir; böylece <i>donatı</i> ile <i>çelik çubuk</i> ya da <i>kür</i> ile <i>kürünün</i> aynı anlam uzayında buluşur.`,
+        en: R`Two main retrieval families search an index. <b>Lexical search</b> ([[tf-idf|TF-IDF]] and its modern successor <b>BM25</b>) scores exact overlap weighted by rarity; BM25 adds <i>term-frequency saturation</i> and <i>length normalization</i>, excelling on exact codes like <code>K-17</code>, <code>C30/37</code> or <code>TBDY 2018</code>. <b>[[semantic-search|Semantic (dense) search]]</b> uses a <a href="bert.html">Chapter 10 BERT-style</a> <b>Bi-Encoder</b> to embed questions and passages into dense vectors so synonyms and Turkish inflections (<i>kür</i> vs <i>kürünün</i>) match in meaning space.`,
       },
       {
-        tr: R`İkisinin de kör noktası vardır: TF-IDF ek farkında ya da eşanlamlılarda kaçırabilir; saf anlamsal arama ise farklı numune kodlarını (<code>K-17</code> ile <code>K-18</code>) birbirine çok yakın görebilir. Gerçek sistemler bu yüzden çoğu zaman ikisini birleştiren <b>hibrit arama</b> kullanır.`,
-        en: R`Each has a blind spot: TF-IDF misses inflections and synonyms, while pure vector search can treat distinct codes like <code>K-17</code> and <code>K-18</code> as nearly identical. Production systems therefore often combine both in <b>hybrid search</b>.`,
+        tr: R`Milyonlarca parça olduğunda her vektörle tek tek kosinüs hesaplamak yavaş kalır; bu yüzden <b>vektör veritabanları</b> <b>ANN</b> (Yaklaşık En Yakın Komşu: <code>HNSW</code> grafikleri veya <code>IVF</code> kümeleri) indeksleriyle milisaniyede aday bulur. Kelime aramasıyla yoğun aramayı birleştiren <b>hibrit arama</b> ise çoğunlukla <b>RRF (Reciprocal Rank Fusion)</b> kullanır: iki listedeki ham puan ölçekleri farklı olduğundan her belgenin yalnızca sıralama pozisyonlarını birleştirir (\(k_0 \approx 60\)). Ardından ilk 20–50 aday, soruyla pasajı tek dizide çift yönlü okuyan bir <b>BERT Cross-Encoder</b> yeniden sıralayıcısıyla kesin biçimde süzülür.`,
+        en: R`Across millions of passages, brute-force cosine scans are too slow, so <b>vector databases</b> use <b>ANN</b> (Approximate Nearest Neighbor: <code>HNSW</code> graphs or <code>IVF</code> clusters) to fetch candidates in milliseconds. <b>Hybrid search</b> merges lexical and dense lists via <b>RRF (Reciprocal Rank Fusion)</b> — fusing rank positions rather than incompatible raw score scales (\(k_0 \approx 60\)). Finally, the top 20–50 hits can be re-scored by a <b>BERT Cross-Encoder</b> that attends jointly across question and passage tokens.`,
       },
       {
-        tr: R`Aramadan önce uzun raporlar küçük parçalara bölünür: [[chunking|<b>parçalama (chunking)</b>]]. Parça çok küçükse numune adı ile ölçüm değeri farklı parçalara düşer; çok büyükse ilgisiz cümleler hem arama skorunu sulandırır hem de bağlam bütçesini tüketir. Komşu parçalar arasında küçük bir örtüşme (overlap) bırakmak sınırda bölünen cümleleri korur.`,
-        en: R`Before indexing, long reports are split into pieces: [[chunking|<b>chunking</b>]]. Chunks that are too small sever a specimen ID from its measured value; chunks that are too large dilute relevance scores and waste context budget. Adding a small overlap between adjacent chunks protects facts near boundaries.`,
+        tr: R`Aramadan önce uzun raporlar küçük parçalara bölünür: [[chunking|<b>parçalama (chunking)</b>]]. Parça çok küçükse numune adı ile ölçüm değeri farklı parçalara düşer; çok büyükse ilgisiz cümleler hem arama skorunu sulandırır hem de bağlam bütçesini tüketir. Komşu parçalar arasında %10–20'lik bir <b>örtüşme (overlap)</b> bırakmak sınırda bölünen cümleleri korur.`,
+        en: R`Before indexing, long reports are split into pieces: [[chunking|<b>chunking</b>]]. Chunks that are too small sever a specimen ID from its measured value; chunks that are too large dilute relevance scores and waste context budget. Keeping a 10–20% <b>overlap</b> between adjacent chunks protects facts near boundaries.`,
       },
     ],
     model: {
@@ -114,8 +114,8 @@ const S: Record<string, Section> = {
         en: R`Every language model has a fixed [[context-window|<b>context window</b>]] (128 tokens in our small GPT; hundreds of thousands in modern frontier models, yet the trade-off is the same). Special markers, the user question, retrieved passages, and room for the generated reply must all fit inside that cap.`,
       },
       {
-        tr: R`[[retrieval-k|<b>Getirme sayısı k</b>]], aramanın modele vereceği en fazla pasaj sayısıdır (8. bölümde üretim sırasında aday token sayısını sınırlayan <code>top-k</code> ile karıştırmayın). Küçük \(k\) doğru belgeyi dışarıda bırakma riskini büyütür; büyük \(k\) ise pencereyi gürültülü veya alakasız metinle doldurup bütçeyi taşırabilir. Sağdaki kaydırıcıyla 128 token'lık bütçenin nasıl dolduğunu görün.`,
-        en: R`[[retrieval-k|<b>Retrieval k</b>]] caps how many passages search hands to the model (distinct from chapter 8's decoding <code>top-k</code>, which caps next-token candidates). Small \(k\) risks missing the true passage; large \(k\) packs in distracting noise and can overflow the window. Use the slider on the right to see how a 128-token budget fills up.`,
+        tr: R`[[retrieval-k|<b>Getirme sayısı k</b>]], aramanın modele vereceği en fazla pasaj sayısıdır (9. bölümde GPT üretimi sırasında aday token sayısını sınırlayan <code>top-k</code> ile karıştırmayın). Küçük \(k\) doğru belgeyi dışarıda bırakma riskini büyütür; büyük \(k\) ise pencereyi gürültülü veya alakasız metinle doldurup bütçeyi taşırabilir. Sağdaki kaydırıcıyla 128 token'lık bütçenin nasıl dolduğunu görün.`,
+        en: R`[[retrieval-k|<b>Retrieval k</b>]] caps how many passages search hands to the model (distinct from Chapter 9's GPT decoding <code>top-k</code>, which caps next-token candidates). Small \(k\) risks missing the true passage; large \(k\) packs in distracting noise and can overflow the window. Use the slider on the right to see how a 128-token budget fills up.`,
       },
     ],
     model: {
@@ -130,17 +130,17 @@ const S: Record<string, Section> = {
     },
     p: [
       {
-        tr: R`Doğru pasaj bağlam penceresine girse bile dil modeli yine hata yapabilir: bir sayıyı başka bir cümleden karıştırabilir ya da kaynakta hiç olmayan bir cümleyi tırnak içine alıp "alıntı" diye sunabilir. Bu bölümdeki ve 8. bölüm Sohbet sekmesindeki deneyler [[grounding|<b>dayanağa bağlama</b>]] disiplinini üç basamakta kurar:`,
-        en: R`Even with the right passage in the prompt, a generator can still err: blending numbers across sentences or wrapping a fabricated sentence in quotation marks. The experiments across chapters 8, 9, and 11 build [[grounding|<b>grounding</b>]] in three steps:`,
+        tr: R`Doğru pasaj bağlam penceresine girse bile dil modeli yine hata yapabilir: bir sayıyı başka bir cümleden karıştırabilir ya da kaynakta hiç olmayan bir cümleyi tırnak içine alıp "alıntı" diye sunabilir. Bu bölümdeki kontrollü deneyler [[grounding|<b>kanıta dayandırma (grounding)</b>]] disiplinini üç basamakta kurar:`,
+        en: R`Even with the right passage in the prompt, a generator can still err: blending numbers across sentences or wrapping a fabricated sentence in quotation marks. The controlled experiments in this chapter build [[grounding|<b>grounding</b>]] in three steps:`,
       },
       {
-        tr: R`<b>1) Serbest alıntıda</b> modelin kaynak metni kendi başına kopyalaması beklenir (uydurma alıntı riski yüksektir). <b>2) Cümle kimliği işaretçisinde</b> (<code>P1.2</code>) model yalnızca kısa bir kimlik yazar; gerçek cümle kaynak tablosundan deterministik kodla çekilir. <b>3) Önce dayanak</b> ([[reranking|yeniden sıralama]] + [[abstention|çekimserlik]]) ise üretimi bekletir: küçük bir seçici her cümleyi puanlar ve iki kapı uygular — en yüksek puan <b>eşiği</b> geçmeli ve ikinci adaydan en az <b>fark (margin)</b> kadar önde olmalıdır. İki kapıdan biri geçilmezse sistem tahminde bulunmak yerine çekimser kalır; üretimden sonra deterministik kontrol de sayı ile birimi seçilen cümlede ayrıca doğrular.`,
-        en: R`<b>1) Free quotation</b> asks the model to copy text verbatim (high fabricated-quote risk). <b>2) Sentence-ID pointer</b> (<code>P1.2</code>) asks only for a short ID and looks up the exact sentence with deterministic code. <b>3) Evidence-first</b> ([[reranking|reranking]] + [[abstention|abstention]]) runs a ranker before generation with two gates: the top score must clear a <b>threshold</b> and lead the runner-up by a minimum <b>margin</b>. Failing either gate triggers abstention; after generation, a deterministic check verifies the cited number and unit against the selected sentence.`,
+        tr: R`<b>1) Serbest alıntıda</b> modelin kaynak metni kendi başına kopyalaması beklenir (uydurma alıntı riski yüksektir). <b>2) Cümle kimliği işaretçisinde</b> (<code>P1.2</code>) model yalnızca kısa bir kimlik yazar; gerçek cümle kaynak tablosundan deterministik kodla çekilir. <b>3) Önce dayanak</b> ([[reranking|yeniden sıralama]] + [[abstention|çekimserlik]]) ise üretimi bekletir: küçük bir seçici (üretim ortamında BERT Cross-Encoder) her cümleyi puanlar ve iki kapı uygular — en yüksek puan <b>eşiği</b> geçmeli ve ikinci adaydan en az <b>en küçük fark (marj)</b> kadar önde olmalıdır. İki kapıdan biri geçilmezse sistem tahminde bulunmak yerine çekimser kalır; üretimden sonra deterministik kontrol de sayı ile birimi seçilen cümlede ayrıca doğrular.`,
+        en: R`<b>1) Free quotation</b> asks the model to copy text verbatim (high fabricated-quote risk). <b>2) Sentence-ID pointer</b> (<code>P1.2</code>) asks only for a short ID and looks up the exact sentence with deterministic code. <b>3) Evidence-first</b> ([[reranking|reranking]] + [[abstention|abstention]]) runs a ranker (in production, a BERT Cross-Encoder) before generation with two gates: the top score must clear a <b>threshold</b> and lead the runner-up by a minimum <b>margin</b>. Failing either gate triggers abstention; after generation, a deterministic check verifies the cited number and unit against the selected sentence.`,
       },
     ],
     model: {
-      tr: R`<strong>Sayılarla:</strong> 8. bölüm Sohbet sekmesindeki kontrollü deneylerde serbest alıntıdan önce-dayanak mimarisine geçmek, kaynakla doğrulanmış cevap oranını belirgin biçimde yükseltir. Sağda eşik ve fark kapılarının nasıl çalıştığını kendiniz deneyin.`,
-      en: R`<strong>In numbers:</strong> across the controlled benchmarks in chapter 8's Chat tab, moving from free quotation to evidence-first selection sharply increases verified grounded answers. Test the threshold and margin gates yourself on the right.`,
+      tr: R`<strong>Sayılarla:</strong> <a href="#deneme/rr-benchmarks" data-go="play:rr-benchmarks">Deneme alanındaki kontrollü kanıt kayıtlarında</a> serbest alıntıdan önce-dayanak mimarisine geçmek, kaynakla doğrulanmış cevap oranını belirgin biçimde yükseltir. Sağda eşik ve fark kapılarının nasıl çalıştığını kendiniz deneyin.`,
+      en: R`<strong>In numbers:</strong> in the <a href="#deneme/rr-benchmarks" data-go="play:rr-benchmarks">controlled evidence records in the Playground</a>, moving from free quotation to evidence-first selection sharply increases verified grounded answers. Test the threshold and margin gates yourself on the right.`,
     },
   },
   limits: {
@@ -216,13 +216,13 @@ const CAPSTONE: { n: string; id: string; title: Text; idea: Text }[] = [
     n: "8",
     id: "transformer",
     title: { tr: "Transformer", en: "Transformer" },
-    idea: { tr: "Üst üste bloklar, nedensel maske ve SFT", en: "Stacked blocks, causal mask & SFT" },
+    idea: { tr: "2017 Kodlayıcı–Kod Çözücü, evrensel blok ve ViT", en: "2017 Encoder–Decoder, universal block & ViT" },
   },
   {
     n: "9",
     id: "gpt",
     title: { tr: "GPT", en: "GPT" },
-    idea: { tr: "2017 → Decoder-only dönüşüm & canlı eğitim", en: "2017 → Decoder-only morph & live training" },
+    idea: { tr: "Decoder-only dönüşüm, canlı eğitim, SFT ve logit lens", en: "Decoder-only morph, live training, SFT & logit lens" },
   },
   {
     n: "10",
@@ -702,7 +702,8 @@ export function buildRetrievalTheory(panel: HTMLElement): void {
       "rr-search",
       S.search,
       {
-        0: R`\mathrm{tfidf}(w,d) = \mathrm{tf}(w,d)\cdot\log\frac{N}{\mathrm{df}(w)}, \qquad \cos(q, d) = \frac{q\cdot d}{\lVert q\rVert\,\lVert d\rVert}`,
+        0: R`\mathrm{tfidf}(w,d) = \mathrm{tf}(w,d)\cdot\ln\frac{N}{\mathrm{df}(w)}, \qquad \cos(q, d) = \frac{q\cdot d}{\lVert q\rVert\,\lVert d\rVert}`,
+        1: R`\mathrm{RRF}(d) = \sum_{r \in \{\text{BM25},\,\text{BERT}\}} \frac{1}{k_0 + \mathrm{rank}_r(d)} \qquad (k_0 = 60)`,
       },
       searchChunkDemo,
     ],
@@ -755,8 +756,8 @@ export function buildRetrievalTheory(panel: HTMLElement): void {
         "p",
         {},
         {
-          tr: R`<b>Kendinizi sınayın:</b> (1) Model yanlış cevap verdiğinde önce modeli mi suçlamalıyız, yoksa hangi dört aşamayı sırayla denetlemeliyiz? (2) <code>C30/37</code> ve <code>K-17</code> gibi kodları ararken TF-IDF neden çoğu zaman saf kelime gömmesinden keskindir? (3) Getirme sayısı <code>k</code> ile 8. bölümdeki <code>top-k</code> arasındaki fark nedir? (4) Önce-dayanak seçicide tek başına puan eşiği yetmezken neden bir de "ilk iki aday farkı (margin)" kapısı koyarız?`,
-          en: R`<b>Check yourself:</b> (1) When a RAG answer is wrong, which four stages should we inspect in order before blaming the generator? (2) Why does TF-IDF often beat pure word embeddings on exact codes like <code>C30/37</code> or <code>K-17</code>? (3) What is the difference between retrieval <code>k</code> and chapter 8's decoding <code>top-k</code>? (4) Why does evidence-first selection enforce both a score threshold and a top-2 margin gate?`,
+          tr: R`<b>Kendinizi sınayın:</b> (1) Model yanlış cevap verdiğinde önce modeli mi suçlamalıyız, yoksa hangi dört aşamayı sırayla denetlemeliyiz? (2) <code>C30/37</code> ve <code>K-17</code> gibi kodları ararken TF-IDF/BM25 neden çoğu zaman saf vektör aramasından keskindir? (3) Getirme sayısı <code>k</code> ile 9. bölümdeki (GPT) <code>top-k</code> arasındaki fark nedir? (4) Önce-dayanak seçicide tek başına puan eşiği yetmezken neden bir de "en küçük fark (marj)" kapısı koyarız?`,
+          en: R`<b>Check yourself:</b> (1) When a RAG answer is wrong, which four stages should we inspect in order before blaming the generator? (2) Why does TF-IDF/BM25 often beat pure vector search on exact codes like <code>C30/37</code> or <code>K-17</code>? (3) What is the difference between retrieval <code>k</code> and Chapter 9's (GPT) decoding <code>top-k</code>? (4) Why does evidence-first selection enforce both a score threshold and a top-2 margin gate?`,
         },
       ),
       h(

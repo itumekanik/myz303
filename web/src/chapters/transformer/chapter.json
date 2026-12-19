@@ -22,7 +22,7 @@
       "en": "In “Both”, choose a prediction and press “Next step”. Watch the source sentence and the visible target words. Then try the GPT and BERT views."
     },
     "takeaway": {
-      "tr": "Model “The” sözcüğünden sonra hangi bilgilere erişebiliyor?",
+      "tr": "Model “The” kelimesinden sonra hangi bilgilere erişebiliyor?",
       "en": "What information is available after “The”?"
     },
     "answer": {
@@ -35,6 +35,6 @@
   },
   "page": {
     "title": { "tr": "Transformer", "en": "The Transformer" },
-    "tabs": ["theory", "generate", "chat", "layers", "train", "vit", "inside", "math", "code", "practice"]
+    "tabs": ["theory", "inside", "vit", "math", "code", "practice"]
   }
 }

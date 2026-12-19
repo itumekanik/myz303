@@ -111,8 +111,14 @@
 }
 
 .bt-inline-mask {
-  color: var(--series-2);
+  color: var(--bt-mask);
   font-weight: 700;
+}
+.bt-inline-mask.bt-inline-rand {
+  color: var(--series-2);
+}
+.bt-inline-mask.bt-inline-keep {
+  color: var(--series-3);
 }
 .bt-inline-right {
   color: var(--series-3);

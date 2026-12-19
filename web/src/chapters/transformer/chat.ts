@@ -14,11 +14,7 @@ import {
   type Reply,
 } from "../../engines/transformer/chat.ts";
 import { gptOf, type Gpt } from "../../engines/transformer/data.ts";
-import { assessmentCard, type AssessmentView } from "./assessment.ts";
-import { evidenceFirstAssessmentCard, type EvidenceFirstView } from "./evidence-first-assessment.ts";
-import { groundedAssessmentCard, type EvidenceView } from "./grounded-assessment.ts";
-import { gptLab, int, keepFocus, nf, pct, showToken, T } from "./page.ts";
-import { pointerAssessmentCard, type PointerView } from "./pointer-assessment.ts";
+import { gptLab, int, keepFocus, nf, pct, showToken, T } from "./lab.ts";
 import { chatRouteTask, takeWritingDraft } from "./route-task.ts";
 import { doublePress } from "../../shared/ui.ts";
 
@@ -62,10 +58,6 @@ let referenceOpen = false;
 let tokenStep = 0;
 let animation = 0;
 let writingDraft: ReturnType<typeof takeWritingDraft> = null;
-const assessmentView: AssessmentView = { open: false, caseId: null, rubricOpen: false };
-const evidenceView: EvidenceView = { open: false, caseId: null };
-const pointerView: PointerView = { open: false, caseId: null, inputsOpen: false, keyOpen: false, revision: 0 };
-const evidenceFirstView: EvidenceFirstView = { open: false, caseId: null, inputsOpen: false, keyOpen: false, revision: 0 };
 
 const splitLabels = {
   train: { tr: "Eğitimden", en: "From training" },
@@ -114,15 +106,6 @@ function draftCard(): HTMLElement | null {
       }),
     }),
   );
-}
-
-function useAssessmentInput(input: string, limit = MAX_REPLY_TOKENS): void {
-  if (!fitsInput(input, limit)) return;
-  changeInput(input, limit);
-  specialist = false;
-  rolesOnBase = true;
-  render();
-  document.getElementById("tc-question")?.focus();
 }
 
 function inputMessage(tokens: number): string {
@@ -744,8 +727,8 @@ function render(): void {
       h("p", {
         class: "sub",
         text: T({
-          tr: `Yeni GPT · ${int(study.civil.file.training.civil)} inşaat konusu ve ders örnekleri. ${int(study.civil.file.training.train)} eğitim, ${int(study.civil.file.training.validation)} doğrulama örneği. Seçilen adım ${int(study.civil.file.training.selected)}. Aşağıdaki arşiv deneyleri kendi kayıtlı modellerini kullanır.`,
-          en: `New GPT · ${int(study.civil.file.training.civil)} civil concepts plus course examples. ${int(study.civil.file.training.train)} training and ${int(study.civil.file.training.validation)} validation examples. Selected step ${int(study.civil.file.training.selected)}. Archived experiments below use their own checkpoints.`,
+          tr: `Yeni GPT · ${int(study.civil.file.training.civil)} inşaat konusu ve ders örnekleri. ${int(study.civil.file.training.train)} eğitim, ${int(study.civil.file.training.validation)} doğrulama örneği. Seçilen adım ${int(study.civil.file.training.selected)}. Kaynak-dayanaklı alıntı ve kanıt değerlendirme deneylerini Bölüm 11 (RAG)'de bulabilirsiniz.`,
+          en: `New GPT · ${int(study.civil.file.training.civil)} civil concepts plus course examples. ${int(study.civil.file.training.train)} training and ${int(study.civil.file.training.validation)} validation examples. Selected step ${int(study.civil.file.training.selected)}. Controlled citation and evidence-grounding benchmarks live in Chapter 11 (RAG).`,
         }),
       }),
     );
@@ -754,23 +737,26 @@ function render(): void {
         "div",
         { class: "eb-tab" },
         experiment,
+        evidence(study),
         h(
-          "p",
-          { class: "sub" },
-          T({
-            tr: "İsteğe bağlı araştırma kayıtları: aşağıdaki açılır kartlar, sohbet modeline dayanak ve alıntı kuralları eklendikçe doğruluğun nasıl değiştiğini ölçen dört deneyin özetini sunar (derinleşmek için açabilirsiniz).",
-            en: "Optional benchmark records: the expandable cards below document four controlled experiments showing how adding source pointers and grounding rules changes accuracy (open any card to inspect).",
+          "section",
+          { class: "card eb-card" },
+          h("h3", {
+            text: T({ tr: "Kaynak doğrulama ve kanıt deneyleri → Bölüm 11: RAG", en: "Grounding & evidence benchmarks → Chapter 11: RAG" }),
+          }),
+          h("p", {
+            class: "sub",
+            text: T({
+              tr: "Sohbet ince ayarı (SFT) modele yanıt biçimini ve durmayı öğretir; doğrulanmış yeni olguları garanti etmez. Serbest alıntı, cümle kimliği işaretçisi ve önce-dayanak (evidence-first) kontrollü değerlendirmeleri RAG bölümüne taşındı.",
+              en: "Supervised fine-tuning (SFT) teaches response format and stopping, not verified facts. The controlled free-quote, sentence-ID pointer and evidence-first benchmarks now live in the RAG chapter.",
+            }),
+          }),
+          h("a", {
+            class: "btn small",
+            href: "retrieval.html#deneme/tc-evidence-first",
+            text: T({ tr: "RAG kanıt değerlendirme kayıtlarını aç →", en: "Open RAG evidence benchmarks →" }),
           }),
         ),
-        evidenceFirstAssessmentCard(study.base, evidenceFirstView, render),
-        pointerAssessmentCard(study.chat, pointerView, render),
-        study.file.evidenceAssessment
-          ? groundedAssessmentCard(study.file.evidenceAssessment, evidenceView, fitsInput, useAssessmentInput)
-          : null,
-        study.file.assessment
-          ? assessmentCard(study.file.assessment, assessmentView, (input) => fitsInput(input, MAX_REPLY_TOKENS), useAssessmentInput)
-          : null,
-        evidence(study),
       ),
     );
   });
