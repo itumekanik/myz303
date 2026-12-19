@@ -223,15 +223,15 @@ const CODE = [
             en: R`<b>Sentences:</b> cutting documents into sentences; training, validation and test sets; blanks.`,
           },
           {
-            tr: R`<b>Model:</b> <code>FillBlank</code>, PyTorch'la bir öz-dikkat katmanı: sorgu, anahtar, değer, başlıklar, konum kodları.`,
+            tr: R`<b>Model:</b> <code>FillBlank</code>, PyTorch'la bir öz-dikkat katmanı: sorgu, anahtar, değer, kafalar, konum kodları.`,
             en: R`<b>The model:</b> <code>FillBlank</code>, a self-attention layer in PyTorch: query, key, value, heads, position codes.`,
           },
           {
-            tr: R`<b>Eğitim:</b> Adam iki adım boyuyla, doğrulamayla erken durdurma, test.`,
+            tr: R`<b>Eğitim:</b> Adam iki öğrenme oranıyla, doğrulamayla erken durdurma, test.`,
             en: R`<b>Training:</b> Adam with two step sizes, early stopping on validation, the test.`,
           },
           {
-            tr: R`<b>Okumak:</b> boşluk doldurmak, dikkat matrisi, başlıkların uzaklıkları, çok anlamlı kelimeler.`,
+            tr: R`<b>Okumak:</b> boşluk doldurmak, dikkat matrisi, kafaların uzaklıkları, çok anlamlı kelimeler.`,
             en: R`<b>Reading:</b> filling blanks, the attention matrix, the heads' distances, words with several meanings.`,
           },
           {
@@ -262,7 +262,7 @@ const CODE = [
                 en: "trains the main model (about a minute and a half on a CPU)",
               },
             ],
-            ["<code>train --mix uniform</code>", { tr: "her öbür kelimeye aynı ağırlık", en: "every other word the same weight" }],
+            ["<code>train --mix uniform</code>", { tr: "diğer her kelimeye aynı ağırlık", en: "every other word the same weight" }],
             ["<code>train --positions none</code>", { tr: "konumsuz dikkat", en: "attention without positions" }],
             [
               "<code>compare</code>",
@@ -271,9 +271,9 @@ const CODE = [
             ['<code>fill "… [MASK] …"</code>', { tr: "boşluk için en iyi beş kelime", en: "the five best words for the blank" }],
             [
               '<code>attend "…"</code>',
-              { tr: "bir cümlenin dikkat matrisi, başlık başlık", en: "a sentence's attention matrix, head by head" },
+              { tr: "bir cümlenin dikkat matrisi, kafa kafa", en: "a sentence's attention matrix, head by head" },
             ],
-            ["<code>heads</code>", { tr: "başlıkların ortalama uzaklıkları", en: "the heads' mean distances" }],
+            ["<code>heads</code>", { tr: "kafaların ortalama uzaklıkları", en: "the heads' mean distances" }],
             [
               "<code>senses basınç akım</code>",
               {
@@ -432,7 +432,7 @@ run_path(s)                                     # runs/attention/attention_mix-u
             {
               at: "    held = E.split_documents(docs)",
               text: {
-                tr: "Test için 45 belge ayrılır. Arşiv koşusu 6. bölümün bütün derlemden öğrendiği sözlüğü ve vektörleri kullanır. Yeni eğitim-belgesi koşusunda sözlük ve vektörler de eğitim belgelerinden kurulur.",
+                tr: "Test için 45 belge ayrılır. Arşiv eğitimi 6. bölümün bütün derlemden öğrendiği sözlüğü ve vektörleri kullanır. Yeni eğitim-belgesi deneyinde sözlük ve vektörler de yalnızca eğitim belgelerinden kurulur.",
                 en: "The test split holds 45 documents. The archived runs reuse the vocabulary and vectors learned from the full corpus. The train-only runs fit both the vocabulary and vectors on the training documents.",
               },
             },
@@ -507,7 +507,7 @@ run_path(s)                                     # runs/attention/attention_mix-u
             {
               at: "            S = split(X @ self.Wq) @ split(X @ self.Wk).transpose(-1, -2) / math.sqrt(d // h)",
               text: {
-                tr: "Bütün cümle bir matris çarpımıyla: QKᵀ/√d_h, başlık başlık.",
+                tr: "Bütün cümle bir matris çarpımıyla: QKᵀ/√d_h, kafa kafa.",
                 en: "The whole sentence in one matrix product: QKᵀ/√d_h, head by head.",
               },
             },
@@ -537,7 +537,7 @@ run_path(s)                                     # runs/attention/attention_mix-u
   },
   {
     id: "ac-train",
-    title: { tr: "Eğitim: iki adım boyu ve erken durdurma", en: "Training: two step sizes and early stopping" },
+    title: { tr: "Eğitim: iki öğrenme oranı ve erken durdurma", en: "Training: two step sizes and early stopping" },
     blocks: [
       {
         file: {
@@ -584,7 +584,7 @@ run_path(s)                                     # runs/attention/attention_mix-u
     blocks: [
       {
         p: {
-          tr: R`<code>train --mix uniform</code> ve <code>train --positions none</code> öbür iki modeli eğitir (birer, iki dakika). <code>compare</code> üçünü ve yalnızca sıklığı aynı test boşluklarında ölçer.`,
+          tr: R`<code>train --mix uniform</code> ve <code>train --positions none</code> diğer iki modeli eğitir (birer, iki dakika). <code>compare</code> üçünü ve yalnızca sıklığı aynı test boşluklarında ölçer.`,
           en: R`<code>train --mix uniform</code> and <code>train --positions none</code> train the other two models (a couple of minutes each). <code>compare</code> measures the three and frequency alone on the same test blanks.`,
         },
       },
@@ -649,7 +649,7 @@ run_path(s)                                     # runs/attention/attention_mix-u
       { term: "PowerShell", lines: [] as string[], out: "senses" },
       {
         p: {
-          tr: R`Üç vektör de dalları "en kalabalık dal" tahmininin çok üstünde ayırıyor; ama cümlenin öbür kelimelerinin düz ortalaması bu beş kelimede dikkatten de iyi (sayfadaki tabloda yalnızca "kaplama"da dikkat önde). Konuyu ayırmaya ortalama yetiyor; dikkatin vektörü boşluğa ne gelebileceğini taşıyor.`,
+          tr: R`Üç vektör de dalları "en kalabalık dal" tahmininin çok üstünde ayırıyor; ama cümlenin diğer kelimelerinin düz ortalaması bu beş kelimede dikkatten de iyi (sayfadaki tabloda yalnızca "kaplama"da dikkat önde). Konuyu ayırmaya ortalama yetiyor; dikkatin vektörü boşluğa ne gelebileceğini taşıyor.`,
           en: R`All three vectors separate the branches far above the "largest branch" guess; but for these five words the plain average of the sentence's other words does even better than attention (in the page's table, attention is ahead only for "kaplama"). The average is enough to tell the topic; attention's vector carries what can stand in the blank.`,
         },
       },
@@ -698,7 +698,7 @@ run_path(s)                                     # runs/attention/attention_mix-u
     blocks: [
       {
         p: {
-          tr: R`Hugging Face'in <code>transformers</code> kütüphanesi eğitilmiş modelleri birkaç satırla indirir. <code>dbmdz/bert-base-turkish-cased</code> (BERTurk) 12 katmanlı, katmanında 12 başlıklı bir Transformer; 35 GB Türkçe metinle eğitildi; boşluk doldurmak da ön eğitim görevlerinden biriydi. Bizim modelimizin aşağı yukarı 300 katı parametre.`,
+          tr: R`Hugging Face'in <code>transformers</code> kütüphanesi eğitilmiş modelleri birkaç satırla indirir. <code>dbmdz/bert-base-turkish-cased</code> (BERTurk) 12 katmanlı, katmanında 12 kafalı bir Transformer; 35 GB Türkçe metinle eğitildi; boşluk doldurmak da ön eğitim görevlerinden biriydi. Bizim modelimizin aşağı yukarı 300 katı parametre.`,
           en: R`Hugging Face's <code>transformers</code> library downloads trained models in a few lines. <code>dbmdz/bert-base-turkish-cased</code> (BERTurk) is a Transformer of 12 layers with 12 heads per layer, trained on 35 GB of Turkish text; filling blanks was one of its pre-training tasks. About 300 times our model's parameters.`,
         },
       },
@@ -717,7 +717,7 @@ run_path(s)                                     # runs/attention/attention_mix-u
             {
               at: "        last = out.attentions[-1][0, :, i]                      # the last layer: heads x pieces",
               text: {
-                tr: "Son katmanın başlıkları; her biri bizim modelimizdeki gibi bir satır ağırlık.",
+                tr: "Son katmanın kafaları; her biri bizim modelimizdeki gibi bir satır ağırlık.",
                 en: "The last layer's heads; each one a row of weights, as in our model.",
               },
             },
@@ -747,7 +747,7 @@ run_path(s)                                     # runs/attention/attention_mix-u
             en: '★ Try your own sentences with <code>fill</code>: which blanks is the model good at ("en [MASK] değer", "kesme [MASK]") and which bad? Ask the same sentence with <code>--positions none</code> too.',
           },
           {
-            tr: "★ <code>train --heads 1</code> ve <code>--heads 5</code>: ilk beş isabet nasıl değişiyor? <code>heads</code> beş başlığın uzaklıklarını gösterir: biri yine yakına mı bakıyor?",
+            tr: "★ <code>train --heads 1</code> ve <code>--heads 5</code>: ilk beş isabet nasıl değişiyor? <code>heads</code> beş kafanın uzaklıklarını gösterir: biri yine yakına mı bakıyor?",
             en: "★ <code>train --heads 1</code> and <code>--heads 5</code>: how does top-5 change? <code>heads</code> shows the distances of five heads: does one still look near?",
           },
           {

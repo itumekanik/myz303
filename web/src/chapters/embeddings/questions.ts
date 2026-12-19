@@ -985,7 +985,7 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
       id: "ex-space",
       title: { tr: "Gömme uzayını okumak", en: "Reading the embedding space" },
       intro: {
-        tr: "Gömme uzayında yalnızca komşuluklar ve açılar anlamlıdır; eksenler bir dönme (ya da yansıma) kadar serbesttir. Benzetmeler vektör farklarından okunur ve her kelimeye tek bir vektör düşer.",
+        tr: "Gömme uzayında yalnızca komşuluklar ve açılar anlamlıdır; eksenler bir dönme (ya da yansıma) kadar serbesttir. Analojiler vektör farklarından okunur ve her kelimeye tek bir vektör düşer.",
         en: "In an embedding space only neighbourhoods and angles mean something; the axes are free up to a rotation (or a reflection). Analogies are read from differences of vectors, and every word gets a single vector.",
       },
       read: { tab: "theory", section: "e-space" },
@@ -1031,7 +1031,7 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
           id: "r-analogy",
           kind: "choice",
           q: {
-            tr: `"beton : basınç = donatı : ?" benzetmesinde hangi vektöre en yakın kelime aranır?`,
+            tr: `"beton : basınç = donatı : ?" analojisinde hangi vektöre en yakın kelime aranır?`,
             en: `In the analogy "beton : basınç = donatı : ?" (concrete : compression = reinforcement : ?), the word nearest to which vector is sought?`,
           },
           options: [
@@ -1259,7 +1259,7 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
             return { answer, values: [safety, statics, tally.other, tally.shared] };
           },
           describe: ([safety, statics, other, shared]) => ({
-            tr: `En yakın 10 komşu: İş sağlığı ve güvenliği ${safety}, Yapı statiği ${statics}, öbür dallar ${other}, dallar arasında ortak kelimeler ${shared}.`,
+            tr: `En yakın 10 komşu: İş sağlığı ve güvenliği ${safety}, Yapı statiği ${statics}, diğer dallar ${other}, dallar arasında ortak kelimeler ${shared}.`,
             en: `The 10 nearest neighbours: occupational safety ${safety}, structural analysis ${statics}, other branches ${other}, words shared between branches ${shared}.`,
           }),
           tryIt: { tab: "space" },
@@ -1272,7 +1272,7 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
           id: "x-analogies",
           kind: "model",
           q: {
-            tr: "Gömme uzayı sekmesindeki 62 benzetmede beklenen kelimeyi en çok hangi model birinci bulur?",
+            tr: "Gömme uzayı sekmesindeki 62 analojide beklenen kelimeyi en çok hangi model birinci bulur?",
             en: "Which model puts the expected word first in the largest number of the 62 analogies of the Embedding space tab?",
           },
           options: [
@@ -1298,7 +1298,7 @@ export function buildPractice(lab: () => Promise<EmbLab>): PracticeSection[] {
             return { answer, values: firsts };
           },
           describe: ([s0, s1, p]) => ({
-            tr: `Birinci bulduğu benzetme (62'den): word2vec tohum 0 ${s0}, tohum 1 ${s1}, sayım ${p}.`,
+            tr: `Birinci bulduğu analoji (62'den): word2vec tohum 0 ${s0}, tohum 1 ${s1}, sayım ${p}.`,
             en: `Analogies it puts first (of 62): word2vec seed 0 ${s0}, seed 1 ${s1}, counting ${p}.`,
           }),
           tryIt: { tab: "space" },

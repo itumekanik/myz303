@@ -174,7 +174,7 @@ function play(panel: HTMLElement): void {
         message =
           !evidence && !contradiction
             ? {
-                tr: "Bu pasajlar iddiayı doğrulamaya veya çürütmeye yetmiyor. Benzer sözcükleri bulmak ilk adım. İddiadaki ayrıntıyı açıkça veren bir cümle arayın.",
+                tr: "Bu pasajlar iddiayı doğrulamaya veya çürütmeye yetmiyor. Benzer kelimeleri bulmak yalnızca ilk adımdır. İddiadaki ayrıntıyı açıkça veren bir cümle arayın.",
                 en: "These passages are insufficient to support or contradict the claim. Matching words are a starting point. Look for a sentence that explicitly gives the detail in the claim.",
               }
             : {
@@ -344,7 +344,7 @@ for (const next of passages) {
         h("p", {
           class: "sub",
           text: T({
-            tr: "Önce iki hazır sorguyu sırayla deneyin. Sorgu, kurgu belgelerde hangi kelimelerin aranacağını belirler. Görevdeki soru aynı kalır. Bulduğunuz pasajla aday cevabı kontrol edin. Sonra GPT’nin aynı soruya verdiği cevapları karşılaştırın.",
+            tr: "Önce iki hazır sorguyu sırayla deneyin: sorgu, kurgu belgelerde hangi kelimelerin aranacağını belirlerken görevdeki soru sabit kalır. Bulduğunuz pasajla aday cevabı kontrol edin; sonra GPT’nin aynı soruya verdiği cevapları karşılaştırın.",
             en: "Try the two preset queries in turn. A query controls which terms to look for in the fictional records. The task question stays fixed. Check the prepared answer against the retrieved passage, then compare GPT’s replies to the same question.",
           }),
         }),

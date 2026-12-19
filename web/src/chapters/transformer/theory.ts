@@ -50,7 +50,7 @@ const INTRO = {
       en: R`This chapter's model is a small [[gpt|GPT]]: four blocks, 1.07 million parameters. It reads chapter 6's corpus as running text and learns to predict the next token at every place; it writes by making that prediction again and again. Its tokens come from chapter 6's BPE algorithm, this time on the raw text: spaces, digits and punctuation are part of the text too. Next to it a small ViT shows that the same blocks can read images of digits as well.`,
     },
     {
-      tr: R`İlk durak <a href="#" data-go="theory:gt-family">2017'nin çeviri modeli</a>. Bir hedef parçasının hangi bilgiyi okuyabildiğini izleyin ve GPT ile BERT'e geçin. Ardından <a href="#" data-go="generate">Üretim</a>'de kendi başlangıcınızı devam ettirin, <a href="#" data-go="chat">Sohbet</a>'te ham GPT ile soru-cevap için ince ayarlanmış kopyasını karşılaştırın. <b>10 sekmenin haritası:</b> <i>Teori → Üretim → Sohbet</i> temel yoldur; <i>Katmanlar</i>, <i>İç yapı</i> ve <i>Eğitim</i> modelin içine bakar; <i>ViT</i> aynı mimariyi görüntülerde gösterir; <i>Matematik</i>, <i>Kodlama</i> ve <i>Alıştırma</i> derinleşmek içindir.`,
+      tr: R`İlk durak <a href="#" data-go="theory:gt-family">2017'nin çeviri modeli</a>. Bir hedef parçasının hangi bilgiyi okuyabildiğini izleyin ve GPT ile BERT'e geçin. Ardından <a href="#" data-go="generate">Üretim</a>'de kendi başlangıcınızı devam ettirin, <a href="#" data-go="chat">Sohbet</a>'te Temel GPT ile soru-cevap için ince ayarlanmış kopyasını karşılaştırın. <b>10 sekmenin haritası:</b> <i>Teori → Üretim → Sohbet</i> temel yoldur; <i>Katmanlar</i>, <i>İç yapı</i> ve <i>Eğitim</i> modelin içine bakar; <i>ViT</i> aynı mimariyi görüntülerde gösterir; <i>Matematik</i>, <i>Kodlama</i> ve <i>Alıştırma</i> derinleşmek içindir.`,
       en: R`Start with <a href="#" data-go="theory:gt-family">the 2017 translation model</a>. Follow what each target piece can read, then switch to GPT and BERT. Next, continue your own prompt in <a href="#" data-go="generate">Generate</a> and compare the base GPT with its chat-tuned copy in <a href="#" data-go="chat">Chat</a>. <b>Map of the 10 tabs:</b> <i>Theory → Generate → Chat</i> is the core path; <i>Layers</i>, <i>Inside</i> and <i>Training</i> open the hood; <i>ViT</i> applies the same blocks to images; <i>Math</i>, <i>Coding</i> and <i>Practice</i> go deeper.`,
     },
   ],
@@ -109,12 +109,12 @@ const S: Record<string, Section> = {
         en: R`A [[residual-connection|residual connection]] adds each sub-layer's output back onto its input; this vector flowing through the blocks is the <b>residual stream</b> (opening a clean gradient highway). Unlike chapter 3's [[batchnorm|BatchNorm]], [[layer-norm|Layer normalisation]] (LayerNorm) normalises <b>each token's own 128 numbers independently</b> of the rest of the batch or sequence length, then applies learned γ and β. This model and GPT-2 apply LayerNorm before each sub-layer (Pre-LN); the 2017 Transformer applied it after.`,
       },
       {
-        tr: R`Demodaki tek tohumlu koşularda artık bağlantısız model 3,08 bit/karakterle token sıklığına dayanan sayım modeline yakın kaldı. Dikkatsiz model 2,04, ileri beslemesiz model 1,82 aldı. Normalizasyonsuz koşu 1,70, ana koşu 1,72 verdi — 4 bloklu bu kadar sığ bir ağda normalizasyonsuz eğitim ayakta kalabiliyor, oysa onlarca katmanlı büyük modellerde normalizasyon olmadan eğitim hızla patlar (yakın farkı sınamak için birkaç tohum gerekir).`,
+        tr: R`Demodaki tek tohumlu eğitimlerde artık bağlantısız model 3,08 bit/karakterle token sıklığına dayanan sayım modeline yakın kaldı. Dikkatsiz model 2,04, ileri beslemesiz model 1,82 aldı. Normalizasyonsuz eğitim 1,70, ana eğitim 1,72 verdi — 4 bloklu bu kadar sığ bir ağda normalizasyonsuz eğitim ayakta kalabiliyor, oysa onlarca katmanlı büyük modellerde normalizasyon olmadan eğitim hızla patlar (yakın farkı sınamak için birkaç tohum gerekir).`,
         en: R`In the demo's single-seed runs, removing residual connections gave 3.08 bits per character, close to the token-frequency baseline. Removing attention gave 2.04 and removing the feed-forward network gave 1.82. The run without normalisation gave 1.70 versus 1.72 in the main run — a shallow 4-block network can survive without normalisation, whereas deep models with dozens of blocks diverge quickly without it (testing that small gap would take several seeds).`,
       },
     ],
     model: {
-      tr: R`<strong>Bölümün modelinde:</strong> 4 blok, her blokta 4 başlıklı dikkat (128 boyut) ve 512 nöronlu bir ileri beslemeli ağ: 793 bin parametre; token vektörleri 278 bin daha. Token vektörleri girişte √128 ile büyütülüp sinüs konum kodları eklenir (2017 makalesinin düzeni: böylece [−1, 1] aralığındaki konum sinyali kelime vektörünü bastırmaz).`,
+      tr: R`<strong>Bölümün modelinde:</strong> 4 blok, her blokta 4 kafalı dikkat (128 boyut) ve 512 nöronlu bir ileri beslemeli ağ: 793 bin parametre; token vektörleri 278 bin daha. Token vektörleri girişte √128 ile büyütülüp sinüs konum kodları eklenir (2017 makalesinin düzeni: böylece [−1, 1] aralığındaki konum sinyali kelime vektörünü bastırmaz).`,
       en: R`<strong>In the chapter's model:</strong> 4 blocks, each with 4-head attention (128 dimensions) and a feed-forward network of 512 neurons: 793 thousand parameters; the token vectors 278 thousand more. Token vectors are scaled by √128 before adding sine position codes (the 2017 paper's convention so the [−1, 1] position signal does not drown out the token embedding).`,
     },
   },
@@ -135,7 +135,7 @@ const S: Record<string, Section> = {
       },
     ],
     model: {
-      tr: R`<strong>Bölümün modelinde:</strong> bir eğitim adımı 32 pencere × 128 token = 4.096 tahmin; 4.000 adım 16,4 milyon tahmin, eğitim metninin 38 katı. Skorlar \(\sqrt{d_h} = \sqrt{32}\) ile bölünür: her başlık 128 sayının 32'siyle bakar.`,
+      tr: R`<strong>Bölümün modelinde:</strong> bir eğitim adımı 32 pencere × 128 token = 4.096 tahmin; 4.000 adım 16,4 milyon tahmin, eğitim metninin 38 katı. Skorlar \(\sqrt{d_h} = \sqrt{32}\) ile bölünür: her kafa 128 sayının 32'siyle bakar.`,
       en: R`<strong>In the chapter's model:</strong> a training step is 32 windows × 128 tokens = 4,096 predictions; 4,000 steps are 16.4 million, 38 times the training text. The scores are divided by \(\sqrt{d_h} = \sqrt{32}\): every head looks with 32 of the 128 numbers.`,
     },
   },
@@ -172,7 +172,7 @@ const S: Record<string, Section> = {
         en: R`The vocabulary has 169 characters, 2,000 merged pieces and two special markers, for 2,171 tokens in total. [DOC] marks the start of a document. A new word made of known characters can be split into smaller pieces. Each character unseen in training becomes [?]. Try adding an emoji to the text below. Digits stay separate, so “30” takes two tokens. Capital letters are preserved.`,
       },
       {
-        tr: R`Kaç birleştirme? Birleştirme olmadan (karakter token'ları) bir kelime ortalama 7,5 token, diziler uzun ve model 1,91 bitte kalıyor; 4.000 birleştirmede sözlük bu derlem için büyür, nadir parçalar az görülür (1,75). Bu derlemde en iyisi 2.000 birleştirme (1,72; demo). Büyük modellerin sözlükleri on binlerce token'dır, çünkü metinleri milyarlarca kelimedir.`,
+        tr: R`Kaç birleştirme seçmeli? Birleştirme olmadan (karakter token'ları) bir kelime ortalama 7,5 token'a bölünür; diziler uzar ve model 1,91 bit/karakterde kalır. 4.000 birleştirmede ise sözlük bu derlem için fazla büyür ve nadir parçalar az görülür (1,75). Bu derlemde en iyi denge 2.000 birleştirmedir (1,72; demo). Büyük modellerin sözlükleri on binlerce token'dır, çünkü milyarlarca kelimelik derlemlerle eğitilirler.`,
         en: R`How many merges? Without merges (character tokens) a word is 7.5 tokens on average, the sequences are long and the model stays at 1.91 bits; at 4,000 merges the vocabulary grows large for this corpus and rare pieces are seen little (1.75). On this corpus 2,000 merges is the best (1.72; demo). Large models have vocabularies of tens of thousands of tokens, because their texts have billions of words.`,
       },
     ],
@@ -206,7 +206,7 @@ const S: Record<string, Section> = {
     h: { tr: "Akıcı ama doğru mu?", en: "Fluent, but right?" },
     p: [
       {
-        tr: R`<b>Biçim kusursuz, bilgi yanlış olabilir.</b> Modelin yazdığı metin Türkçeye ve inşaat mühendisliğine çok benzer: ekler, alan sözcükleri ve birim yazımı yerli yerindedir. Oysa sonraki token tahmini dilin biçimini öğretir, bir mühendislik sayısını kaynaktan doğrulamayı öğretmez. Demoda aynı başlangıcı 20 tohumla çalıştırın: ilk sayıların hangileri referans değerle eşleşiyor? Bir sayı eşleşse bile birimi ve cümleyi kaynakta ayrıca denetleyin.`,
+        tr: R`<b>Biçim kusursuz, bilgi yanlış olabilir.</b> Modelin yazdığı metin Türkçeye ve inşaat mühendisliğine çok benzer: ekler, alan kelimeleri ve birim yazımı yerli yerindedir. Oysa sonraki token tahmini dilin biçimini öğretir, bir mühendislik sayısını kaynaktan doğrulamayı öğretmez. Demoda aynı başlangıcı 20 tohumla çalıştırın: ilk sayıların hangileri referans değerle eşleşiyor? Bir sayı eşleşse bile birimi ve cümleyi kaynakta ayrıca denetleyin.`,
         en: R`<b>Fluent form does not guarantee true facts.</b> The output looks convincingly like Turkish civil-engineering prose, with natural suffixes, terms and units. Yet next-token prediction teaches linguistic form, not fact verification. Run the demo from the same prompt with 20 seeds: which first numbers match the reference? Even when a number matches, check the unit and sentence against a source.`,
       },
       {
@@ -224,23 +224,23 @@ const S: Record<string, Section> = {
     },
   },
   layers: {
-    h: { tr: "Bloklar ve başlıklar", en: "Blocks and heads" },
+    h: { tr: "Bloklar ve kafalar", en: "Blocks and heads" },
     p: [
       {
         tr: R`Bir modelin içine bakmanın bir yolu [[logit-lens|logit lens]]tir: artık akış ilk bloktan son bloğa kadar hep aynı 128 boyutlu token uzayında yaşadığı için, son normalizasyon ve çıkış matrisini ara blokların çıktısına da uygulayıp "model burada dursaydı ne yazardı?" diye sorabiliriz. Bu modelde ilk iki bloktan sonra akış hâlâ çoğunlukla token'ın kendisini söyler (girişteki token vektörü √128 ile büyütülmüştü); tahmin 3. ve 4. bloklarda oluşur: örnek cümlede "basınç"tan sonra 3. blok "dayanım", 4. blok doğru olan "bölg(esinde)" der (demo).`,
         en: R`One way to peek inside a model is the [[logit-lens|logit lens]]: because the residual stream stays in the same 128-dimensional embedding space from block 1 to block 4, we can apply the final normalisation and readout matrix after any intermediate block and ask "what would the model predict if it stopped here?" After blocks 1–2 the stream still echoes the input token (scaled by √128 at entry); the next-token guess crystallises in blocks 3–4: after "basınç", block 3 says "dayanım" and block 4 refines it to "bölg(esinde)" (demo).`,
       },
       {
-        tr: R`Başlıkların ortalama davranışı da okunur (Katmanlar sekmesi): ilk bloğun bir başlığı ağırlığının yarısından fazlasını bir önceki token'a verir; sonraki blokların başlıkları daha uzağa, daha geniş bakar. Büyük modellerde bazı başlıklar ağırlıklarının çoğunu ilk token'a park eder (dikkat havuzu); bu küçük modelde [DOC]'un payı eşit dağılımdan pek farklı değildir. Büyük modellerde öne çıkan bir başka devre [[induction-head|tümevarım başlığıdır]]: metinde daha önce <code>… A B … A</code> gördüğünde sıradaki token olarak <code>B</code>'yi kopyalar. Bunun için iki katman birlikte çalışır: 1. katmandaki başlık her token'ın yanına kendisinden önce geleni etiketler (<code>B</code> konumuna "benden önce <code>A</code> geldi" bilgisini yazar); 2. katmandaki başlık ise sondaki <code>A</code>'dan geriye bakıp "öncesi <code>A</code> olan" konumu bulur ve o konumdaki <code>B</code>'yi kopyalar.`,
+        tr: R`Kafaların ortalama davranışı da okunur (Katmanlar sekmesi): ilk bloğun bir kafası ağırlığının yarısından fazlasını bir önceki token'a verir; sonraki blokların kafaları daha uzağa, daha geniş bakar. Büyük modellerde bazı kafalar ağırlıklarının çoğunu ilk token'a park eder (dikkat havuzu); bu küçük modelde [DOC]'un payı eşit dağılımdan pek farklı değildir. Büyük modellerde öne çıkan bir başka devre [[induction-head|tümevarım kafasıdır]]: metinde daha önce <code>… A B … A</code> gördüğünde sıradaki token olarak <code>B</code>'yi kopyalar. Bunun için iki katman birlikte çalışır: 1. katmandaki kafa her token'ın yanına kendisinden önce geleni etiketler (<code>B</code> konumuna "benden önce <code>A</code> geldi" bilgisini yazar); 2. katmandaki kafa ise sondaki <code>A</code>'dan geriye bakıp "öncesi <code>A</code> olan" konumu bulur ve o konumdaki <code>B</code>'yi kopyalar.`,
         en: R`The heads' mean behaviour can be read too (Layers tab): a head in block 1 puts over half its weight on the previous token, while later heads look further and wider. Large models often show "attention sinks" that park weight on the first token; here [DOC]'s share is near uniform. Another key circuit in larger models is the [[induction-head|induction head]]: after seeing <code>… A B … A</code> earlier in the text, it copies <code>B</code> next. It takes two layers working in relay: a layer-1 head stamps each token with the token before it (marking <code>B</code> as "preceded by <code>A</code>"); a layer-2 head at the second <code>A</code> searches for the slot "preceded by <code>A</code>" and copies its token <code>B</code>.`,
       },
       {
-        tr: R`Rastgele token dizileri art arda yazıldığında bu GPT'nin kaybı iki kısımda da yaklaşık 13,7 nat çıktı. Test, önekteki tekrarın tahminini ölçer. Eğitim sekmesindeki sentetik tekrar deneyinde, verilen eğitim bütçesinde iki katmanlı oyuncak başarı kazanırken tek katmanlı koşu geride kalır. Tümevarım başlıkları bağlam içi öğrenmeye katkı sağlayabilecek mekanizmalardan biridir.`,
+        tr: R`Rastgele token dizileri art arda yazıldığında bu GPT'nin kaybı iki kısımda da yaklaşık 13,7 nat çıktı. Test, önekteki tekrarın tahminini ölçer. Eğitim sekmesindeki sentetik tekrar deneyinde, verilen eğitim bütçesinde iki katmanlı oyuncak başarı kazanırken tek katmanlı eğitim geride kalır. Tümevarım kafaları bağlam içi öğrenmeye katkı sağlayabilecek mekanizmalardan biridir.`,
         en: R`Repeating random token sequences gave about 13.7 nats of loss on each part for this GPT. That probe measures prediction of repeats in the prefix. In Training's synthetic repeat experiment, the two-layer toy succeeds within the given budget while the one-layer run lags. Induction heads are one candidate mechanism for in-context learning.`,
       },
     ],
     model: {
-      tr: R`<strong>Bölümün modelinde:</strong> 4 blok × 4 başlık. Katmanlar sekmesi her birinin haritasını ve logit lens'i bütün metin için gösterir.`,
+      tr: R`<strong>Bölümün modelinde:</strong> 4 blok × 4 kafa. Katmanlar sekmesi her birinin haritasını ve logit lens'i bütün metin için gösterir.`,
       en: R`<strong>In the chapter's model:</strong> 4 blocks × 4 heads. The Layers tab shows each one's map, and the logit lens for the whole text.`,
     },
   },
@@ -261,7 +261,7 @@ const S: Record<string, Section> = {
       },
     ],
     model: {
-      tr: R`<strong>Şimdi deneyin.</strong> Şemada BERT'e geçip boşluğu bir konum sağa kaydırın. Sonra GPT'ye geçip ilk adımda görünen öneki okuyun. 7. bölümdeki küçük boşluk doldurma modeli BERT'in iki yönlü hedefini örnekliyor. Bu bölümdeki GPT ve onun <a href="#" data-go="chat">sohbet için ince ayarlanmış kopyası</a> nedensel maske kullanıyor.`,
+      tr: R`<strong>Şimdi deneyin.</strong> Şemada BERT'e geçip boşluğu bir konum sağa kaydırın. Sonra GPT'ye geçip ilk adımda görünen öneki okuyun. 7. bölümdeki küçük boşluk doldurma modeli BERT'in çift yönlü hedefini örnekliyor. Bu bölümdeki GPT ve onun <a href="#" data-go="chat">sohbet için ince ayarlanmış kopyası</a> nedensel maske kullanıyor.`,
       en: R`<strong>Try it now.</strong> Switch the diagram to BERT and move the blank one position right. Switch to GPT and read the visible prefix at the first step. Chapter 7's small fill-the-blank model illustrates BERT's bidirectional objective. This chapter's GPT and its <a href="#" data-go="chat">chat-tuned copy</a> use a causal mask.`,
     },
   },
@@ -277,7 +277,7 @@ const S: Record<string, Section> = {
         en: R`With 10 sentences per branch the pretrained model gets 37.8% (fine-tuned) or 36.8% (frozen), the network trained from scratch 14.6% (chance: 6.7%). With all labels the gap closes: 57.5% against 54.6%. This is the idea of [[pretraining|pretraining]] and [[fine-tuning|fine-tuning]]: the expensive pretraining is done once with unlabelled text, every new job is fine-tuned with few labels. BERT, GPT and today's large models are used this way. Pretrained models are shared on Hugging Face; the transformers library downloads them in a few lines (Coding tab, ★★).`,
       },
       {
-        tr: R`7. bölümde kelime vektörlerinin düz ortalamasıyla kurulan sınıflandırıcı kendi protokolünde %60,6 aldı. Dilbilgisi ve konu bilgisi hakkında ayrı bir iddia için aynı veriyle, aynı ayrımla ve farklı hedeflerle deney kurmak gerekir. Bu tabloda Türkçe BERT değerlendirilmedi.`,
+        tr: R`7. bölümde kelime vektörlerinin düz ortalamasıyla kurulan sınıflandırıcı kendi protokolünde %60,6 aldı. Dilbilgisi ve konu bilgisini ayrı ayrı kıyaslamak için aynı veri kümesi ve aynı veri ayrımı üzerinde kontrollü deneyler kurmak gerekir. Bu tabloda Türkçe BERT değerlendirilmedi.`,
         en: R`Chapter 7's classifier with plain averaged word vectors got 60.6% under its own protocol. To compare grammar and topic information, use the same data and split with separate tasks. This table includes no Turkish BERT result.`,
       },
     ],
@@ -287,10 +287,10 @@ const S: Record<string, Section> = {
     },
   },
   sft: {
-    h: { tr: "Ham GPT'den sohbet asistanına: SFT", en: "From base GPT to a chat assistant: SFT" },
+    h: { tr: "Temel GPT'den sohbet asistanına: SFT", en: "From base GPT to a chat assistant: SFT" },
     p: [
       {
-        tr: R`Ön eğitimli bir GPT'ye "Paspayı ne işe yarar?" diye sorduğunuzda cevap vermek yerine sorunun devamına yeni sorular ya da ders notu paragrafları ekleyebilir — çünkü ham GPT yalnızca metin sürdürmeyi öğrenmiştir. Bir dil modelini soru cevaplayan asistana dönüştüren ilk adım [[sft|<b>gözetimli ince ayardır</b> (SFT)]]: aynı mimari ve aynı nedensel dikkat kullanılır, yalnızca modele rol işaretli (<code>Soru:</code> … <code>Cevap:</code> … <code>[DOC]</code>) örnek konuşmalar gösterilir.`,
+        tr: R`Ön eğitimli bir GPT'ye "Paspayı ne işe yarar?" diye sorduğunuzda cevap vermek yerine sorunun devamına yeni sorular ya da ders notu paragrafları ekleyebilir — çünkü Temel GPT yalnızca metin sürdürmeyi öğrenmiştir. Bir dil modelini soru cevaplayan asistana dönüştüren ilk adım [[sft|<b>gözetimli ince ayardır</b> (SFT)]]: aynı mimari ve aynı nedensel dikkat kullanılır, yalnızca modele rol işaretli (<code>Soru:</code> … <code>Cevap:</code> … <code>[DOC]</code>) örnek konuşmalar gösterilir.`,
         en: R`Ask a pretrained base GPT "What is concrete cover for?" and it may simply append more questions or textbook prose instead of answering — it was trained to continue text, not hold a conversation. The first step that turns a base model into a chat assistant is [[sft|<b>supervised fine-tuning</b> (SFT)]]: the architecture and causal mask stay identical, while the model trains on role-formatted examples (<code>Soru:</code> … <code>Cevap:</code> … <code>[DOC]</code>).`,
       },
       {
@@ -303,7 +303,7 @@ const S: Record<string, Section> = {
       },
     ],
     model: {
-      tr: R`<strong>Bölümün modelinde:</strong> <a href="#sohbet" data-go="chat">Sohbet</a> sekmesinde ham GPT ile SFT uygulanmış kopyasını yan yana deneyebilir, <a href="#egitim/tw-chat-training" data-go="train:tw-chat-training">Eğitim sekmesindeki SFT dersinde</a> kayıp maskelemesini token token ölçebilirsiniz.`,
+      tr: R`<strong>Bölümün modelinde:</strong> <a href="#sohbet" data-go="chat">Sohbet</a> sekmesinde Temel GPT ile SFT uygulanmış kopyasını yan yana deneyebilir, <a href="#egitim/tw-chat-training" data-go="train:tw-chat-training">Eğitim sekmesindeki SFT dersinde</a> kayıp maskelemesini token token ölçebilirsiniz.`,
       en: R`<strong>In the chapter's model:</strong> try the base GPT side by side with its SFT copy in <a href="#sohbet" data-go="chat">Chat</a>, and measure loss masking token by token in <a href="#egitim/tw-chat-training" data-go="train:tw-chat-training">Training's SFT lesson</a>.`,
     },
   },
@@ -315,16 +315,16 @@ const S: Record<string, Section> = {
         en: R`The Transformer's input is a sequence of vectors; the vectors need not come from words. The [[vit|Vision Transformer]] (2020) cuts an image into patches: a 28 × 28 MNIST digit into 49 patches of 4 × 4 pixels, each projected linearly into a 64-number token. A dedicated <code>[CLS]</code> summary token — tied to no single patch — sits at the front, attends to all 49 patches through the blocks, and carries the final digit decision. The blocks match GPT's, without a causal mask.`,
       },
       {
-        tr: R`ViT her yamaya öğrenilen bir konum vektörü ekler. Konum yokken yamaların sırasını değiştirmek [CLS] sonucunu değiştirmez (her yamanın içindeki 4 × 4 piksel sırası korunduğu için model yalnızca yerel çizgi parçalarından tahmin yapabilir). Bu koşuda konumları kapatınca doğruluk %97,0'dan %85,0'a düştü.`,
+        tr: R`ViT her yamaya öğrenilen bir konum vektörü ekler. Konum yokken yamaların sırasını değiştirmek [CLS] sonucunu değiştirmez (her yamanın içindeki 4 × 4 piksel sırası korunduğu için model yalnızca yerel çizgi parçalarından tahmin yapabilir). Bu eğitimde konumları kapatınca doğruluk %97,0'dan %85,0'a düştü.`,
         en: R`The ViT adds a learned position vector to each patch. Without positions, permuting the patches leaves [CLS] unchanged (only the 4 × 4 pixel order inside each patch survives, forcing the model to guess from an unordered bag of strokes). Turning positions off dropped accuracy here from 97.0% to 85.0%.`,
       },
       {
-        tr: R`Bu MNIST koşularında 1.000 görüntüyle CNN %97,7, ViT %87,7 aldı; 50.000 görüntüde %99,5 ve %97,0. CNN evrişimi yakın piksel komşuluğunu ve ağırlık paylaşımını mimarisinde hazır taşır; ViT ise yerel yamalar arasındaki uzamsal ilişkiyi veriden öğrenmek zorunda olduğu için az veride daha çok zorlanır (iki koşuda mimari, parametre sayısı ve ağırlık sönümü farklıdır).`,
+        tr: R`Bu MNIST eğitimlerinde 1.000 görüntüyle CNN %97,7, ViT %87,7 aldı; 50.000 görüntüde %99,5 ve %97,0. CNN evrişimi yakın piksel komşuluğunu ve ağırlık paylaşımını mimarisinde hazır taşır; ViT ise yerel yamalar arasındaki uzamsal ilişkiyi veriden öğrenmek zorunda olduğu için az veride daha çok zorlanır (iki eğitimde mimari, parametre sayısı ve ağırlık sönümü farklıdır).`,
         en: R`In these MNIST runs, with 1,000 images the CNN scored 97.7% and ViT 87.7%; with 50,000 images they scored 99.5% and 97.0%. A CNN builds locality and weight sharing directly into its convolutions, whereas ViT must learn spatial relationships between patches from data, making it hungrier for examples (architecture, parameter count and weight decay also differ between the two runs).`,
       },
     ],
     model: {
-      tr: R`<strong>Bölümün modelinde:</strong> 4 blok, 64 boyut, 4 başlık, 50 token (49 yama + [CLS]); 205 bin parametre. CNN 582 bin parametre.`,
+      tr: R`<strong>Bölümün modelinde:</strong> 4 blok, 64 boyut, 4 kafa, 50 token (49 yama + [CLS]); 205 bin parametre. CNN 582 bin parametre.`,
       en: R`<strong>In the chapter's model:</strong> 4 blocks, 64 dimensions, 4 heads, 50 tokens (49 patches + [CLS]); 205 thousand parameters. The CNN has 582 thousand.`,
     },
   },
@@ -356,7 +356,7 @@ const BRIDGES: Record<string, Text> = {
     en: R`<b>Second session · Generation, hallucination and internals (sections 5–8).</b> We have covered the Transformer block, causal mask and evaluation. Now we look at raw-text tokens, temperature/top-p decoding, why fluent models hallucinate, and what happens inside their layers.`,
   },
   "gt-pretrain": {
-    tr: R`<b>Üçüncü oturum · İnce ayar, sohbet asistanı ve görüntüler (9–11. kısımlar).</b> Ön eğitimli ağırlıkların yeni görevlere nasıl taşındığını, SFT ile ham GPT'den sohbet modeline geçişi ve aynı blokların ViT ile görüntüleri nasıl okuduğunu görüyoruz.`,
+    tr: R`<b>Üçüncü oturum · İnce ayar, sohbet asistanı ve görüntüler (9–11. kısımlar).</b> Ön eğitimli ağırlıkların yeni görevlere nasıl taşındığını, SFT ile Temel GPT'den sohbet modeline geçişi ve aynı blokların ViT ile görüntüleri nasıl okuduğunu görüyoruz.`,
     en: R`<b>Third session · Fine-tuning, chat assistants and vision (sections 9–11).</b> Next we see how pretrained weights transfer to new tasks, how SFT turns a base GPT into a chat assistant, and how the same blocks read images in ViT.`,
   },
 };

@@ -632,7 +632,7 @@ function corpusCard(L: Learned): HTMLElement {
     h("p", {
       class: "sub",
       text: T({
-        tr: `Görülmemiş kelimeler: her daldan rastgele 3 belge ayrılınca, bu ${int(45)} belgenin ${int(unseen.tokens)} kelimesinin ${pct(unseen.unseen / unseen.tokens, 1)}'u öbür belgelerde hiç geçmiyor. Kelimelerle çalışan bir model onları tanımaz; örnekler: ${unseen.examples
+        tr: `Görülmemiş kelimeler: her daldan rastgele 3 belge ayrılınca, bu ${int(45)} belgenin ${int(unseen.tokens)} kelimesinin ${pct(unseen.unseen / unseen.tokens, 1)}'u diğer belgelerde hiç geçmiyor. Kelimelerle çalışan bir model onları tanımaz; örnekler: ${unseen.examples
           .filter((w) => w.length > 9)
           .slice(0, 6)
           .join(", ")}. Harfleri sözlükteyse BPE bu kelimeler için de bilinen alt parçalar üretebilir.`,

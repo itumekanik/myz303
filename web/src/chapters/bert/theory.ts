@@ -28,7 +28,7 @@ const INTRO = {
   h: { tr: "BERT: Çift yönlü Kodlayıcı ve maskeli dil modeli", en: "BERT: The bidirectional Encoder and masked language model" },
   p: [
     {
-      tr: R`9. bölümde [[gpt|GPT]]'nin 2017 <i>Attention Is All You Need</i> çiziminden sağdaki <b>Kod Çözücü</b> kulesini seçip soldan sağa sonraki token'ı tahmin ettiğini gördük. Aynı yıl (2018) [[bert|<b>BERT</b>]] (<i>Bidirectional Encoder Representations from Transformers</i>) tam zıt ve tamamlayıcı yolu seçti: sağdaki Kod Çözücüyü çıkardı ve soldaki <b>çift yönlü Kodlayıcı</b> (Encoder) kulesini merkeze aldı.`,
+      tr: R`9. bölümde [[gpt|GPT]]'nin 2017 <i>Attention Is All You Need</i> çiziminden sağdaki <b>Kod Çözücü</b> kulesini seçip soldan sağa sonraki token'ı tahmin ettiğini gördük. Aynı yıl (2018) [[bert|<b>BERT</b>]] (<i>Bidirectional Encoder Representations from Transformers</i>) tamamlayıcı olan karşıt yolu seçti: sağdaki Kod Çözücüyü çıkardı ve soldaki <b>çift yönlü Kodlayıcı</b> (Encoder) kulesini merkeze aldı.`,
       en: R`In Chapter 9, [[gpt|GPT]] kept the right <b>Decoder</b> tower from 2017's <i>Attention Is All You Need</i> to predict the next token left-to-right. That same year (2018), [[bert|<b>BERT</b>]] (<i>Bidirectional Encoder Representations from Transformers</i>) took the exact complementary cut: it dropped the Decoder and centered on the left <b>bidirectional Encoder</b> tower.`,
     },
     {
@@ -99,7 +99,7 @@ const S: Record<string, Section> = {
         en: R`Compare two sentences: <i>“frame resists <b>[MASK]</b> load safely”</i> vs <i>“frame resists <b>[MASK]</b> water safely”</i>. Every word to the left of the blank is <b>identical</b>. A left-only causal model cannot resolve it — the decisive clue sits to the <b>right</b> (“load” → seismic, “water” → ground).`,
       },
       {
-        tr: R`BERT'te nedensel maske olmadığı için dikkat matrisinin tüm \(T^2\) hücresi açıktır: her katmanda <code>[MASK]</code> vektörü hem sol hem sağ komşuların \(K, V\) temsillerini doğrudan harmanlar. Üstelik sonraki bloklarda bu iki yönlü bilgi cümlenin her köşesinden tekrar tekrar birbirine akar (derin çift yönlülük).`,
+        tr: R`BERT'te nedensel maske olmadığı için dikkat matrisinin tüm \(T^2\) hücresi açıktır: her katmanda <code>[MASK]</code> vektörü hem sol hem sağ komşuların \(K, V\) temsillerini doğrudan harmanlar. Üstelik sonraki bloklarda bu çift yönlü bilgi cümlenin her köşesinden tekrar tekrar birbirine akar (derin çift yönlülük).`,
         en: R`Without a causal mask, all \(T^2\) cells of BERT's attention matrix stay open: at every layer, <code>[MASK]</code> mixes \(K, V\) from both left and right neighbours directly. Stacking blocks lets bidirectional context flow repeatedly across the entire sentence.`,
       },
     ],

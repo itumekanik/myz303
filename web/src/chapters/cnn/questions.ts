@@ -284,7 +284,7 @@ export function buildPractice(lab: () => Promise<CnnLab>): PracticeSection[] {
               text: { tr: "Katmanlar tek bir doğrusal dönüşüme indirgenir", en: "The stack reduces to one linear transformation" },
             },
             {
-              text: { tr: "Özellik haritasının boyutu her adımda büyür", en: "Each step increases the size of the feature map" },
+              text: { tr: "Öznitelik haritasının boyutu her adımda büyür", en: "Each step increases the size of the feature map" },
               why: {
                 tr: "Aktivasyon boyutu değiştirmez; yalnızca değerleri değiştirir.",
                 en: "An activation does not change the size, only the values.",
@@ -403,7 +403,7 @@ export function buildPractice(lab: () => Promise<CnnLab>): PracticeSection[] {
       id: "px-softmax",
       title: { tr: "Softmax ve kayıp", en: "Softmax and the loss" },
       intro: {
-        tr: R`Softmax skorları toplamı 1 olan olasılıklara çevirir: \(p_k = e^{z_k} / \sum_j e^{z_j}\). Kayıp, doğru sınıfın olasılığının \(-\log p\) değeridir.`,
+        tr: R`Softmax skorları toplamı 1 olan olasılıklara çevirir: \(p_k = e^{z_k} / \sum_j e^{z_j}\). Kayıp, doğru sınıfın olasılığının \(-\ln p\) değeridir.`,
         en: R`Softmax turns the scores into probabilities that sum to 1: \(p_k = e^{z_k} / \sum_j e^{z_j}\). The loss is \(-\log p\) of the correct class's probability.`,
       },
       read: { tab: "theory", section: "t-softmax" },
@@ -908,7 +908,7 @@ export function buildPractice(lab: () => Promise<CnnLab>): PracticeSection[] {
                 en: "That is the rule of average pooling. In max pooling only the largest value sets the output.",
               },
             },
-            { text: { tr: R`4'e \(0{,}6\), öbür üçüne 0`, en: R`\(0.6\) to the 4, 0 to the other three` } },
+            { text: { tr: R`4'e \(0{,}6\), diğer üçüne 0`, en: R`\(0.6\) to the 4, 0 to the other three` } },
             {
               text: {
                 tr: R`Değerlerle orantılı: 1'e \(0{,}06\), 4'e \(0{,}24\), 2'ye \(0{,}12\), 3'e \(0{,}18\)`,
@@ -929,7 +929,7 @@ export function buildPractice(lab: () => Promise<CnnLab>): PracticeSection[] {
           ],
           answer: 1,
           explain: {
-            tr: R`Çıktı \(\max(1, 4, 2, 3) = 4\)'tür ve yalnızca 4'e bağlıdır. Türev bir göstergedir: kazanan konum için 1, öbürleri için 0. Gradyan zincir kuralıyla \(0{,}6\cdot 1\) olarak kazanana gider. PyTorch bunun için ileri yayılımda kazananın konumunu saklar.`,
+            tr: R`Çıktı \(\max(1, 4, 2, 3) = 4\)'tür ve yalnızca 4'e bağlıdır. Türev bir göstergedir: kazanan konum için 1, diğerleri için 0. Gradyan zincir kuralıyla \(0{,}6\cdot 1\) olarak kazanana gider. PyTorch bunun için ileri yayılımda kazananın konumunu saklar.`,
             en: R`The output is \(\max(1, 4, 2, 3) = 4\) and depends only on the 4. The derivative is an indicator: 1 for the winning position, 0 for the others. By the chain rule, \(0.6\cdot 1\) goes to the winner. That is why PyTorch keeps the winner's position in the forward pass.`,
           },
         },

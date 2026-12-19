@@ -72,7 +72,7 @@ const WIDGETS = {
       h("div", { class: "table-wrap" }, h("table", { class: "pc-table" },
         h("thead", {}, h("tr", {}, ...[L({ tr: "Parametre", en: "Parameter" }), L({ tr: "Geri yayılım", en: "Backpropagation" }), L({ tr: "Sayısal", en: "Numerical" }), L({ tr: "Fark", en: "Difference" })].map((t) => h("th", { text: t })))),
         h("tbody", {}, ...rows))),
-      h("p", { class: "m-why", text: L({ tr: "Tablodaki farkları okuyun. Sayısal türev her parametre için iki ileri hesap ister. Geri yayılım hepsini bir geri hesapta bulur.", en: "Read the differences in the table. Numerical differentiation takes two forward passes per parameter. Backpropagation finds all the gradients in one backward pass." }) }));
+      h("p", { class: "m-why", text: L({ tr: "Tablodaki farkları okuyun. Sayısal türev her parametre için iki ileri yayılım ister. Geri yayılım hepsini tek seferde bulur.", en: "Read the differences in the table. Numerical differentiation takes two forward passes per parameter. Backpropagation finds all the gradients in one backward pass." }) }));
     };
     box.append(h("div", { class: "t-controls" }, again, reset), out);
     draw();
@@ -144,7 +144,7 @@ const MATH = [
         en: R`<b>Note:</b> the letter \(L\) stands both for the number of layers and for the loss; as a superscript \((L)\) it is the last layer, in \(\partial L\) it is the loss. In the 2-2-1 network of the Theory tab the hidden weights are \(w_{ji} = W^{(1)}_{ji}\), the output weights \(v_j = W^{(2)}_{1j}\), the output bias \(c = b^{(2)}\), the output's sum \(z_o = z^{(2)}\) and its error \(\delta_o = \delta^{(2)}\) (\(\delta\) is defined in section 4).`,
       } },
       { p: {
-        tr: R`[[forward-pass|İleri hesap]] bu iki satırın katman katman tekrarıdır. [[parameter|Parametre]] sayısı her katman için ağırlıklar artı biaslardır:`,
+        tr: R`[[forward-pass|İleri yayılım]] bu iki satırın katman katman tekrarıdır. [[parameter|Parametre]] sayısı her katman için ağırlıklar artı biaslardır:`,
         en: R`The [[forward-pass|forward pass]] repeats these two lines layer by layer. The number of [[parameter|parameters]] is the weights plus the biases of every layer:`,
       } },
       { eq: R`P = \sum_{l=1}^{L} n_l\,(n_{l-1} + 1)` },
@@ -183,7 +183,7 @@ const MATH = [
           { tex: R`= \frac{1}{1 + e^{-z}}\cdot\frac{e^{-z}}{1 + e^{-z}}`, why: { tr: "Kesri ikiye ayırın.", en: "Split the fraction in two." } },
           { tex: R`\frac{e^{-z}}{1 + e^{-z}} = \frac{(1 + e^{-z}) - 1}{1 + e^{-z}} = 1 - \sigma(z)`, why: { tr: "İkinci çarpan 1 − σ'dır.", en: "The second factor is 1 − σ." } },
           { tex: R`\sigma'(z) = \sigma(z)\,\big(1 - \sigma(z)\big) \le \tfrac14`,
-            why: { tr: R`İleri hesapta zaten bulunan \(\sigma(z)\)'den türev bedavaya gelir. \(p(1-p)\) en büyük değerini \(p = 1/2\)'de (\(z = 0\)) alır: \(1/4\).`, en: R`The derivative comes for free from \(\sigma(z)\), which the forward pass already computed. \(p(1-p)\) is largest at \(p = 1/2\) (\(z = 0\)): \(1/4\).` } },
+            why: { tr: R`İleri yayılımda zaten bulunan \(\sigma(z)\)'den türev bedavaya gelir. \(p(1-p)\) en büyük değerini \(p = 1/2\)'de (\(z = 0\)) alır: \(1/4\).`, en: R`The derivative comes for free from \(\sigma(z)\), which the forward pass already computed. \(p(1-p)\) is largest at \(p = 1/2\) (\(z = 0\)): \(1/4\).` } },
         ],
       } },
       { widget: "sigmoid" },
@@ -253,7 +253,7 @@ const MATH = [
           { tex: R`z^{(l+1)}_k = \sum_j W^{(l+1)}_{kj}\, f\big(z^{(l)}_j\big) + b^{(l+1)}_k`,
             why: { tr: R`\(z^{(l)}_j\) kaybı yalnızca sonraki katmanın toplamları \(z^{(l+1)}_k\) üzerinden etkiler; her birine \(W_{kj} f'(z_j)\) hızıyla.`, en: R`\(z^{(l)}_j\) affects the loss only through the next layer's sums \(z^{(l+1)}_k\), each at the rate \(W_{kj} f'(z_j)\).` } },
           { tex: R`\textbf{(2)}\quad \delta^{(l)}_j = \sum_k \delta^{(l+1)}_k\, W^{(l+1)}_{kj}\, f'\big(z^{(l)}_j\big) \quad\Longleftrightarrow\quad \boldsymbol\delta^{(l)} = \big(\mathbf W^{(l+1)}\big)^{\!\top}\boldsymbol\delta^{(l+1)} \odot f'\big(\mathbf z^{(l)}\big)`,
-            why: { tr: R`Çok değişkenli [[chain-rule|zincir kuralı]]: bütün yollar üzerinden toplam. Hata, ileri hesaptaki ağırlıkların transpozuyla geriye taşınır ve her nöronda eğimle çarpılır.`, en: R`The multivariable [[chain-rule|chain rule]]: a sum over all the paths. The error is carried back by the transpose of the forward weights and multiplied by the slope at every neuron.` } },
+            why: { tr: R`Çok değişkenli [[chain-rule|zincir kuralı]]: bütün yollar üzerinden toplam. Hata, ileri yayılımdaki ağırlıkların transpozuyla geriye taşınır ve her nöronda eğimle çarpılır.`, en: R`The multivariable [[chain-rule|chain rule]]: a sum over all the paths. The error is carried back by the transpose of the forward weights and multiplied by the slope at every neuron.` } },
           { tex: R`\textbf{(3)}\quad \frac{\partial L}{\partial W^{(l)}_{ji}} = \delta^{(l)}_j\, a^{(l-1)}_i \quad\Longleftrightarrow\quad \frac{\partial L}{\partial \mathbf W^{(l)}} = \boldsymbol\delta^{(l)}\big(\mathbf a^{(l-1)}\big)^{\!\top}`,
             why: { tr: R`\(z^{(l)}_j\)'nin \(W_{ji}\)'ye göre türevi \(a^{(l-1)}_i\)'dir: ağırlığın gradyanı = girdisi × hedef nöronun hatası.`, en: R`The derivative of \(z^{(l)}_j\) with respect to \(W_{ji}\) is \(a^{(l-1)}_i\): a weight's gradient = its input × the error of the neuron it feeds.` } },
           { tex: R`\textbf{(4)}\quad \frac{\partial L}{\partial \mathbf b^{(l)}} = \boldsymbol\delta^{(l)}`,
@@ -267,7 +267,7 @@ const MATH = [
         { tr: R`<b>Gradyanlar:</b> (3) ve (4); sonra her parametreyi \(\theta \leftarrow \theta - \eta\,\partial L/\partial\theta\) ile güncelle.`, en: R`<b>Gradients:</b> (3) and (4); then update every parameter with \(\theta \leftarrow \theta - \eta\,\partial L/\partial\theta\).` },
       ], ordered: true },
       { p: {
-        tr: R`<b>Maliyet:</b> ileri hesap her ağırlık için bir çarpma yapar; geri hesap her ağırlık için iki (biri (2)'de, biri (3)'te). Yani geri hesap, parametre sayısı ne olursa olsun, yaklaşık iki ileri hesap tutarındadır ve bütün gradyanları birden verir. Sayısal türevde ise her parametre için \(\frac{L(\theta+\varepsilon) - L(\theta-\varepsilon)}{2\varepsilon}\) formülüyle ayrı iki ileri hesap gerekir. Aşağıda ikisini karşılaştırın; [[backprop|geri yayılımı]] kodlarken bu kontrolü yapmak iyi bir alışkanlıktır.`,
+        tr: R`<b>Maliyet:</b> ileri yayılım her ağırlık için bir çarpma yapar; geri yayılım her ağırlık için iki (biri (2)'de, biri (3)'te). Yani geri yayılım, parametre sayısı ne olursa olsun, yaklaşık iki ileri yayılım tutarındadır ve bütün gradyanları birden verir. Sayısal türevde ise her parametre için \(\frac{L(\theta+\varepsilon) - L(\theta-\varepsilon)}{2\varepsilon}\) formülüyle ayrı iki ileri yayılım gerekir. Aşağıda ikisini karşılaştırın; [[backprop|geri yayılımı]] kodlarken bu kontrolü yapmak iyi bir alışkanlıktır.`,
         en: R`<b>Cost:</b> the forward pass does one multiplication per weight; the backward pass does two per weight (one in (2), one in (3)). So the backward pass costs about two forward passes, whatever the number of parameters, and gives all the gradients at once. Numerical differentiation needs two forward passes per parameter via \(\frac{L(\theta+\varepsilon) - L(\theta-\varepsilon)}{2\varepsilon}\). Compare the two below; checking this is a good habit when coding [[backprop|backpropagation]].`,
       } },
       { widget: "gradcheck" },
@@ -455,7 +455,7 @@ const CODE = [
     title: PLACE_TITLES["mc-act"],
     blocks: [
       { p: {
-        tr: R`Çıktı için sigmoid, gizli katman için tanh. Geri yayılımda tanh'ın türevi gerekir; onu \(z\) ile değil, ileri hesapta zaten bulunan çıktı \(a = \tanh z\) ile yazıyoruz: \(1 - a^2\).`,
+        tr: R`Çıktı için sigmoid, gizli katman için tanh. Geri yayılımda tanh'ın türevi gerekir; onu \(z\) ile değil, ileri yayılımda zaten bulunan çıktı \(a = \tanh z\) ile yazıyoruz: \(1 - a^2\).`,
         en: R`The sigmoid for the output, tanh for the hidden layer. Backpropagation needs tanh's derivative; we write it not with \(z\) but with the output \(a = \tanh z\), which the forward pass has already computed: \(1 - a^2\).`,
       } },
       { file: { from: "def sigmoid(z):", to: "return 1 - a ** 2", notes: [
@@ -489,7 +489,7 @@ const CODE = [
         en: R`The loss is the mean cross-entropy. <code>backward</code> is the four equations of Math section 4, line for line; the only differences are that everything is written as matrices for a batch, and the factor \(1/n\) because we take the mean.`,
       } },
       { p: {
-        tr: R`Teorideki 2 → 2 → 1 örneği tek girdiyi sigmoidli iki katmandan geçirir. Python deneyi aynı denklemleri 2 → 8 → 1 ağında kullanır. Gizli katmanda tanh vardır, XOR koşusu dört örneği birlikte işler ve çıktı kaybı yine çapraz entropidir.`,
+        tr: R`Teorideki 2 → 2 → 1 örneği tek girdiyi sigmoidli iki katmandan geçirir. Python deneyi aynı denklemleri 2 → 8 → 1 ağında kullanır. Gizli katmanda tanh vardır, XOR eğitimi dört örneği birlikte işler ve çıktı kaybı yine çapraz entropidir.`,
         en: R`The 2 → 2 → 1 Theory example passes one input through two sigmoid layers. The Python experiment uses the same equations in a 2 → 8 → 1 network. It uses tanh in the hidden layer, processes all four XOR examples together, and still uses cross-entropy at the output.`,
       } },
       { file: { from: "    def loss(self, y):", to: "return dW1, db1, dW2, db2", notes: [
@@ -507,7 +507,7 @@ const CODE = [
     title: PLACE_TITLES["mc-fit"],
     blocks: [
       { p: {
-        tr: R`<code>step</code> gradyan inişinin tek adımıdır. <code>fit</code> her epoch'ta örnekleri karıştırır, mini-batch'lere böler ve her batch için ileri hesap, geri yayılım ve güncelleme yapar. Bu üçlü, SimpleCNN'in eğitim döngüsünün de iskeletidir.`,
+        tr: R`<code>step</code> gradyan inişinin tek adımıdır. <code>fit</code> her epoch'ta örnekleri karıştırır, mini-batch'lere böler ve her batch için ileri yayılım, geri yayılım ve güncelleme yapar. Bu üçlü, SimpleCNN'in eğitim döngüsünün de iskeletidir.`,
         en: R`<code>step</code> is one step of gradient descent. <code>fit</code> shuffles the examples every epoch, splits them into mini-batches and, for every batch, does a forward pass, backpropagation and an update. That trio is also the skeleton of SimpleCNN's training loop.`,
       } },
       { file: { from: "def step(self, grads, lr):", to: "return (self.forward(X) > 0.5).astype(int)", notes: [
@@ -527,7 +527,7 @@ const CODE = [
       } },
       { eq: R`\frac{\partial L}{\partial \theta} \approx \frac{L(\theta + \varepsilon) - L(\theta - \varepsilon)}{2\varepsilon}` },
       { file: { from: "def gradient_check(", to: "return worst", notes: [
-        { at: "for idx in np.ndindex(param.shape):", text: { tr: "Her parametre için iki ileri hesap: yavaş, ama yalnızca kontrol için.", en: "Two forward passes per parameter: slow, but only for checking." } },
+        { at: "for idx in np.ndindex(param.shape):", text: { tr: "Her parametre için iki ileri yayılım: yavaş, ama yalnızca kontrol için.", en: "Two forward passes per parameter: slow, but only for checking." } },
         { at: "param[idx] = old", text: { tr: "Parametreyi eski değerine geri koymayı unutmayın.", en: "Do not forget to put the parameter back." } },
       ] } },
       { links: [{ tab: "math", section: "mm-backprop" }] },
@@ -561,12 +561,12 @@ const CODE = [
       { code: TORCH_CODE, name: "mlp_torch.py", notes: [
         { at: "nn.Linear(2, 8),", text: { tr: "W1: (8, 2), b1: (8,). PyTorch ağırlığı matematikteki gibi (çıktı, girdi) şeklinde saklar.", en: "W1: (8, 2), b1: (8,). PyTorch stores the weight as in the math: (outputs, inputs)." } },
         { at: "loss_fn = nn.BCEWithLogitsLoss()", text: { tr: "Sigmoid'i kayıpla birleştirir; sayısal olarak daha kararlı. Bu yüzden modelin son katmanında sigmoid yok.", en: "Combines the sigmoid with the loss; numerically more stable. That is why the model has no sigmoid at the end." } },
-        { at: "loss.backward()", text: { tr: "Otomatik türev: PyTorch ileri hesabı kaydetti, şimdi zincir kuralını geriye uygular.", en: "Automatic differentiation: PyTorch recorded the forward pass and now applies the chain rule backwards." } },
+        { at: "loss.backward()", text: { tr: "Otomatik türev: PyTorch ileri yayılımı kaydetti, şimdi zincir kuralını geriye uygular.", en: "Automatic differentiation: PyTorch recorded the forward pass and now applies the chain rule backwards." } },
         { at: "optimizer.zero_grad()", text: { tr: "PyTorch gradyanları toplar; her adımda sıfırlamak gerekir.", en: "PyTorch accumulates gradients; they must be reset every step." } },
       ] },
       { term: "PowerShell", lines: ["$ .venv\\Scripts\\python.exe mlp_torch.py", "epoch 500   loss 0.0087", "epoch 1000   loss 0.0032", "epoch 1500   loss 0.0019", "epoch 2000   loss 0.0013", "[0, 1, 1, 0]"] },
       { p: {
-        tr: R`SimpleCNN'in eğitim döngüsü de aynı dört satırdır: ileri hesap, kayıp, <code>backward</code>, <code>step</code>. Değişen yalnızca model (evrişim katmanları), kayıp (10 sınıflı [[cross-entropy|çapraz entropi]]) ve optimizer ([[adam|Adam]]).`,
+        tr: R`SimpleCNN'in eğitim döngüsü de aynı dört satırdır: ileri yayılım, kayıp, <code>backward</code>, <code>step</code>. Değişen yalnızca model (evrişim katmanları), kayıp (10 sınıflı [[cross-entropy|çapraz entropi]]) ve optimizer ([[adam|Adam]]).`,
         en: R`SimpleCNN's training loop is the same four lines: forward pass, loss, <code>backward</code>, <code>step</code>. Only the model (convolution layers), the loss (10-class [[cross-entropy|cross-entropy]]) and the optimizer ([[adam|Adam]]) change.`,
       } },
       { links: [

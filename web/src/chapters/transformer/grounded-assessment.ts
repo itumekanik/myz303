@@ -199,7 +199,7 @@ export function groundedAssessmentCard(
       h("p", {
         class: "sub",
         text: T({
-          tr: `Eğitim ve doğrulamada kullanılmayan ${int(data.families)} soru ailesi. Önceki ve güncel sohbet modeli aynı pasajları, soruyu ve ${int(data.limit)} tokenlık üretim sınırını kullandı.`,
+          tr: `Eğitim ve doğrulamada kullanılmayan ${int(data.families)} soru ailesi. Önceki ve güncel sohbet modeli aynı pasajları, soruyu ve ${int(data.limit)} token'lık üretim sınırını kullandı.`,
           en: `${int(data.families)} question families excluded from training and validation. The previous and current chat models used identical passages, questions and a ${int(data.limit)}-token reply limit.`,
         }),
       }),

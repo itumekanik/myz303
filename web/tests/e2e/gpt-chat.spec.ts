@@ -43,7 +43,7 @@ test("GPT chat compares real completions and exposes each generated token", asyn
   await expect(page.locator(".tc-flow [aria-current=step]")).toContainText("Yanıtı tamamla");
   await page.locator("#tc-evidence summary").click();
   await expect(page.locator("#tc-evidence table")).toHaveCount(2);
-  await expect(page.locator("#tc-archived-evaluation")).toContainText("Arşiv koşusu");
+  await expect(page.locator("#tc-archived-evaluation")).toContainText("Arşiv eğitimi");
   expect(await overflows(page)).toBe(false);
 
   const select = page.getByRole("combobox", { name: "Örnek başlangıçlar" });
@@ -204,7 +204,7 @@ test("GPT chat replays evidence selection before asking the same model for an an
   const run = panel.getByRole("button", { name: "Bu soruyu iki koşulda çalıştır" });
   await run.focus();
   await page.keyboard.press("Enter");
-  await expect(panel.locator("#tc-evidence-first-status")).toContainText("kayıtlı koşuyla eşleşti", { timeout: 35_000 });
+  await expect(panel.locator("#tc-evidence-first-status")).toContainText("kayıtlı eğitimle eşleşti", { timeout: 35_000 });
   await expect(outputs).toHaveText([item.outputs.all.text, item.outputs.selected.text]);
   await expect(run).toBeFocused();
 
@@ -214,7 +214,7 @@ test("GPT chat replays evidence selection before asking the same model for an an
   await prompts.locator("summary").click();
   await expect(prompts.locator('[data-evidence-first-input="selected"]')).toContainText("GPT’ye girdi verilmedi");
   await run.click();
-  await expect(panel.locator("#tc-evidence-first-status")).toContainText("kayıtlı koşuyla eşleşti", { timeout: 35_000 });
+  await expect(panel.locator("#tc-evidence-first-status")).toContainText("kayıtlı eğitimle eşleşti", { timeout: 35_000 });
 
   await picker.selectOption(pair.id);
   await panel.getByRole("button", { name: "Aynı soruda kaynak sırasını değiştir" }).click();
@@ -247,7 +247,7 @@ test("GPT chat checks units before releasing a draft and shows what a matching n
   const run = panel.getByRole("button", { name: "Bu soruyu iki koşulda çalıştır" });
   await run.focus();
   await page.keyboard.press("Enter");
-  await expect(panel.locator("#tc-evidence-first-status")).toContainText("kayıtlı koşuyla eşleşti", { timeout: 35_000 });
+  await expect(panel.locator("#tc-evidence-first-status")).toContainText("kayıtlı eğitimle eşleşti", { timeout: 35_000 });
   await expect(verdict).toHaveAttribute("data-source-answer-verdict", "block");
   await expect(release).toHaveCount(0);
 

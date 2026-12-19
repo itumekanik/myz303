@@ -81,6 +81,11 @@ function fmtNum(n: number): string {
   return new Intl.NumberFormat(I18N.lang === "en" ? "en-US" : "tr-TR").format(n);
 }
 
+function fmtDec(n: number, digits = 2): string {
+  const s = n.toFixed(digits);
+  return I18N.lang === "en" ? s : s.replace(".", ",");
+}
+
 // =====================================================================
 // Application state
 // =====================================================================
@@ -211,7 +216,7 @@ function updateLiveDisplay(): void {
     probWrap.hidden = false;
     probGrid.replaceChildren(
       ...state.lastCandidates.map((c) => {
-        const pct = (c.prob * 100).toFixed(1);
+        const pct = fmtDec(c.prob * 100, 1);
         const fill = el("div", { class: "po-cand-fill" });
         fill.style.width = `${Math.max(2, Math.min(100, c.prob * 100))}%`;
         return el(
@@ -534,9 +539,9 @@ function render(): void {
     1.6,
     0.05,
     state.temperature,
-    (v) => (v === 0 ? "0.00 (Greedy)" : v.toFixed(2)),
+    (v) => (v === 0 ? L({ tr: "0,00 (Açgözlü)", en: "0.00 (Greedy)" }) : fmtDec(v, 2)),
     {
-      tr: "0 = en olası harf (deterministik), 0.7–1.0 = dengeli şiir, >1.1 = daha deneysel.",
+      tr: "0 = en olası harf (deterministik), 0,7–1,0 = dengeli şiir, >1,1 = daha deneysel.",
       en: "0 = greedy argmax, 0.7–1.0 = balanced poetry, >1.1 = more experimental.",
     },
     (v) => {
@@ -563,12 +568,12 @@ function render(): void {
 
   const topPSlider = sliderRow(
     "po-topp",
-    { tr: "Top-p (Nucleus)", en: "Top-p (Nucleus)" },
+    { tr: "Top-p (Çekirdek)", en: "Top-p (Nucleus)" },
     0.5,
     1.0,
     0.02,
     state.topP,
-    (v) => (v >= 1 ? L({ tr: "Kapalı (1.00)", en: "Off (1.00)" }) : v.toFixed(2)),
+    (v) => (v >= 1 ? L({ tr: "Kapalı (1,00)", en: "Off (1.00)" }) : fmtDec(v, 2)),
     {
       tr: "Birikimli olasılığı p eşiğine ulaşan en güçlü çekirdek harfleri tutar.",
       en: "Keeps the smallest top probability nucleus whose sum reaches p.",
@@ -580,7 +585,7 @@ function render(): void {
 
   const lenSlider = sliderRow(
     "po-len",
-    { tr: "Üretilecek karakter (max_new_tokens)", en: "Characters to generate" },
+    { tr: "Üretilecek karakter sayısı", en: "Characters to generate" },
     60,
     500,
     20,
@@ -628,7 +633,7 @@ function render(): void {
     el(
       "div",
       { class: "po-field" },
-      el("label", { class: "po-label", for: "po-prompt" }, L({ tr: "Başlangıç dizesi (Prompt)", en: "Prompt (starting line)" })),
+      el("label", { class: "po-label", for: "po-prompt" }, L({ tr: "Başlangıç dizesi (istem / prompt)", en: "Prompt (starting line)" })),
       promptBox,
       el("div", { class: "po-presets", "aria-label": L({ tr: "Örnek başlangıçlar", en: "Sample starters" }) }, ...presetChips),
     ),
@@ -644,7 +649,7 @@ function render(): void {
         "div",
         { class: "po-seed-row" },
         el("label", { class: "po-seed-check" }, seedCheck, el("span", {}, L({ tr: "Her seferinde rastgele", en: "Random every run" }))),
-        el("span", {}, L({ tr: "Sabit tohum:", en: "Fixed seed:" })),
+        el("span", {}, L({ tr: "Sabit tohum (seed):", en: "Fixed seed:" })),
         seedInput,
       ),
     ),

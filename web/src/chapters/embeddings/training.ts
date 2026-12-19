@@ -289,7 +289,7 @@ function drawAlign(): void {
   alignBox.replaceChildren(
     h("p", {
       text: T({
-        tr: `İki eğitimde aynı kelimenin iki vektörü arasındaki kosinüs, ortalamada ${nf(alignment.before, 2)}: eksenler bambaşka. Procrustes'le hizalandıktan sonra ${nf(alignment.after, 2)} (dönüşüm, kelimelerin yarısıyla bulundu ve öbür yarısında ölçüldü). En yakın 10 komşudan iki eğitimde ortak olanlar: ${pct(alignment.overlap)}; dönme ya da yansıma komşulukları değiştirmez.`,
+        tr: `İki eğitimde aynı kelimenin iki vektörü arasındaki kosinüs, ortalamada ${nf(alignment.before, 2)}: eksenler bambaşka. Procrustes'le hizalandıktan sonra ${nf(alignment.after, 2)} (dönüşüm, kelimelerin yarısıyla bulundu ve diğer yarısında ölçüldü). En yakın 10 komşudan iki eğitimde ortak olanlar: ${pct(alignment.overlap)}; dönme ya da yansıma komşulukları değiştirmez.`,
         en: `The cosine between a word's two vectors in the two trainings is ${nf(alignment.before, 2)} on average: the axes are entirely different. After aligning with Procrustes it is ${nf(alignment.after, 2)} (the transformation was fitted on half of the words and measured on the other half). ${pct(alignment.overlap)} of the 10 nearest neighbours are the same in both trainings; a rotation or a reflection does not change neighbourhoods.`,
       }),
     }),

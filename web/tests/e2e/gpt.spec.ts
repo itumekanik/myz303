@@ -59,7 +59,7 @@ test.describe("chapter 9: dedicated GPT", () => {
     await expect(studio.locator(".gp-inf-note")).toContainText("Aşama 7");
     // Click step pill "2. B1 Dikkat", verify live Attention head weights appear, and open the Pop-up dialog
     await studio.getByRole("button", { name: "2. B1 Dikkat" }).click();
-    await expect(studio.locator("#gp-inf-math-card")).toContainText("Başlık 0");
+    await expect(studio.locator("#gp-inf-math-card")).toContainText("Kafa 0");
     await studio.getByRole("button", { name: /Ayrıntılı hesap/ }).click();
     await expect(page.locator("#gp-inf-dialog")).toBeVisible();
     await expect(page.locator("#gp-inf-dialog")).toContainText("MaskedMHA");

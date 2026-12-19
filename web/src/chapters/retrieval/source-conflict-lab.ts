@@ -176,7 +176,7 @@ export function sourceConflictLab(): HTMLElement {
     h("p", {
       class: "sub",
       text: T({
-        tr: `İki çalıştırmada da soru, kayıt kimlikleri ve ${int(POINTER_REPLY_TOKENS)} tokenlık cevap bütçesi aynı. Yalnızca kayıtların sırası değişiyor.`,
+        tr: `İki çalıştırmada da soru, kayıt kimlikleri ve ${int(POINTER_REPLY_TOKENS)} token'lık cevap bütçesi aynı. Yalnızca kayıtların sırası değişiyor.`,
         en: `Both runs use the same question, record IDs and ${int(POINTER_REPLY_TOKENS)}-token reply budget. Only the record order changes.`,
       }),
     }),

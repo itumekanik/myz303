@@ -192,7 +192,7 @@ Z &= \mathrm{LN}_{\text{final}}\!\big(X^{(N)}\big)\,E^{\top} \in \mathbb{R}^{T \
     blocks: [
       {
         p: {
-          tr: R`Bir mini-batch boyutu \(B\), bağlam uzunluğu \(T\), gömme boyutu \(d\) ve başlık sayısı \(H\) (\(d_h = d/H\)) olsun. Dikkat puanları tek bir toplu matris çarpımıyla hesaplanır ve üst üçgene \(-\infty\) eklenir:`,
+          tr: R`Bir mini-batch boyutu \(B\), bağlam uzunluğu \(T\), gömme boyutu \(d\) ve kafa sayısı \(H\) (\(d_h = d/H\)) olsun. Dikkat puanları tek bir toplu matris çarpımıyla hesaplanır ve üst üçgene \(-\infty\) eklenir:`,
           en: R`With batch size \(B\), sequence length \(T\), embedding width \(d\) and \(H\) heads (\(d_h = d/H\)), attention scores are computed in one batched multiply with \(-\infty\) on the upper triangle:`,
         },
       },

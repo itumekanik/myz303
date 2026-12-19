@@ -45,9 +45,9 @@ export function buildBertPractice(): PracticeSection[] {
               },
             },
             {
-              text: { tr: "Çok başlıklı öz-dikkat ve artık bağlantılar", en: "Multi-head self-attention and residual connections" },
+              text: { tr: "Çok kafalı öz-dikkat ve artık bağlantılar", en: "Multi-head self-attention and residual connections" },
               why: {
-                tr: "Çift yönlü çok başlıklı öz-dikkat BERT'in kalbidir.",
+                tr: "Çift yönlü çok kafalı öz-dikkat BERT'in kalbidir.",
                 en: "Bidirectional multi-head self-attention is the heart of BERT.",
               },
             },

@@ -26,7 +26,7 @@
       "en": "Can you conclude that every prediction removed was wrong?"
     },
     "answer": {
-      "tr": "Örneğin 0,60 puanlı bir tahmin ilk eşiği geçer, ikinciyi geçemez. Görüntü aynı kalır. Filtre hem yanlış bir alarmı hem de gerçek bir nesneyi gösteren tahmini eleyebilir. Hangisinin elendiğini anlamak için tahminin kutusunu veya maskesini uygun referansla karşılaştırın.",
+      "tr": "Örneğin 0,60 skorlu bir tahmin ilk eşiği geçer, ikinciyi geçemez. Görüntü aynı kalır. Filtre hem yanlış bir alarmı hem de gerçek bir nesneyi gösteren tahmini eleyebilir. Hangisinin elendiğini anlamak için tahminin kutusunu veya maskesini uygun referansla karşılaştırın.",
       "en": "A prediction scored 0.60 passes the first threshold and fails the second. The image stays the same. Filtering can remove a false alarm or a detection of a real object. Compare its box or mask with the corresponding reference to tell which happened."
     },
     "practice": "yx-nms",

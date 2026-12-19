@@ -330,7 +330,7 @@ export function evidenceTask(): HTMLElement {
       ? h("p", {
           class: "rq-readout",
           text: T({
-            tr: "İddia yazmadan geçişi tamamladınız. İlk soruyu araştırın ve belgeden yeni bir iddia çıkarabiliyorsanız aşağıda sınayın.",
+            tr: "Henüz bir iddia yazmadan bu alana geçtiniz. İlk soruyu araştırın; belgeden yeni bir iddia çıkarabiliyorsanız aşağıda sınayın.",
             en: "You completed the handoff without a claim. Search the original question and optionally check a new claim from a source.",
           }),
         })

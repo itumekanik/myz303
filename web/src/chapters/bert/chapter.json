@@ -32,7 +32,7 @@
       "en": "Why does BERT compute MLM loss only on the masked 15% positions, and why does it use the 80/10/10 rule?"
     },
     "answer": {
-      "tr": "BERT, 2017 Transformer'ından Kod Çözücü ve Çapraz Dikkati çıkarıp çift yönlü Kodlayıcıyı (Encoder-only) bırakır. Tam T × T dikkatte görünür bir kelime kendini kopyalayabileceği için kayıp yalnızca seçilen %15 konumda hesaplanır; 80/10/10 kuralı ise ince ayarda [MASK] yokken modelin şaşırmasını önler.",
+      "tr": "BERT, 2017 Transformer'ından Kod Çözücü ve Çapraz Dikkati çıkarıp çift yönlü Kodlayıcıyı (Encoder-only) bırakır. Tam T × T dikkatte görünür bir kelime kendini kopyalayabileceği için kayıp yalnızca seçilen %15 konumda hesaplanır; 80/10/10 kuralı ise ince ayarda [MASK] hiç geçmediği için oluşacak eğitim–test uyumsuzluğunu önler.",
       "en": "BERT removes the Decoder and Cross-Attention from the 2017 Transformer, keeping the bidirectional Encoder stack. Because unmasked tokens could trivially copy themselves under full T × T attention, loss runs only on the selected 15% positions; the 80/10/10 mix prevents train/fine-tune mismatch."
     },
     "practice": "btq-arch",

@@ -179,7 +179,7 @@ function mapCard(): HTMLElement {
     h("h2", { text: T({ tr: "Harita", en: "The map" }) }),
     intro(
       T({
-        tr: "En çok üç dal seçin. Her kelime, en sık geçtiği dalın rengini ve şeklini alır (sıklığının en az dörtte üçü o daldaysa); öbürleri ortak kelimedir.",
+        tr: "En çok üç dal seçin. Her kelime, en sık geçtiği dalın rengini ve şeklini alır (sıklığının en az dörtte üçü o daldaysa); diğerleri ortak kelimedir.",
         en: "Choose up to three branches. Every word takes the colour and shape of the branch it occurs in most (if at least three quarters of its frequency is there); the others are shared words.",
       }),
     ),
@@ -381,7 +381,7 @@ function drawAnalogy(): void {
       class: "sub",
       text: state.keep
         ? T({
-            tr: `Girişler dışlanmayınca en yakın kelime çoğu zaman girişlerden biri; benzetme listelerinde a, b ve c bu yüzden dışlanır.`,
+            tr: `Girişler dışlanmayınca en yakın kelime çoğu zaman girişlerden biri; analoji listelerinde a, b ve c bu yüzden dışlanır.`,
             en: `With the inputs kept, the nearest word is often one of them; that is why analogy tests leave a, b and c out.`,
           })
         : T({
@@ -462,7 +462,7 @@ function analogyCard(): HTMLElement {
               h(
                 "tr",
                 {},
-                h("th", { scope: "col", text: T({ tr: "Benzetme", en: "Analogy" }) }),
+                h("th", { scope: "col", text: T({ tr: "Analoji", en: "Analogy" }) }),
                 ...MODEL_ORDER.map((n) => h("th", { scope: "col", text: T(MODEL_NAMES[n]) })),
               ),
             ),
@@ -496,10 +496,10 @@ function analogyCard(): HTMLElement {
   drawAnalogy();
   const robust = rows.filter((r) => kindOf(r) === 0).length;
   return card(
-    h("h2", { text: T({ tr: "Benzetmeler: a : b = c : ?", en: "Analogies: a : b = c : ?" }) }),
+    h("h2", { text: T({ tr: "Analojiler: a : b = c : ?", en: "Analogies: a : b = c : ?" }) }),
     intro(
       T({
-        tr: `"Kral − erkek + kadın ≈ kraliçe" hesabının bizim derlemdeki benzerleri. Cevap, b − a + c vektörüne en yakın kelimedir. Derlem yazılmadan önce ${int(rows.length)} benzetme yazıldı; ${int(robust)} tanesi sayımda ve iki word2vec tohumunda birinci çıkıyor. Tablodaki sayı, beklenen kelimenin kaçıncı çıktığı. Benzetmeler küçük bir derlemde kırılgandır: derlem büyüdükçe liste değişti.`,
+        tr: `"Kral − erkek + kadın ≈ kraliçe" hesabının bizim derlemdeki karşılıkları. Cevap, b − a + c vektörüne en yakın kelimedir. Derlem yazılmadan önce ${int(rows.length)} analoji belirlendi; ${int(robust)} tanesi sayımda ve iki word2vec tohumunda birinci çıkıyor. Tablodaki sayı, beklenen kelimenin kaçıncı çıktığı. Analojiler küçük bir derlemde kırılgandır: derlem büyüdükçe liste değişti.`,
         en: `Our corpus's versions of "king − man + woman ≈ queen". The answer is the word nearest the vector b − a + c. ${int(rows.length)} analogies were written before the corpus; ${int(robust)} of them come first with counting and with both word2vec seeds. The number in the table is where the expected word lands. Analogies are fragile in a small corpus: the list changed as the corpus grew.`,
       }),
     ),

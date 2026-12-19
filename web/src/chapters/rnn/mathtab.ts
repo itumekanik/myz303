@@ -59,7 +59,7 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
         ),
         why(
           T({
-            tr: `${T(MODEL_NAMES[kind])}, ${H} gizli nöron: ${nf(paramCount(kind, H), 0)} parametre (motorun saydığı). ${kind === "linear" ? "Aktivasyonsuz RNN'in biası yok; D, girdiden çıktıya doğrudan giden tek ağırlık." : `Her kapı için girdi ağırlığı (${H} × 1), yineleme ağırlığı (${H} × ${H}) ve PyTorch'taki gibi iki bias.`}`,
+            tr: `${T(MODEL_NAMES[kind])}, ${H} gizli nöron: ${nf(paramCount(kind, H), 0)} parametre (motorun saydığı). ${kind === "linear" ? "Aktivasyonsuz RNN'in biası yok; D, girdiden çıktıya doğrudan giden tek ağırlık." : `Her kapı için girdi ağırlığı (${H} × 1), tekrarlayan ağırlık (${H} × ${H}) ve PyTorch'taki gibi iki bias.`}`,
             en: `${T(MODEL_NAMES[kind])}, ${H} hidden neurons: ${nf(paramCount(kind, H), 0)} parameters (as the engine counts them). ${kind === "linear" ? "The linear RNN has no bias; D is the one weight from input straight to output." : `Every gate has input weights (${H} × 1), recurrent weights (${H} × ${H}) and, as in PyTorch, two biases.`}`,
           }),
         ),
@@ -498,7 +498,7 @@ const MATH = [
     blocks: [
       {
         p: {
-          tr: R`İleri hesap: \(a_t = W h_{t-1} + U x_t + b\), \(h_t = \tanh(a_t)\), \(\hat y_t = V h_t + b_y\); kayıp \(L = \frac1N\sum_t(\hat y_t - y_t)^2\). Çıktının hatası \(e_t = \partial L/\partial \hat y_t = \frac2N(\hat y_t - y_t)\).`,
+          tr: R`İleri yayılım: \(a_t = W h_{t-1} + U x_t + b\), \(h_t = \tanh(a_t)\), \(\hat y_t = V h_t + b_y\); kayıp \(L = \frac1N\sum_t(\hat y_t - y_t)^2\). Çıktının hatası \(e_t = \partial L/\partial \hat y_t = \frac2N(\hat y_t - y_t)\).`,
           en: R`The forward pass: \(a_t = W h_{t-1} + U x_t + b\), \(h_t = \tanh(a_t)\), \(\hat y_t = V h_t + b_y\); the loss \(L = \frac1N\sum_t(\hat y_t - y_t)^2\). The output's error is \(e_t = \partial L/\partial \hat y_t = \frac2N(\hat y_t - y_t)\).`,
         },
       },
@@ -539,7 +539,7 @@ const MATH = [
       { widget: "bptt" },
       {
         p: {
-          tr: R`Kesilmiş BPTT: kayıt \(K\) adımlık pencerelere bölünür (kayıp \(L\) ile karışmasın); ileri hesap pencereden pencereye \(h\)'yi taşır, ama \(\delta\) pencerenin başında sıfırlanır (önceki pencereye gradyan gitmez) ve her pencereden sonra ağırlıklar güncellenir. Bellek \(N\) yerine \(K\) adım için tutulur.`,
+          tr: R`Kesilmiş BPTT: kayıt \(K\) adımlık pencerelere bölünür (kayıp \(L\) ile karışmasın); ileri yayılım pencereden pencereye \(h\)'yi taşır, ama \(\delta\) pencerenin başında sıfırlanır (önceki pencereye gradyan gitmez) ve her pencereden sonra ağırlıklar güncellenir. Bellek \(N\) yerine \(K\) adım için tutulur.`,
           en: R`Truncated BPTT: the record is cut into windows of \(K\) steps (distinct from the loss \(L\)); the forward pass carries \(h\) from window to window, but \(\delta\) is set to zero at the start of a window (no gradient goes to the previous window), and the weights are updated after every window. Memory is kept for \(K\) steps instead of \(N\).`,
         },
       },
@@ -669,7 +669,7 @@ const MATH = [
       },
       {
         p: {
-          tr: R`Bunlar PyTorch'un denklemleridir (nn.GRU). r sıfırlama kapısıdır: geçmişin aday duruma ne kadar gireceğini belirler; z güncelleme kapısıdır: eski durumun ne kadarının olduğu gibi kalacağını. Bazı kaynaklarda z ile \(1 - z\)'nin yeri değişiktir; anlam aynıdır, yalnızca z'nin hangi uca "hatırla" dendiği değişir.`,
+          tr: R`Bunlar PyTorch'un denklemleridir (nn.GRU). r sıfırlama kapısıdır: geçmişin aday duruma ne kadar gireceğini belirler; z güncelleme kapısıdır: eski durumun ne kadarının olduğu gibi kalacağını. Bazı kaynaklarda z ile \(1 - z\)'nin yeri değişiktir; anlam aynıdır, yalnızca z'nin hangi ucunun "hatırla" anlamına geldiği değişir.`,
           en: R`These are PyTorch's equations (nn.GRU). r is the reset gate: how much of the past enters the candidate state; z is the update gate: how much of the old state stays as it is. Some sources swap z and \(1 - z\); the meaning is the same, only which end of z means "remember" changes.`,
         },
       },

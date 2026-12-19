@@ -581,14 +581,14 @@ function evidence(study: Study): HTMLElement {
   const evidence = h(
     "details",
     { class: "card tc-evidence", id: "tc-evidence", open: detailsOpen },
-    h("summary", { text: T({ tr: "İlk test kümeleri ve arşiv koşusu", en: "Original test splits and archived run" }) }),
+    h("summary", { text: T({ tr: "İlk test kümeleri ve arşiv eğitimi", en: "Original test splits and archived run" }) }),
     h(
       "div",
       { class: "tc-evidence-body" },
       h("p", {
         class: "sub",
         text: T({
-          tr: `İnce ayar ${int(training.train_questions)} soruyla yapıldı. ${int(training.selected_step)}. adım, eğitimde kullanılmayan ${int(training.validation_questions)} doğrulama örneğiyle seçildi: eğitim konularını başka sözcüklerle soran sorular ve kaynaklı cevap örnekleri. Aşağıda her iki modele aynı Soru ve Cevap işaretleri verildi.`,
+          tr: `İnce ayar ${int(training.train_questions)} soruyla yapıldı. ${int(training.selected_step)}. adım, eğitimde kullanılmayan ${int(training.validation_questions)} doğrulama örneğiyle seçildi: eğitim konularını başka kelimelerle soran sorular ve kaynaklı cevap örnekleri. Aşağıda her iki modele aynı Soru ve Cevap işaretleri verildi.`,
           en: `Fine-tuning used ${int(training.train_questions)} questions. Step ${int(training.selected_step)} was selected with ${int(training.validation_questions)} validation examples not used in training: taught topics asked in other words, and source-based answers. Both tables give the same Question and Answer markers to both models.`,
         }),
       }),
@@ -622,7 +622,7 @@ function evidence(study: Study): HTMLElement {
             id: "tc-archived-evaluation",
             class: "sub",
             text: T({
-              tr: `Arşiv koşusu · Önceki sohbet modeli, ilk konu testinde ${int(archive.chat.examples)} soruda ${int(archive.chat.exact_matches)} birebir eşleşme ve token başına ${nf(archive.chat.loss, 2)} nat cevap kaybı kaydetti.`,
+              tr: `Arşiv eğitimi · Önceki sohbet modeli, ilk konu testinde ${int(archive.chat.examples)} soruda ${int(archive.chat.exact_matches)} birebir eşleşme ve token başına ${nf(archive.chat.loss, 2)} nat cevap kaybı kaydetti.`,
               en: `Archived run · On the original held-out topics, the previous chat model recorded ${int(archive.chat.exact_matches)} exact matches across ${int(archive.chat.examples)} questions and an answer loss of ${nf(archive.chat.loss, 2)} nats/token.`,
             }),
           })

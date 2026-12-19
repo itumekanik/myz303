@@ -18,7 +18,7 @@
       "en": "Is the word receiving the most attention also the model’s prediction?"
     },
     "task": {
-      "tr": "“Seçilen kelimeyi gizle” açıkken cümleden bir kelime seçin. İki dikkat başlığının en yüksek ağırlık verdiği konumları ve modelin ilk tahminini okuyun.",
+      "tr": "“Seçilen kelimeyi gizle” açıkken cümleden bir kelime seçin. İki dikkat kafasının en yüksek ağırlık verdiği konumları ve modelin ilk tahminini okuyun.",
       "en": "With “Hide the chosen word” on, select a word in the sentence. Read the top positions for the two attention heads and the model’s first prediction."
     },
     "takeaway": {
@@ -26,7 +26,7 @@
       "en": "What do an attention weight and a prediction probability each measure?"
     },
     "answer": {
-      "tr": "Bir başlık, cümledeki konumların bilgilerini karıştırırken her birine ağırlık verir. Örneğin bir konuma %60 ağırlık vermek, o kelimenin boşluğa gelme olasılığının %60 olduğu anlamına gelmez. Model iki başlığın çıktısını kullanarak sözlükteki kelimelere ayrı olasılıklar verir.",
+      "tr": "Bir kafa, cümledeki konumların bilgilerini karıştırırken her birine ağırlık verir. Örneğin bir konuma %60 ağırlık vermek, o kelimenin boşluğa gelme olasılığının %60 olduğu anlamına gelmez. Model iki kafanın çıktısını kullanarak sözlükteki kelimelere ayrı olasılıklar verir.",
       "en": "A head assigns weights to positions when combining information from the sentence. A 60% weight on a position does not mean its word has a 60% chance of filling the blank. The model uses both heads’ outputs to compute a separate distribution over the vocabulary."
     },
     "practice": "ax-heads",

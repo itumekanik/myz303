@@ -167,7 +167,7 @@ function panel(question: string, kind: Condition, prompt: ChatPrompt, answer: Re
         );
   const end = answer.stopped
     ? T({ tr: "Model bitiş token’ını üretti.", en: "The model produced the end token." })
-    : T({ tr: `${REPLY_TOKENS} tokenlık üretim sınırına ulaştı.`, en: `Reached the ${REPLY_TOKENS}-token reply limit.` });
+    : T({ tr: `${REPLY_TOKENS} token'lık üretim sınırına ulaştı.`, en: `Reached the ${REPLY_TOKENS}-token reply limit.` });
   return h(
     "section",
     { class: "rag-response", "data-condition": kind },
@@ -553,7 +553,7 @@ export function generationCard(example: RagExample) {
     } catch {
       if (isOutdated()) return;
       status.textContent = T({
-        tr: "Model bu koşuyu tamamlayamadı. Dilerseniz yeniden deneyin.",
+        tr: "Model bu çalıştırmayı tamamlayamadı. Dilerseniz yeniden deneyin.",
         en: "The model could not complete this run. You can try again.",
       });
       readouts[3].textContent = T({ tr: "Yeniden denenebilir", en: "Retry available" });

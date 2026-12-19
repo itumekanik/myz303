@@ -48,7 +48,7 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
       const N = gptParameters(Ls, d, V);
       box.replaceChildren(
         eq(
-          R`\underbrace{V d}_{E} + L\,\big(\underbrace{12 d^2}_{\text{${T({ tr: "matrisler", en: "matrices" })}}} + \underbrace{13 d}_{\text{${T({ tr: "sapmalar, LN", en: "biases, LN" })}}}\big) + \underbrace{2d}_{\text{${T({ tr: "son LN", en: "last LN" })}}} = ${big(V * d)} + ${big(Ls * (12 * d * d + 13 * d))} + ${big(2 * d)} = ${big(N)}`,
+          R`\underbrace{V d}_{E} + L\,\big(\underbrace{12 d^2}_{\text{${T({ tr: "matrisler", en: "matrices" })}}} + \underbrace{13 d}_{\text{${T({ tr: "biaslar, LN", en: "biases, LN" })}}}\big) + \underbrace{2d}_{\text{${T({ tr: "son LN", en: "last LN" })}}} = ${big(V * d)} + ${big(Ls * (12 * d * d + 13 * d))} + ${big(2 * d)} = ${big(N)}`,
         ),
         why(
           T({
@@ -297,10 +297,10 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
   schedule(state) {
     const s = (state.sched ??= { warmup: 100, steps: 4000 });
     const plot = new XYPlot({
-      label: T({ tr: "Adım boyu, adım adım", en: "The step size, step by step" }),
+      label: T({ tr: "Öğrenme oranı, adım adım", en: "The step size, step by step" }),
       height: 180,
       xName: T({ tr: "adım", en: "step" }),
-      yName: T({ tr: "adım boyu", en: "step size" }),
+      yName: T({ tr: "öğrenme oranı", en: "step size" }),
       y: [0, 0.0032],
     });
     const draw = () => {
@@ -387,7 +387,7 @@ const MATH = [
     blocks: [
       {
         p: {
-          tr: R`Bir pencere \(T\) token; her token'ın akıştaki vektörü \(d\) sayı. \(L\) blok, her blokta \(n_h\) başlık, her başlık \(d_h = d / n_h\) sayıyla bakar; ileri beslemeli ağ \(4d\) nöron. Bu bölümde \(T \le 128\), \(d = 128\), \(L = 4\), \(n_h = 4\), \(d_h = 32\), sözlük \(V = 2171\). Girdi: \(x^{(0)}_t = \sqrt{d}\,e_{w_t} + P_t\) (token vektörü ve sinüs konum kodu).`,
+          tr: R`Bir pencere \(T\) token; her token'ın akıştaki vektörü \(d\) sayı. \(L\) blok, her blokta \(n_h\) kafa, her kafa \(d_h = d / n_h\) sayıyla bakar; ileri beslemeli ağ \(4d\) nöron. Bu bölümde \(T \le 128\), \(d = 128\), \(L = 4\), \(n_h = 4\), \(d_h = 32\), sözlük \(V = 2171\). Girdi: \(x^{(0)}_t = \sqrt{d}\,e_{w_t} + P_t\) (token vektörü ve sinüs konum kodu).`,
           en: R`A window has \(T\) tokens; every token's vector in the stream has \(d\) numbers. \(L\) blocks, \(n_h\) heads per block, each looking with \(d_h = d / n_h\) numbers; the feed-forward network has \(4d\) neurons. In this chapter \(T \le 128\), \(d = 128\), \(L = 4\), \(n_h = 4\), \(d_h = 32\), a vocabulary of \(V = 2171\). The input: \(x^{(0)}_t = \sqrt{d}\,e_{w_t} + P_t\) (token vector and sine position code).`,
         },
       },
@@ -405,7 +405,7 @@ const MATH = [
             {
               tex: R`A^{(m)} = \mathrm{softmax}\!\left(\frac{Q^{(m)}K^{(m)\mathsf T}}{\sqrt{d_h}} + M\right), \qquad y = \big[A^{(1)}V^{(1)};\ \dots;\ A^{(n_h)}V^{(n_h)}\big]W_O`,
               why: {
-                tr: "Maskeli dikkat, başlıklar yan yana, W_O karıştırır.",
+                tr: "Maskeli dikkat, kafalar yan yana, W_O karıştırır.",
                 en: "Masked attention, the heads side by side, W_O mixes them.",
               },
             },
@@ -431,7 +431,7 @@ const MATH = [
         callout: "info",
         title: { tr: "Bugünkü modellerde ne farklı?", en: "What is different in today's models?" },
         text: {
-          tr: "Blok aynı kaldı, ayrıntılar değişti. Konumlar çoğunlukla dönen konum kodlamasıyla (RoPE) verilir: q ve k konuma göre döndürülür, böylece iki token'ın skorunda konumun payı yalnızca aralarındaki uzaklığa bağlı olur. Katman normalizasyonu yerine ortalama çıkarmayan RMSNorm, GELU yerine kapılı SwiGLU yaygındır. Uzmanların karışımında (MoE) ileri beslemeli ağ birçok ağdır ve her token yalnızca birkaçına gider: parametre çoğalır, token başına hesap çoğalmaz. Uzun bağlam için dikkatin ve önbelleğin maliyeti ayrıca küçültülür; örneğin birkaç başlık aynı anahtarları ve değerleri paylaşır.",
+          tr: "Blok aynı kaldı, ayrıntılar değişti. Konumlar çoğunlukla dönen konum kodlamasıyla (RoPE) verilir: q ve k konuma göre döndürülür, böylece iki token'ın skorunda konumun payı yalnızca aralarındaki uzaklığa bağlı olur. Katman normalizasyonu yerine ortalama çıkarmayan RMSNorm, GELU yerine kapılı SwiGLU yaygındır. Uzmanların karışımında (MoE) ileri beslemeli ağ birçok ağdır ve her token yalnızca birkaçına gider: parametre çoğalır, token başına hesap çoğalmaz. Uzun bağlam için dikkatin ve önbelleğin maliyeti ayrıca küçültülür; örneğin birkaç kafa aynı anahtarları ve değerleri paylaşır.",
           en: "The block stayed the same; the details changed. Positions are mostly given by rotary embeddings (RoPE): q and k are rotated by position, so the part of a score that depends on position depends only on how far apart the two tokens are. Instead of layer normalisation RMSNorm (which does not subtract the mean), instead of GELU the gated SwiGLU are common. In a mixture of experts (MoE) the feed-forward network is many networks and every token goes to only a few of them: the parameters grow, the computation per token does not. For long contexts the cost of attention and of the cache is cut further; for example, several heads share the same keys and values.",
         },
       },

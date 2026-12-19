@@ -18,7 +18,7 @@ export const INFO = {
   settings: {
     title: { tr: "Ayarlar (hiperparametreler)", en: "Settings (hyperparameters)" },
     body: {
-      tr: "<p><b>Hiperparametreler</b> eğitimden önce seçilir. Epoch sayısı, adım boyu ve batch boyutu buna örnek.</p><p>Bir ayarı değiştirin, [[seed|tohumu]] sabit tutun ve doğrulama eğrilerini karşılaştırın. Modeli seçtikten sonra son testi ayrı çalıştırın.</p>",
+      tr: "<p><b>Hiperparametreler</b> eğitimden önce seçilir. Epoch sayısı, öğrenme oranı ve batch boyutu buna örnektir.</p><p>Tek seferde yalnızca bir ayarı değiştirin, [[seed|seed]] değerini sabit tutun ve doğrulama eğrilerini karşılaştırın. Modeli seçtikten sonra son testi ayrı çalıştırın.</p>",
       en: "<p><b>Hyperparameters</b> are chosen before training. Examples include the number of epochs, the step size and the batch size.</p><p>Change one setting, keep the [[seed|seed]] fixed and compare the validation curves. Run the final test separately after choosing your model.</p>",
     },
     link: { tab: "code", section: "c-config", label: { tr: "Kodlama → Hiperparametreler", en: "Coding → Hyperparameters" } },
@@ -69,7 +69,7 @@ export const INFO = {
   seed: {
     title: { tr: "Seed (rastgelelik tohumu)", en: "Seed (random seed)" },
     body: {
-      tr: "<p><b>Seed</b>, rastgele sayı üretecinin başlangıç değeridir.</p><p data-engine=\"browser\">Tarayıcıda ilk ağırlıkları ve karıştırma sırasını belirler. 12.000 görüntülük [[val-set|doğrulama]] dilimi paketle gelir ve her tohum için aynıdır. [[dropout|Dropout]] maskeleri ve aygıt da sonucu etkileyebilir.</p><p data-engine=\"server\">PyTorch koşusunda tohum ilk ağırlıkları, veri ayrımını ve eğitimdeki rastgele işlemleri etkiler. Tekrarlanabilirliği sınarken aygıtı, kütüphane sürümünü ve ayarları da kaydedin.</p>",
+      tr: "<p><b>Seed</b>, rastgele sayı üretecinin başlangıç değeridir.</p><p data-engine=\"browser\">Tarayıcıda ilk ağırlıkları ve karıştırma sırasını belirler. 12.000 görüntülük [[val-set|doğrulama]] dilimi paketle gelir ve her tohum için aynıdır. [[dropout|Dropout]] maskeleri ve aygıt da sonucu etkileyebilir.</p><p data-engine=\"server\">PyTorch eğitiminde seed ilk ağırlıkları, veri ayrımını ve eğitimdeki rastgele işlemleri etkiler. Tekrarlanabilirliği sınarken aygıtı, kütüphane sürümünü ve ayarları da kaydedin.</p>",
       en: "<p>The <b>seed</b> is the starting value for a random number generator.</p><p data-engine=\"browser\">In the browser it sets the initial weights and the shuffle order. The 12,000-image [[val-set|validation]] split is bundled with the site and remains fixed across seeds. [[dropout|Dropout]] masks and the device can also affect the result.</p><p data-engine=\"server\">In PyTorch the seed affects the initial weights, data split, and random operations during training. Record the device, library version and settings when checking reproducibility.</p>",
     },
     link: { tab: "code", section: "c-seed", label: { tr: "Kodlama → Tekrarlanabilirlik", en: "Coding → Reproducibility" } },
@@ -148,7 +148,7 @@ export const INFO = {
   "chip.loss": {
     title: { tr: "3 · Kaybı hesapla: criterion(out, y)", en: "3 · Compute the loss: criterion(out, y)" },
     body: {
-      tr: "<p><b>Çapraz entropi kaybı</b> (cross-entropy), doğru sınıfa verilen [[softmax|olasılığın]] negatif logaritmasıdır:</p><p class=\"info-formula\">\\(\\displaystyle L = -\\log p_{\\text{doğru sınıf}}\\)</p><p>Model doğru rakamdan eminse kayıp 0'a yakındır; yanlış bir rakamdan eminse büyüktür. Batch'teki 256 görüntünün ortalaması alınır.</p><p data-engine=\"browser\">Tarayıcıda TensorFlow.js aynı kaybı (logitlerden softmax ve çapraz entropi) <code>trainOnBatch</code>'in içinde hesaplar.</p>",
+      tr: "<p><b>Çapraz entropi kaybı</b> (cross-entropy), doğru sınıfa verilen [[softmax|olasılığın]] negatif doğal logaritmasıdır:</p><p class=\"info-formula\">\\(\\displaystyle L = -\\ln p_{\\text{doğru sınıf}}\\)</p><p>Model doğru rakamdan eminse kayıp 0'a yakındır; yanlış bir rakamdan eminse büyüktür. Batch'teki 256 görüntünün ortalaması alınır.</p><p data-engine=\"browser\">Tarayıcıda TensorFlow.js aynı kaybı (logitlerden softmax ve çapraz entropi) <code>trainOnBatch</code>'in içinde hesaplar.</p>",
       en: "<p>The <b>cross-entropy loss</b> is the negative logarithm of the [[softmax|probability]] given to the correct class:</p><p class=\"info-formula\">\\(\\displaystyle L = -\\log p_{\\text{correct class}}\\)</p><p>If the model is sure of the right digit the loss is close to 0; if it is sure of a wrong one the loss is large. It is averaged over the 256 images of the batch.</p><p data-engine=\"browser\">In the browser, TensorFlow.js computes the same loss (softmax and cross-entropy from the logits) inside <code>trainOnBatch</code>.</p>",
     },
     link: { tab: "theory", section: "t-softmax", label: { tr: "Teori → Softmax ve kayıp", en: "Theory → Softmax and loss" } },
@@ -172,7 +172,7 @@ export const INFO = {
   "tile.loss": {
     title: { tr: "Eğitim kaybı", en: "Training loss" },
     body: {
-      tr: "<p>Son batch'lerin [[loss|kaybının]] <b>[[moving-average|hareketli ortalaması]]</b>. Tek tek batch kayıpları çok dalgalandığı için yumuşatılmış hâli gösterilir.</p><p>Düşmesi, modelin eğitim verisini giderek daha iyi tahmin ettiğini gösterir. Tek başına yeterli değildir: modelin yeni veride de iyi olup olmadığını [[val-set|doğrulama]] sonucu söyler. Başlangıçtaki yaklaşık 2,3 değeri, her rakama eşit olasılık (%10) veren bir modelin kaybıdır: \\(-\\log 0{,}1 = \\ln 10 \\approx 2{,}3\\).</p>",
+      tr: "<p>Son batch'lerin [[loss|kaybının]] <b>[[moving-average|hareketli ortalaması]]</b>. Tek tek batch kayıpları çok dalgalandığı için yumuşatılmış hâli gösterilir.</p><p>Düşmesi, modelin eğitim verisini giderek daha iyi tahmin ettiğini gösterir. Tek başına yeterli değildir: modelin yeni veride de iyi olup olmadığını [[val-set|doğrulama]] sonucu söyler. Başlangıçtaki yaklaşık 2,3 değeri, her rakama eşit olasılık (%10) veren bir modelin kaybıdır: \\(-\\ln 0{,}1 = \\ln 10 \\approx 2{,}3\\).</p>",
       en: "<p>A <b>[[moving-average|moving average]]</b> of the [[loss|loss]] of the most recent batches. Single batch losses fluctuate a lot, so a smoothed value is shown.</p><p>It going down means the model predicts the training data better and better. On its own that is not enough: the [[val-set|validation]] result tells whether it also does well on new data. The starting value of about 2.3 is the loss of a model that gives every digit the same probability (10%): \\(-\\log 0.1 = \\ln 10 \\approx 2.3\\).</p>",
     },
   },
@@ -186,7 +186,7 @@ export const INFO = {
   "tile.test": {
     title: { tr: "Test doğruluğu", en: "Test accuracy" },
     body: {
-      tr: "<p>Ayarları doğrulamayla seçin. <b>Son testi çalıştır</b>, bitmiş modelin ağırlıklarını sabit tutup ayrılmış 10.000 görüntüyü ölçer. Test sonucuna göre yaptığınız yeni bir seçim aynı kümeyi ayar verisine dönüştürür.</p><p>Siteyle gelen PyTorch referans koşusunda 9.929/10.000 görüntü doğru sınıflandı.</p>",
+      tr: "<p>Ayarları doğrulamayla seçin. <b>Son testi çalıştır</b>, bitmiş modelin ağırlıklarını sabit tutup ayrılmış 10.000 görüntüyü ölçer. Test sonucuna göre yaptığınız yeni bir seçim aynı kümeyi ayar verisine dönüştürür.</p><p>Siteyle gelen PyTorch referans eğitiminde 9.929/10.000 görüntü doğru sınıflandı.</p>",
       en: "<p>Use the validation curves to choose your settings. <b>Run the final test</b> keeps the chosen model's weights fixed and evaluates 10,000 held-out images. Further choices based on this result turn the test set into tuning data.</p><p>The reference PyTorch run included with the site classified 9,929 out of 10,000 images correctly.</p>",
     },
   },
@@ -244,7 +244,7 @@ export const INFO = {
   log: {
     title: { tr: "Kayıt", en: "Log" },
     body: {
-      tr: "<p>Cihazı, veri boyutlarını ve epoch sonuçlarını kaydeder. Son test ayrı çalıştırıldığında sonucu bu listeye eklenir. Siteyle gelen model için kayıt referans PyTorch koşusuna aittir.</p>",
+      tr: "<p>Cihazı, veri boyutlarını ve epoch sonuçlarını kaydeder. Son test ayrı çalıştırıldığında sonucu bu listeye eklenir. Siteyle gelen model için kayıt referans PyTorch eğitimine aittir.</p>",
       en: "<p>The log records the device, dataset sizes and each epoch's results. The final test is appended when you run it separately. The bundled model shows the log of its reference PyTorch run.</p>",
     },
     link: { tab: "code", section: "c-main", label: { tr: "Kodlama → Çalıştırmak ve çıktı", en: "Coding → Running it and the output" } },

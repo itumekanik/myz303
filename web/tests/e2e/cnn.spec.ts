@@ -189,7 +189,7 @@ test.describe("chapter 3: cnn", () => {
       await expect(page.locator(`#t-${id}-calc`)).toContainText("Çıktı konumu (2, 3)");
     }
     const batchFields = page.locator("#t-bn-coordinates");
-    await batchFields.getByLabel("Yığındaki görüntü").fill("1");
+    await batchFields.getByLabel("Batch'teki görüntü").fill("1");
     await batchFields.getByLabel("Satır").fill("3");
     await batchFields.getByLabel("Sütun").fill("4");
     await batchFields.getByRole("button", { name: "Değeri izle" }).click();

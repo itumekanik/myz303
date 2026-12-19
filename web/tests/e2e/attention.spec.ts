@@ -52,7 +52,7 @@ test.describe("chapter 7: attention", () => {
     await expect(page.locator(".katex-error")).toHaveCount(0);
     // 1: chapter 6's one vector, and the sentences the text quotes
     await expect(page.locator("#a-limit .rq-readout")).toContainText("çekme", { timeout: 60_000 });
-    await expect(page.locator("#a-limit")).toContainText("Öbür kelimelerin ortalamasına en yakın: alt");
+    await expect(page.locator("#a-limit")).toContainText("Diğer kelimelerin ortalamasına en yakın: alt");
     // 2: the soft dictionary: "profil" goes to steel
     await expect(page.locator("#a-dict .rq-readout")).toContainText("çelik → 78,5 kN/m³");
     await page.locator("#a-dict").getByRole("button", { name: "çakıl" }).click();
@@ -83,7 +83,7 @@ test.describe("chapter 7: attention", () => {
     await open(page, "attention.html");
     await expect(page.locator("#a-dict .rq-readout")).toContainText("çelik", { timeout: 60_000 });
     await page.locator("#a-dict").getByRole("button", { name: "harç" }).click();
-    await page.locator("#a-self").getByRole("button", { name: "1. başlık" }).click();
+    await page.locator("#a-self").getByRole("button", { name: "1. kafa" }).click();
     await page.evaluate(() => {
       (document.querySelector("#a-pool .btn") as HTMLButtonElement).click();
       (document.querySelector('#lang-switch [data-lang="en"]') as HTMLButtonElement).click();
@@ -135,8 +135,8 @@ test.describe("chapter 7: attention", () => {
     await expect(main.locator(".at-guesses li").first()).toHaveClass(/right/, { timeout: 60_000 });
     await expect(main.locator(".at-guesses li").first()).toContainText("zayıf");
     const reading = root.locator("#aa-reading");
-    await expect(reading).toContainText("0. başlık →");
-    await expect(reading).toContainText("1. başlık →");
+    await expect(reading).toContainText("0. kafa →");
+    await expect(reading).toContainText("1. kafa →");
     await expect(reading).toContainText("Seçili modelin ilk tahmini “zayıf”");
     await expect(root.locator(".at-model").nth(1)).toContainText('"zayıf": 5. sırada');
     // both heads' weights add up to 100% over the sentence
@@ -149,11 +149,11 @@ test.describe("chapter 7: attention", () => {
     await root.getByLabel("Seçilen kelimeyi gizle").uncheck();
     await expect(reading).toHaveCount(0);
     await root.locator(".at-sentence button", { hasText: /^kolon$/ }).click();
-    await expect(root.getByText('0. başlık: "kolon" nereye bakıyor?')).toBeVisible();
+    await expect(root.getByText('0. kafa: "kolon" nereye bakıyor?')).toBeVisible();
     await expect(root.locator(".at-models")).toHaveCount(0);
     // the same weight for every word: 1/5 each
     await root.getByRole("button", { name: "Eşit ağırlık" }).click();
-    await expect(root).toContainText("her öbür kelime 1/5 = %20,0 alır");
+    await expect(root).toContainText("diğer her kelime 1/5 = %20,0 alır");
     const firstRow = root.locator(".at-matrix").first().locator("tbody tr").first();
     await expect(firstRow.locator("td")).toHaveText(["0", "20", "20", "20", "20", "20"]);
     // a sentence of one's own, with a blank
@@ -187,7 +187,7 @@ test.describe("chapter 7: attention", () => {
     await expect(root.locator(".at-model").first()).toContainText('"sistemi": 10. sırada');
     await expect(root.locator(".at-models .at-guesses .right")).toHaveCount(0);
     // the heads' distances, from the data file
-    await expect(root).toContainText("0. başlık kendisine (%25)");
+    await expect(root).toContainText("0. kafa kendisine (%25)");
     expect(await overflows(page)).toBe(false);
     void errors;
   });
@@ -335,8 +335,8 @@ test.describe("chapter 7: attention", () => {
     // the weights of the third step add up to 100%, and they are the Attention map's
     await expect(root.locator("table").nth(2)).toContainText("%31,2");
     // another head, then another word that looks
-    await root.getByRole("button", { name: "1. başlık" }).click();
-    await expect(root).toContainText("1. başlık her vektörün 25.–49. sayılarını kullanır");
+    await root.getByRole("button", { name: "1. kafa" }).click();
+    await expect(root).toContainText("1. kafa her vektörün 25.–49. sayılarını kullanır");
     await root
       .locator(".at-sentence")
       .nth(1)
@@ -350,10 +350,10 @@ test.describe("chapter 7: attention", () => {
     await map.getByRole("button", { name: "Göster" }).click();
     await map.locator('[data-focus="aa-word-0"]').click();
     await map.getByRole("button", { name: "Eşit ağırlık" }).click();
-    await map.getByRole("link", { name: "1. başlığı İç yapı’da hesapla" }).click();
+    await map.getByRole("link", { name: "1. kafayı İç yapı’da hesapla" }).click();
     await expect(page).toHaveURL(/#ic-yapi\/ai-row$/);
     await expect(root.locator("[data-ai-transferred]")).toHaveText("kolon [MASK] kiriş _");
-    await expect(root.getByRole("button", { name: "1. başlık" })).toHaveAttribute("aria-pressed", "true");
+    await expect(root.getByRole("button", { name: "1. kafa" })).toHaveAttribute("aria-pressed", "true");
     await expect(root.locator('[data-focus="ai-look-0"]')).toHaveText("[MASK]");
     await expect(root.locator('[data-focus="ai-look-1"]')).toHaveText("[MASK]");
     await expect(root.locator('[data-focus="ai-look-3"]')).toHaveText("[MASK]");

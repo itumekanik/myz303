@@ -137,7 +137,7 @@ export function rowMotion(
         case "sum":
           title.textContent = T({ tr: "Her konuma kadar biriken toplam", en: "Running total through each position" });
           explanation.textContent = T({
-            tr: `Son kutu tüm katkıların toplamıdır. Aynı hesabı ${dim} bileşene uygulayınca bu başlığın çıktısını buluruz. İki başlığın sonuçları bir sonraki işlemde birleşir.`,
+            tr: `Son kutu tüm katkıların toplamıdır. Aynı hesabı ${dim} bileşene uygulayınca bu kafanın çıktısını buluruz. İki kafanın sonuçları bir sonraki işlemde birleşir.`,
             en: `The last box sums all contributions. Repeating the calculation across ${dim} coordinates gives this head’s output. The two heads are combined in the next operation.`,
           });
           equation.textContent = `c[0] = Σ a × v[0] ≈ ${nf(total, 3)}`;
@@ -147,7 +147,7 @@ export function rowMotion(
   board.append(
     h("h3", {
       class: "eb-h3",
-      text: T({ tr: `${head}. başlık · “${query}” nasıl bilgi topluyor?`, en: `Head ${head} · How does “${query}” gather information?` }),
+      text: T({ tr: `${head}. kafa · “${query}” nasıl bilgi topluyor?`, en: `Head ${head} · How does “${query}” gather information?` }),
     }),
     player.element,
     h("ol", { class: "motion-stages" }, ...sequence),

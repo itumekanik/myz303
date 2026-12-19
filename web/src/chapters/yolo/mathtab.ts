@@ -847,7 +847,7 @@ const MATH = [
       { widget: "pr" },
       {
         p: {
-          tr: R`mAP, sınıfların AP'lerinin ortalamasıdır. mAP50'de doğru sayılmak için IoU ≥ 0,5 yeter; mAP50-95 aynı hesabı \(\tau = 0{,}50, 0{,}55, \dots, 0{,}95\) için tekrarlayıp ortalar. Bizim modelde bina maske AP50 0,68, AP50-95 0,35; spor sahası 0,31 ve 0,15. İki sayı arasındaki büyük fark, sınırların yaklaşık ama tam değil oturduğunu söyler.`,
+          tr: R`mAP, sınıfların AP'lerinin ortalamasıdır. mAP50'de doğru sayılmak için IoU ≥ 0,5 yeter; mAP50-95 aynı hesabı \(\tau = 0{,}50, 0{,}55, \dots, 0{,}95\) için tekrarlayıp ortalar. Bizim modelde bina maske AP50 0,68, AP50-95 0,35; spor sahası 0,31 ve 0,15. İki sayı arasındaki büyük fark, maskelerin nesneleri kabaca yakaladığını ancak sınırların tam oturmadığını gösterir.`,
           en: R`mAP is the mean of the classes' APs. For mAP50 an IoU ≥ 0.5 is enough to count as correct; mAP50-95 repeats the computation for \(\tau = 0.50, 0.55, \dots, 0.95\) and averages. On our model the building mask AP50 is 0.68 and AP50-95 0.35; for sports fields 0.31 and 0.15. The large gap between the two says the outlines fit roughly but not exactly.`,
         },
       },

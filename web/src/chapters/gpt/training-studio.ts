@@ -48,7 +48,7 @@ const PHASE_COPY: Record<MicroPhase, { badge: { tr: string; en: string }; desc: 
   attn: {
     badge: { tr: "FAZ 2/6 · İLERİ: Maskeli Nedensel Dikkat", en: "PHASE 2/6 · FORWARD: Masked Causal Attention" },
     desc: {
-      tr: "Her bloktaki başlıklar yalnızca geçmiş token'lara (j ≤ t) bakarak Q·Kᵀ/√d ağırlıklarıyla bağlamı harmanlıyor ve artık akışa ekliyor.",
+      tr: "Her bloktaki kafalar yalnızca geçmiş token'lara (j ≤ t) bakarak Q·Kᵀ/√d ağırlıklarıyla bağlamı harmanlıyor ve artık akışa ekliyor.",
       en: "Heads in every block attend only to past tokens (j ≤ t) via Q·Kᵀ/√d and add mixed context to the residual stream.",
     },
   },
@@ -428,7 +428,7 @@ function buildLiveNetworkSvg(s: NetworkSnapshot, phase: MicroPhase, selectedId: 
       attnY,
       364,
       44,
-      T({ tr: `Maskeli Öz-Dikkat (${uiState.heads} başlık · j ≤ t)`, en: `Masked Self-Attention (${uiState.heads} heads · j ≤ t)` }),
+      T({ tr: `Maskeli Öz-Dikkat (${uiState.heads} kafa · j ≤ t)`, en: `Masked Self-Attention (${uiState.heads} heads · j ≤ t)` }),
       attnMod ? T({ tr: `Dikkat odaklanması: ${pct(attnMod.extraMetric, 0)}`, en: `Attention focus: ${pct(attnMod.extraMetric, 0)}` }) : "",
       ["attn", "backprop", "update"],
       "kind-attn",
@@ -891,11 +891,11 @@ function build(): void {
 
   const headsSeg = seg<string>(
     [
-      ["1", T({ tr: "1 başlık", en: "1 head" })],
-      ["2", T({ tr: "2 başlık", en: "2 heads" })],
+      ["1", T({ tr: "1 kafa", en: "1 head" })],
+      ["2", T({ tr: "2 kafa", en: "2 heads" })],
     ],
     String(uiState.heads),
-    T({ tr: "Başlık sayısı", en: "Heads" }),
+    T({ tr: "Kafa sayısı", en: "Heads" }),
     (v) => {
       uiState.heads = Number(v);
       ensureStudio(true);

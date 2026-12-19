@@ -118,8 +118,8 @@ export function buildGptPractice(): PracticeSection[] {
               },
             },
             {
-              text: { tr: "Tüm dikkat başlıkları aynı Q matrisini kullanır", en: "All attention heads share one Q matrix" },
-              why: { tr: "Her başlık kendi ayrı Q, K, V dilimine sahiptir.", en: "Each head has its own distinct Q, K, V slice." },
+              text: { tr: "Tüm dikkat kafaları aynı Q matrisini kullanır", en: "All attention heads share one Q matrix" },
+              why: { tr: "Her kafa kendi ayrı Q, K, V dilimine sahiptir.", en: "Each head has its own distinct Q, K, V slice." },
             },
             {
               text: { tr: "Tüm katmanların FFN ağırlıkları kilitlenir", en: "All layers lock their FFN weights" },
@@ -154,7 +154,7 @@ export function buildGptPractice(): PracticeSection[] {
           id: "gp-targets-count",
           kind: "number",
           q: {
-            tr: "9 ardışık tokendan oluşan bir eğitim örneği [x₀, …, x₈] bir adım kaydırılarak girdi ve hedefe ayrılıyor. Bu tek örnekten kaç sonraki-token hedefi çıkar?",
+            tr: "9 ardışık token'dan oluşan bir eğitim örneği [x₀, …, x₈] bir adım kaydırılarak girdi ve hedefe ayrılıyor. Bu tek örnekten kaç sonraki-token hedefi çıkar?",
             en: "A training sequence of 9 consecutive tokens [x₀, …, x₈] is shifted by one into inputs and targets. How many next-token targets does it yield?",
           },
           label: { tr: "Hedef sayısı =", en: "Targets =" },

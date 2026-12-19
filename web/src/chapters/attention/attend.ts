@@ -179,14 +179,14 @@ function lookCard(): HTMLElement {
         const value = pct(peak, 1);
         peaks.push(
           row.lastIndexOf(peak) === at
-            ? T({ tr: `${head}. başlık → “${source}” (${value})`, en: `Head ${head} → “${source}” (${value})` })
-            : T({ tr: `${head}. başlık → birden çok konum (${value})`, en: `Head ${head} → tied positions (${value} each)` }),
+            ? T({ tr: `${head}. kafa → “${source}” (${value})`, en: `Head ${head} → “${source}” (${value})` })
+            : T({ tr: `${head}. kafa → birden çok konum (${value})`, en: `Head ${head} → tied positions (${value} each)` }),
         );
         const inside = h("a", {
           href: "#ic-yapi/ai-row",
           "data-go": "inside:ai-row",
           class: "btn small",
-          text: T({ tr: `${head}. başlığı İç yapı’da hesapla`, en: `Calculate head ${head} in Inside` }),
+          text: T({ tr: `${head}. kafayı İç yapı’da hesapla`, en: `Calculate head ${head} in Inside` }),
         });
         inside.addEventListener("click", () =>
           showAttentionRow({ text: state.text, model: state.model, looker: i, hidden: hiddenNow ? i : null, head }),
@@ -195,7 +195,7 @@ function lookCard(): HTMLElement {
           h("h3", {
             class: "eb-h3",
             text: T({
-              tr: `${head}. başlık: "${who}" nereye bakıyor?`,
+              tr: `${head}. kafa: "${who}" nereye bakıyor?`,
               en: `Head ${head}: where does "${who}" look?`,
             }),
           }),
@@ -203,7 +203,7 @@ function lookCard(): HTMLElement {
             weights: row,
             selected: i,
             hidden: hiddenNow ? i : null,
-            label: T({ tr: `${head}. başlığın ağırlıkları`, en: `The weights of head ${head}` }),
+            label: T({ tr: `${head}. kafanın ağırlıkları`, en: `The weights of head ${head}` }),
           }),
           h("div", { class: "eb-tools" }, inside),
         );
@@ -221,7 +221,7 @@ function lookCard(): HTMLElement {
               : h("p", { text: T({ tr: "En yüksek dikkat ağırlıkları", en: "Highest attention weights" }) + " · " + peaks.join(" · ") }),
             h("p", {
               text: T({
-                tr: `Seçili modelin ilk tahmini “${word}” (${weight}). Her başlık, girdideki konumlara ağırlık verir. Model iki başlığın sonucunu birleştirip sözlükteki her kelimeye bir olasılık verir.`,
+                tr: `Seçili modelin ilk tahmini “${word}” (${weight}). Her kafa, girdideki konumlara ağırlık verir. Model iki kafanın sonucunu birleştirip sözlükteki her kelimeye bir olasılık verir.`,
                 en: `The selected model’s top guess is “${word}” (${weight}). Each head assigns weights to input positions. The model combines both heads’ outputs and assigns a probability to every word in the vocabulary.`,
               }),
             }),
@@ -235,11 +235,11 @@ function lookCard(): HTMLElement {
             text:
               n === 1
                 ? T({
-                    tr: "Bu modelde ağırlıklar öğrenilmez: her kelime öbür kelimelere eşit bakar, kendisine bakmaz. Tek kelimelik cümlede bakılacak başka kelime yok; bütün ağırlıklar 0, kelimenin vektörü olduğu gibi kalır.",
+                    tr: "Bu modelde ağırlıklar öğrenilmez: her kelime diğer kelimelere eşit bakar, kendisine bakmaz. Tek kelimelik cümlede bakılacak başka kelime yok; bütün ağırlıklar 0, kelimenin vektörü olduğu gibi kalır.",
                     en: "In this model the weights are not learned: every word looks at the other words equally and not at itself. A sentence of one word has no other word to look at; all weights are 0 and the word's vector stays as it is.",
                   })
                 : T({
-                    tr: `Bu modelde her öbür kelime 1/${n - 1} = %${nf(100 / (n - 1), 1)} alır, seçili kelime 0 alır. İki başlıkta karışım katsayıları aynı. Girdi konum kodları ve öğrenilen değer ile çıktı dönüşümleri de kullanılır.`,
+                    tr: `Bu modelde diğer her kelime 1/${n - 1} = %${nf(100 / (n - 1), 1)} alır, seçili kelime 0 alır. İki kafada karışım katsayıları aynı. Girdi konum kodları ve öğrenilen değer ile çıktı dönüşümleri de kullanılır.`,
                     en: `Every other word gets 1/${n - 1} = ${nf(100 / (n - 1), 1)}%, and the selected word gets 0. Both heads use the same mixing weights. The model still uses input position codes and learned value and output projections.`,
                   }),
           }),
@@ -249,7 +249,7 @@ function lookCard(): HTMLElement {
           h("p", {
             class: "sub",
             text: T({
-              tr: "Konumsuz modelde aynı başlığın aynı satırına bakın. Bir kelime iki yerde geçiyorsa iki konumun anahtarları aynıdır ve aynı ağırlığı alırlar.",
+              tr: "Konumsuz modelde aynı kafanın aynı satırına bakın. Bir kelime iki yerde geçiyorsa iki konumun anahtarları aynıdır ve aynı ağırlığı alırlar.",
               en: "Look within one row of one head in the model without positions. Two occurrences of the same word have identical keys and receive equal weights.",
             }),
           }),
@@ -336,7 +336,7 @@ function lookCard(): HTMLElement {
     h("h2", { text: T({ tr: "Dikkat haritası", en: "The attention map" }) }),
     intro(
       T({
-        tr: "Model, [MASK] yerindeki kelimeyi tahmin ediyor. İki dikkat başlığını ayrı ayrı okuyun. Her satırda sayılar yüzdeyi gösterir. En büyük payı hangi kelime alıyor? Sonra modelin ilk tahminine bakın.",
+        tr: "Model, [MASK] yerindeki kelimeyi tahmin ediyor. İki dikkat kafasını ayrı ayrı okuyun. Her satırda sayılar yüzdeyi gösterir. En büyük payı hangi kelime alıyor? Sonra modelin ilk tahminine bakın.",
         en: "The model predicts the word at [MASK]. Read the two attention heads separately. Each row shows percentages. Which word gets the largest share in each row? Then check the model’s top guess.",
       }),
     ),
@@ -383,7 +383,7 @@ function drawGuesses(): void {
               })
             : ids[i] === V
               ? T({
-                  tr: `"${ws[i]}" sözlükte yok. Model [UNK] girdisini görür. Bu sözcüğü üretemeyeceği için bu denemeyi puanlamıyoruz.`,
+                  tr: `"${ws[i]}" sözlükte yok. Model [UNK] girdisini görür. Bu kelimeyi üretemeyeceği için bu denemeyi puanlamıyoruz.`,
                   en: `"${ws[i]}" is outside the vocabulary. The model sees [UNK]. It cannot output this word, so this trial is unscored.`,
                 })
               : T({
@@ -435,7 +435,7 @@ function guessCard(): HTMLElement {
     h("p", {
       class: "sub",
       text: T({
-        tr: "Aynı boşluğu koruyup ilk başlıkta en çok ağırlık alan komşu kelimeyi değiştirin. İlk beş tahmin nasıl değişti? Ağırlık tek başına bu değişimin büyüklüğünü söylemez.",
+        tr: "Aynı boşluğu koruyup ilk kafada en çok ağırlık alan komşu kelimeyi değiştirin. İlk beş tahmin nasıl değişti? Ağırlık tek başına bu değişimin büyüklüğünü söylemez.",
         en: "Keep the same blank and replace the other word with the highest weight in the first head. How did the top five guesses change? The weight alone cannot tell you the size of this change.",
       }),
     }),
@@ -462,13 +462,13 @@ function drawMatrices(): void {
       h(
         "div",
         { class: "at-matrix-block" },
-        h("h3", { class: "eb-h3", text: T({ tr: `${head}. başlık`, en: `Head ${head}` }) }),
+        h("h3", { class: "eb-h3", text: T({ tr: `${head}. kafa`, en: `Head ${head}` }) }),
         weightMatrix(
           shown,
           pass.A,
           head,
           ws.length,
-          T({ tr: `${head}. başlığın dikkat matrisi`, en: `The attention matrix of head ${head}` }),
+          T({ tr: `${head}. kafanın dikkat matrisi`, en: `The attention matrix of head ${head}` }),
           i,
         ),
       ),
@@ -497,7 +497,7 @@ function distanceCard(): HTMLElement {
   const xs = Array.from({ length: 2 * reach + 1 }, (_, k) => k - reach);
   const plot = new XYPlot({
     label: T({
-      tr: "Ana modelin iki başlığının, bir kelimenin d uzaklıktaki kelimeye verdiği ortalama ağırlık",
+      tr: "Ana modelin iki kafasının, bir kelimenin d uzaklıktaki kelimeye verdiği ortalama ağırlık",
       en: "The mean weight a word gives to the word d places away, in the main model's two heads",
     }),
     height: 220,
@@ -515,22 +515,22 @@ function distanceCard(): HTMLElement {
     color: k === 0 ? "--series-1" : "--series-2",
     width: dots ? 3.5 : 2,
     dots,
-    name: T({ tr: `${k}. başlık`, en: `head ${k}` }),
+    name: T({ tr: `${k}. kafa`, en: `head ${k}` }),
   });
   plot.set([...heads.map((row, k) => line(row, k, false)), ...heads.map((row, k) => line(row, k, true))]);
   const far = heads.map((row) => row[row.length - 1]);
   return card(
-    h("h2", { text: T({ tr: "Başlıklar nereye bakıyor?", en: "Where do the heads look?" }) }),
+    h("h2", { text: T({ tr: "Kafalar nereye bakıyor?", en: "Where do the heads look?" }) }),
     intro(
       T({
-        tr: `Ana modelin test cümlelerindeki bütün kelimeleri üzerinden: bir kelimenin d kelime ötesindekine verdiği ortalama ağırlık. Kimse başlıklara görev vermedi; ikisi de yalnızca boşluk doldurarak öğrendi. 0. başlık kendisine (%${pc(heads[0][reach])}) ve iki komşusuna, 1. başlık daha geniş bakıyor: 6 kelimeden uzaktakilere verdiği pay %${pc(far[1])}, 0. başlığınki %${pc(far[0])}.`,
+        tr: `Ana modelin test cümlelerindeki bütün kelimeleri üzerinden: bir kelimenin d kelime ötesindekine verdiği ortalama ağırlık. Kimse kafalara görev vermedi; ikisi de yalnızca boşluk doldurarak öğrendi. 0. kafa kendisine (%${pc(heads[0][reach])}) ve iki komşusuna, 1. kafa daha geniş bakıyor: 6 kelimeden uzaktakilere verdiği pay %${pc(far[1])}, 0. kafanınki %${pc(far[0])}.`,
         en: `Over all the words of the main model's test sentences: the mean weight a word gives to the word d places away. Nobody gave the heads a task; both learned only by filling blanks. Head 0 looks at itself (${pc(heads[0][reach])}%) and its two neighbours, head 1 wider: its share for words more than 6 away is ${pc(far[1])}%, head 0's ${pc(far[0])}%.`,
       }),
     ),
     plot.wrap,
     lineLegend([
-      { color: "--series-1", text: T({ tr: "0. başlık", en: "head 0" }) },
-      { color: "--series-2", text: T({ tr: "1. başlık", en: "head 1" }) },
+      { color: "--series-1", text: T({ tr: "0. kafa", en: "head 0" }) },
+      { color: "--series-2", text: T({ tr: "1. kafa", en: "head 1" }) },
     ]),
   );
 }

@@ -35,8 +35,8 @@ const STAGES: StageInfo[] = [
     id: "drop-encoder",
     short: { tr: "2. Kodlayıcıyı çıkar", en: "2. Drop Encoder" },
     title: {
-      tr: "Cerrahi 1: Kodlayıcı (Encoder) kulesi çıkarılır",
-      en: "Surgery 1: Remove the Encoder tower",
+      tr: "Adım 1 (Sadeleştirme): Kodlayıcı (Encoder) kulesi çıkarılır",
+      en: "Step 1: Remove the Encoder tower",
     },
     summary: {
       tr: "Radford ve ark. (2018, GPT-1) kritik bir soru sordu: çeviri yerine genel dil modellemesinde ayrı bir kaynak kulesine gerçekten gerek var mı? Soru, bağlam ve cevap aynı tek metin akışının içine arka arkaya yazılabilir — bu yüzden sol Kodlayıcı bloğu tamamen kaldırılır.",
@@ -49,8 +49,8 @@ const STAGES: StageInfo[] = [
     id: "drop-cross",
     short: { tr: "3. Çapraz dikkati sil", en: "3. Drop Cross-Attn" },
     title: {
-      tr: "Cerrahi 2: Çapraz Dikkat (Cross-Attention) kaldırılır",
-      en: "Surgery 2: Remove Cross-Attention",
+      tr: "Adım 2 (Sadeleştirme): Çapraz Dikkat (Cross-Attention) kaldırılır",
+      en: "Step 2: Remove Cross-Attention",
     },
     summary: {
       tr: "Kodlayıcı gittiğine göre K ve V getirecek ayrı bir bellek kalmadı. Kod Çözücü içindeki orta alt-katman (Cross-Attention) ve köprü okları çıkarılır. Blok artık son derece yalındır: yalnızca Nedensel Öz-Dikkat (Masked Self-Attention) + İleri Beslemeli Ağ (FFN).",
@@ -63,8 +63,8 @@ const STAGES: StageInfo[] = [
     id: "preln-gelu",
     short: { tr: "4. Pre-LN, GELU & Eᵀ", en: "4. Pre-LN, GELU & Eᵀ" },
     title: {
-      tr: "Cerrahi 3: Pre-LN artık otoyolu, GELU ve Ağırlık Bağlama",
-      en: "Surgery 3: Pre-LN residual highway, GELU & Weight Tying",
+      tr: "Adım 3 (İyileştirme): Pre-LN artık otoyolu, GELU ve Ağırlık Bağlama",
+      en: "Step 3: Pre-LN residual highway, GELU & Weight Tying",
     },
     summary: {
       tr: "GPT-1 → GPT-2 geçişinde 3 kritik mühendislik iyileştirmesi yapılır: (1) LayerNorm alt-katmanların önüne taşınır (Pre-LN), böylece dikey Artık Akış (Residual Highway) hiçbir normalizasyonla kesilmeden gradyanı doğrudan ilk katmanlara taşır; (2) ReLU yerine pürüzsüz GELU kullanılır; (3) Giriş gömme matrisi E, çıkış tahmin başlığı Eᵀ ile bağlanır (weight tying).",
@@ -213,9 +213,9 @@ function buildArchitectureSvg(stage: number): SVGElement {
       T({ tr: "tüm kaynak açık", en: "bidirectional" }),
       "gp-attn",
     ),
-    box(58, 198, 150, 28, "Add & Norm", null, "gp-norm"),
-    box(58, 138, 150, 36, "Feed Forward", "ReLU", "gp-ffn"),
-    box(58, 94, 150, 26, "Add & Norm", null, "gp-norm"),
+    box(58, 198, 150, 28, T({ tr: "Topla & Norm", en: "Add & Norm" }), null, "gp-norm"),
+    box(58, 138, 150, 36, T({ tr: "İleri Beslemeli (FFN)", en: "Feed Forward" }), "ReLU", "gp-ffn"),
+    box(58, 94, 150, 26, T({ tr: "Topla & Norm", en: "Add & Norm" }), null, "gp-norm"),
   );
 
   if (stage === 1) {
@@ -310,7 +310,7 @@ function buildArchitectureSvg(stage: number): SVGElement {
       38,
       stage >= 3
         ? T({ tr: "LM Başlığı (Eᵀ) + Softmax", en: "LM Head (Eᵀ) + Softmax" })
-        : T({ tr: "Linear + Softmax", en: "Linear + Softmax" }),
+        : T({ tr: "Doğrusal + Softmax", en: "Linear + Softmax" }),
       T({ tr: "Sonraki token olasılıkları P(xₜ₊₁)", en: "Next-token probabilities P(xₜ₊₁)" }),
       "gp-head",
     ),
@@ -330,14 +330,14 @@ function buildArchitectureSvg(stage: number): SVGElement {
         T({ tr: "yalnız j ≤ t (nedensel)", en: "causal j ≤ t only" }),
         "gp-attn",
       ),
-      box(350, 240, 176, 22, "Add & Norm (Post-LN)", null, "gp-norm"),
+      box(350, 240, 176, 22, T({ tr: "Topla & Norm (Post-LN)", en: "Add & Norm (Post-LN)" }), null, "gp-norm"),
       svg("path", { d: "M 438 268 L 438 262", class: "gp-wire" }),
     );
     // Cross-Attention middle sub-layer (dimmed/crossed at stage 2)
     const crossG = svg("g", { class: stage === 2 ? "gp-sub-removing" : "gp-sub-active" });
     crossG.append(
       box(350, 192, 176, 36, T({ tr: "Çapraz Dikkat (Cross-Attn)", en: "Cross-Attention" }), "Q ← Dec · K, V ← Enc", "gp-cross"),
-      box(350, 166, 176, 22, "Add & Norm", null, "gp-norm"),
+      box(350, 166, 176, 22, T({ tr: "Topla & Norm", en: "Add & Norm" }), null, "gp-norm"),
     );
     if (stage === 2) {
       crossG.append(
@@ -348,8 +348,8 @@ function buildArchitectureSvg(stage: number): SVGElement {
     dec.append(crossG);
     // FFN top of block
     dec.append(
-      box(350, 122, 176, 34, "Feed Forward", "ReLU (d → 4d → d)", "gp-ffn"),
-      box(350, 94, 176, 22, "Add & Norm (Post-LN)", null, "gp-norm"),
+      box(350, 122, 176, 34, T({ tr: "İleri Beslemeli (FFN)", en: "Feed Forward" }), "ReLU (d → 4d → d)", "gp-ffn"),
+      box(350, 94, 176, 22, T({ tr: "Topla & Norm (Post-LN)", en: "Add & Norm (Post-LN)" }), null, "gp-norm"),
       svg("path", { d: "M 438 240 L 438 228", class: "gp-wire" }),
       svg("path", { d: "M 438 166 L 438 156", class: "gp-wire" }),
       svg("path", { d: "M 438 122 L 438 116", class: "gp-wire" }),
@@ -380,7 +380,7 @@ function buildArchitectureSvg(stage: number): SVGElement {
       svg("path", { d: "M 332 192 L 356 192", class: "gp-wire" }),
       box(356, 178, 184, 24, "LayerNorm₂ (Pre-LN)", null, "gp-norm gp-norm-pre"),
       svg("path", { d: "M 448 178 L 448 168", class: "gp-wire" }),
-      box(356, 126, 184, 40, "Feed Forward (MLP)", "d → 4d (GELU) → d", "gp-ffn gp-ffn-glow"),
+      box(356, 126, 184, 40, T({ tr: "İleri Beslemeli (FFN)", en: "Feed Forward (MLP)" }), "d → 4d (GELU) → d", "gp-ffn gp-ffn-glow"),
       svg("path", { d: "M 448 126 L 448 106 L 341 106", class: "gp-wire-accent", "marker-end": "url(#gp-arr-accent)" }),
       svg("circle", { cx: 332, cy: 106, r: 9, class: "gp-plus-node" }),
       svgTextEl(332, 110, "+", "gp-plus-text"),
@@ -522,7 +522,7 @@ export function architectureSurgeryDemo(): HTMLElement {
                   {},
                   h("th", { text: T({ tr: "Model", en: "Model" }) }),
                   h("th", { text: "N" }),
-                  h("th", { text: T({ tr: "Başlık", en: "Heads" }) }),
+                  h("th", { text: T({ tr: "Kafa", en: "Heads" }) }),
                   h("th", { text: "d" }),
                   h("th", { text: T({ tr: "Bağlam", en: "Context" }) }),
                   h("th", { text: T({ tr: "Parametre", en: "Params" }) }),

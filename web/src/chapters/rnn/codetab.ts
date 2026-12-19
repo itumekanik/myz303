@@ -438,7 +438,7 @@ const CODE = [
     blocks: [
       {
         p: {
-          tr: R`Kayıp ortalama kare hata, iyileştirici Adam. Öğrenme oranı kosinüs eğrisiyle yüzde birine iner: başta büyük adımlar, sonda dengeye oturan küçük adımlar. Gradyan, normu 1'i aşınca kırpılır. Pencere varsa kayıt parçalara bölünür ve gizli durum <code>detach</code> edilerek taşınır: ileri hesap sürer, gradyan pencere sınırında kesilir. Doğrulama hatası en düşük epoch'un ağırlıkları saklanır.`,
+          tr: R`Kayıp ortalama kare hata, iyileştirici Adam. Öğrenme oranı kosinüs eğrisiyle yüzde birine iner: başta büyük adımlar, sonda dengeye oturan küçük adımlar. Gradyan, normu 1'i aşınca kırpılır. Pencere varsa kayıt parçalara bölünür ve gizli durum <code>detach</code> edilerek taşınır: ileri yayılım sürer, gradyan pencere sınırında kesilir. Doğrulama hatası en düşük epoch'un ağırlıkları saklanır.`,
           en: R`The loss is the mean squared error, the optimizer Adam. The learning rate falls along a cosine to a hundredth: big steps first, small steps that settle at the end. The gradient is clipped when its norm passes 1. With a window, the record is cut into pieces and the hidden state is carried on with <code>detach</code>: the forward pass goes on, the gradient stops at the window's edge. The weights of the epoch with the lowest validation error are kept.`,
         },
       },

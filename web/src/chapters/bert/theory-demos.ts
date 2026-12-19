@@ -300,7 +300,7 @@ export function mlmCorruptDemo(): HTMLElement {
     h("div", {
       class: "rq-demo-head",
       text: T({
-        tr: "MLM: %15 seçim → 80% [MASK] / 10% rastgele / 10% aynı",
+        tr: "MLM: %15 seçim → %80 [MASK] / %10 rastgele / %10 aynı",
         en: "MLM: 15% selection → 80% [MASK] / 10% random / 10% unchanged",
       }),
     }),
@@ -642,7 +642,7 @@ const HEAD_SPECS: Record<HeadKey, { input: Text; head: Text; output: Text; why: 
     head: { tr: "Yalnız [CLS] vektörü → Doğrusal katman → Softmax", en: "Only [CLS] vector → Linear layer → Softmax" },
     output: { tr: "Dal: Yapı Mühendisliği (%96)", en: "Branch: Structural Engineering (96%)" },
     why: {
-      tr: "Tüm cümleden iki yönlü bilgi toplayan tek [CLS] vektörü cümle sınıflandırması ve duygu analizi için doğrudan okunur.",
+      tr: "Tüm cümleden çift yönlü bilgi toplayan tek [CLS] vektörü cümle sınıflandırması ve duygu analizi için doğrudan okunur.",
       en: "The single [CLS] vector pools bidirectional evidence across the whole sentence for classification.",
     },
   },

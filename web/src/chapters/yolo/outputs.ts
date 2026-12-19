@@ -91,7 +91,7 @@ const SECTIONS: Section[] = [
         en: R`The losses' absolute values do not matter; how they change over time does. Do not compare the losses with each other either: each has its own scale and weight. The P and R of the validation line are measured at one confidence threshold, which Ultralytics picks (section 12).`,
       },
       {
-        tr: R`"528 images, 53 backgrounds, 0 corrupt", 53 eğitim karesinde etiketli nesne olmadığını ve bozuk örnek bulunmadığını söyler. <code>args.yaml</code> ayarları saklar. Koşuyu yeniden kurmak için kare ve etiket sürümü, veri ayrımı, başlangıç ağırlığı, kütüphane sürümleri ve aygıt da gerekir.`,
+        tr: R`"528 images, 53 backgrounds, 0 corrupt", 53 eğitim karesinde etiketli nesne olmadığını ve bozuk örnek bulunmadığını söyler. <code>args.yaml</code> ayarları saklar. Eğitimi birebir yinelemek için kare ve etiket sürümü, veri ayrımı, başlangıç ağırlığı, kütüphane sürümleri ve aygıt da gerekir.`,
         en: R`"528 images, 53 backgrounds, 0 corrupt" means 53 training tiles have no labelled objects and none were marked corrupt. <code>args.yaml</code> records settings. Repeating the run also requires the image and label versions, the split, the starting weights, the library versions and the device.`,
       },
     ],
@@ -154,7 +154,7 @@ const SECTIONS: Section[] = [
     h: { tr: "Yığın resimleri: model ne gördü, ne buldu?", en: "Batch pictures: what did the model see and find?" },
     p: [
       {
-        tr: R`<code>train_batch0.jpg</code>, <code>1</code> ve <code>2</code> eğitimin ilk üç yığınıdır, [[data-augmentation|veri artırma]] uygulanmış hâlde: modelin gerçekte gördüğü budur. Etiket hatalarını en kolay burada yakalarsınız: kaymış çerçeveler, yanlış sınıflar, unutulmuş nesneler. Eğitimi başlatınca ilk iş bu resimlere bakmaktır; bir saat sonra bozuk bir eğitimle karşılaşmaktan iyidir.`,
+        tr: R`<code>train_batch0.jpg</code>, <code>1</code> ve <code>2</code> eğitimin ilk üç batch'idir, [[data-augmentation|veri artırma]] uygulanmış hâlde: modelin gerçekte gördüğü budur. Etiket hatalarını en kolay burada yakalarsınız: kaymış kutular, yanlış sınıflar, unutulmuş nesneler. Eğitimi başlatınca ilk iş bu resimlere bakmaktır; bir saat sonra bozuk bir eğitimle karşılaşmaktan iyidir.`,
         en: R`<code>train_batch0.jpg</code>, <code>1</code> and <code>2</code> are the first three training batches, with [[data-augmentation|augmentation]] applied: this is what the model really sees. Label mistakes are easiest to catch here: shifted outlines, wrong classes, forgotten objects. Looking at these pictures is the first thing to do after starting a run; better than finding a broken run an hour later.`,
       },
       {
@@ -224,7 +224,7 @@ const SECTIONS: Section[] = [
       },
     ],
     model: {
-      tr: R`Bu örneğin sayıları uydurmadır. Matrisin mantığı YOLO'da aynıdır; tek fark, 9. kısımda göreceğimiz gibi, tespitte TN'nin sayılamamasıdır.`,
+      tr: R`Bu örneğin sayıları kurgusaldır. Matrisin mantığı YOLO'da aynıdır; tek fark, 9. kısımda göreceğimiz gibi, tespitte TN'nin sayılamamasıdır.`,
       en: R`The numbers of this example are made up. The matrix works the same way in YOLO; the one difference, as section 9 shows, is that detection cannot count TN.`,
     },
     demo: surveyDemo,
@@ -239,7 +239,7 @@ const SECTIONS: Section[] = [
         en: R`An example without YOLO: a model that sorts 30 photos into cat, dog or mouse. Every photo has one true class and one prediction; the matrix is 3 × 3. The diagonal holds the right predictions. A <b>row</b> is everything the model called that class; a <b>column</b> is everything that really is that class.`,
       },
       {
-        tr: R`Birden çok sınıfta TP, FP, FN ve TN <b>sınıf başına</b> okunur: bir sınıf seçilir ve soru "bu sınıf mı, değil mi?" olur (bire karşı hepsi). Matris o sınıf için 2 × 2'ye iner. Kedi için: TP köşegendeki 7; FP kedi satırının geri kalanı, 2 + 1 = 3 ("kedi" dendi ama köpek ya da fare); FN kedi sütununun geri kalanı, 2 + 1 = 3 (gerçek kedi, başka bir şey dendi); TN öteki dört hücre, 9 + 0 + 1 + 7 = 17. Dördünün toplamı 30'dur.`,
+        tr: R`Birden çok sınıfta TP, FP, FN ve TN <b>sınıf başına</b> okunur: bir sınıf seçilir ve soru "bu sınıf mı, değil mi?" olur (bire karşı hepsi). Matris o sınıf için 2 × 2'ye iner. Kedi için: TP köşegendeki 7; FP kedi satırının geri kalanı, 2 + 1 = 3 ("kedi" tahmin edildi ama gerçekte köpek ya da fare); FN kedi sütununun geri kalanı, 2 + 1 = 3 (gerçek kedi, ama başka bir sınıf tahmin edildi); TN diğer dört hücre, 9 + 0 + 1 + 7 = 17. Dördünün toplamı 30'dur.`,
         en: R`With several classes, TP, FP, FN and TN are read <b>per class</b>: pick a class and ask "this class or not?" (one against the rest). For that class the matrix shrinks to 2 × 2. For cat: TP is the 7 on the diagonal; FP is the rest of the cat row, 2 + 1 = 3 (called "cat" but a dog or a mouse); FN is the rest of the cat column, 2 + 1 = 3 (really a cat, called something else); TN is the other four cells, 9 + 0 + 1 + 7 = 17. The four add up to 30.`,
       },
       {
@@ -340,7 +340,7 @@ const SECTIONS: Section[] = [
     h: { tr: "Karışıklık matrisi V: arazi örtüsü, piksel piksel", en: "Confusion matrix V: land cover, pixel by pixel" },
     p: [
       {
-        tr: R`Anlamsal segmentasyon modelinde matris nesneleri değil <b>pikselleri</b> sayar: her piksel için "gerçekte ne" ve "ne dendi". Burada arka plan da sıradan bir sınıftır, bu yüzden boş hücre yoktur. Altı sınıflı bir matriste TP, FP, FN ve TN sınıf başına okunur: bir sınıf için TP köşegendeki hücre, FP satırının geri kalanı, FN sütununun geri kalanı, TN ise öteki her şeydir. Tespitte sayılamayan TN, burada piksellerle sayılabilir.`,
+        tr: R`Anlamsal segmentasyon modelinde matris nesneleri değil <b>pikselleri</b> sayar: her piksel için "gerçekte ne" ve "ne tahmin edildi". Burada arka plan da sıradan bir sınıftır, bu yüzden boş hücre yoktur. Altı sınıflı bir matriste TP, FP, FN ve TN sınıf başına okunur: bir sınıf için TP köşegendeki hücre, FP satırının geri kalanı, FN sütununun geri kalanı, TN ise diğer her şeydir. Tespitte sayılamayan TN, burada piksellerle sayılabilir.`,
         en: R`In the semantic segmentation model the matrix counts <b>pixels</b>, not objects: for every pixel, "what it really is" and "what was said". Here background is an ordinary class, so there is no empty cell. In a six-class matrix TP, FP, FN and TN are read per class: for one class, TP is its diagonal cell, FP the rest of its row, FN the rest of its column, and TN everything else. The TN that detection cannot count can be counted here, in pixels.`,
       },
       {
@@ -349,7 +349,7 @@ const SECTIONS: Section[] = [
       },
     ],
     model: {
-      tr: R`Gerçek yol piksellerinin %27'sine "arka plan", gerçek otopark piksellerinin %23'üne "arka plan", gerçek su piksellerinin %27'sine "arka plan" ve %21'ine "yeşil alan" dendi. Bunların bir kısmı modelin değil etiketlerin hatasıdır: OpenStreetMap'te birçok otopark eksik, yollar sabit genişlikte çizgilerden üretildi, kıyıdaki yeşil alanlar suyla iç içe. Piksellerin %75'i doğru (piksel doğruluğu), mIoU 0,51.`,
+      tr: R`Gerçek yol piksellerinin %27'si "arka plan", gerçek otopark piksellerinin %23'ü "arka plan", gerçek su piksellerinin %27'si "arka plan" ve %21'i "yeşil alan" olarak tahmin edildi. Bunların bir kısmı modelin değil etiketlerin hatasıdır: OpenStreetMap'te birçok otopark eksik, yollar sabit genişlikte çizgilerden üretildi, kıyıdaki yeşil alanlar suyla iç içe. Piksellerin %75'i doğru (piksel doğruluğu), mIoU 0,51.`,
       en: R`27% of the true road pixels were called "background", 23% of the true parking pixels "background", and of the true water pixels 27% "background" and 21% "green area". Part of this is the labels' fault, not the model's: many car parks are missing in OpenStreetMap, roads were made from lines of a fixed width, and green areas on the shore mix with water. 75% of the pixels are right (pixel accuracy), mIoU 0.51.`,
     },
     demo: semMatrixDemo,

@@ -430,7 +430,7 @@ function drawEigen(): void {
       h("p", {
         class: "sub",
         text: T({
-          tr: "Bu çizim aktivasyonsuz RNN için: onun yineleme matrisi W, binanın hareket denklemiyle aynı biçimdedir. tanh'lı ağlarda W'nin özdeğerleri tek başına periyodu vermez.",
+          tr: "Bu çizim aktivasyonsuz RNN için: onun tekrarlayan ağırlık matrisi W, binanın hareket denklemiyle aynı biçimdedir. tanh'lı ağlarda W'nin özdeğerleri tek başına periyodu vermez.",
           en: "This drawing is for the linear RNN: its recurrent matrix W has the same form as the building's equation of motion. In the networks with tanh, the eigenvalues of W alone do not give the period.",
         }),
       }),

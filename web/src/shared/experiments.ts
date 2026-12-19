@@ -2,7 +2,7 @@ import type { Text } from "./chapters.ts";
 
 const both = (tr: string, en = tr): Text => ({ tr, en });
 const web = both("Tarayıcı", "Browser");
-const saved = both("Kayıtlı koşu", "Recorded run");
+const saved = both("Kayıtlı eğitim", "Recorded run");
 const train = both("Sıfırdan eğitim", "Fresh training");
 const civil = both("İnşaat metinleri", "Civil engineering texts");
 const signal = both("Sentetik ivme", "Synthetic acceleration");
@@ -13,7 +13,7 @@ const map = both("SpaceNet + OSM");
 const mnist = both("MNIST");
 const input = both("Girdi", "Input");
 const word = both("Kelime", "Word");
-const head = both("Başlık", "Head");
+const head = both("Kafa", "Head");
 const epoch = both("Tur", "Epoch");
 const learningRate = both("Öğrenme oranı", "Learning rate");
 const manual = both("Elle ayarlı", "Hand-set");
@@ -52,7 +52,7 @@ const experiments: Catalog = {
       both("Güven eşiği", "Confidence threshold"),
     ],
     train: [map, saved, both("Tarayıcıda izleme", "Browser replay"), epoch],
-    outputs: [map, both("Koşu + örnek hesap", "Recorded run + example"), web, both("Eşik", "Threshold")],
+    outputs: [map, both("Eğitim kaydı + örnek hesap", "Recorded run + example"), web, both("Eşik", "Threshold")],
   },
   rnn: {
     theory: [signal, rnn, web, input],
@@ -71,7 +71,7 @@ const experiments: Catalog = {
     theory: [civil, both("Hazır ve canlı dikkat", "Bundled and live attention"), web, both("Sorgu", "Query")],
     attend: [civil, attention, web, both("Maskeli kelime", "Masked word")],
     senses: [civil, attention, web, word],
-    train: [civil, both("Kayıt + yeni eğitim", "Replay + fresh training"), web, both("Başlık sayısı", "Head count")],
+    train: [civil, both("Kayıt + yeni eğitim", "Replay + fresh training"), web, both("Kafa sayısı", "Head count")],
     inside: [civil, attention, web, head],
   },
   transformer: {
@@ -104,7 +104,7 @@ const experiments: Catalog = {
       both("İnşaat / kalıp / özel metin", "Civil / pattern / custom text"),
       both("Canlı Float64 mini-GPT", "Live Float64 mini-GPT"),
       web,
-      both("Blok, başlık, Pre/Post-LN", "Blocks, heads, Pre/Post-LN"),
+      both("Blok, kafa, Pre/Post-LN", "Blocks, heads, Pre/Post-LN"),
     ],
   },
   bert: {
@@ -118,7 +118,7 @@ const experiments: Catalog = {
       both("Çift yönlü inşaat / sağ-bağlam / özel metin", "Bidirectional civil / right-ctx / custom text"),
       both("Canlı Float64 mini-BERT (MLM)", "Live Float64 mini-BERT (MLM)"),
       web,
-      both("Blok, başlık, 80/10/10, sağ bağlam", "Blocks, heads, 80/10/10, right context"),
+      both("Blok, kafa, 80/10/10, sağ bağlam", "Blocks, heads, 80/10/10, right context"),
     ],
   },
   retrieval: {
@@ -148,7 +148,7 @@ export function experimentInfo(chapter: string, tab: string, cnn?: CnnContext): 
   const source = {
     bundled: both("Hazır CNN", "Bundled CNN"),
     local: both("Kayıtlı yerel CNN", "Saved local CNN"),
-    new: both("Yeni koşunun CNN’i", "New run CNN"),
+    new: both("Yeni eğitimin CNN’i", "New run CNN"),
     empty: both("Ağırlık bekleniyor", "Awaiting weights"),
   }[cnn.source];
   const model = training

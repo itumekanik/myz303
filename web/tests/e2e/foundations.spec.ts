@@ -50,7 +50,7 @@ test("Perceptron replays the same order and starts a fresh comparison when the r
   const firstInfo = await run.textContent();
   const firstTiles = await tiles.allTextContents();
   await expect(run).toContainText("son örnek");
-  await panel.getByRole("button", { name: "Aynı koşuyu baştan al" }).click();
+  await panel.getByRole("button", { name: "Aynı eğitimi baştan al" }).click();
   await step.click();
   await expect(run).toHaveText(firstInfo!);
   await expect(tiles).toHaveText(firstTiles);

@@ -286,7 +286,7 @@ const TRAIN_COLUMNS: [string, Text][] = [
   [
     "box_loss",
     {
-      tr: "Kutu kaybı (CIoU): kutular gerçek kutulara ne kadar uymuyor. Bu ve sonraki kayıplar, epoch içindeki yığınların ortalamasıdır; küçülmeli.",
+      tr: "Kutu kaybı (CIoU): tahmin kutularının gerçek kutulardan ne kadar saptığını ölçer. Bu ve sonraki kayıplar, epoch içindeki batch'lerin ortalamasıdır; eğitim boyunca küçülmelidir.",
       en: "The box loss (CIoU): how badly the boxes fit the true boxes. This and the following losses are averages over the epoch's batches; they should shrink.",
     },
   ],
@@ -767,7 +767,7 @@ const BATCHES: { key: keyof Outputs["batches"]; name: Text; about: Text }[] = [
     key: "first",
     name: { tr: "İlk yığın", en: "First batch" },
     about: {
-      tr: "Resimde yığının dört görüntüsü var (batch 4). Her biri bir mozaiktir: dört kare birleştirilmiş, sonra rastgele döndürülüp çevrilmiş ve kırpılmış. Etiketler de aynı dönüşümle taşındı (çerçeveler; üstlerindeki sayı sınıf numarası: 0 bina, 1 spor sahası). Gri bölgeler görüntünün dışı. Etiketlerin doğru taşınıp taşınmadığını görmenin ilk yeri bu resimdir.",
+      tr: "Resimde batch'in dört görüntüsü var (batch 4). Her biri bir mozaiktir: dört kare birleştirilmiş, sonra rastgele döndürülüp çevrilmiş ve kırpılmış. Etiketler de aynı dönüşümle taşındı (kutular; üstlerindeki sayı sınıf numarası: 0 bina, 1 spor sahası). Gri bölgeler görüntünün dışı. Etiketlerin doğru taşınıp taşınmadığını görmenin ilk yeri bu resimdir.",
       en: "The picture holds the batch's four images (batch 4). Each is a mosaic: four tiles joined, then rotated, flipped and cropped at random. The labels moved with them (the outlines; the number on them is the class: 0 building, 1 sports field). Grey areas are outside the image. This picture is the first place to check that the labels moved correctly.",
     },
   },
@@ -1023,7 +1023,7 @@ export function surveyDemo(): HTMLElement {
     h("div", { class: "yo-slider-grid" }, slider, none),
     note,
     caption({
-      tr: "Sayılar uydurmadır: 100 binadan 10'u ağır hasarlı. Matristeki bir hücreye tıklayınca o binalar vurgulanır.",
+      tr: "Sayılar kurgusaldır: 100 binadan 10'u ağır hasarlı. Matristeki bir hücreye tıklayınca o binalar vurgulanır.",
       en: "The numbers are made up: 10 of 100 buildings are badly damaged. Click a cell of the matrix to highlight its buildings.",
     }),
   );
@@ -1179,20 +1179,20 @@ export function toyMatrix(threshold: number): { counts: number[][]; members: str
 
 const TOY_CELL: Text[][] = [
   [
-    { tr: "Bina dendi, gerçekten bina: TP (bina).", en: "Called a building, really a building: TP (building)." },
+    { tr: "Bina tahmin edildi, gerçekte bina: TP (bina).", en: "Called a building, really a building: TP (building)." },
     {
-      tr: "Bina dendi, gerçekte spor sahası: yanlış sınıf. Bina için FP, saha için FN.",
+      tr: "Bina tahmin edildi, gerçekte spor sahası: yanlış sınıf. Bina için FP, saha için FN.",
       en: "Called a building, really a sports field: the wrong class. An FP for buildings, an FN for fields.",
     },
     {
-      tr: "Bina dendi, orada hiçbir şey yok (ya da nesne zaten bulunmuştu): FP.",
+      tr: "Bina tahmin edildi, oysa orada nesne yok (ya da nesne zaten bulunmuştu): FP.",
       en: "Called a building where there is nothing (or the object was already found): FP.",
     },
   ],
   [
-    { tr: "Saha dendi, gerçekte bina: yanlış sınıf.", en: "Called a field, really a building: the wrong class." },
-    { tr: "Saha dendi, gerçekten saha: TP (spor sahası).", en: "Called a field, really a field: TP (sports field)." },
-    { tr: "Saha dendi, orada saha yok: FP.", en: "Called a field where there is none: FP." },
+    { tr: "Saha tahmin edildi, gerçekte bina: yanlış sınıf.", en: "Called a field, really a building: the wrong class." },
+    { tr: "Saha tahmin edildi, gerçekte saha: TP (spor sahası).", en: "Called a field, really a field: TP (sports field)." },
+    { tr: "Saha tahmin edildi, oysa orada saha yok: FP.", en: "Called a field where there is none: FP." },
   ],
   [
     { tr: "Gerçek bina, hiçbir kutu bulmadı: FN (kaçan).", en: "A true building no box found: FN (missed)." },
@@ -1435,7 +1435,7 @@ export function realMatrixDemo(): HTMLElement {
       gallery.replaceChildren(...(cell?.items ?? []).map((e) => exampleCard(e, picked)));
       galleryNote.textContent = cell
         ? T({
-            tr: `Seçilen hücre (tahmin: ${names[picked[0]]}, gerçek: ${names[picked[1]]}): ${int(cell.count)} örnek (eşik ${nf(m.exampleConf)}); rastgele ${cell.items.length} tanesi, ayrı karelerden. Kesikli çerçeve gerçek kutu, düz çerçeve tahmin ve skoru.`,
+            tr: `Seçilen hücre (tahmin: ${names[picked[0]]}, gerçek: ${names[picked[1]]}): ${int(cell.count)} örnek (eşik ${nf(m.exampleConf)}); rastgele ${cell.items.length} tanesi, ayrı karelerden. Kesikli kutu gerçek sınır, düz kutu tahmin ve skoru.`,
             en: `Chosen cell (predicted: ${names[picked[0]]}, true: ${names[picked[1]]}): ${int(cell.count)} cases at threshold ${nf(m.exampleConf)}; ${cell.items.length} of them at random, from different tiles. Dashed: the true box; solid: the prediction and its score.`,
           })
         : T({ tr: "Bu hücrede eşik 0,25'te örnek yok.", en: "This cell has no cases at threshold 0.25." });
@@ -1532,7 +1532,7 @@ export function semMatrixDemo(): HTMLElement {
         h("p", {
           class: "yr-mini",
           text: T({
-            tr: `"${names[k]}" sınıfı, öbürlerine karşı (milyon piksel):`,
+            tr: `"${names[k]}" sınıfı, diğerlerine karşı (milyon piksel):`,
             en: `The class "${names[k]}" against the rest (million pixels):`,
           }),
         }),

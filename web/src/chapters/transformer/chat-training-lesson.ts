@@ -59,7 +59,7 @@ export function chatTrainingCard(gpt: Gpt): HTMLElement {
         class: "rq-readout",
         role: "status",
         text: T({
-          tr: `${int(shown.length)} / ${int(targets.length)} hedef kayıpta · taban GPT ortalaması ${nf(total, 3)} ÷ ${int(shown.length)} ≈ ${nf(mean, 3)} nat/hedef`,
+          tr: `${int(shown.length)} / ${int(targets.length)} hedef kayıpta · Temel GPT ortalaması ${nf(total, 3)} ÷ ${int(shown.length)} ≈ ${nf(mean, 3)} nat/hedef`,
           en: `${int(shown.length)} / ${int(targets.length)} targets in the loss · base GPT mean ${nf(total, 3)} ÷ ${int(shown.length)} ≈ ${nf(mean, 3)} nats/target`,
         }),
       }),
@@ -148,7 +148,7 @@ export function chatTrainingCard(gpt: Gpt): HTMLElement {
     h("p", {
       class: "sub",
       text: T({
-        tr: "Aynı taban GPT'nin ürettiği olasılıklar sabitken, hangi hedefleri kayba kattığınız ortalamayı değiştirir: örneğin soru token'larının kayıpları 1 ve 1, cevap token'larınınki 4 ve 4 olsaydı tüm dizinin ortalaması 2,5 çıkardı; oysa SFT soruyu maskeleyip yalnız cevap token'larını ortalar (4) — böylece gradyanlar soruyu tahmin etmek yerine cevabı iyileştirmeye gider.",
+        tr: "Aynı Temel GPT'nin ürettiği olasılıklar sabitken, hangi hedefleri kayba kattığınız ortalamayı değiştirir: örneğin soru token'larının kayıpları 1 ve 1, cevap token'larınınki 4 ve 4 olsaydı tüm dizinin ortalaması 2,5 çıkardı; oysa SFT soruyu maskeleyip yalnız cevap token'larını ortalar (4) — böylece gradyanlar soruyu tahmin etmek yerine cevabı iyileştirmeye gider.",
         en: "With the base GPT's probabilities fixed, choosing which targets enter the loss changes the average: if question tokens had losses of 1 and 1 while answer tokens had 4 and 4, averaging the whole sequence gives 2.5, whereas SFT masks the question and averages only the answer (4) — steering every gradient toward better answers rather than predicting the prompt.",
       }),
     }),

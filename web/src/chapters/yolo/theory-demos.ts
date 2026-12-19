@@ -726,7 +726,7 @@ export function nmsDemo(): HTMLElement {
       });
       evidence.textContent = above.length
         ? T({
-            tr: "İlk adımda en yüksek puanlı kutuyu tutun. Onunla aynı sınıftaki hangi kutular elenecek?",
+            tr: "İlk adımda en yüksek skorlu kutuyu tutun. Onunla aynı sınıftaki hangi kutular elenecek?",
             en: "Start by keeping the highest-scoring box. Which boxes of its class will drop out?",
           })
         : T({ tr: "Aday görmek için güven eşiğini düşürün.", en: "Lower the confidence threshold to see candidates." });
@@ -734,13 +734,13 @@ export function nmsDemo(): HTMLElement {
     }
     const name = T(SEG_CLASSES[last.kept.cls]);
     status.textContent = T({
-      tr: `Adım ${at}/${steps.length} · En yüksek puanlı aday tutuldu (${name}, ${nf(last.kept.score, 3)}). Bu adımda ${last.removed.length} kutu elendi.`,
+      tr: `Adım ${at}/${steps.length} · En yüksek skorlu aday tutuldu (${name}, ${nf(last.kept.score, 3)}). Bu adımda ${last.removed.length} kutu elendi.`,
       en: `Step ${at}/${steps.length} · Kept the highest-scoring candidate (${name}, ${nf(last.kept.score, 3)}). Removed ${last.removed.length} boxes in this step.`,
     });
     const other = last.removed[0];
     evidence.textContent = other
       ? T({
-          tr: `Örneğin ${nf(other.score, 3)} puanlı ${name} kutusu elendi. Seçilen kutuyla aynı sınıfta ve kutu IoU değeri ${nf(boxIou(last.kept.box, other.box), 4)} ile ${nf(iou, 2)} eşiğini aşıyor.`,
+          tr: `Örneğin ${nf(other.score, 3)} skorlu ${name} kutusu elendi. Seçilen kutuyla aynı sınıfta ve kutu IoU değeri ${nf(boxIou(last.kept.box, other.box), 4)} ile ${nf(iou, 2)} eşiğini aşıyor.`,
           en: `For example, the ${name} box scoring ${nf(other.score, 3)} was removed. It has the same class and its box IoU with the chosen box is ${nf(boxIou(last.kept.box, other.box), 4)}, above ${nf(iou, 2)}.`,
         })
       : T({

@@ -695,7 +695,7 @@ function scoreCard(): HTMLElement {
     h("h2", { text: T({ tr: "Bir metni puanlayın", en: "Score a text" }) }),
     intro(
       T({
-        tr: "Bir dil modeli yazmadan önce bir metne olasılık verir: her token'a, öncekilerden sonra. Aynı token'larla sayarak kurulan üçlü model yalnızca son iki token'a bakar; GPT bütün başlangıca. Karışık sözcüklü cümle ikisini de şaşırtır, ama hangisini daha çok?",
+        tr: "Bir dil modeli metin yazmadan önce her token'a, kendisinden önceki bağlama göre bir olasılık atar. Aynı token'larla sayarak kurulan üçlü model yalnızca son iki token'a bakar; GPT ise bütün başlangıca. Kelimeleri karıştırılmış cümle ikisini de şaşırtır, ama hangisini daha çok?",
         en: "Before it writes, a language model gives a text a probability: to every token, after the ones before it. The trigram model counted on the same tokens looks at the last two tokens only; the GPT at the whole beginning. The sentence with its words shuffled surprises both, but which one more?",
       }),
     ),

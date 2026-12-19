@@ -216,7 +216,7 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
             {
               value: 305,
               why: {
-                tr: "Tek bias sayılmış; PyTorch girdi ve yineleme için iki ayrı bias tutar.",
+                tr: "Tek bias sayılmış; PyTorch girdi ve tekrarlayan bağlantı için iki ayrı bias tutar.",
                 en: "One bias counted; PyTorch keeps separate input and recurrent biases.",
               },
             },
@@ -376,7 +376,7 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
       id: "rx-eigen",
       title: { tr: "Özdeğerler", en: "Eigenvalues" },
       intro: {
-        tr: "Yineleme matrisinin özdeğerinin açısı periyodu, büyüklüğü sönümü verir.",
+        tr: "Tekrarlayan matrisin özdeğerinin açısı periyodu, büyüklüğü sönümü verir.",
         en: "The angle of the recurrent matrix's eigenvalue gives the period, its size the damping.",
       },
       read: { tab: "theory", section: "r-eigen" },
@@ -539,7 +539,7 @@ export function buildPractice(lab: () => Promise<RnnLab>): PracticeSection[] {
                 en: "The forward pass loses all earlier information at each window boundary",
               },
               why: {
-                tr: "Gizli durum taşındığı için ileri hesap bütün geçmişi görür; kesilen yalnızca gradyandır.",
+                tr: "Gizli durum taşındığı için ileri yayılım bütün geçmişi görür; kesilen yalnızca gradyandır.",
                 en: "The hidden state is carried, so the forward pass sees the whole past; only the gradient is cut.",
               },
             },

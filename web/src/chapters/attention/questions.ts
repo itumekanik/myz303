@@ -110,7 +110,7 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           id: "a-avg",
           kind: "number",
           q: {
-            tr: R`Bir kelimenin bağlamı, cümlenin öbür kelimelerinin düz ortalamasıyla temsil ediliyor. Cümle 10 kelime. "ve" kelimesinin bu ortalamadaki ağırlığı kaçtır? (3 ondalık)`,
+            tr: R`Bir kelimenin bağlamı, cümlenin diğer kelimelerinin düz ortalamasıyla temsil ediliyor. Cümle 10 kelime. "ve" kelimesinin bu ortalamadaki ağırlığı kaçtır? (3 ondalık)`,
             en: R`A word's context is represented by the plain average of the sentence's other words. The sentence has 10 words. What is the weight of the word "ve" in this average? (3 decimals)`,
           },
           label: { tr: R`ağırlık \(=\)`, en: R`weight \(=\)` },
@@ -123,7 +123,7 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
             {
               value: 0.1,
               why: {
-                tr: "Kelimenin kendisini de saydınız: öbür kelimeler 9 tane.",
+                tr: "Kelimenin kendisini de saydınız: diğer kelimeler 9 tane.",
                 en: "You counted the word itself too: the other words are 9.",
               },
             },
@@ -276,7 +276,7 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           ),
           answer: 1,
           explain: {
-            tr: "β skorları büyütür; softmax en büyük skora yaklaşık 1, öbürlerine yaklaşık 0 verir (argmax). β = 0'da bütün skorlar 0 olur ve ağırlıklar eşittir. Dikkat bu iki ucun arasında bir yerdedir; öğrenen ağ yerini kendisi bulur.",
+            tr: "β skorları büyütür; softmax en büyük skora yaklaşık 1, diğerlerine yaklaşık 0 verir (argmax). β = 0'da bütün skorlar 0 olur ve ağırlıklar eşittir. Dikkat bu iki ucun arasında bir yerdedir; öğrenen ağ yerini kendisi bulur.",
             en: "β enlarges the scores; softmax gives the largest score about 1 and the others about 0 (argmax). At β = 0 all scores are 0 and the weights are equal. Attention sits between these two ends; a learning network finds its place by itself.",
           },
         },
@@ -344,7 +344,7 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
               value: 765,
               why: { tr: "Bu düz ortalamalı sınıflandırıcı: q'yu unuttunuz.", en: "That is the plain-average classifier: you forgot q." },
             },
-            { value: 800, why: { tr: "b'yi unuttunuz: her dalın bir sapması var.", en: "You forgot b: every branch has a bias." } },
+            { value: 800, why: { tr: "b'yi unuttunuz: her dalın bir biası var.", en: "You forgot b: every branch has a bias." } },
           ],
           explain: {
             tr: "50 + 750 + 15 = 815. Dikkat düz ortalamaya yalnızca 50 sayı ekledi; doğruluk %60,6'dan %63,1'e çıktı.",
@@ -435,32 +435,32 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           id: "a-root",
           kind: "number",
           q: {
-            tr: R`Modelimizde \(d = 50\) ve iki başlık var. Bir başlığın skorları hangi sayıya bölünür?`,
+            tr: R`Modelimizde \(d = 50\) ve iki kafa var. Bir kafanın skorları hangi sayıya bölünür?`,
             en: R`Our model has \(d = 50\) and two heads. By what number are one head's scores divided?`,
           },
           label: { tr: "bölen =", en: "divisor =" },
           answer: 5,
           tolerance: 0.01,
           compute: () => Math.sqrt(50 / 2),
-          hint: { tr: "Her başlık d/2 sayıyla bakar.", en: "Every head looks with d/2 numbers." },
+          hint: { tr: "Her kafa d/2 sayıyla bakar.", en: "Every head looks with d/2 numbers." },
           mistakes: [
             {
               value: Math.sqrt(50),
               why: {
-                tr: "√50: bütün vektörün boyutunu aldınız. Bir başlığın skoru 25 sayının iç çarpımı.",
+                tr: "√50: bütün vektörün boyutunu aldınız. Bir kafanın skoru 25 sayının iç çarpımı.",
                 en: "√50: you took the whole vector's size. A head's score is a dot product of 25 numbers.",
               },
             },
             {
               value: 25,
               why: {
-                tr: "Başlığın boyutu 25; skorlar onun kareköküne bölünür.",
+                tr: "Kafanın boyutu 25; skorlar onun kareköküne bölünür.",
                 en: "The head's size is 25; the scores are divided by its square root.",
               },
             },
           ],
           explain: {
-            tr: R`Başlık başına \(d_h = 50/2 = 25\) sayı; skorlar \(\sqrt{25} = 5\)'e bölünür.`,
+            tr: R`Kafa başına \(d_h = 50/2 = 25\) sayı; skorlar \(\sqrt{25} = 5\)'e bölünür.`,
             en: R`\(d_h = 50/2 = 25\) numbers per head; the scores are divided by \(\sqrt{25} = 5\).`,
           },
         },
@@ -474,10 +474,10 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           options: place(
             [
               {
-                text: { tr: "Ağırlık tek sözcükte yoğunlaşabilir", en: "Attention may concentrate on a single word" },
+                text: { tr: "Ağırlık tek kelimede yoğunlaşabilir", en: "Attention may concentrate on a single word" },
               },
               {
-                text: { tr: "Ağırlıklar sözcüklere yaklaşık eşit dağılır", en: "Attention spreads nearly evenly across words" },
+                text: { tr: "Ağırlıklar kelimelere yaklaşık eşit dağılır", en: "Attention spreads nearly evenly across words" },
                 why: {
                   tr: "Tersi: büyük skor farkları ağırlıkları keskinleştirir.",
                   en: "The opposite: large gaps between the scores sharpen the weights.",
@@ -524,7 +524,7 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           id: "a-cells",
           kind: "number",
           q: {
-            tr: "6 kelimelik bir cümlede bir başlığın dikkat matrisinde kaç ağırlık vardır?",
+            tr: "6 kelimelik bir cümlede bir kafanın dikkat matrisinde kaç ağırlık vardır?",
             en: "How many weights does one head's attention matrix have for a sentence of 6 words?",
           },
           label: { tr: "ağırlık sayısı =", en: "number of weights =" },
@@ -604,14 +604,14 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
             {
               value: 7500,
               why: {
-                tr: R`\(W_O\)'yu unuttunuz: başlıkların sonuçlarını karıştıran matris.`,
+                tr: R`\(W_O\)'yu unuttunuz: kafaların sonuçlarını karıştıran matris.`,
                 en: R`You forgot \(W_O\): the matrix that mixes the heads' results.`,
               },
             },
             {
               value: 5000,
               why: {
-                tr: "Başlık başına ayrı saydıysanız: başlıklar 50 sütunu paylaşır, sayı değişmez.",
+                tr: "Kafa başına ayrı saydıysanız: kafalar 50 sütunu paylaşır, sayı değişmez.",
                 en: "If you counted per head: the heads share the 50 columns, the count does not change.",
               },
             },
@@ -642,8 +642,8 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
                 why: { tr: "Konum kodları simetriyi getirmez.", en: "Position codes do not bring symmetry." },
               },
               {
-                text: { tr: "Yalnızca tek dikkat başlığı varsa", en: "Only when there is one attention head" },
-                why: { tr: "Başlık sayısı simetriyi değiştirmez.", en: "The number of heads does not change symmetry." },
+                text: { tr: "Yalnızca tek dikkat kafası varsa", en: "Only when there is one attention head" },
+                why: { tr: "Kafa sayısı simetriyi değiştirmez.", en: "The number of heads does not change symmetry." },
               },
             ],
             2,
@@ -737,7 +737,7 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
                 },
               },
               {
-                text: { tr: "Her sözcük için insanın verdiği önem etiketlerinden", en: "From human importance labels for each word" },
+                text: { tr: "Her kelime için insanın verdiği önem etiketlerinden", en: "From human importance labels for each word" },
                 why: {
                   tr: "Kimse ağırlık etiketlemez; görev yalnızca gizlenen kelime.",
                   en: "Nobody labels weights; the only task is the hidden word.",
@@ -754,15 +754,15 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
                 },
               },
               {
-                text: { tr: "Derlemdeki sözcük sıklıklarını sayarak", en: "By counting word frequencies in the corpus" },
-                why: { tr: "Sıklık yalnızca çıktının sapmasının başlangıcı.", en: "Frequency is only where the output's bias starts." },
+                text: { tr: "Derlemdeki kelime sıklıklarını sayarak", en: "By counting word frequencies in the corpus" },
+                why: { tr: "Sıklık yalnızca çıktının biasının başlangıcı.", en: "Frequency is only where the output's bias starts." },
               },
             ],
             1,
           ),
           answer: 1,
           explain: {
-            tr: "Boşluğu doldurmaya yarayan kelimeye bakmak kaybı düşürür; geri yayılım bunu W_Q ve W_K matrislerine taşır. Başlıkların uzaklıkları (biri yakın, biri daha geniş) bu yüzden kendiliğinden ortaya çıkar.",
+            tr: "Boşluğu doldurmaya yarayan kelimeye bakmak kaybı düşürür; geri yayılım bunu W_Q ve W_K matrislerine taşır. Kafaların uzaklıkları (biri yakın, biri daha geniş) bu yüzden kendiliğinden ortaya çıkar.",
             en: "Looking at the word that helps fill the blank lowers the loss; backpropagation carries that to W_Q and W_K. That is why the heads' distances (one near, one wider) come about by themselves.",
           },
         },
@@ -872,7 +872,7 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           ),
           answer: 2,
           explain: {
-            tr: "İki koşuda da dikkat ağırlıkları öğrenilirken konum kodlarını eklemek ilk beş isabeti %15,9'dan %19,8'e çıkarır (konum açıkken eşit ağırlıktan öğrenilen dikkate geçiş ise %15,3'ten %19,8'e taşır). Kayıpta konumsuz model konumluya yakın olsa da (6,13'e 6,07) doğru kelimeyi öne koymak için sıra bilgisi gerekir.",
+            tr: "İki eğitimde de dikkat ağırlıkları öğrenilirken konum kodlarını eklemek ilk beş isabeti %15,9'dan %19,8'e çıkarır (konum açıkken eşit ağırlıktan öğrenilen dikkate geçiş ise %15,3'ten %19,8'e taşır). Kayıpta konumsuz model konumluya yakın olsa da (6,13'e 6,07) doğru kelimeyi öne koymak için sıra bilgisi gerekir.",
             en: "With learned attention weights in both runs, adding position codes lifts top-5 from 15.9% to 19.8% (while keeping positions on and switching from equal to learned weights lifts it from 15.3% to 19.8%). Even though loss looks close (6.13 vs 6.07), word order is needed to rank the right word at the top.",
           },
         },
@@ -880,9 +880,9 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
     },
     {
       id: "ax-heads",
-      title: { tr: "Başlıklar, anlam ve maliyet", en: "Heads, meaning and cost" },
+      title: { tr: "Kafalar, anlam ve maliyet", en: "Heads, meaning and cost" },
       intro: {
-        tr: "Başlıklar farklı yerlere bakar; çıktı bağlamdaki anlamdır; her çift bir maliyet getirir.",
+        tr: "Kafalar farklı yerlere bakar; çıktı bağlamdaki anlamdır; her çift bir maliyet getirir.",
         en: "The heads look at different places; the output is the meaning in context; every pair has a cost.",
       },
       read: { tab: "theory", section: "a-heads" },
@@ -891,7 +891,7 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           id: "a-pairs",
           kind: "number",
           q: {
-            tr: "512 kelimelik bir metinde bir başlık kaç ağırlık hesaplar?",
+            tr: "512 kelimelik bir metinde bir kafa kaç ağırlık hesaplar?",
             en: "How many weights does one head compute for a text of 512 words?",
           },
           label: { tr: "ağırlık =", en: "weights =" },
@@ -923,7 +923,7 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           id: "a-heads-params",
           kind: "choice",
           q: {
-            tr: "Başlık sayısını 2'den 5'e çıkarırsanız (d = 50 aynı) parametre sayısı ne olur?",
+            tr: "Kafa sayısını 2'den 5'e çıkarırsanız (d = 50 aynı) parametre sayısı ne olur?",
             en: "If you raise the number of heads from 2 to 5 (d = 50 the same), what happens to the number of parameters?",
           },
           options: place(
@@ -931,19 +931,19 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
               { text: { tr: "Değişmez", en: "It does not change" } },
               {
                 text: { tr: "2,5 katına çıkar", en: "It grows 2.5 times" },
-                why: { tr: "Başlıklar d sayıyı paylaşır: 2 × 25 ya da 5 × 10.", en: "The heads share the d numbers: 2 × 25 or 5 × 10." },
+                why: { tr: "Kafalar d sayıyı paylaşır: 2 × 25 ya da 5 × 10.", en: "The heads share the d numbers: 2 × 25 or 5 × 10." },
               },
               { text: { tr: "Azalır", en: "It falls" }, why: { tr: "Matrislerin boyu d × d kalır.", en: "The matrices stay d × d." } },
               {
                 text: { tr: "Kelime vektörleri 5 katına çıkar", en: "The word vectors grow 5 times" },
-                why: { tr: "Kelime vektörleri başlıklardan bağımsız.", en: "The word vectors do not depend on the heads." },
+                why: { tr: "Kelime vektörleri kafalardan bağımsız.", en: "The word vectors do not depend on the heads." },
               },
             ],
             1,
           ),
           answer: 1,
           explain: {
-            tr: "Başlıklar 50 sütunu paylaşır: 2 başlıkta 25'er, 5 başlıkta 10'ar. Ön denemede 5 başlık 2 başlıktan iyi değildi (ilk beşte ikisi de %19,9).",
+            tr: "Kafalar 50 sütunu paylaşır: 2 kafada 25'er, 5 kafada 10'ar. Ön denemede 5 kafa 2 kafadan iyi değildi (ilk beşte ikisi de %19,9).",
             en: "The heads share the 50 columns: 25 each with 2 heads, 10 each with 5. In the pilot 5 heads were no better than 2 (19.9% top-5 for both).",
           },
         },
@@ -959,14 +959,14 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
             {
               text: { tr: "Evet, en yüksek ağırlık tahmini belirler", en: "Yes, the largest weight determines the prediction" },
               why: {
-                tr: "Ağırlık, değerin ne kadar karıştığını söyler; değerin tahmine katkısını ve öbür yolları (artık bağlantı, öbür başlık) söylemez.",
+                tr: "Ağırlık, değerin ne kadar karıştığını söyler; değerin tahmine katkısını ve diğer yolları (artık bağlantı, diğer kafa) söylemez.",
                 en: "A weight says how much of a value is mixed in; not how much the value adds to the guess, nor the other paths (the residual connection, the other head).",
               },
             },
             {
-              text: { tr: "Yalnızca ilk başlıktaki ağırlık için geçerlidir", en: "Only the weight in the first head qualifies" },
+              text: { tr: "Yalnızca ilk kafadaki ağırlık için geçerlidir", en: "Only the weight in the first head qualifies" },
               why: {
-                tr: "Başlık fark etmez: ağırlık her başlıkta aynı şeyi söyler.",
+                tr: "Kafa fark etmez: ağırlık her kafada aynı şeyi söyler.",
                 en: "The head does not matter: the weight says the same thing in every head.",
               },
             },
@@ -1025,7 +1025,7 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           }),
           tryIt: { tab: "attend" },
           explain: {
-            tr: `"güçlü kolon … kiriş": model karşıtı buluyor. [MASK] iki başlıkta da en çok kiriş ve kolona bakıyor; konum kodları "güçlü"nün kolondan önce geldiğini söylüyor. Olasılık yalnızca %9,6: model emin değil ama doğru kelimeyi öne koyuyor.`,
+            tr: `"güçlü kolon … kiriş": model karşıtı buluyor. [MASK] iki kafada da en çok kiriş ve kolona bakıyor; konum kodları "güçlü"nün kolondan önce geldiğini söylüyor. Olasılık yalnızca %9,6: model emin değil ama doğru kelimeyi öne koyuyor.`,
             en: `"güçlü kolon … kiriş": the model finds the opposite. In both heads [MASK] looks most at kiriş and kolon; the position codes say that "güçlü" comes before kolon. The probability is only 9.6%: the model is not sure, but it puts the right word first.`,
           },
         },
@@ -1092,7 +1092,7 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           id: "x-head0",
           kind: "model",
           q: {
-            tr: "Ana modelin 0. başlığı test cümlelerinde ortalamada en çok nereye bakar?",
+            tr: "Ana modelin 0. kafası test cümlelerinde ortalamada en çok nereye bakar?",
             en: "On the test sentences, where does the main model's head 0 look most on average?",
           },
           options: [
@@ -1116,7 +1116,7 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           }),
           tryIt: { tab: "attend" },
           explain: {
-            tr: "0. başlık kelimenin kendisine ve iki komşusuna bakıyor; 1. başlık daha geniş bakıyor. Kimse bu görevleri vermedi: boşluk doldurmak ikisini de ödüllendirdi.",
+            tr: "0. kafa kelimenin kendisine ve iki komşusuna bakıyor; 1. kafa daha geniş bakıyor. Kimse bu görevleri vermedi: boşluk doldurmak ikisini de ödüllendirdi.",
             en: "Head 0 looks at the word itself and its two neighbours; head 1 looks wider. Nobody gave these jobs: filling blanks rewarded both.",
           },
         },
@@ -1163,7 +1163,7 @@ export function buildPractice(lab: () => Promise<AttLab>): PracticeSection[] {
           }),
           tryIt: { tab: "senses" },
           explain: {
-            tr: "Bağlam anlamı ayırıyor: %80, tahminin çok üstünde. Ama dürüst not: öbür kelimelerin düz ortalaması %87. Konuyu ayırmaya ortalama yetiyor; dikkatin vektörü boşluğa ne gelebileceğini taşıyor.",
+            tr: "Bağlam anlamı ayırıyor: %80, tahminin çok üstünde. Ama dürüst not: diğer kelimelerin düz ortalaması %87. Konuyu ayırmaya ortalama yetiyor; dikkatin vektörü boşluğa ne gelebileceğini taşıyor.",
             en: "The context tells the meanings apart: 80%, far above the guess. But an honest note: the plain average of the other words gives 87%. The average is enough to tell the topic; attention's vector carries what can stand in the blank.",
           },
         },

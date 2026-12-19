@@ -33,7 +33,7 @@ const INTRO = {
       en: R`Chapter 8 introduced the Transformer block and its family. Now we zoom in on its most influential branch: [[gpt|<b>GPT</b>]] (<i>Generative Pre-trained Transformer</i>). While the 2017 <i>Attention Is All You Need</i> paper proposed a two-tower Encoder–Decoder for translation, GPT (2018) kept only the <b>causal Decoder</b> tower and trained it on a single objective: <b>next-token prediction</b>.`,
     },
     {
-      tr: R`Bu bölümde iki soruya tam görsel yanıt veriyoruz: <b>(1)</b> 2017'nin orijinal mimari çiziminden hangi parçalar çıkarılıp hangileri değiştirilerek GPT elde edildi? <b>(2)</b> Next-token prediction eğitimi sırasında ağırlıklar, aktivasyonlar, nedensel dikkat başlıkları ve gradyanlar <b>ağın tamamında</b> aynı anda nasıl hareket eder?`,
+      tr: R`Bu bölümde iki soruya tam görsel yanıt veriyoruz: <b>(1)</b> 2017'nin orijinal mimari çiziminden hangi parçalar çıkarılıp hangileri değiştirilerek GPT elde edildi? <b>(2)</b> Sonraki-token tahmini eğitimi sırasında ağırlıklar, aktivasyonlar, nedensel dikkat kafaları ve gradyanlar <b>ağın tamamında</b> aynı anda nasıl hareket eder?`,
       en: R`This chapter gives two visual answers: <b>(1)</b> which parts of the 2017 blueprint were removed or rewired to create GPT, and <b>(2)</b> how weights, activations, causal attention heads and gradients evolve <b>across the entire network at once</b> during next-token training.`,
     },
     {
@@ -87,7 +87,7 @@ const S: Record<string, Section> = {
         en: R`The iconic 2017 blueprint by Vaswani et al. had two towers: the left <b>Encoder</b> read the source bidirectionally into a memory, and the right <b>Decoder</b> queried that memory through <b>Cross-Attention</b> while generating the target. Great for translation, yet for general language modeling it raised a simple question: why split input and output into two separate towers?`,
       },
       {
-        tr: R`2018'de [[gpt|GPT-1]] bu iki kuleli çizime üç yalın cerrahi müdahale yaptı: <b>(1)</b> Sol Kodlayıcı kulesini tamamen çıkardı — artık bağlam da soru da cevap da tek bir token dizisi olarak girer. <b>(2)</b> Kodlayıcı kalkınca Kod Çözücü içindeki Çapraz Dikkat katmanını ve K/V köprüsünü sildi. <b>(3)</b> GPT-2 ile birlikte LayerNorm alt-katmanların önüne taşındı (<b>Pre-LN</b>), ReLU yerine pürüzsüz [[gelu|GELU]] geldi ve giriş gömme matrisi \(E\) ile çıkış tahmin katmanı \(E^\top\) birbirine bağlandı.`,
+        tr: R`2018'de [[gpt|GPT-1]] bu iki kuleli çizimde üç yalın mimari değişiklik yaptı: <b>(1)</b> Sol Kodlayıcı kulesini tamamen çıkardı — artık bağlam da soru da cevap da tek bir token dizisi olarak girer. <b>(2)</b> Kodlayıcı kalkınca Kod Çözücü içindeki Çapraz Dikkat katmanını ve K/V köprüsünü sildi. <b>(3)</b> GPT-2 ile birlikte LayerNorm alt-katmanların önüne taşındı (<b>Pre-LN</b>), ReLU yerine pürüzsüz [[gelu|GELU]] geldi ve giriş gömme matrisi \(E\) ile çıkış tahmin katmanı \(E^\top\) birbirine bağlandı.`,
         en: R`[[gpt|GPT]] applied three clean surgical steps to the 2017 diagram: <b>(1)</b> drop the entire left Encoder tower so prompt, context and continuation share one sequence; <b>(2)</b> remove Cross-Attention and its K/V bridge inside the Decoder; <b>(3)</b> in GPT-2+, move LayerNorm before each sub-layer (<b>Pre-LN</b>), replace ReLU with smooth [[gelu|GELU]], and tie the input embedding matrix \(E\) to the output projection \(E^\top\).`,
       },
     ],
@@ -117,7 +117,7 @@ const S: Record<string, Section> = {
     },
   },
   pipeline: {
-    h: { tr: "Next-Token eğitiminin 6 animasyonlu aşaması", en: "The 6 animated phases of next-token training" },
+    h: { tr: "Sonraki-token eğitiminin 6 animasyonlu aşaması", en: "The 6 animated phases of next-token training" },
     p: [
       {
         tr: R`Bir GPT eğitim adımı rastgele sihir değil, altı net fiziksel aşamadan oluşan tekrarlı bir döngüdür: <b>(1) Gömme (E + P)</b> her token'ı vektöre çevirir; <b>(2) Maskeli Dikkat + FFN</b> önceki bağlamı harmanlar; <b>(3) Logitler & Çapraz Entropi</b> her konumda doğru sonraki kelimeye verilen olasılığı cezalandırır (\(L_t = -\ln p_t(y_t)\)).`,
@@ -154,7 +154,7 @@ const S: Record<string, Section> = {
     h: { tr: "Ham metinden asistana: GPT'nin 3 eğitim evresi", en: "From raw text to assistant: GPT's 3 training stages" },
     p: [
       {
-        tr: R`Bugün sohbet ettiğimiz büyük GPT modelleri tek bir eğitim koşusunda ortaya çıkmaz; üç ardışık evreden geçer. <b>1. Ön eğitim (Pretraining):</b> Hesap bütçesinin %95+'ı burada harcanır — model trilyonlarca etiketsiz token üzerinde yalnızca sonraki token'ı tahmin eder ve bir <i>metin tamamlayıcı</i> (base model) olur.`,
+        tr: R`Bugün sohbet ettiğimiz büyük GPT modelleri tek bir eğitim aşamasında ortaya çıkmaz; üç ardışık evreden geçer. <b>1. Ön eğitim (Pretraining):</b> Hesap bütçesinin %95+'ı burada harcanır — model trilyonlarca etiketsiz token üzerinde yalnızca sonraki token'ı tahmin eder ve bir <i>metin tamamlayıcı</i> (Temel GPT) olur.`,
         en: R`Modern conversational GPTs are shaped in three sequential stages. <b>1. Pretraining:</b> >95% of total compute goes here — the model predicts the next token across trillions of unlabelled tokens and becomes a raw <i>text completer</i> (base model).`,
       },
       {
@@ -169,12 +169,12 @@ const S: Record<string, Section> = {
   },
   inference: {
     h: {
-      tr: "Çıkarım döngüsü: Unembedding (W_U), Sıcaklık ve 2B gömme uzayı",
+      tr: "Çıkarım döngüsü: Çıkış Matrisi (W_U), Sıcaklık ve 2B gömme uzayı",
       en: "Inference loop: Unembedding (W_U), Temperature & 2D embedding space",
     },
     p: [
       {
-        tr: R`Eğitimde her token sütunu paralel kayıp üretir. <b>Çıkarımda (inference)</b> ise ağ bütün prompt token'larını bloklardan yukarı geçirse de <b>yalnızca en SON sütunun son vektörü</b> \(h_{\text{son}}\), <b>Unembedding matrisi</b> \(W_U\) (GPT-2+'ta bağlı gömme matrisi \(E^\top\)) ile çarpılarak sözlükteki her token için ham puan (<b>logit</b>) üretir: \(z_v = h_{\text{son}} \cdot E_v\). Geometrik olarak katmanlar son token'ın vektörünü gömme uzayında adım adım döndürüp bir sonraki kelimenin vektörüne yaklaştırır.`,
+        tr: R`Eğitimde her token sütunu paralel kayıp üretir. <b>Çıkarımda (inference)</b> ise ağ bütün istem (prompt) token'larını bloklardan yukarı geçirse de <b>yalnızca en SON sütunun son vektörü</b> \(h_{\text{son}}\), <b>çıkış matrisi (Unembedding)</b> \(W_U\) (GPT-2+'ta bağlı gömme matrisi \(E^\top\)) ile çarpılarak sözlükteki her token için ham puan (<b>logit</b>) üretir: \(z_v = h_{\text{son}} \cdot E_v\). Geometrik olarak katmanlar son token'ın vektörünü gömme uzayında adım adım döndürüp bir sonraki kelimenin vektörüne yaklaştırır.`,
         en: R`During training, every column computes a loss in parallel. At <b>inference</b>, all prompt tokens pass upward through the blocks, yet <b>only the LAST column's final vector</b> \(h_{\text{last}}\) multiplies the <b>Unembedding matrix</b> \(W_U\) (tied to \(E^\top\) in GPT-2+) to score every vocabulary token: \(z_v = h_{\text{last}} \cdot E_v\). Geometrically, each layer steers the last token's vector across embedding space toward the next word's landmark.`,
       },
       {

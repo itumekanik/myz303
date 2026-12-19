@@ -203,7 +203,7 @@ test("mlp: the hidden layer learns XOR in the browser", async ({ page, errors })
   const demo = page.locator("#ml-hidden");
   await demo.getByText("Gizli katmandaki gradyanı ölç", { exact: true }).click();
   const gradient = demo.locator("#ml-hidden-gradient");
-  await expect(gradient).toContainText("8 gizli etkinleşmenin");
+  await expect(gradient).toContainText("8 gizli aktivasyonun");
   const initial = await gradient.textContent();
   await demo.getByRole("button", { name: "▶ Eğit" }).click();
   await expect(demo.locator(".pc-msg")).toContainText("Çözüldü", { timeout: 20_000 });
@@ -326,7 +326,7 @@ test.describe("perceptron: the Practice tab", () => {
     await expect(q.locator(".px-feedback")).toContainText("Üç terimi toplayın"); // any wrong number: the hint
     await input.fill("0,2");
     await input.press("Enter");
-    await expect(q.locator(".px-feedback")).toContainText("Bias'ı unutmuş olabilirsiniz"); // a typical one: its own slip
+    await expect(q.locator(".px-feedback")).toContainText("Biası unutmuş olabilirsiniz"); // a typical one: its own slip
     await expect(q.locator(".px-feedback")).not.toContainText("Üç terimi toplayın");
     await input.fill("0,3");
     await input.press("Enter");

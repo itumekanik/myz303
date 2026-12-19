@@ -54,7 +54,7 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
         ),
         why(
           T({
-            tr: `${hds} başlık: her biri ${Number.isInteger(d / hds) ? d / hds : nf(d / hds, 1)} sayıyla bakar. Başlık sayısı parametre sayısını değiştirmez: başlıklar d sayıyı paylaşır. Bu bölümün modeli V = 6.775, d = 50: 355.625 sayı, %95'i kelime vektörleri.`,
+            tr: `${hds} kafa: her biri ${Number.isInteger(d / hds) ? d / hds : nf(d / hds, 1)} sayıyla bakar. Kafa sayısı parametre sayısını değiştirmez: kafalar d sayıyı paylaşır. Bu bölümün modeli V = 6.775, d = 50: 355.625 sayı, %95'i kelime vektörleri.`,
             en: `${hds} heads: each looks with ${Number.isInteger(d / hds) ? d / hds : nf(d / hds, 1)} numbers. The number of heads does not change the parameter count: the heads share the d numbers. This chapter's model has V = 6,775, d = 50: 355,625 numbers, 95% of them word vectors.`,
           }),
         ),
@@ -82,7 +82,7 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
         draw();
       },
     });
-    const hd = slider(T({ tr: "Başlık", en: "Heads" }), {
+    const hd = slider(T({ tr: "Kafa", en: "Heads" }), {
       min: 1,
       max: 10,
       step: 1,
@@ -115,7 +115,7 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
         ),
         why(
           T({
-            tr: "Satır toplamları 0: bütün skorlara aynı sayıyı eklemek ağırlıkları değiştirmez. β büyüdükçe bir ağırlık 1'e, öbürleri ve bütün türevler 0'a gider: softmax doyar, gradyan söner.",
+            tr: "Satır toplamları 0: bütün skorlara aynı sayıyı eklemek ağırlıkları değiştirmez. β büyüdükçe bir ağırlık 1'e, diğerleri ve bütün türevler 0'a gider: softmax doyar, gradyan söner.",
             en: "The rows add up to 0: adding the same number to every score does not change the weights. As β grows, one weight goes to 1, the others and all derivatives to 0: the softmax saturates and the gradient dies out.",
           }),
         ),
@@ -256,7 +256,7 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
         ),
         why(
           T({
-            tr: "Küçük bir model (d = 6, iki başlık, 9 kelime), bir cümle, bir boşluk. Sayısal türev: parametre ±10⁻⁶ oynatılıp kaybın farkı. Sayfanın motoru bu formülleri kullanır; PyTorch'un autograd'ıyla da adım adım aynı sayıları verir.",
+            tr: "Küçük bir model (d = 6, iki kafa, 9 kelime), bir cümle, bir boşluk. Sayısal türev: parametre ±10⁻⁶ oynatılıp kaybın farkı. Sayfanın motoru bu formülleri kullanır; PyTorch'un autograd'ıyla da adım adım aynı sayıları verir.",
             en: "A small model (d = 6, two heads, 9 words), one sentence, one blank. The numerical derivative: the parameter moved by ±10⁻⁶ and the difference of the loss. The page's engine uses these formulas; it gives the same numbers as PyTorch's autograd, step for step, too.",
           }),
         ),
@@ -365,7 +365,7 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
         eq(R`\underbrace{4\,n\,d^2}_{Q,\,K,\,V,\,O} + \underbrace{2\,n^2 d}_{QK^{\mathsf T},\ AV} = ${big(proj)} + ${big(pairs)}`),
         why(
           T({
-            tr: `n = ${n} kelime, d = ${d}: çarpma sayısı. ${pairs > proj ? "Çiftler baskın: cümle d'nin iki katından uzun." : "İzdüşümler baskın: cümle kısa."} İkisi n = 2d = ${2 * d} kelimede eşitlenir. Bellekte başlık başına n² = ${fmtNum(n * n, 0)} ağırlık durur.`,
+            tr: `n = ${n} kelime, d = ${d}: çarpma sayısı. ${pairs > proj ? "Çiftler baskın: cümle d'nin iki katından uzun." : "İzdüşümler baskın: cümle kısa."} İkisi n = 2d = ${2 * d} kelimede eşitlenir. Bellekte kafa başına n² = ${fmtNum(n * n, 0)} ağırlık durur.`,
             en: `n = ${n} words, d = ${d}: the number of multiplications. ${pairs > proj ? "The pairs dominate: the sentence is longer than twice d." : "The projections dominate: the sentence is short."} The two are equal at n = 2d = ${2 * d} words. The memory holds n² = ${fmtNum(n * n, 0)} weights per head.`,
           }),
         ),
@@ -433,7 +433,7 @@ const MATH = [
     blocks: [
       {
         p: {
-          tr: R`Bir cümle \(n\) kelime; her kelimenin vektörü \(d\) sayı. Kelime vektörleri ile konum kodlarının toplamı satır satır bir matris: \(X \in \mathbb{R}^{n \times d}\), \(x_i = e_{w_i} + P_i\). Öğrenilen dört matris \(W_Q, W_K, W_V, W_O \in \mathbb{R}^{d \times d}\); \(n_h\) başlık her biri \(d_h = d/n_h\) sütunla bakar. Bu bölümde \(d = 50\), \(n_h = 2\), \(d_h = 25\), sözlük \(V = 6775\) kelime, \(n \le 32\).`,
+          tr: R`Bir cümle \(n\) kelime; her kelimenin vektörü \(d\) sayı. Kelime vektörleri ile konum kodlarının toplamı satır satır bir matris: \(X \in \mathbb{R}^{n \times d}\), \(x_i = e_{w_i} + P_i\). Öğrenilen dört matris \(W_Q, W_K, W_V, W_O \in \mathbb{R}^{d \times d}\); \(n_h\) kafa her biri \(d_h = d/n_h\) sütunla bakar. Bu bölümde \(d = 50\), \(n_h = 2\), \(d_h = 25\), sözlük \(V = 6775\) kelime, \(n \le 32\).`,
           en: R`A sentence has \(n\) words; every word's vector has \(d\) numbers. The word vectors plus the position codes, row by row, form a matrix: \(X \in \mathbb{R}^{n \times d}\), \(x_i = e_{w_i} + P_i\). Four learned matrices \(W_Q, W_K, W_V, W_O \in \mathbb{R}^{d \times d}\); \(n_h\) heads look with \(d_h = d/n_h\) columns each. In this chapter \(d = 50\), \(n_h = 2\), \(d_h = 25\), a vocabulary of \(V = 6775\) words, \(n \le 32\).`,
         },
       },
@@ -448,13 +448,13 @@ const MATH = [
             {
               tex: R`s^{(m)}_{ij} = \frac{q^{(m)}_i \cdot k^{(m)}_j}{\sqrt{d_h}}, \qquad a^{(m)}_{ij} = \frac{e^{s^{(m)}_{ij}}}{\sum_{j'} e^{s^{(m)}_{ij'}}}`,
               why: {
-                tr: "m. başlık q, k'nin kendi \\(d_h\\) sayısını kullanır; her satırın ağırlıkları toplamı 1.",
+                tr: "m. kafa q, k'nin kendi \\(d_h\\) sayısını kullanır; her satırın ağırlıkları toplamı 1.",
                 en: "Head m uses its own \\(d_h\\) numbers of q and k; every row's weights add up to 1.",
               },
             },
             {
               tex: R`c_i = \Big[\sum_j a^{(0)}_{ij} v^{(0)}_j\ ;\ \sum_j a^{(1)}_{ij} v^{(1)}_j\Big] \in \mathbb{R}^{d}`,
-              why: { tr: "Başlıkların topladıkları yan yana.", en: "What the heads gathered, side by side." },
+              why: { tr: "Kafaların topladıkları yan yana.", en: "What the heads gathered, side by side." },
             },
             {
               tex: R`h_i = x_i + c_i W_O`,
@@ -499,7 +499,7 @@ const MATH = [
       },
       {
         p: {
-          tr: R`İki uç: \(\beta \to \infty\)'da softmax en büyük skora 1, öbürlerine 0 verir (sert sözlük, argmax); \(\beta = 0\)'da hepsi \(1/n\) (düz ortalama). Bütün skorlara aynı sayıyı eklemek ağırlıkları değiştirmez: hesapta önce en büyük skor çıkarılır, böylece \(e^{s}\) taşmaz.`,
+          tr: R`İki uç: \(\beta \to \infty\)'da softmax en büyük skora 1, diğerlerine 0 verir (sert sözlük, argmax); \(\beta = 0\)'da hepsi \(1/n\) (düz ortalama). Bütün skorlara aynı sayıyı eklemek ağırlıkları değiştirmez: hesapta önce en büyük skor çıkarılır, böylece \(e^{s}\) taşmaz.`,
           en: R`Two limits: as \(\beta \to \infty\) softmax gives the largest score 1 and the others 0 (a hard dictionary, argmax); at \(\beta = 0\) all get \(1/n\) (the plain average). Adding the same number to every score does not change the weights: in practice the largest score is subtracted first, so that \(e^{s}\) does not overflow.`,
         },
       },
@@ -560,7 +560,7 @@ const MATH = [
     blocks: [
       {
         eq: {
-          tr: R`L = \frac{1}{N}\sum_{\text{boşluklar}} -\log p_{i}(w_i), \qquad p_i(u) = \frac{e^{z_{iu}}}{\sum_{u'} e^{z_{iu'}}}, \qquad z_{iu} = h_i \cdot e_u + b_u`,
+          tr: R`L = \frac{1}{N}\sum_{\text{boşluklar}} -\ln p_{i}(w_i), \qquad p_i(u) = \frac{e^{z_{iu}}}{\sum_{u'} e^{z_{iu'}}}, \qquad z_{iu} = h_i \cdot e_u + b_u`,
           en: R`L = \frac{1}{N}\sum_{\text{blanks}} -\log p_{i}(w_i), \qquad p_i(u) = \frac{e^{z_{iu}}}{\sum_{u'} e^{z_{iu'}}}, \qquad z_{iu} = h_i \cdot e_u + b_u`,
         },
       },
@@ -591,7 +591,7 @@ const MATH = [
             },
             {
               tex: R`\frac{\partial L}{\partial a_{ij}} = \frac{\partial L}{\partial c_i} \cdot v_j, \qquad \frac{\partial L}{\partial v_j} \mathrel{+}= a_{ij} \frac{\partial L}{\partial c_i}`,
-              why: { tr: "c, değerlerin ağırlıklı toplamı (başlık başına).", en: "c is the weighted sum of the values (per head)." },
+              why: { tr: "c, değerlerin ağırlıklı toplamı (kafa başına).", en: "c is the weighted sum of the values (per head)." },
             },
             {
               tex: R`\frac{\partial L}{\partial s_{ij}} = a_{ij}\Big(\frac{\partial L}{\partial a_{ij}} - \sum_{j'} a_{ij'} \frac{\partial L}{\partial a_{ij'}}\Big)`,
@@ -609,7 +609,7 @@ const MATH = [
       },
       {
         p: {
-          tr: R`Yalnızca boşlukların satırları kayba ulaşır: sorgu, ağırlık ve çıktı yalnızca o satırlar için gerekir; anahtar ve değer her kelime için. Motor eğitimde bu yüzden yalnızca boşlukların satırlarını hesaplar. Adam iki adımla çalışır: kelime vektörleri ve sapmalar 0,001, dikkat 0,003.`,
+          tr: R`Yalnızca boşlukların satırları kayba ulaşır: sorgu, ağırlık ve çıktı yalnızca o satırlar için gerekir; anahtar ve değer her kelime için. Motor eğitimde bu yüzden yalnızca boşlukların satırlarını hesaplar. Adam iki öğrenme oranıyla çalışır: kelime vektörleri ve biaslar 0,001, dikkat 0,003.`,
           en: R`Only the rows of the blanks reach the loss: the query, the weights and the output are needed for those rows only; the keys and values for every word. That is why the engine computes only the blanks' rows in training. Adam runs with two steps: word vectors and biases 0.001, the attention 0.003.`,
         },
       },
@@ -705,7 +705,7 @@ const MATH = [
     blocks: [
       {
         p: {
-          tr: R`Bir katmanın çarpma sayısı iki kısımdan oluşur. İzdüşümler (\(Q, K, V\) ve \(W_O\)) kelime başına \(4d^2\): toplam \(4nd^2\), cümle uzunluğuyla doğrusal. Skorlar \(QK^{\mathsf T}\) ve ağırlıklı toplam \(AV\) her kelime çifti için \(d\): toplam \(2n^2 d\), uzunluğun karesiyle. Bellekte başlık başına \(n^2\) ağırlık durur.`,
+          tr: R`Bir katmanın çarpma sayısı iki kısımdan oluşur. İzdüşümler (\(Q, K, V\) ve \(W_O\)) kelime başına \(4d^2\): toplam \(4nd^2\), cümle uzunluğuyla doğrusal. Skorlar \(QK^{\mathsf T}\) ve ağırlıklı toplam \(AV\) her kelime çifti için \(d\): toplam \(2n^2 d\), uzunluğun karesiyle. Bellekte kafa başına \(n^2\) ağırlık durur.`,
           en: R`The multiplications of a layer come in two parts. The projections (\(Q, K, V\) and \(W_O\)) cost \(4d^2\) per word: \(4nd^2\) in all, linear in the sentence length. The scores \(QK^{\mathsf T}\) and the weighted sum \(AV\) cost \(d\) per pair of words: \(2n^2 d\) in all, with the square of the length. The memory holds \(n^2\) weights per head.`,
         },
       },

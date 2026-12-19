@@ -147,7 +147,7 @@ export function trainOnlyCard(): HTMLElement {
           h("p", {
             class: "sub",
             text: T({
-              tr: `Test cümlelerindeki ${int(file.testWords)} kelimenin ${int(file.testUnknown)} tanesi modelde [UNK] olarak temsil ediliyor. Ölçümde her cümledeki bilinen kelimelerin yaklaşık %15’i gizlendi. Tablo sayfaya gelen 8 bitlik modellerle ölçüldü; Python'un kendi çıktısı biraz farklı olabilir. Yukarıdaki arşiv koşusunda başka bir sözlük ve boşluk kümesi kullanıldı.`,
+              tr: `Test cümlelerindeki ${int(file.testWords)} kelimenin ${int(file.testUnknown)} tanesi modelde [UNK] olarak temsil ediliyor. Ölçümde her cümledeki bilinen kelimelerin yaklaşık %15’i gizlendi. Tablo sayfaya gelen 8 bitlik modellerle ölçüldü; Python'un kendi çıktısı biraz farklı olabilir. Yukarıdaki arşiv eğitiminde başka bir sözlük ve boşluk kümesi kullanıldı.`,
               en: `Of ${int(file.testWords)} test words, ${int(file.testUnknown)} are represented as [UNK]. Evaluation masks about 15% of the known words in each sentence. The table was measured with the 8-bit models sent to the page; Python's own output can differ slightly. The archived runs above used a separate vocabulary and set of blanks.`,
             }),
           }),
@@ -172,7 +172,7 @@ export function trainOnlyCard(): HTMLElement {
         body.replaceChildren(
           h("p", {
             role: "status",
-            text: T({ tr: "Eğitim-belgesi koşusunun dosyası yüklenemedi.", en: "The train-only run file could not be loaded." }),
+            text: T({ tr: "Eğitim-belgesi deneyinin dosyası yüklenemedi.", en: "The train-only run file could not be loaded." }),
           }),
           retry,
         );

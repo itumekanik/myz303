@@ -5,7 +5,7 @@ export const chatQuestions: ChoiceQuestion[] = [
     id: "g-sft-scope",
     kind: "choice",
     q: {
-      tr: "Sohbet ince ayarında üç hedef var. A sorudaki bir sözcük, B cevabın ilk token’ı, C dolgu. Doğrudan hangi hedeften kayıp alınır?",
+      tr: "Sohbet ince ayarında üç hedef var. A sorudaki bir kelime, B cevabın ilk token’ı, C dolgu. Doğrudan hangi hedeften kayıp alınır?",
       en: "Three targets in chat tuning are A, a question word, B, the first answer token, and C, padding. Which directly contributes to the loss?",
     },
     options: [

@@ -144,7 +144,7 @@ const CODE = [
             {
               at: "VAL_SHARE = 0.2",
               text: {
-                tr: "Referans koşuda her şehrin karelerinin yaklaşık beşte biri doğrulamaya ayrılır. Şehirlerin tümü eğitimde de görülür.",
+                tr: "Referans eğitimde her şehrin karelerinin yaklaşık beşte biri doğrulamaya ayrılır. Şehirlerin tümü eğitimde de görülür.",
                 en: "The reference run reserves about a fifth of each city's tiles for validation. All cities also appear in training.",
               },
             },
@@ -366,7 +366,7 @@ const CODE = [
       },
       {
         p: {
-          tr: R`Veri hazırlama betiği oluşturulan <code>data/yolo/seg</code> ve <code>data/yolo/sem</code> dizinlerini her çalıştırmada yeniden kurar. Koşuyu tekrar etmek için kare listesini, OpenStreetMap önbelleğini ve eğitim ayarlarını birlikte saklayın.`,
+          tr: R`Veri hazırlama betiği oluşturulan <code>data/yolo/seg</code> ve <code>data/yolo/sem</code> dizinlerini her çalıştırmada yeniden kurar. Eğitimi tekrar etmek için kare listesini, OpenStreetMap önbelleğini ve eğitim ayarlarını birlikte saklayın.`,
           en: R`Each run of the preparation script rebuilds the generated <code>data/yolo/seg</code> and <code>data/yolo/sem</code> folders. Keep the tile list, OpenStreetMap cache and training settings together to reproduce a run.`,
         },
       },
@@ -542,7 +542,7 @@ const CODE = [
     blocks: [
       {
         p: {
-          tr: "Ölçüm çıktısının başında ağırlık dosyasının yolunu kontrol edin. Sıfırdan eğitim koşusu için <code>val seg --scratch</code> kullanın. Aynı seçenek <code>curves</code>, <code>predict</code> ve <code>export</code> için de geçerlidir. Bu sekmedeki kayıtlı çıktılar, betik bu satırı yazmaya başlamadan önce alındı.",
+          tr: "Ölçüm çıktısının başında ağırlık dosyasının yolunu kontrol edin. Sıfırdan eğitim deneyi için <code>val seg --scratch</code> kullanın. Aynı seçenek <code>curves</code>, <code>predict</code> ve <code>export</code> için de geçerlidir. Bu sekmedeki kayıtlı çıktılar, betik bu satırı yazmaya başlamadan önce alındı.",
           en: "Check the weights path printed before the metrics. Use <code>val seg --scratch</code> for the run trained from scratch. The same flag works for <code>curves</code>, <code>predict</code> and <code>export</code>. The recorded outputs on this tab were taken before the script printed that line.",
         },
       },

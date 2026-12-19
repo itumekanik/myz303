@@ -55,7 +55,7 @@ export const PRACTICE: PracticeSection[] = [
           {
             value: 0.2,
             why: {
-              tr: R`Bias'ı unutmuş olabilirsiniz: \(z\)'ye \(b = 0{,}1\) de eklenir.`,
+              tr: R`Biası unutmuş olabilirsiniz: \(z\)'ye \(b = 0{,}1\) de eklenir.`,
               en: R`You may have left out the bias: \(b = 0.1\) is added to \(z\) too.`,
             },
           },
@@ -252,7 +252,7 @@ export const PRACTICE: PracticeSection[] = [
             },
           },
           {
-            text: { tr: "Sınır orijinin öbür yanına geçer", en: "The boundary moves across the origin" },
+            text: { tr: "Sınır orijinin diğer yanına geçer", en: "The boundary moves across the origin" },
             why: {
               tr: R`\(-z = 0\) ile \(z = 0\) aynı noktaları verir, yani doğru yerinden oynamaz.`,
               en: R`\(-z = 0\) and \(z = 0\) describe the same points, so the line does not move.`,
@@ -261,7 +261,7 @@ export const PRACTICE: PracticeSection[] = [
         ],
         answer: 1,
         explain: {
-          tr: R`Yeni çıktı için \(z' = -z\) olur. \(z' = 0\) ile \(z = 0\) aynı doğrudur, ama pozitif taraf artık öbür yandır.`,
+          tr: R`Yeni çıktı için \(z' = -z\) olur. \(z' = 0\) ile \(z = 0\) aynı doğrudur, ama pozitif taraf artık diğer yandır.`,
           en: R`The new value is \(z' = -z\). \(z' = 0\) and \(z = 0\) are the same line, but the positive side is now the other one.`,
         },
       },
@@ -546,7 +546,7 @@ export const PRACTICE: PracticeSection[] = [
           },
           {
             text: {
-              tr: R`Dört örnek, iki ağırlığı ve bir bias'ı belirlemeye yetmiyor; daha çok örnek gerekiyor`,
+              tr: R`Dört örnek, iki ağırlığı ve bir biası belirlemeye yetmiyor; daha çok örnek gerekiyor`,
               en: R`Four examples are not enough to pin down two weights and a bias; it needs more examples`,
             },
             why: {
@@ -605,7 +605,7 @@ export const PRACTICE: PracticeSection[] = [
         },
         tryIt: { tab: "theory", section: "p-xor" },
         explain: {
-          tr: R`Sorun adım boyunda değil, modelde: XOR'u ayıran bir doğru olmadığı için hiçbir \(\eta\) hatasız bir epoch'a ulaşamaz. Ağırlıklar sonsuza kadar döner durur.`,
+          tr: R`Sorun öğrenme oranında değil, modelde: XOR'u ayıran bir doğru olmadığı için hiçbir \(\eta\) hatasız bir epoch'a ulaşamaz. Ağırlıklar sonsuza kadar döner durur.`,
           en: R`The problem is the model, not the step size: since no line separates XOR, no \(\eta\) can reach an epoch without mistakes. The weights keep cycling forever.`,
         },
       },
@@ -613,7 +613,7 @@ export const PRACTICE: PracticeSection[] = [
         id: "x-feature",
         kind: "predict",
         q: {
-          tr: R`Girdilere üçüncü bir özellik ekliyoruz: \(x_3 = x_1 x_2\). Tek perceptron artık XOR'u öğrenir mi?`,
+          tr: R`Girdilere üçüncü bir öznitelik ekliyoruz: \(x_3 = x_1 x_2\). Tek perceptron artık XOR'u öğrenir mi?`,
           en: R`We add a third feature to the inputs: \(x_3 = x_1 x_2\). Can a single perceptron learn XOR now?`,
         },
         options: [
@@ -637,7 +637,7 @@ export const PRACTICE: PracticeSection[] = [
         },
         tryIt: { tab: "code", section: "pc-exercises" },
         explain: {
-          tr: R`Üç boyutta \((1, 1, 1)\) köşesi diğerlerinden ayrılır ve dört nokta bir düzlemle ayrılabilir hâle gelir. Burada doğru özelliği biz seçtik; MLP'nin gizli katmanı böyle özellikleri kendisi öğrenir.`,
+          tr: R`Üç boyutta \((1, 1, 1)\) köşesi diğerlerinden ayrılır ve dört nokta bir düzlemle ayrılabilir hâle gelir. Burada doğru özniteliği biz seçtik; MLP'nin gizli katmanı böyle öznitelikleri kendisi öğrenir.`,
           en: R`In three dimensions the corner \((1, 1, 1)\) lifts away from the others, and a plane can separate the four points. Here we chose the right feature by hand; the hidden layer of an MLP learns such features by itself.`,
         },
       },
@@ -785,7 +785,7 @@ export const PRACTICE: PracticeSection[] = [
           {
             text: { tr: "Hiçbiri: noktalar hâlâ tek doğruyla ayrılamaz", en: "None: the points still cannot be separated by one line" },
             why: {
-              tr: R`Gizli katman XOR'un 1 dediği iki girdiyi \((1, 1)\) noktasında topladı. Bu noktayı öbür ikisinden tek bir doğru ayırır.`,
+              tr: R`Gizli katman XOR'un 1 dediği iki girdiyi \((1, 1)\) noktasında topladı. Bu noktayı diğer ikisinden tek bir doğru ayırır.`,
               en: R`The hidden layer gathered the two inputs where XOR says 1 at the point \((1, 1)\). One line separates that point from the other two.`,
             },
           },

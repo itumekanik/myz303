@@ -181,7 +181,7 @@ export function limitDemo(): HTMLElement {
             h("p", {
               class: "sub",
               text: T({
-                tr: `Öbür kelimelerin ortalamasına en yakın: ${nearest(l, avg, 6).join(", ")}`,
+                tr: `Diğer kelimelerin ortalamasına en yakın: ${nearest(l, avg, 6).join(", ")}`,
                 en: `Nearest the average of the other words: ${nearest(l, avg, 6).join(", ")}`,
               }),
             }),
@@ -644,9 +644,9 @@ export function selfDemo(): HTMLElement {
     },
   );
   const heads = seg(
-    [0, 1].map((i) => [i, T({ tr: `${i}. başlık`, en: `head ${i}` })] as [number, string]),
+    [0, 1].map((i) => [i, T({ tr: `${i}. kafa`, en: `head ${i}` })] as [number, string]),
     k.head,
-    T({ tr: "Başlık", en: "Head" }),
+    T({ tr: "Kafa", en: "Head" }),
     (v) => {
       k.head = v;
       paint();
@@ -667,7 +667,7 @@ export function selfDemo(): HTMLElement {
       const [i, j] = best;
       const a = (x: number, y: number) => pc(p.A[(k.head * L + x) * L + y]);
       body.replaceChildren(
-        weightMatrix(ws, p.A, k.head, L, T({ tr: `${k.head}. başlığın dikkat matrisi`, en: `The attention matrix of head ${k.head}` })),
+        weightMatrix(ws, p.A, k.head, L, T({ tr: `${k.head}. kafanın dikkat matrisi`, en: `The attention matrix of head ${k.head}` })),
         h("p", {
           class: "rq-readout",
           text: T({
@@ -678,7 +678,7 @@ export function selfDemo(): HTMLElement {
         h("p", {
           class: "sub rq-caption",
           text: T({
-            tr: `X: ${L} × 50 (kelime vektörü + konum kodu). Q, K, V: ${L} × 50, iki başlığa 25'er sayı. Bu cümlede ${L} × ${L} = ${L * L} ağırlık, başlık başına.`,
+            tr: `X: ${L} × 50 (kelime vektörü + konum kodu). Q, K, V: ${L} × 50, iki kafaya 25'er sayı. Bu cümlede ${L} × ${L} = ${L * L} ağırlık, kafa başına.`,
             en: `X: ${L} × 50 (word vector + position code). Q, K, V: ${L} × 50, 25 numbers for each of the two heads. In this sentence ${L} × ${L} = ${L * L} weights, per head.`,
           }),
         }),
@@ -881,9 +881,9 @@ export function headsDemo(): HTMLElement {
   const body = h("div", { class: "eb-rows" });
   const cost = readout();
   const heads = seg(
-    [0, 1].map((i) => [i, T({ tr: `${i}. başlık`, en: `head ${i}` })] as [number, string]),
+    [0, 1].map((i) => [i, T({ tr: `${i}. kafa`, en: `head ${i}` })] as [number, string]),
     k.head,
-    T({ tr: "Başlık", en: "Head" }),
+    T({ tr: "Kafa", en: "Head" }),
     (v) => {
       k.head = v;
       paint();
@@ -903,7 +903,7 @@ export function headsDemo(): HTMLElement {
   const paintCost = () => {
     const n = k.length;
     cost.textContent = T({
-      tr: `${int(n)} kelime: başlık başına ${int(n * n)} ağırlık; skorlar için ${int(n * n * 25)} çarpma (d_h = 25). Uzunluk iki katına çıkınca iş dört katına çıkar.`,
+      tr: `${int(n)} kelime: kafa başına ${int(n * n)} ağırlık; skorlar için ${int(n * n * 25)} çarpma (d_h = 25). Uzunluk iki katına çıkınca iş dört katına çıkar.`,
       en: `${int(n)} words: ${int(n * n)} weights per head; ${int(n * n * 25)} multiplications for the scores (d_h = 25). Twice the length, four times the work.`,
     });
   };
@@ -922,12 +922,12 @@ export function headsDemo(): HTMLElement {
           weights: row,
           selected: e.hide,
           hidden: e.hide,
-          label: T({ tr: `${k.head}. başlığın ağırlıkları`, en: `The weights of head ${k.head}` }),
+          label: T({ tr: `${k.head}. kafanın ağırlıkları`, en: `The weights of head ${k.head}` }),
         }),
         h("p", {
           class: "sub rq-caption",
           text: T({
-            tr: `Bütün test cümlelerinde bu başlık kendisine %${pc(dist[reach])}, bir önceki ve sonraki kelimeye %${pc(dist[reach - 1])} ve %${pc(dist[reach + 1])}, 6 kelimeden uzaklara %${pc(dist[dist.length - 1])} verir.`,
+            tr: `Bütün test cümlelerinde bu kafa kendisine %${pc(dist[reach])}, bir önceki ve sonraki kelimeye %${pc(dist[reach - 1])} ve %${pc(dist[reach + 1])}, 6 kelimeden uzaklara %${pc(dist[dist.length - 1])} verir.`,
             en: `Over all test sentences this head gives itself ${pc(dist[reach])}%, the word before and after ${pc(dist[reach - 1])}% and ${pc(dist[reach + 1])}%, words more than 6 away ${pc(dist[dist.length - 1])}%.`,
           }),
         }),
@@ -935,5 +935,5 @@ export function headsDemo(): HTMLElement {
     });
   paint();
   paintCost();
-  return demo(head(T({ tr: "İki başlık, iki bakış", en: "Two heads, two ways of looking" })), heads, body, length, cost);
+  return demo(head(T({ tr: "İki kafa, iki bakış", en: "Two heads, two ways of looking" })), heads, body, length, cost);
 }

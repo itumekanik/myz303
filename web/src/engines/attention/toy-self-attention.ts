@@ -47,24 +47,24 @@ export const TOY_ATTN_MAX = 3;
 export const TOY_ATTN_PRESETS: readonly ToyAttnPreset[] = [
   {
     id: "concrete",
-    label: { tr: "Betonarme: basınç beton kolon çekme taşır", en: "Concrete: stress concrete column tension bears" },
+    label: { tr: "Betonarme: basınç beton kolonda çekmeyi dengeler", en: "Concrete: stress in concrete column balances tension" },
     words: [
       { tr: "basınç", en: "stress", vec: [0.3, 0.4] },
       { tr: "beton", en: "concrete", vec: [1.2, 0.2] },
-      { tr: "kolon", en: "column", vec: [1.0, 0.3] },
-      { tr: "çekme", en: "tension", vec: [0.8, -0.3] },
-      { tr: "taşır", en: "bears", vec: [-0.2, -0.4] },
+      { tr: "kolonda", en: "column", vec: [1.0, 0.3] },
+      { tr: "çekmeyi", en: "tension", vec: [0.8, -0.3] },
+      { tr: "dengeler", en: "balances", vec: [-0.2, -0.4] },
     ],
   },
   {
     id: "hydraulics",
-    label: { tr: "Hidrolik: basınç su boru debi akar", en: "Hydraulics: pressure water pipe flow runs" },
+    label: { tr: "Hidrolik: basınç su borusunda debiyi artırır", en: "Hydraulics: pressure in water pipe raises flow" },
     words: [
       { tr: "basınç", en: "pressure", vec: [0.3, 0.4] },
       { tr: "su", en: "water", vec: [-0.2, 1.2] },
-      { tr: "boru", en: "pipe", vec: [-0.1, 1.0] },
-      { tr: "debi", en: "flow", vec: [-0.3, 0.8] },
-      { tr: "akar", en: "runs", vec: [-0.4, -0.2] },
+      { tr: "borusunda", en: "pipe", vec: [-0.1, 1.0] },
+      { tr: "debiyi", en: "flow", vec: [-0.3, 0.8] },
+      { tr: "artırır", en: "raises", vec: [-0.4, -0.2] },
     ],
   },
 ];

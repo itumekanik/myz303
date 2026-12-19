@@ -163,7 +163,7 @@ export function sourceContrastLab(): HTMLElement {
     h("p", {
       class: "sub",
       text: T({
-        tr: `GPT her koşulda tek cümle okur. Soru, ağırlıklar ve ${int(POINTER_REPLY_TOKENS)} tokenlık cevap bütçesi aynıdır.`,
+        tr: `GPT her koşulda tek cümle okur. Soru, ağırlıklar ve ${int(POINTER_REPLY_TOKENS)} token'lık cevap bütçesi aynıdır.`,
         en: `GPT reads one sentence per run. The question, weights and ${int(POINTER_REPLY_TOKENS)}-token reply budget stay fixed.`,
       }),
     }),
@@ -182,7 +182,7 @@ export function sourceContrastLab(): HTMLElement {
     h("p", {
       class: "sub",
       text: T({
-        tr: "A ve B arasında geçiş yapıp değişen kelimeye bakın. Soru, taslak ve cümle kimliği sabit. Rozet taslağı kayıtlı bir GPT koşusundan geliyor. Diğer örnekler bu alıştırma için hazırlandı.",
+        tr: "A ve B arasında geçiş yapıp değişen kelimeye bakın. Soru, taslak ve cümle kimliği sabit. Rozet taslağı kayıtlı bir GPT çalıştırmasından geliyor. Diğer örnekler bu alıştırma için hazırlandı.",
         en: "Switch between A and B and watch the highlighted word. The question, draft and source ID stay fixed. The badge draft comes from a recorded GPT run. The other examples were prepared for this exercise.",
       }),
     }),

@@ -36,7 +36,7 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
         ),
         why(
           T({
-            tr: `T = ${n} tokenda BERT tam ${extra} ek sağ-bağlam hücresini açık tutar (uzun dizilerde GPT'nin neredeyse 2 katı görünür dikkat hücresi).`,
+            tr: `T = ${n} token'da BERT tam ${extra} ek sağ-bağlam hücresini açık tutar (uzun dizilerde GPT'nin neredeyse 2 katı görünür dikkat hücresi).`,
             en: `At T = ${n} tokens, BERT opens ${extra} additional right-context cells (nearly 2× as many visible attention links as GPT on long sequences).`,
           }),
         ),

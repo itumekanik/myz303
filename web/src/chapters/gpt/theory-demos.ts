@@ -236,7 +236,7 @@ const LOOP_PHASES: PhaseSpec[] = [
       en: "∂L/∂z_target = p − 1 = −0.82 (pull UP!),  ∂L/∂z_wrong = +p (push DOWN!)",
     },
     body: {
-      tr: "Çapraz entropinin mucizevi sade türevi: doğru token'ın logitine negatif gradyan (−0,82 → güncellemede YUKARI), yanlış her token'a pozitif gradyan (+p → güncellemede AŞAĞI) gider. Bu sinyal artık otoyolundan hızla ilk bloklara kadar akar.",
+      tr: "Çapraz entropinin son derece yalın türevi: doğru token'ın logitine negatif gradyan (−0,82 → güncellemede YUKARI), yanlış her token'a pozitif gradyan (+p → güncellemede AŞAĞI) gider. Bu sinyal artık otoyolundan hızla ilk bloklara kadar akar.",
       en: "Cross-entropy's clean gradient: the true token gets negative gradient (−0.82 → pushed UP), every wrong token gets positive gradient (+p → pushed DOWN). This error signal flows back through the residual highway to every layer.",
     },
     bars: [
@@ -509,7 +509,7 @@ const LIFE_DATA: Record<
       en: "What is the characteristic compressive strength of C30 concrete? Where is C35 used? Chapter 2: Concrete grades and water-cement ratio…",
     },
     verdict: {
-      tr: "Ham GPT soruyu cevaplamak yerine bir sınav kağıdını veya ders kitabını sürdürüyormuş gibi devam eder.",
+      tr: "Temel GPT soruyu cevaplamak yerine bir sınav kağıdını veya ders kitabını sürdürüyormuş gibi devam eder.",
       en: "Base GPT continues the text as if completing a worksheet or textbook instead of answering you.",
     },
   },
@@ -610,7 +610,7 @@ export function lifecycleDemo(): HTMLElement {
   host.append(
     h("div", {
       class: "rq-demo-head",
-      text: T({ tr: "Ham GPT'den güvenilir asistana: 3 eğitim evresi", en: "From base GPT to reliable assistant: 3 training stages" }),
+      text: T({ tr: "Temel GPT'den güvenilir asistana: 3 eğitim evresi", en: "From base GPT to reliable assistant: 3 training stages" }),
     }),
     chooser,
     body,
@@ -667,7 +667,7 @@ export function kvCacheDemo(): HTMLElement {
               en: `KV-Cache ON: generating ${n} tokens computes QKV only ${cacheOps} times; ${naiveOps - cacheOps} past K/V projections are reused (${savedPct}% saved).`,
             })
           : T({
-              tr: `KV-Cache KAPALI: Her yeni tokenda tüm geçmiş baştan geçirildi — toplam 1 + 2 + … + ${n} = ${naiveOps} token geçişi (O(T²)).`,
+              tr: `KV-Cache KAPALI: Her yeni token'da tüm geçmiş baştan geçirildi — toplam 1 + 2 + … + ${n} = ${naiveOps} token geçişi (O(T²)).`,
               en: `KV-Cache OFF: every new token recomputes the entire prefix — 1 + 2 + … + ${n} = ${naiveOps} token passes (O(T²)).`,
             }),
       }),

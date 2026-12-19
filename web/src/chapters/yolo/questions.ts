@@ -1102,7 +1102,7 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
           id: "o-real-recall",
           kind: "number",
           q: {
-            tr: 'Aynı matriste "bina" sütunu: 1463 (bina dendi), 2 (saha dendi), 864 (arka plan: bulunamadı). Binaların duyarlılığı kaçtır?',
+            tr: 'Aynı matriste "bina" sütunu: 1463 (bina tahmin edildi), 2 (saha tahmin edildi), 864 (arka plan: bulunamadı). Binaların duyarlılığı kaçtır?',
             en: 'In the same matrix the "building" column is: 1463 (called building), 2 (called field), 864 (background: not found). What is the buildings\' recall?',
           },
           label: { tr: R`\(R =\)`, en: R`\(R =\)` },
@@ -1340,7 +1340,7 @@ export function buildPractice(lab: () => Promise<YoloLab>): PracticeSection[] {
             },
           ],
           explain: {
-            tr: R`8 farenin 7'si bulundu: \(R = 7/8 = 0{,}875\). Bir fareye "kedi" dendi.`,
+            tr: R`8 farenin 7'si bulundu: \(R = 7/8 = 0{,}875\). Bir fare "kedi" olarak tahmin edildi.`,
             en: R`7 of the 8 mice were found: \(R = 7/8 = 0.875\). One mouse was called a cat.`,
           },
         },

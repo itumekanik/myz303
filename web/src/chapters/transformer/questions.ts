@@ -103,7 +103,7 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           id: "g-params",
           kind: "number",
           q: {
-            tr: R`Bir blokta kaç parametre var? Boyut \(d = 128\), ileri beslemeli ağ 512 nöron. Dikkatin Q, K, V matrisi (\(d \to 3d\)) ve çıkış matrisi (\(d \to d\)), ağın iki katmanı; hepsinin sapması var. İki normalizasyonun her birinde \(2d\) sayı (kazanç ve kayma).`,
+            tr: R`Bir blokta kaç parametre var? Boyut \(d = 128\), ileri beslemeli ağ 512 nöron. Dikkatin Q, K, V matrisi (\(d \to 3d\)) ve çıkış matrisi (\(d \to d\)), ağın iki katmanı; hepsinin biası var. İki normalizasyonun her birinde \(2d\) sayı (kazanç ve kayma).`,
             en: R`How many parameters does a block have? Dimension \(d = 128\), a feed-forward network of 512 neurons. Attention's Q, K, V matrix (\(d \to 3d\)) and output matrix (\(d \to d\)), the network's two layers; all with biases. Each of the two normalisations has \(2d\) numbers (gain and shift).`,
           },
           label: { tr: R`parametre \(=\)`, en: R`parameters \(=\)` },
@@ -112,21 +112,21 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           decimals: 0,
           compute: () => blockParams(128, 512),
           hint: {
-            tr: R`Matrisler \(d \cdot 3d + d \cdot d + d \cdot 512 + 512 \cdot d\); sapmalar ve normalizasyonlar ayrıca.`,
+            tr: R`Matrisler \(d \cdot 3d + d \cdot d + d \cdot 512 + 512 \cdot d\); biaslar ve normalizasyonlar ayrıca.`,
             en: R`The matrices \(d \cdot 3d + d \cdot d + d \cdot 512 + 512 \cdot d\); the biases and normalisations come on top.`,
           },
           mistakes: [
             {
               value: 196608,
               why: {
-                tr: "Yalnızca matrisler: sapmaları (3d + d + 512 + d) ve normalizasyonların 4d sayısını ekleyin.",
+                tr: "Yalnızca matrisler: biasları (3d + d + 512 + d) ve normalizasyonların 4d sayısını ekleyin.",
                 en: "Only the matrices: add the biases (3d + d + 512 + d) and the normalisations' 4d numbers.",
               },
             },
             {
               value: 197760,
               why: {
-                tr: "Sapmalar tamam; iki normalizasyonun kazanç ve kaymasını (4 × 128 = 512) unuttunuz.",
+                tr: "Biaslar tamam; iki normalizasyonun kazanç ve kaymasını (4 × 128 = 512) unuttunuz.",
                 en: "The biases are right; you forgot the two normalisations' gains and shifts (4 × 128 = 512).",
               },
             },
@@ -177,7 +177,7 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           ],
           answer: 2,
           explain: {
-            tr: "Artık bağlantıyla alt katman vektöre ekler: girdi kaybolmaz ve türev toplamadan doğrudan geri akar. Onsuz başta rastgele olan dört dönüşüm üst üste biner. 2017 düzeni (normalizasyon sonra) de aynı adım boyuyla öğrenemedi (2,99); yavaş bir ayarla öğrendi (1,75).",
+            tr: "Artık bağlantıyla alt katman vektöre ekler: girdi kaybolmaz ve türev toplamadan doğrudan geri akar. Onsuz başta rastgele olan dört dönüşüm üst üste biner. 2017 düzeni (normalizasyon sonra) de aynı öğrenme oranıyla öğrenemedi (2,99); yavaş bir ayarla öğrendi (1,75).",
             en: "With a residual connection a sub-layer adds to the vector: the input is not lost and the gradient flows straight back through the sum. Without it four transformations, random at first, pile up. The 2017 layout (normalisation after) did not learn at the same step size either (2.99); with a slow schedule it did (1.75).",
           },
         },
@@ -744,9 +744,9 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
     },
     {
       id: "gx-layers",
-      title: { tr: "Bloklar ve başlıklar", en: "Blocks and heads" },
+      title: { tr: "Bloklar ve kafalar", en: "Blocks and heads" },
       intro: {
-        tr: "Logit lens her bloktan sonra modelin tahminini okur; başlıkların ortalamaları ne yaptıklarını söyler.",
+        tr: "Logit lens her bloktan sonra modelin tahminini okur; kafaların ortalamaları ne yaptıklarını söyler.",
         en: "The logit lens reads the model's guess after every block; the heads' averages tell what they do.",
       },
       read: { tab: "theory", section: "gt-layers" },
@@ -779,7 +779,7 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
             {
               text: { tr: "İlk bloklar dikkat katmanını devre dışı bırakır", en: "The early blocks bypass their attention layers" },
               why: {
-                tr: "Her blokta dikkat var; ilk bloğun bir başlığı önceki token'a bakıyor.",
+                tr: "Her blokta dikkat var; ilk bloğun bir kafası önceki token'a bakıyor.",
                 en: "Every block has attention; a head of the first block looks at the token before.",
               },
             },
@@ -794,14 +794,14 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           id: "g-sink",
           kind: "choice",
           q: {
-            tr: "128 token'lık pencerelerde bir başlık belge başındaki [DOC]'a ortalama %5 ağırlık veriyor. Bu bir “dikkat havuzu” mu?",
+            tr: "128 token'lık pencerelerde bir kafa belge başındaki [DOC]'a ortalama %5 ağırlık veriyor. Bu bir “dikkat havuzu” mu?",
             en: "In windows of 128 tokens a head gives the [DOC] at the document's start 5% of its weight on average. Is this an “attention sink”?",
           },
           options: [
             {
               text: { tr: "Evet, %5 kendi başına büyük bir paydır", en: "Yes, 5% is a large share in its own right" },
               why: {
-                tr: "Neye göre büyük? Ağırlığını eşit dağıtan bir başlık da [DOC]'a ortalama %3,5 verir.",
+                tr: "Neye göre büyük? Ağırlığını eşit dağıtan bir kafa da [DOC]'a ortalama %3,5 verir.",
                 en: "Large compared to what? A head spreading its weight evenly gives [DOC] 3.5% on average too.",
               },
             },
@@ -816,8 +816,8 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
               text: { tr: "%3,5’lik eşit dağılım tabanına göre kanıt zayıf", en: "Weak evidence relative to the 3.5% uniform baseline" },
             },
             {
-              text: { tr: "Bu oran bir dikkat başlığı için ölçülemez", en: "This proportion cannot be measured for an attention head" },
-              why: { tr: "Katmanlar sekmesi her başlığın ortalamasını ölçer.", en: "The Layers tab measures every head's averages." },
+              text: { tr: "Bu oran bir dikkat kafası için ölçülemez", en: "This proportion cannot be measured for an attention head" },
+              why: { tr: "Katmanlar sekmesi her kafanın ortalamasını ölçer.", en: "The Layers tab measures every head's averages." },
             },
           ],
           answer: 2,
@@ -830,7 +830,7 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           id: "g-induction",
           kind: "choice",
           q: {
-            tr: "Dersin iki aşamalı tümevarım başlığında önceki bir geçişin devamını kopyalamak için neden iki katman kullanılır?",
+            tr: "Dersin iki aşamalı tümevarım kafasında önceki bir geçişin devamını kopyalamak için neden iki katman kullanılır?",
             en: "Why does the two-stage induction circuit in this lesson use two layers to copy what followed an earlier occurrence?",
           },
           options: [
@@ -840,7 +840,7 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
                 en: "A single layer has too few parameters to perform the copy",
               },
               why: {
-                tr: "Oyuncakta tek katmana başlık eklemek de yetmiyor: sorun sayı değil, sıra.",
+                tr: "Oyuncakta tek katmana kafa eklemek de yetmiyor: sorun sayı değil, sıra.",
                 en: "In the toy, adding heads to one layer does not help either: the problem is order, not size.",
               },
             },
@@ -864,7 +864,7 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           ],
           answer: 1,
           explain: {
-            tr: "Birinci katmanın bir başlığı her konuma “benden önce ne vardı” bilgisini yazar. İkinci katmanın başlığı şimdiki token'ı, önceki token'ı ona eşit olan konumda arar ve oradaki token'ı alır. Oyuncakta iki katman uzun bir duraklamadan sonra %90'ı geçiyor, tek katman %30 dolayında kalıyor.",
+            tr: "Birinci katmanın bir kafası her konuma “benden önce ne vardı” bilgisini yazar. İkinci katmanın kafası şimdiki token'ı, önceki token'ı ona eşit olan konumda arar ve oradaki token'ı alır. Oyuncakta iki katman uzun bir duraklamadan sonra %90'ı geçiyor, tek katman %30 dolayında kalıyor.",
             en: "A head of the first layer writes into every place “what came before me”. A head of the second layer looks for the place whose token before equals the current token, and takes the token there. In the toy two layers pass 90% after a long pause, one layer stays around 30%.",
           },
         },
@@ -1075,7 +1075,7 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           id: "g-matrix",
           kind: "number",
           q: {
-            tr: "Bölümün ViT'sinde 50 token var (49 yama ve [CLS]). Bir başlığın dikkat matrisinde kaç ağırlık var?",
+            tr: "Bölümün ViT'sinde 50 token var (49 yama ve [CLS]). Bir kafanın dikkat matrisinde kaç ağırlık var?",
             en: "The chapter's ViT has 50 tokens (49 patches and [CLS]). How many weights are there in one head's attention matrix?",
           },
           label: { tr: R`ağırlık \(=\)`, en: R`weights \(=\)` },
@@ -1142,7 +1142,7 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           ],
           answer: 1,
           explain: {
-            tr: "Bu MNIST koşularında veri artınca fark daraldı. CNN'in yerel ağırlık paylaşımı olası bir açıklama. Mimari, ağırlık sönümü ve parametre sayısı da farklı.",
+            tr: "Bu MNIST eğitimlerinde veri artınca fark daraldı. CNN'in yerel ağırlık paylaşımı olası bir açıklama. Mimari, ağırlık sönümü ve parametre sayısı da farklı.",
             en: "The gap narrowed with more data in these MNIST runs. Local weight sharing is one possible explanation. Architecture, weight decay and parameter counts also differ.",
           },
         },
@@ -1254,7 +1254,7 @@ export function buildPractice(lab: () => Promise<TfLab>): PracticeSection[] {
           }),
           tryIt: { tab: "theory", section: "gt-facts" },
           explain: {
-            tr: "Bu koşuda okunabilen ilk sayıların hiçbiri 30 çıkmadı. Çıktının beklenen biçime benzemesi, sayının belgeyle doğrulandığını göstermez.",
+            tr: "Bu deneyde okunabilen ilk sayıların hiçbiri 30 çıkmadı. Çıktının beklenen biçime benzemesi, sayının belgeyle doğrulandığını göstermez.",
             en: "None of the readable first numbers was 30 in this run. Matching the expected form does not establish that a document supports the number.",
           },
         },

@@ -105,7 +105,7 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
           color: "--series-2",
           width: 1.6,
           dash: [6, 4],
-          name: T({ tr: "Uyumlanan doğru", en: "Fitted line" }),
+          name: T({ tr: "Uydurulan doğru", en: "Fitted line" }),
         },
       ]);
       box.replaceChildren(
@@ -279,7 +279,7 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
       eq(W.map((w, i) => R`\text{${w}}: (${tx(E[i][0], 2)},\ ${tx(E[i][1], 2)})`).join(R`\quad `)),
       why(
         T({
-          tr: `Sayıların toplamı ${total}. kolon–kiriş ${N[0][1]} kez birlikte: beklenenden sık, PMI ${nf(pmi[0][1], 2)}; kolon–debi ${N[0][4]} kez: beklenenden seyrek, PMI ${nf(pmi[0][4], 2)}, PPMI 0. İki tekil değer öbürlerinin yaklaşık iki katı: matrisin iki güçlü yönü iki kelime grubudur, k = 2 yeter. U·√Σ'nın iki sütununda her grup kendi eksenine düşüyor.`,
+          tr: `Sayıların toplamı ${total}. kolon–kiriş ${N[0][1]} kez birlikte: beklenenden sık, PMI ${nf(pmi[0][1], 2)}; kolon–debi ${N[0][4]} kez: beklenenden seyrek, PMI ${nf(pmi[0][4], 2)}, PPMI 0. İki tekil değer diğerlerinin yaklaşık iki katı: matrisin iki güçlü yönü iki kelime grubudur, k = 2 yeter. U·√Σ'nın iki sütununda her grup kendi eksenine düşüyor.`,
           en: `The counts add up to ${total}. kolon–kiriş ${N[0][1]} times together: more often than expected, PMI ${nf(pmi[0][1], 2)}; kolon–debi ${N[0][4]} times: rarer than expected, PMI ${nf(pmi[0][4], 2)}, PPMI 0. Two singular values are about twice the others: the matrix's two strong directions are the two groups of words, and k = 2 is enough. In the two columns of U·√Σ every group falls on an axis of its own.`,
         }),
       ),
@@ -319,7 +319,7 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
         eq(R`L: ${tx(before, 4)} \;\to\; ${tx(after, 4)} \quad (\eta = ${tx(lr, 2)})`),
         why(
           T({
-            tr: `Bir adımdan sonra gerçek çiftin puanı yükselir: ${nf(dot(0, 1, W, C), 3)} (σ = ${nf(sigmoid(dot(0, 1, W, C)), 3)}); gürültü kelimelerininki düşer. Bu çiftin kaybı kaydırıcının her değerinde azalır; ama bir adım öbür çiftlerin puanlarını da değiştirir ve çok büyük adımlar toplam kaybı artırabilir. word2vec 0,025 ile başlar.`,
+            tr: `Bir adımdan sonra gerçek çiftin puanı yükselir: ${nf(dot(0, 1, W, C), 3)} (σ = ${nf(sigmoid(dot(0, 1, W, C)), 3)}); gürültü kelimelerininki düşer. Bu çiftin kaybı kaydırıcının her değerinde azalır; ama bir adım diğer çiftlerin puanlarını da değiştirir ve çok büyük adımlar toplam kaybı artırabilir. word2vec 0,025 ile başlar.`,
             en: `After one step the real pair's score rises to ${nf(dot(0, 1, W, C), 3)} (σ = ${nf(sigmoid(dot(0, 1, W, C)), 3)}) and the noise words' fall. This pair's loss falls for every value of the slider; but a step also changes the scores of other pairs, and too large steps can make the total loss grow. word2vec starts at 0.025.`,
           }),
         ),
@@ -833,7 +833,7 @@ const MATH = [
   },
   {
     id: "em-space",
-    title: { tr: "Uzayı okumak: kosinüs, benzetme, hizalama", en: "Reading the space: cosine, analogy, alignment" },
+    title: { tr: "Uzayı okumak: kosinüs, analoji, hizalama", en: "Reading the space: cosine, analogy, alignment" },
     blocks: [
       {
         eq: R`\cos(a, b) = \frac{a \cdot b}{\lVert a\rVert\,\lVert b\rVert}, \qquad d^* = \operatorname*{arg\,max}_{x \notin \{a,\,b,\,c\}} \cos\!\big(\hat x,\ \hat b - \hat a + \hat c\big)`,

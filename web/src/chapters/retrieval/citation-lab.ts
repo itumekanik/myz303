@@ -72,7 +72,7 @@ export function citationLab(question: string, runs: readonly CitationRun[]): HTM
     h("p", {
       class: "sub",
       text: T({
-        tr: "İki koşuda soru, pasajların metni, 32 token bütçesi ve en olası token seçimi ortak. Modeller farklı ağırlıklar ve kendi kaynak biçimleriyle çalışır. İlk kutu yukarıdaki koşudan alınan gerçek çıktıyı tekrar gösterir.",
+        tr: "İki denemede soru, pasajların metni, 32 token bütçesi ve en olası token seçimi ortak. Modeller farklı ağırlıklar ve kendi kaynak biçimleriyle çalışır. İlk kutu yukarıdaki denemeden alınan gerçek çıktıyı tekrar gösterir.",
         en: "Both runs share the question, passage text, 32-token budget and greedy decoding. The models use different weights and their own source formats. The first panel repeats the actual output from the corresponding run above.",
       }),
     }),

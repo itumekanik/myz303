@@ -227,7 +227,7 @@ test.describe("chapter 8: the Transformer", () => {
     // with the keyboard (a click does not focus a button in Safari: the keys do)
     await page.locator('[data-focus="tl-head-1-2"]').focus();
     await page.keyboard.press("Enter");
-    await expect(page.locator("#tl-root .eb-h3").first()).toHaveText("Blok 2, başlık 3");
+    await expect(page.locator("#tl-root .eb-h3").first()).toHaveText("Blok 2, kafa 3");
     await expect(page.locator('[data-focus="tl-head-1-2"]')).toBeFocused();
     await page.locator('[data-focus="tl-tok-5"]').click();
     await expect(page.locator('[data-focus="tl-tok-5"]')).toHaveAttribute("aria-pressed", "true");
@@ -244,7 +244,7 @@ test.describe("chapter 8: the Transformer", () => {
     const roles = page.locator("#tl-root .yo-table").last();
     await expect(roles.locator("tbody tr:not(.tf-even)")).toHaveCount(16);
     await expect(roles.locator("tbody tr.tf-even")).toContainText("Eşit dağıtsa");
-    await expect(page.locator("#tl-root")).toContainText("Bu küçük modelde öyle bir başlık yok");
+    await expect(page.locator("#tl-root")).toContainText("Bu küçük modelde öyle bir kafa yok");
     await expect(page.locator("#tl-root")).toContainText("13,7 ve 13,7 nat");
     // another text
     await page.getByRole("button", { name: "Örnek 2" }).click();
@@ -275,7 +275,7 @@ test.describe("chapter 8: the Transformer", () => {
     await page.locator("#tw-go").click();
     await expect(page.locator("#tw-go")).toHaveText("Eğit", { timeout: 500_000 });
     await expect(page.locator("#tw-status")).toContainText("%90'ı ilk kez");
-    await expect(page.locator("#tw-root")).toContainText("Eğitilen başlıklar ne yapıyor?");
+    await expect(page.locator("#tw-root")).toContainText("Eğitilen kafalar ne yapıyor?");
     await expect(page.locator("#tw-root figure.tf-head")).toHaveCount(4);
     // the replay: what the GPT wrote at step 200
     await page.getByRole("group", { name: "Eğitimin anı (adım)" }).getByRole("button", { name: "200", exact: true }).click();

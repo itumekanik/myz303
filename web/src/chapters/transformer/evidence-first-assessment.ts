@@ -432,11 +432,11 @@ function inspect(base: Gpt, file: EvidenceFirstFile, item: EvidenceFirstCase, vi
               : replay
                 ? matches
                   ? {
-                      tr: "Seçim ve token dizileri kayıtlı koşuyla eşleşti.",
+                      tr: "Seçim ve token dizileri kayıtlı eğitimle eşleşti.",
                       en: "The selection and token sequences matched the stored run.",
                     }
                   : {
-                      tr: "Tarayıcı yeni çıktılar üretti. Tablo kayıtlı koşuları gösteriyor.",
+                      tr: "Tarayıcı yeni çıktılar üretti. Tablo kayıtlı eğitimleri gösteriyor.",
                       en: "The browser produced fresh outputs. The table reports the stored runs.",
                     }
                 : { tr: "Kayıtlı test çıktıları", en: "Stored test outputs" },
@@ -568,7 +568,7 @@ export function evidenceFirstAssessmentCard(base: Gpt, view: EvidenceFirstView, 
       h("p", {
         class: "sub",
         text: T({
-          tr: "İki koşulda da aynı GPT ve 32 tokenlık cevap bütçesi kullanılır. İlk koşulda GPT tüm cümleleri okur. İkinci koşulda eğitimli bir seçici kaynak cümlelerini puanlar. GPT yalnızca seçilen cümleyi okur. Seçim eşiği ve puan farkı doğrulama sorularıyla belirlendi. Yüksek puan alan cümle de yanlış dayanak olabilir.",
+          tr: "İki koşulda da aynı GPT ve 32 token'lık cevap bütçesi kullanılır. İlk koşulda GPT tüm cümleleri okur. İkinci koşulda eğitimli bir seçici kaynak cümlelerini puanlar. GPT yalnızca seçilen cümleyi okur. Seçim eşiği ve puan farkı doğrulama sorularıyla belirlendi. Yüksek puan alan cümle de yanlış dayanak olabilir.",
           en: "Both runs use the same GPT and a 32-token reply budget. In the first run GPT reads all sentences. In the second, a trained selector ranks the source sentences. GPT reads only the selected sentence. The selection threshold and score margin were set on validation questions. A highly ranked sentence can still be the wrong evidence.",
         }),
       }),

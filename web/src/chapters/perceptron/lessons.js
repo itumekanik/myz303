@@ -139,9 +139,9 @@ const MATH = [
           [R`\((\mathbf x_i, y_i),\ i = 1, \dots, N\)`, { tr: "eğitim örnekleri", en: "the training examples" }],
         ],
       } },
-      { h: { tr: "İleri hesap", en: "The forward computation" } },
+      { h: { tr: "İleri yayılım", en: "The forward computation" } },
       { eq: R`z = \mathbf w \cdot \mathbf x + b = \sum_{j=1}^{n} w_j x_j + b, \qquad \hat y = H(z) = \begin{cases} 1 & z > 0 \\ 0 & z \le 0 \end{cases}` },
-      { h: { tr: "Bias'ı ağırlıklara katmak", en: "Folding the bias into the weights" } },
+      { h: { tr: "Biası ağırlıklara katmak", en: "Folding the bias into the weights" } },
       { p: {
         tr: R`Her girdi vektörüne değeri hep 1 olan bir bileşen eklenirse, bias o girdinin ağırlığı olur: \(\tilde{\mathbf x} = (x_1, \dots, x_n, 1)\) ve \(\tilde{\mathbf w} = (w_1, \dots, w_n, b)\) ile \(z = \tilde{\mathbf w}\cdot\tilde{\mathbf x}\). Formüller tek bir vektörle kısalır; ispatlarda bu biçimi kullanacağız. Aşağıda iki biçimin aynı sayıyı verdiğini görün.`,
         en: R`If every input vector gets an extra component that is always 1, the bias becomes the weight of that input: with \(\tilde{\mathbf x} = (x_1, \dots, x_n, 1)\) and \(\tilde{\mathbf w} = (w_1, \dots, w_n, b)\), \(z = \tilde{\mathbf w}\cdot\tilde{\mathbf x}\). The formulas get shorter with a single vector; the proofs use this form. Below, see that both forms give the same number.`,
@@ -218,7 +218,7 @@ const MATH = [
           { tex: R`z' = z + \eta e\,\big(\lVert\mathbf x\rVert^2 + 1\big)`,
             why: { tr: R`\(\mathbf x\cdot\mathbf x = \lVert\mathbf x\rVert^2\). Parantez içi her zaman pozitiftir.`, en: R`\(\mathbf x\cdot\mathbf x = \lVert\mathbf x\rVert^2\). The bracket is always positive.` } },
           { tex: R`e = +1 \;\Rightarrow\; z' > z, \qquad e = -1 \;\Rightarrow\; z' < z`,
-            why: { tr: R`1 olması gereken örneğin \(z\)'si büyür, 0 olması gerekeninki küçülür. Tek düzeltme örneği her zaman doğru tarafa geçirmeyebilir ama <b>hep doğru yöne</b> iter. Bias'ın "1" girdisi sayesinde, \(\mathbf x = \mathbf 0\) olan bir örnekte bile \(z\) değişir.`, en: R`The \(z\) of an example that should be 1 grows, that of an example that should be 0 shrinks. One correction does not always move the example to the right side, but it <b>always pushes the right way</b>. Thanks to the bias's input of "1", \(z\) changes even for an example with \(\mathbf x = \mathbf 0\).` } },
+            why: { tr: R`1 olması gereken örneğin \(z\)'si büyür, 0 olması gerekeninki küçülür. Tek düzeltme örneği her zaman doğru tarafa geçirmeyebilir ama <b>hep doğru yöne</b> iter. Biasın "1" girdisi sayesinde, \(\mathbf x = \mathbf 0\) olan bir örnekte bile \(z\) değişir.`, en: R`The \(z\) of an example that should be 1 grows, that of an example that should be 0 shrinks. One correction does not always move the example to the right side, but it <b>always pushes the right way</b>. Thanks to the bias's input of "1", \(z\) changes even for an example with \(\mathbf x = \mathbf 0\).` } },
         ],
       } },
       { p: {
@@ -278,7 +278,7 @@ const MATH = [
     title: PLACE_TITLES["pm-converge"],
     blocks: [
       { p: {
-        tr: R`Bias'ı katılmış vektörleri (\(\tilde{\mathbf x}_i\), \(\tilde{\mathbf w}\)) ve \(\pm 1\) etiketlerini (\(t_i\)) kullanalım; başlangıç \(\tilde{\mathbf w}_0 = \mathbf 0\). İki varsayım:`,
+        tr: R`Biası katılmış vektörleri (\(\tilde{\mathbf x}_i\), \(\tilde{\mathbf w}\)) ve \(\pm 1\) etiketlerini (\(t_i\)) kullanalım; başlangıç \(\tilde{\mathbf w}_0 = \mathbf 0\). İki varsayım:`,
         en: R`Use the vectors with the bias folded in (\(\tilde{\mathbf x}_i\), \(\tilde{\mathbf w}\)) and the \(\pm 1\) labels (\(t_i\)); start from \(\tilde{\mathbf w}_0 = \mathbf 0\). Two assumptions:`,
       } },
       { list: [
@@ -306,7 +306,7 @@ const MATH = [
         ],
       } },
       { p: {
-        tr: R`<b>Ne anlatıyor?</b> \(R\) sabitken marj küçüldükçe üst sınır büyür. Tek bir koşuda yapılan gerçek düzeltme sayısı, Teori deneyindeki gibi örneklere ve sıraya bağlıdır. Veri ayrılabilir değilse pozitif marjlı bir \(\mathbf u\) yoktur, bu üst sınır uygulanamaz.`,
+        tr: R`<b>Ne anlatıyor?</b> \(R\) sabitken marj küçüldükçe üst sınır büyür. Tek bir eğitimde yapılan gerçek düzeltme sayısı, Teori deneyindeki gibi örneklere ve sıraya bağlıdır. Veri ayrılabilir değilse pozitif marjlı bir \(\mathbf u\) yoktur, bu üst sınır uygulanamaz.`,
         en: R`<b>What does it say?</b> With \(R\) fixed, a smaller margin gives a larger upper bound. The actual count in one run depends on the examples and their order, as you can see in Theory. Nonseparable data has no \(\mathbf u\) with positive margin, so this bound does not apply.`,
       } },
       { links: [{ tab: "theory", section: "p-converge" }] },
@@ -565,10 +565,10 @@ const CODE = [
         { tr: R`<b>Öğrenme oranı:</b> <code>learning_rate</code>'i önce 0,01, sonra 1,0 yapın. AND kaç epoch'ta yakınsıyor? Sonra <code>__init__</code>'te ağırlıkları sıfırla başlatın (<code>np.zeros(n_inputs)</code>) ve aynı öğrenme oranlarını yeniden deneyin. Artık AND her öğrenme oranında aynı hataları yapıp aynı epoch'ta yakınsıyor; neden? (İpucu: Matematik sekmesi, 5. kısmın son adımı: sıfırdan başlayınca \(\eta\) ağırlıkları yalnızca ölçekler.)`,
           en: R`<b>Learning rate:</b> set <code>learning_rate</code> to 0.01, then to 1.0. In how many epochs does AND converge? Then start the weights at zero in <code>__init__</code> (<code>np.zeros(n_inputs)</code>) and try the same learning rates again. Now AND makes the same mistakes and converges in the same epoch for every learning rate; why? (Hint: Math tab, the last step of section 5: starting from zero, \(\eta\) only scales the weights.)` },
         { tr: R`<b>Karıştırma:</b> <code>fit</code>'te her epoch'un başında örneklerin sırasını karıştırın. (İpucu: üreteci <code>__init__</code>'te <code>self.rng</code> olarak saklayın; sonra <code>order = self.rng.permutation(len(X))</code> ve <code>zip(X[order], y[order])</code>.) AND yine yakınsıyor mu? XOR'u kurtarıyor mu? Yakınsama teoremi örneklerin sırası hakkında ne diyordu?`, en: R`<b>Shuffling:</b> in <code>fit</code>, shuffle the order of the examples at the start of every epoch. (Hint: keep the generator as <code>self.rng</code> in <code>__init__</code>; then <code>order = self.rng.permutation(len(X))</code> and <code>zip(X[order], y[order])</code>.) Does AND still converge? Does it rescue XOR? What did the convergence theorem say about the order of the examples?` },
-        { tr: R`<b>XOR'u kurtarın:</b> girdilere üçüncü bir özellik ekleyin: \(x_3 = x_1 x_2\) (<code>X</code>'e üçüncü sütun, <code>n_inputs=3</code>; ana programdaki <code>w1, w2 = model.w</code> satırını da üç ağırlığa göre düzeltin). Perceptron artık XOR'u öğreniyor mu? Neden?`, en: R`<b>Rescue XOR:</b> add a third feature to the inputs: \(x_3 = x_1 x_2\) (a third column in <code>X</code>, <code>n_inputs=3</code>; also fix the line <code>w1, w2 = model.w</code> in the main program for three weights). Does the perceptron learn XOR now? Why?` },
+        { tr: R`<b>XOR'u kurtarın:</b> girdilere üçüncü bir öznitelik ekleyin: \(x_3 = x_1 x_2\) (<code>X</code>'e üçüncü sütun, <code>n_inputs=3</code>; ana programdaki <code>w1, w2 = model.w</code> satırını da üç ağırlığa göre düzeltin). Perceptron artık XOR'u öğreniyor mu? Neden?`, en: R`<b>Rescue XOR:</b> add a third feature to the inputs: \(x_3 = x_1 x_2\) (a third column in <code>X</code>, <code>n_inputs=3</code>; also fix the line <code>w1, w2 = model.w</code> in the main program for three weights). Does the perceptron learn XOR now? Why?` },
       ], ordered: true },
       { callout: "tip", title: { tr: "Son alıştırma için ipucu", en: "Hint for the last exercise" },
-        text: { tr: R`Üç boyutta dört nokta \((0,0,0), (0,1,0), (1,0,0), (1,1,1)\) olur ve artık bir düzlemle ayrılabilir: örneğin \(\mathbf w = (1, 1, -2)\), \(b = -0{,}5\). Doğru özelliği elle eklemek işe yarar; MLP'nin gizli katmanı ise böyle özellikleri kendisi öğrenir.`,
+        text: { tr: R`Üç boyutta dört nokta \((0,0,0), (0,1,0), (1,0,0), (1,1,1)\) olur ve artık bir düzlemle ayrılabilir: örneğin \(\mathbf w = (1, 1, -2)\), \(b = -0{,}5\). Doğru özniteliği elle eklemek işe yarar; MLP'nin gizli katmanı ise böyle öznitelikleri kendisi öğrenir.`,
           en: R`In three dimensions the four points become \((0,0,0), (0,1,0), (1,0,0), (1,1,1)\) and a plane can now separate them: for example \(\mathbf w = (1, 1, -2)\), \(b = -0.5\). Adding the right feature by hand works; the hidden layer of an MLP learns such features by itself.` } },
     ],
   },

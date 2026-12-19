@@ -878,7 +878,7 @@ function stateCard(): void {
         h("p", {
           class: "sub",
           text: T({
-            tr: "Üçüncü sütun o adımın girdisi. Kayıt her 0,02 s'de ortalandığı için adımın ortalama hızıyla sonundaki hız yarım adımlık ivme kadar ayrılır: 0,1 g × 0,01 s ≈ 0,98 cm/s. Çıktıdaki D de aynı nedenle var.",
+            tr: "Üçüncü sütun o adımın girdisidir. Kayıt her 0,02 s'de ortalandığı için adımın ortalama hızı ile adım sonundaki hız yarım adımlık ivme kadar ayrılır: 0,1 g × 0,01 s ≈ 0,98 cm/s. Çıktıdaki D terimi de aynı nedenle vardır.",
             en: "The third column is the step's input. The record is averaged over every 0.02 s, so the velocity over a step and at its end differ by half a step of acceleration: 0.1 g × 0.01 s ≈ 0.98 cm/s. The output's D is there for the same reason.",
           }),
         }),
@@ -1125,7 +1125,7 @@ function saturationCard(): void {
               en: `This earthquake is ${nf(c.motion.pga, 2)} g. Scaled up to 0.8 g, the share of tanh inputs beyond |a| > ${FLAT.tanh} would be ${share(at08)} instead of ${share(s.tanhFlat)}${grows ? ": large inputs pile up in tanh's flat zone." : "."} `,
             })) +
         T({
-          tr: "Akan binanın LSTM'inde bu pay büyüyebilir. Doğrusal binanın tanh RNN'inde 50 test ve 50 güçlü kayıtta eşik aşımları %0 iken tahmin hatası artıyor. Tanh, eşik altında da doğrusal davranmaz (tanh 1 = 0,76). Bu pay şiddetli doyumu ölçer. Tahmin hatasının nedenini incelemek için ayrıca kontrollü deney gerekir.",
+          tr: "Akan binanın LSTM'inde bu pay büyüyebilir. Doğrusal binanın tanh RNN'inde 50 test ve 50 güçlü kayıtta eşik aşımları %0 iken tahmin hatası artıyor. Tanh, eşik altında da doğrusal davranmaz (tanh 1 = 0,76). Bu pay şiddetli doymayı ölçer. Tahmin hatasının nedenini incelemek için ayrıca kontrollü deney gerekir.",
           en: "This share can grow in the yielding building's LSTM. On the linear building's tanh RNN, 50 test and 50 stronger records had 0% of inputs above the threshold, while prediction error grew. Tanh is nonlinear below the threshold too (tanh 1 = 0.76). This share measures strong saturation. Determining the cause of prediction error needs a separate controlled experiment.",
         }),
     }),

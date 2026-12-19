@@ -662,7 +662,7 @@ export const BN_TEXT = {
 
   "s4.h": { tr: "Normalleştir: ortalamayı çıkar, standart sapmaya böl", en: "Normalize: subtract the mean, divide by the standard deviation" },
   "s4.p": {
-    tr: "<div class=\"formula small\">\\(\\displaystyle \\hat{x} = \\frac{x - \\mu_B}{\\sqrt{\\sigma_B^2 + \\varepsilon}}\\)</div><p>Kanalın ortalaması 0'a kayar. Yeni varyans \\(\\sigma_B^2/(\\sigma_B^2 + \\varepsilon)\\) olur. Çoğu kanalda 1'e yakındır. Bütün değerler aynıysa yeni varyans da 0'dır ve her normalleştirilmiş değer 0 çıkar.</p><p>ε (0,00001) sıfıra bölmeyi önler. Üstteki ve alttaki histogramlar aynı eksende çizildi.</p><p class=\"bn-note\">Evrişimin bias'ı her değere aynı sabiti ekler. Ortalama çıkarılırken bu sabit de silinir. Bu yüzden BatchNorm'dan önce gelen katmanlarda bias çoğu zaman kapatılır (<code>bias=False</code>).</p>",
+    tr: "<div class=\"formula small\">\\(\\displaystyle \\hat{x} = \\frac{x - \\mu_B}{\\sqrt{\\sigma_B^2 + \\varepsilon}}\\)</div><p>Kanalın ortalaması 0'a kayar. Yeni varyans \\(\\sigma_B^2/(\\sigma_B^2 + \\varepsilon)\\) olur ve çoğu kanalda 1'e yakındır; tüm değerler aynıysa yeni varyans da 0'dır ve her normalleştirilmiş değer 0 çıkar.</p><p>ε (0,00001) sıfıra bölmeyi önler. Üstteki ve alttaki histogramlar aynı eksende çizilmiştir.</p><p class=\"bn-note\">Evrişimin biası her değere aynı sabiti ekler; ortalama çıkarılırken bu sabit de silinir. Bu yüzden BatchNorm'dan önce gelen katmanlarda bias çoğu zaman kapatılır (<code>bias=False</code>).</p>",
     en: "<div class=\"formula small\">\\(\\displaystyle \\hat{x} = \\frac{x - \\mu_B}{\\sqrt{\\sigma_B^2 + \\varepsilon}}\\)</div><p>The channel mean moves to 0. Its new variance is \\(\\sigma_B^2/(\\sigma_B^2 + \\varepsilon)\\), close to 1 in most channels. If all values are identical, the variance and every normalized value are 0.</p><p>ε (0.00001) prevents division by zero. Both histograms use the same axis.</p><p class=\"bn-note\">A convolution bias adds the same constant to every value. Subtracting the mean removes that constant. That is why layers immediately before BatchNorm often turn their bias off (<code>bias=False</code>).</p>",
   },
   h2: { tr: "Normalleştirilmiş x̂ · gölgeli alan −1 … 1", en: "Normalized x̂ · shaded area −1 … 1" },
@@ -1028,7 +1028,7 @@ export const ACTIVATIONS = {
   tanh: {
     label: "Tanh", f: Math.tanh, y: [-1.25, 1.25],
     formula: "\\(\\displaystyle \\tanh(z) = \\frac{e^{z} - e^{-z}}{e^{z} + e^{-z}}\\)",
-    desc: { tr: "Değerleri −1 ile 1 arasına sıkıştırır ve 0 etrafında simetriktir. Sigmoid gibi uç değerlerde doyuma ulaşır.",
+    desc: { tr: "Değerleri −1 ile 1 arasına sıkıştırır ve 0 etrafında simetriktir. Sigmoid gibi uç değerlerde doymaya ulaşır.",
       en: "Squeezes values into the range −1 to 1 and is symmetric around 0. Like the sigmoid, it saturates at extreme values." },
   },
 };
@@ -1271,7 +1271,7 @@ export function updateSoftmax() {
   const p = probs[sm.label];
   const loss = top + Math.log(total) - sm.logits[sm.label];   // -log p, exact even when p rounds to 0
   $("#t-ce-value").textContent = fmtNum(loss, 3);
-  $("#t-ce-live").textContent = ` \\(= -\\log(${texNum(fmtNum(p, 4))}) = ${texNum(fmtNum(loss, 3))}\\)`;
+  $("#t-ce-live").textContent = ` \\(= -\\ln(${texNum(fmtNum(p, 4))}) = ${texNum(fmtNum(loss, 3))}\\)`;
   curvePlot($("#t-ce-plot"), {
     label: t("th.ce.plot"),
     x: [0.001, 1], y: [0, 7], fn: (q) => -Math.log(q), marker: clamp(p, 0.001, 1),
@@ -1346,7 +1346,7 @@ export const OPT_TEXT = {
         { tr: "Uygun η'yi bulmak zordur: biraz büyük olunca ıraksar.", en: "The right η is hard to find: a little too large and it diverges." },
       ],
       look: {
-        tr: "<b>Animasyonda:</b> dar vadide mavi yol önce dik θ₂ yönünde hızla iner, sonra düz θ₁ yönünde sürünür ve 100 adımda öbür ikisinin gerisinde kalır. η'yi 0,5'in üzerine çıkarın: θ₂ yönünde duvardan duvara salınmaya başlar; 1'in üzerinde salınım her adımda büyür ve yol ıraksar. Yani dik yön η'nin üst sınırını koyar, düz yön de o η ile ne kadar yavaş gidileceğini belirler.",
+        tr: "<b>Animasyonda:</b> dar vadide mavi yol önce dik θ₂ yönünde hızla iner, sonra düz θ₁ yönünde sürünür ve 100 adımda diğer ikisinin gerisinde kalır. η'yi 0,5'in üzerine çıkarın: θ₂ yönünde duvardan duvara salınmaya başlar; 1'in üzerinde salınım her adımda büyür ve yol ıraksar. Yani dik yön η'nin üst sınırını koyar, düz yön de o η ile ne kadar yavaş gidileceğini belirler.",
         en: "<b>In the animation:</b> in the narrow valley the blue path first drops quickly along the steep θ₂ direction, then crawls along the flat θ₁ direction and after 100 steps is behind the other two. Raise η above 0.5 and it starts bouncing from wall to wall along θ₂; above 1 the bounce grows at every step and the path diverges. So the steep direction caps η, and the flat direction then sets how slowly that η gets anywhere.",
       },
     },
@@ -1376,7 +1376,7 @@ export const OPT_TEXT = {
       sub: { tr: "Parametre başına uyarlanan adım", en: "A step adapted per parameter" },
       tex: String.raw`\theta_t = \theta_{t-1} - \eta\,\frac{\hat{m}_t}{\sqrt{\hat{v}_t}+\epsilon}`,
       idea: {
-        tr: String.raw`Kingma ve Ba'nın (2015) önerdiği [[adam|Adam]], momentumu her parametre için ayrı bir <b>vites/amortisörle</b> birleştirir: gradyanın hareketli ortalamasını (\(\hat m\)), gradyan karelerinin hareketli ortalamasının köküne (\(\sqrt{\hat v}\)) böler (şapkalar, ilk adımlardaki sıfırdan başlama önyargısının düzeltildiğini gösterir). Böylece her parametrenin adımı kabaca [[learning-rate|η]] olur: dik yönde amortisör gibi adımı küçültür, düz yönde vites büyütüp hızlandırır.`,
+        tr: String.raw`Kingma ve Ba'nın (2015) önerdiği [[adam|Adam]], momentumu her parametre için ayrı bir <b>vites/amortisörle</b> birleştirir: gradyanın hareketli ortalamasını (\(\hat m\)), gradyan karelerinin hareketli ortalamasının köküne (\(\sqrt{\hat v}\)) böler (şapkalar, ilk adımlardaki sıfırdan başlama sapma düzeltmesini gösterir). Böylece her parametrenin adımı kabaca [[learning-rate|η]] olur: dik yönde amortisör gibi adımı küçültür, düz yönde vites büyütüp hızlandırır.`,
         en: String.raw`Proposed by Kingma and Ba (2015), [[adam|Adam]] pairs momentum with a separate <b>gearbox / shock absorber</b> for every parameter: it divides the moving average of the gradient (\(\hat m\)) by the root of the moving average of its square (\(\sqrt{\hat v}\); the hats denote bias correction for starting at zero). That keeps every parameter's step roughly [[learning-rate|η]]: damping wild slopes while boosting flat directions.`,
       },
       pros: [

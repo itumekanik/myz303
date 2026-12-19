@@ -486,7 +486,7 @@ function result(): HTMLElement {
     ),
     h("h3", {
       class: "eb-h3",
-      text: T({ tr: "[CLS] nereye bakıyor? (başlıkların ortalaması)", en: "Where does [CLS] look? (the heads' mean)" }),
+      text: T({ tr: "[CLS] nereye bakıyor? (kafaların ortalaması)", en: "Where does [CLS] look? (the heads' mean)" }),
     }),
     maps,
     patchProbe(p, att),
@@ -586,7 +586,7 @@ function positionsCard(): HTMLElement {
     h("h2", { text: T({ tr: "Konum vektörleri ızgarayı biliyor mu?", en: "Do the position vectors know the grid?" }) }),
     intro(
       T({
-        tr: "Her yamanın yerine bir vektör eklenir ve bu vektörler eğitimle öğrenilir: kimse ViT'ye yamaların bir ızgarada durduğunu söylemez. Bir yama seçin: renk, onun konum vektörünün öbür yamalarınkine kosinüs benzerliği. Komşu yamalar uzaktakilerden daha benzer; kenar yamaları birbirine benziyor (MNIST testinde dış halka yamalarının yaklaşık %93’ü tamamen boş). Izgara var, ama büyük veriyle eğitilen ViT'lerdeki kadar belirgin değil.",
+        tr: "Her yamanın yerine bir vektör eklenir ve bu vektörler eğitimle öğrenilir: kimse ViT'ye yamaların bir ızgarada durduğunu söylemez. Bir yama seçin: renk, onun konum vektörünün diğer yamalarınkine kosinüs benzerliği. Komşu yamalar uzaktakilerden daha benzer; kenar yamaları birbirine benziyor (MNIST testinde dış halka yamalarının yaklaşık %93’ü tamamen boş). Izgara var, ama büyük veriyle eğitilen ViT'lerdeki kadar belirgin değil.",
         en: "A vector is added for each patch's place, and these vectors are learned: nobody tells the ViT that the patches lie on a grid. Pick a patch: the colour is the cosine similarity of its position vector with the others'. Neighbouring patches are more alike than far ones; the edge patches are alike (about 93% of outer-ring patches in the MNIST test set are entirely blank). The grid is there, but less clear than in ViTs trained on much more data.",
       }),
     ),

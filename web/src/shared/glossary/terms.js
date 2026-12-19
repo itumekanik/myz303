@@ -118,7 +118,7 @@ export const GLOSSARY = {
     name: { tr: "Karar sınırı", en: "Decision boundary" },
     aka: ["sınır", "boundary", "ayırıcı", "separator", "doğrusal sınıflandırıcı", "linear classifier"],
     def: {
-      tr: "Girdi uzayında modelin kararının değiştiği yer. Perceptronda \\(\\mathbf w\\cdot\\mathbf x + b = 0\\) olan noktalardır: iki girdide bir doğru, çok girdide bir [[hyperplane|hiper düzlem]]. Bir yanı 1, öbür yanı 0 sınıfıdır. [[weight|Ağırlık vektörü]] sınıra diktir; [[bias|bias]] onu kaydırır. Sınırı düz olan modellere doğrusal sınıflandırıcı denir.",
+      tr: "Girdi uzayında modelin kararının değiştiği yer. Perceptronda \\(\\mathbf w\\cdot\\mathbf x + b = 0\\) olan noktalardır: iki girdide bir doğru, çok girdide bir [[hyperplane|hiper düzlem]]. Bir yanı 1, diğer yanı 0 sınıfıdır. [[weight|Ağırlık vektörü]] sınıra diktir; [[bias|bias]] onu kaydırır. Sınırı düz olan modellere doğrusal sınıflandırıcı denir.",
       en: "Where the model's decision changes in the input space. For a perceptron it is the set of points with \\(\\mathbf w\\cdot\\mathbf x + b = 0\\): a line with two inputs, a [[hyperplane|hyperplane]] with many. One side is class 1, the other class 0. The [[weight|weight vector]] is perpendicular to it; the [[bias|bias]] shifts it. Models with a straight boundary are called linear classifiers.",
     },
     link: [{ chapter: "perceptron", tab: "theory", section: "p-boundary" }, { chapter: "perceptron", tab: "math", section: "pm-geometry" }],
@@ -865,7 +865,7 @@ export const GLOSSARY = {
     name: { tr: "Tam bağlı katman (fully connected)", en: "Fully connected layer" },
     aka: ["linear", "dense", "fc", "nn.Linear", "yoğun katman", "tam bağlantılı", "doğrusal katman"],
     def: {
-      tr: "Her çıkış nöronunun tüm girişlere bağlı olduğu katman: her çıkış, girişlerin ağırlıklı toplamı artı bir bias'tır, <span class=\"g-formula\">\\(y = Wx + b\\)</span>. CNN'de evrişim bloklarının bulduğu öznitelikleri birleştirir ve sınıfa karar verir.",
+      tr: "Her çıkış nöronunun tüm girişlere bağlı olduğu katman: her çıktı, girişlerin ağırlıklı toplamı artı bir biastır, <span class=\"g-formula\">\\(y = Wx + b\\)</span>. CNN'de evrişim bloklarının bulduğu öznitelikleri birleştirir ve sınıfa karar verir.",
       en: "A layer where every output neuron is connected to every input: each output is a weighted sum of the inputs plus a bias, <span class=\"g-formula\">\\(y = Wx + b\\)</span>. In a CNN it combines the features found by the convolution blocks and decides the class.",
     },
     model: {
@@ -1213,7 +1213,7 @@ export const GLOSSARY = {
     name: { tr: "Özgüllük", en: "Specificity" },
     aka: ["specificity", "true negative rate", "tnr", "seçicilik"],
     def: {
-      tr: "Gerçek negatiflerin ne kadarının \"yok\" dendiği: \\(TN / (TN + FP)\\). Tıpta ve hasar taramasında [[recall|duyarlılıkla]] birlikte verilir. [[true-negative|TN]] gerektirdiği için nesne tespitinde hesaplanamaz.",
+      tr: "Gerçek negatiflerin ne kadarının \"yok\" olarak tahmin edildiği: \\(TN / (TN + FP)\\). Tıpta ve hasar taramasında [[recall|duyarlılıkla]] birlikte verilir. [[true-negative|TN]] gerektirdiği için nesne tespitinde hesaplanamaz.",
       en: "How many of the true negatives were called \"no\": \\(TN / (TN + FP)\\). In medicine and damage surveys it is given together with [[recall|recall]]. Since it needs [[true-negative|TN]], it cannot be computed in object detection.",
     },
     link: { chapter: "yolo", tab: "outputs", section: "yr-cm-intro" },
@@ -1322,7 +1322,7 @@ export const GLOSSARY = {
     name: { tr: "Patlayan gradyan", en: "Exploding gradient" },
     aka: ["exploding gradient", "patlama", "nan", "gradient explosion"],
     def: {
-      tr: "Hata sinyalinin geriye giderken her adımda büyümesi: bir RNN'de yineleme matrisinin özdeğerlerinin büyüklüğü 1'i geçince sinyal k adımda |λ|^k kadar büyür. Ağırlıklar dev adımlar atar, kayıp NaN olur. Çaresi [[gradient-clipping|gradyan kırpma]]. Tersi [[vanishing-gradient|kaybolan gradyan]].",
+      tr: "Hata sinyalinin geriye giderken her adımda büyümesi: bir RNN'de tekrarlayan ağırlık matrisinin özdeğerlerinin büyüklüğü 1'i geçince sinyal k adımda |λ|^k kadar büyür. Ağırlıklar dev adımlar atar, kayıp NaN olur. Çaresi [[gradient-clipping|gradyan kırpma]]. Tersi [[vanishing-gradient|kaybolan gradyan]].",
       en: "The error signal growing at every step on its way back: in an RNN, when the eigenvalues of the recurrent matrix exceed 1 in size, the signal grows by |λ|^k over k steps. The weights take huge steps and the loss becomes NaN. The remedy is [[gradient-clipping|gradient clipping]]. The opposite is the [[vanishing-gradient|vanishing gradient]].",
     },
     link: { chapter: "rnn", tab: "theory", section: "r-vanish" },
@@ -1589,7 +1589,7 @@ export const GLOSSARY = {
       en: "A word form that is not in the [[vocabulary|vocabulary]] because the training text never had it; a model that works with words does not know it. Turkish has many, since suffixes give every root dozens of forms; subword tokenizers ([[bpe|BPE]]) and [[fasttext|fastText]] shrink the problem.",
     },
     model: {
-      tr: "Her daldan 3 belge ayrılınca, bu 45 belgenin kelimelerinin %6,9'u öbür belgelerde hiç geçmiyor.",
+      tr: "Her daldan 3 belge ayrılınca, bu 45 belgenin kelimelerinin %6,9'u diğer belgelerde hiç geçmiyor.",
       en: "With 3 documents of every branch set aside, 6.9% of the words of these 45 documents never occur in the others.",
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
@@ -1693,7 +1693,7 @@ export const GLOSSARY = {
     name: { tr: "One-hot vektör", en: "One-hot vector" },
     aka: ["one-hot", "tek sıcak", "1-of-n", "indicator"],
     def: {
-      tr: "Sözlükteki her kelime için bir eksen; kelimenin vektörü kendi ekseninde 1, öbürlerinde 0. Her iki kelime birbirine eşit uzaklıktadır: anlam yakınlığı görünmez. Bir one-hot vektörü bir matrisle çarpmak, matristen bir satır seçmektir: [[embedding|gömme katmanı]] tam budur.",
+      tr: "Sözlükteki her kelime için bir eksen; kelimenin vektörü kendi ekseninde 1, diğerlerinde 0. Farklı herhangi iki kelime birbirine eşit uzaklıktadır: anlam yakınlığı görünmez. Bir one-hot vektörü bir matrisle çarpmak, matristen bir satır seçmektir: [[embedding|gömme katmanı]] tam budur.",
       en: "One axis per word of the vocabulary; a word's vector is 1 on its own axis and 0 elsewhere. Every two words are equally far apart: closeness of meaning is invisible. Multiplying a one-hot vector by a matrix picks a row of the matrix: that is exactly what an [[embedding|embedding layer]] does.",
     },
     see: ["bag-of-words", "embedding"],
@@ -1863,14 +1863,14 @@ export const GLOSSARY = {
   },
   "word-analogy": {
     group: "text",
-    name: { tr: "Benzetme (a : b = c : ?)", en: "Analogy (a : b = c : ?)" },
-    aka: ["analogy", "benzetme", "king queen", "kral kraliçe", "3cosadd", "vektör aritmetiği"],
+    name: { tr: "Analoji (a : b = c : ?)", en: "Analogy (a : b = c : ?)" },
+    aka: ["analogy", "analoji", "benzetme", "king queen", "kral kraliçe", "3cosadd", "vektör aritmetiği"],
     def: {
-      tr: "\"Kral − erkek + kadın ≈ kraliçe\": a, b ve c dışlanarak b − a + c vektörüne en yakın kelime aranır. İyi bir [[embedding|gömme uzayında]] bazı ilişkiler aynı yöndedir. Benzetmeler küçük bir derlemde kırılgandır; girişler dışlanmazsa cevap çoğu zaman girişlerden biridir.",
+      tr: "\"Kral − erkek + kadın ≈ kraliçe\": a, b ve c dışlanarak b − a + c vektörüne en yakın kelime aranır. İyi bir [[embedding|gömme uzayında]] bazı ilişkiler aynı yöndedir. Analojiler küçük bir derlemde kırılgandır; girişler dışlanmazsa cevap çoğu zaman girişlerden biridir.",
       en: "\"King − man + woman ≈ queen\": the word nearest the vector b − a + c is sought, with a, b and c left out. In a good [[embedding|embedding space]] some relations point the same way. Analogies are fragile in a small corpus; with the inputs kept, the answer is often one of them.",
     },
     model: {
-      tr: "62 benzetmenin 7'si sayımda ve iki word2vec tohumunda birinci: basınç − beton + donatı = çekme, korozyon − çelik + ahşap = çürüme…",
+      tr: "62 analojinin 7'si sayımda ve iki word2vec tohumunda birinci: basınç − beton + donatı = çekme, korozyon − çelik + ahşap = çürüme…",
       en: "7 of 62 analogies come first with counting and both word2vec seeds: basınç − beton + donatı = çekme, korozyon − çelik + ahşap = çürüme…",
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
@@ -1910,7 +1910,7 @@ export const GLOSSARY = {
     name: { tr: "Ölçekli iç çarpım dikkati", en: "Scaled dot-product attention" },
     aka: ["scaled dot product", "√d", "kök d", "sqrt d", "softmax sıcaklığı", "temperature"],
     def: {
-      tr: "Bir başlıkta sorgu ile anahtarın iç çarpımını, anahtarın boyutunun kareköküne böleriz. \\(d_k=4\\) ve iç çarpım 6 ise skor 3 olur. Bu ölçekleme büyük boyutlarda [[softmax|softmax]] ağırlıklarının tek bir konumda aşırı yoğunlaşma riskini azaltır. Görünür konumların ağırlıkları ile değerleri çarpıp toplarız.",
+      tr: "Bir dikkat kafasında sorgu ile anahtarın iç çarpımını, anahtarın boyutunun kareköküne böleriz. \\(d_k=4\\) ve iç çarpım 6 ise skor 3 olur. Bu ölçekleme büyük boyutlarda [[softmax|softmax]] ağırlıklarının tek bir konumda aşırı yoğunlaşma riskini azaltır. Görünür konumların ağırlıkları ile değerleri çarpıp toplarız.",
       en: "Each head divides a query–key dot product by the square root of the key dimension. With \\(d_k=4\\), a dot product of 6 gives a score of 3. Scaling reduces the risk that [[softmax|softmax]] concentrates almost all the weight on one position at large dimensions. The weights are used to sum the values at visible positions.",
     },
     see: ["attention", "softmax"],
@@ -1929,14 +1929,14 @@ export const GLOSSARY = {
   },
   "multi-head-attention": {
     group: "attention",
-    name: { tr: "Çok başlı dikkat", en: "Multi-head attention" },
-    aka: ["multi head", "başlık", "head", "heads", "çok kafalı"],
+    name: { tr: "Çok kafalı dikkat", en: "Multi-head attention" },
+    aka: ["multi head", "kafa", "dikkat kafası", "başlık", "head", "heads", "çok kafalı", "çok başlı"],
     def: {
-      tr: "Her başlık girdiden kendi öğrendiği dönüşümlerle [[query-key-value|sorgu, anahtar ve değer]] vektörleri üretir. Başlıklar paralel çalışır ve farklı ilişkilere ağırlık verebilir. Örneğin iki başlığın 25’er bileşenli çıktıları yan yana gelince 50 bileşen oluşur. Çıkış matrisi \\(W_O\\) bu bileşenleri birleştirir.",
+      tr: "Her dikkat kafası girdiden kendi öğrendiği dönüşümlerle [[query-key-value|sorgu, anahtar ve değer]] vektörleri üretir. Kafalar paralel çalışır ve farklı ilişkilere ağırlık verebilir. Örneğin iki kafanın 25’er bileşenli çıktıları yan yana gelince 50 bileşen oluşur. Çıkış matrisi \\(W_O\\) bu bileşenleri birleştirir.",
       en: "Each head learns its own projections from the input to [[query-key-value|queries, keys and values]]. Heads work in parallel and can emphasize different relationships. For example, joining two 25-component outputs produces 50 components. The output matrix \\(W_O\\) mixes them.",
     },
     model: {
-      tr: "İki başlık, her biri 25 sayıyla: 0. başlık kendisine (%25) ve komşularına, 1. başlık daha geniş bakıyor.",
+      tr: "İki dikkat kafası, her biri 25 sayıyla: 0. kafa kendisine (%25) ve komşularına, 1. kafa daha geniş bakıyor.",
       en: "Two heads of 25 numbers each: head 0 looks at itself (25%) and its neighbours, head 1 wider.",
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
@@ -1975,7 +1975,7 @@ export const GLOSSARY = {
     name: { tr: "Bağlama göre gömme", en: "Contextual embedding" },
     aka: ["contextual", "bağlamsal", "elmo", "bert vektörü", "bağlam"],
     def: {
-      tr: "Bir kelimenin, geçtiği cümleye göre değişen vektörü. [[embedding|Statik gömme]] (word2vec) her kelimeye tek vektör verir; dikkat katmanının çıktısı ise cümlenin öbür kelimelerinden toplananı da taşır, bu yüzden [[polysemy|çok anlamlı]] bir kelime farklı cümlelerde farklı vektör alır.",
+      tr: "Bir kelimenin, geçtiği cümleye göre değişen vektörü. [[embedding|Statik gömme]] (word2vec) her kelimeye tek vektör verir; dikkat katmanının çıktısı ise cümlenin diğer kelimelerinden toplananı da taşır, bu yüzden [[polysemy|çok anlamlı]] bir kelime farklı cümlelerde farklı vektör alır.",
       en: "A word's vector that changes with the sentence it is in. A [[embedding|static embedding]] (word2vec) gives every word one vector; the output of an attention layer also carries what was gathered from the sentence's other words, so a [[polysemy|polysemous]] word gets different vectors in different sentences.",
     },
     see: ["polysemy", "self-attention"],
@@ -2001,7 +2001,7 @@ export const GLOSSARY = {
       en: "The architecture of Vaswani et al.'s 2017 paper: blocks of [[self-attention|self-attention]] and a [[feed-forward|feed-forward network]], with a [[residual-connection|residual connection]] and a [[layer-norm|layer normalisation]] around every sub-layer, stacked. It processes a sequence with all its places at once, not step by step like an RNN. BERT, GPT, ViT and today's large language models are built of these blocks.",
     },
     model: {
-      tr: "Dört blok, 128 boyut, 4 başlık, 128 token bağlam: 1,07 milyon parametre.",
+      tr: "Dört blok, 128 boyut, 4 dikkat kafası, 128 token bağlam: 1,07 milyon parametre.",
       en: "Four blocks, 128 dimensions, 4 heads, a context of 128 tokens: 1.07 million parameters.",
     },
     modelLabel: { tr: "Bu bölümde", en: "In this chapter" },
@@ -2151,10 +2151,10 @@ export const GLOSSARY = {
   },
   "induction-head": {
     group: "transformer",
-    name: { tr: "Tümevarım başlığı", en: "Induction head" },
-    aka: ["induction head", "kopyalayan başlık", "copying head", "in-context learning", "bağlam içi öğrenme"],
+    name: { tr: "Tümevarım kafası", en: "Induction head" },
+    aka: ["induction head", "tümevarım başlığı", "kopyalayan kafa", "kopyalayan başlık", "copying head", "in-context learning", "bağlam içi öğrenme"],
     def: {
-      tr: "Metinde daha önce geçmiş bir dizinin devamını kopyalayan dikkat başlığı: şimdiki token'ın önceki geçişini bulur ve ondan sonra geleni yazar. İki katman gerektirir: birincinin bir başlığı her konuma önceki token'ı taşır, ikincinin bir başlığı bununla eşleşir. Büyük modellerin bağlam içi öğrenmesinin ilk adımı sayılır (Olsson ve ark. 2022).",
+      tr: "Metinde daha önce geçmiş bir dizinin devamını kopyalayan dikkat kafası: şimdiki token'ın önceki geçişini bulur ve ondan sonra geleni yazar. İki katman gerektirir: birincinin bir kafası her konuma önceki token'ı taşır, ikincinin bir kafası bununla eşleşir. Büyük modellerin bağlam içi öğrenmesinin ilk adımı sayılır (Olsson ve ark. 2022).",
       en: "An attention head that copies the continuation of a sequence seen earlier in the text: it finds the current token's earlier occurrence and writes what came after it. It needs two layers: a head of the first carries the token before into every place, a head of the second matches with it. It is counted as the first step of in-context learning in large models (Olsson et al. 2022).",
     },
     see: ["multi-head-attention"],
@@ -2198,7 +2198,7 @@ export const GLOSSARY = {
     name: { tr: "BERT", en: "BERT" },
     aka: ["bert", "bidirectional encoder representations from transformers", "çift yönlü transformer kodlayıcı"],
     def: {
-      tr: "İki yönlü Transformer kodlayıcısı: bir cümlede gizlenen kelimenin hem soluna hem sağına aynı anda bakarak [[masked-language-model|boşluk doldurmayı]] öğrenir. İki yönlü bağlam sayesinde “basınç” gibi çok anlamlı kelimeleri ayırt eder; ön eğitim sonrası sınıflandırma ve pasaj içi cevap bulma işlerine uyarlanır.",
+      tr: "Çift yönlü Transformer kodlayıcısı: bir cümlede gizlenen kelimenin hem soluna hem sağına aynı anda bakarak [[masked-language-model|boşluk doldurmayı]] öğrenir. Çift yönlü bağlam sayesinde “basınç” gibi çok anlamlı kelimeleri ayırt eder; ön eğitim sonrası sınıflandırma ve pasaj içi cevap bulma işlerine uyarlanır.",
       en: "A bidirectional Transformer encoder that looks to both the left and right of a hidden word at once to [[masked-language-model|fill blanks]]. Bidirectional context distinguishes multi-sense words like “basınç” (pressure vs compression); after pretraining it adapts well to classification and span extraction.",
     },
     see: ["masked-language-model", "encoder-decoder", "gpt"],

@@ -173,7 +173,7 @@ function renderStageMathBody(
       h("p", {
         class: "gp-math-explain",
         text: T({
-          tr: `Blok ${bIdx + 1} önce Pre-LN uygular (μ = ${snf(attn.lnMean, 3)}, σ = ${nf(attn.lnStd, 3)}). Sonra 2 başlık (her biri ${attn.headDim} boyut) yalnızca geçmişteki token'lara (j ≤ ${lastRow.pos}) bakar; artık güncelleme ‖Δ_attn‖ = ${nf(attn.deltaNorm, 2)} eklenerek norm ${nf(attn.inNorm, 2)} → ${nf(attn.outNorm, 2)} olur (hedefe kosinüs: ${snf(prevCos, 2)} → ${snf(curCos, 2)}).`,
+          tr: `Blok ${bIdx + 1} önce Pre-LN uygular (μ = ${snf(attn.lnMean, 3)}, σ = ${nf(attn.lnStd, 3)}). Sonra 2 kafa (her biri ${attn.headDim} boyut) yalnızca geçmişteki token'lara (j ≤ ${lastRow.pos}) bakar; artık güncelleme ‖Δ_attn‖ = ${nf(attn.deltaNorm, 2)} eklenerek norm ${nf(attn.inNorm, 2)} → ${nf(attn.outNorm, 2)} olur (hedefe kosinüs: ${snf(prevCos, 2)} → ${snf(curCos, 2)}).`,
           en: `Block ${bIdx + 1} first applies Pre-LN (μ = ${snf(attn.lnMean, 3)}, σ = ${nf(attn.lnStd, 3)}). Two heads (${attn.headDim} dims each) attend causally to positions j ≤ ${lastRow.pos}; adding residual update ‖Δ_attn‖ = ${nf(attn.deltaNorm, 2)} moves norm ${nf(attn.inNorm, 2)} → ${nf(attn.outNorm, 2)} (cosine to target: ${snf(prevCos, 2)} → ${snf(curCos, 2)}).`,
         }),
       }),
@@ -187,7 +187,7 @@ function renderStageMathBody(
             h("strong", {
               class: "gp-math-headtitle",
               text: T({
-                tr: `Başlık ${hd.head} · "${lastRow.token}" nereye bakıyor?`,
+                tr: `Kafa ${hd.head} · "${lastRow.token}" nereye bakıyor?`,
                 en: `Head ${hd.head} · Where does "${lastRow.token}" attend?`,
               }),
             }),
@@ -469,7 +469,7 @@ function renderNetworkSvg(
     viewBox: `0 0 ${W} ${H}`,
     role: "img",
     "aria-label": T({
-      tr: "Alttan prompt giren, katmanlardan yukarı çıkarak yalnızca son sütunla Unembedding W_U ve Softmax üzerinden üstten sonraki token üreten ve döngüyü tekrarlayan GPT ağı",
+      tr: "Alttan istem (prompt) giren, katmanlardan yukarı çıkarak yalnızca son sütunla Çıkış Matrisi W_U ve Softmax üzerinden üstten sonraki token üreten ve döngüyü tekrarlayan GPT ağı",
       en: "Bottom-to-top GPT network where prompt tokens enter at the bottom, rise through blocks, route only the last column through Unembedding W_U and Softmax at the top, and loop back to the prompt",
     }),
   });
@@ -550,7 +550,7 @@ function renderNetworkSvg(
     svgEl(
       "text",
       { x: boxX + 10, y: topY + 15, class: "eb-svg-sub" },
-      T({ tr: `⬆ ÇIKTI (NEXT TOKEN) · Softmax(z / ${tLabel}):`, en: `⬆ OUTPUT (NEXT TOKEN) · Softmax(z / ${tLabel}):` }),
+      T({ tr: `⬆ ÇIKTI (SONRAKİ TOKEN) · Softmax(z / ${tLabel}):`, en: `⬆ OUTPUT (NEXT TOKEN) · Softmax(z / ${tLabel}):` }),
     ),
     svgEl(
       "text",
@@ -573,7 +573,7 @@ function renderNetworkSvg(
     { idx: 2, y: 230, h: 28, tr: "3. Blok 1 · FFN (GELU)", en: "3. Block 1 · FFN (GELU)", kind: "ffn" },
     { idx: 3, y: 184, h: 30, tr: "4. Blok 2 · Maskeli Öz-Dikkat", en: "4. Block 2 · Causal Self-Attention", kind: "attn" },
     { idx: 4, y: 144, h: 28, tr: "5. Blok 2 · FFN (GELU)", en: "5. Block 2 · FFN (GELU)", kind: "ffn" },
-    { idx: 5, y: 92, h: 34, tr: "6. Final LN → Unembedding W_U (Eᵀ)", en: "6. Final LN → Unembedding W_U (Eᵀ)", kind: "unembed" },
+    { idx: 5, y: 92, h: 34, tr: "6. Son LN → Çıkış Matrisi W_U (Eᵀ)", en: "6. Final LN → Unembedding W_U (Eᵀ)", kind: "unembed" },
   ];
 
   // Vertical parallel token streams behind layer boxes (all tokens through blocks 0..4; ONLY last token into layer 5 → top!)
@@ -1676,11 +1676,11 @@ export function gptInferenceVisualizer(): HTMLElement {
             })
           : st.stage === 5
             ? T({
-                tr: `Aşama 6 (Unembedding W_U = Eᵀ): Yalnızca SON sütunun son vektörü sözlük matrisiyle çarpılır (z_v = h · E_v). Vektör 2B uzayda "${model.studio.vocab[tr.top1Id]}" üzerine hizalandığı için en yüksek ham logit ona gider (z = ${snf(tr.candidates[0].logit, 2)}).`,
+                tr: `Aşama 6 (Çıkış Matrisi W_U = Eᵀ): Yalnızca SON sütunun son vektörü sözlük matrisiyle çarpılır (z_v = h · E_v). Vektör 2B uzayda "${model.studio.vocab[tr.top1Id]}" üzerine hizalandığı için en yüksek ham logit ona gider (z = ${snf(tr.candidates[0].logit, 2)}).`,
                 en: `Stage 6 (Unembedding W_U = Eᵀ): ONLY the last column's final vector dots against the vocabulary matrix (z_v = h · E_v). Because it lands near "${model.studio.vocab[tr.top1Id]}", that token wins the highest raw logit (z = ${snf(tr.candidates[0].logit, 2)}).`,
               })
             : T({
-                tr: `Aşama 7 (Örnekle & Sona Ekle ↺): Softmax(z/T) dağılımından "${sampled.token}" (${pct(sampled.prob, 1)}) seçildi! Sağdaki geri besleme oku bu token'ı alttaki promptun sonuna ekleyip yeni döngüyü başlatır.`,
+                tr: `Aşama 7 (Örnekle & Sona Ekle ↺): Softmax(z/T) dağılımından "${sampled.token}" (${pct(sampled.prob, 1)}) seçildi! Sağdaki geri besleme oku bu token'ı alttaki istemin (prompt) sonuna ekleyip yeni döngüyü başlatır.`,
                 en: `Stage 7 (Sample & Append ↺): "${sampled.token}" (${pct(sampled.prob, 1)}) was drawn from Softmax(z/T)! The feedback arrow appends it to the bottom prompt for the next pass.`,
               });
 

@@ -39,7 +39,7 @@ const INTRO = {
       en: R`<strong>Try it first.</strong> “Buna güçlü kolon [MASK] kiriş denir.” (<code>[MASK]</code> marks a hidden blank: “strong column, [MASK] beam”.) Which word fits? Check the model’s guess on the <a href="#" data-go="attend">attention map</a>. Chapter 6’s [[corpus|corpus]] contains 210 documents and 21,310 sentences. By filling blanks in the training split, the model learns how to compute attention weights and recomputes them for every new sentence.`,
     },
     {
-      tr: R`Bölüm iki oturuma bölünebilir: 1–4. kısımlar mekanizmanın kendisi (tek vektörün sınırı, yumuşak sözlük, dikkatle ortalama, ölçek ve softmax), 5–8. kısımlar öz-dikkat katmanı (sorgu, anahtar ve değer; boşluk doldurarak öğrenmek; sıra ve konum; başlıklar ve bağlama göre anlam). 6. bölümün kelime vektörleri, 3. bölümün [[softmax|softmax]]'ı ve 2. bölümün [[backprop|geri yayılımı]] burada temel kavramlardır.`,
+      tr: R`Bölüm iki oturuma bölünebilir: 1–4. kısımlar mekanizmanın kendisi (tek vektörün sınırı, yumuşak sözlük, dikkatle ortalama, ölçek ve softmax), 5–8. kısımlar öz-dikkat katmanı (sorgu, anahtar ve değer; boşluk doldurarak öğrenmek; sıra ve konum; kafalar ve bağlama göre anlam). 6. bölümün kelime vektörleri, 3. bölümün [[softmax|softmax]]'ı ve 2. bölümün [[backprop|geri yayılımı]] burada temel kavramlardır.`,
       en: R`The chapter can be split into two sessions: sections 1–4 are the mechanism itself (the limit of one vector, a soft dictionary, averaging with attention, scale and softmax), sections 5–8 the self-attention layer (query, key and value; learning by filling blanks; order and position; heads and meaning in context). Chapter 6's word vectors, chapter 3's [[softmax|softmax]] and chapter 2's [[backprop|backpropagation]] are the basics here.`,
     },
   ],
@@ -94,7 +94,7 @@ const S: Record<string, Section> = {
         en: R`Chapter 6's [[word2vec|word2vec]] gave "basınç" one vector. The word occurs 448 times in the corpus (in 426 sentences): 92 times in Reinforced concrete, 89 in Hydraulics, 55 in Structural analysis. The vector's ten nearest neighbours mix the two meanings: "çekme" (tension), "dayanımı" (its strength), "kısalma" (shortening) from concrete, "durgun" (still, as in the pressure in still water) from hydraulics. One vector cannot know which sentence the word is in: [[polysemy|polysemy]] stays unsolved.`,
       },
       {
-        tr: R`Bağlamı katmanın en basit yolu, cümlenin öbür kelimelerinin vektörlerinin ortalaması (6. bölümün anlamsal araması da buna yakın bir ortalama kullandı; orada nadir kelimeler daha ağır sayılıyordu). "kesitin üst bölümü basınç alt bölümü çekme taşır" cümlesinin ortalamasına en yakın kelimeler "alt, üst, çekmeyle, liflerde"; "boru ekseninin altına indiği yerlerde basınç atmosfer basıncından düşüktür" cümlesininkine "atmosfer, indiği, ekseninin, basıncına". Bağlam anlamı ayırıyor.`,
+        tr: R`Bağlamı katmanın en basit yolu, cümlenin diğer kelimelerinin vektörlerinin ortalamasını almaktır (6. bölümün anlamsal araması da buna yakın bir ortalama kullandı; orada nadir kelimeler daha ağır sayılıyordu). "kesitin üst bölümü basınç alt bölümü çekme taşır" cümlesinin ortalamasına en yakın kelimeler "alt, üst, çekmeyle, liflerde"; "boru ekseninin altına indiği yerlerde basınç atmosfer basıncından düşüktür" cümlesininkine "atmosfer, indiği, ekseninin, basıncına". Bağlam anlamı ayırıyor.`,
         en: R`The simplest way to bring in the context is the average of the vectors of the sentence's other words (chapter 6's search by meaning used a similar average; there, rare words weighed more). The words nearest the average of "kesitin üst bölümü basınç alt bölümü çekme taşır" (the upper part of the section carries compression, the lower part tension) are "alt, üst, çekmeyle, liflerde"; nearest that of "boru ekseninin altına indiği yerlerde basınç atmosfer basıncından düşüktür" (where the hydraulic grade line drops below the pipe's axis, the pressure is below atmospheric) are "atmosfer, indiği, ekseninin, basıncına". The context tells the meanings apart.`,
       },
       {
@@ -103,7 +103,7 @@ const S: Record<string, Section> = {
       },
     ],
     model: {
-      tr: R`6. bölümün vektörleri: 6.775 kelime, her biri 50 sayı. Bu bölümün modeli de onlarla başlar. Demo, iki dalın cümlelerinde kelimenin tek vektörünü ve öbür kelimelerin ortalamasını karşılaştırır.`,
+      tr: R`6. bölümün vektörleri: 6.775 kelime, her biri 50 sayı. Bu bölümün modeli de onlarla başlar. Demo, iki dalın cümlelerinde kelimenin tek vektörünü ve diğer kelimelerin ortalamasını karşılaştırır.`,
       en: R`Chapter 6's vectors: 6,775 words of 50 numbers each. This chapter's model starts from them too. The demo compares, in the sentences of two branches, the word's one vector with the average of the other words.`,
     },
   },
@@ -111,11 +111,11 @@ const S: Record<string, Section> = {
     h: { tr: "Yumuşak sözlük: sorgu, anahtar, değer", en: "A soft dictionary: query, key, value" },
     p: [
       {
-        tr: R`Python'da bir sözlük anahtarla değer bulur: <code>birim_agirlik["çelik"]</code> 78,5 döndürür. Anahtar tam eşleşmezse sonuç yoktur: <code>birim_agirlik["profil"]</code> bir KeyError'dır. Sözlük sert bir arama yapar: eşleşen tek anahtar her şeyi alır, öbürleri hiçbir şey.`,
+        tr: R`Python'da bir sözlük anahtarla değer bulur: <code>birim_agirlik["çelik"]</code> 78,5 döndürür. Anahtar tam eşleşmezse sonuç yoktur: <code>birim_agirlik["profil"]</code> bir KeyError'dır. Sözlük sert bir arama yapar: eşleşen tek anahtar her şeyi alır, diğerleri hiçbir şey.`,
         en: R`In Python a dictionary finds a value by its key: <code>birim_agirlik["çelik"]</code> returns 78.5. If no key matches exactly, there is no result: <code>birim_agirlik["profil"]</code> is a KeyError. A dictionary does a hard lookup: the one matching key takes everything, the others nothing.`,
       },
       {
-        tr: R`Dikkat yumuşak bir sözlüktür. [[query-key-value|Sorgu]] her anahtarla karşılaştırılır; benzerlikler [[softmax|softmax]]la toplamı 1 olan ağırlıklara çevrilir; sonuç değerlerin ağırlıklı ortalamasıdır. "profil" hiçbir anahtara eşit değil ama vektörü "çelik"inkine en yakın (kosinüs 0,65; öbür anahtarlar en çok 0,34): ağırlığın çoğu çeliğe gider ve sonuç 78,5'e yaklaşır.`,
+        tr: R`Dikkat yumuşak bir sözlüktür. [[query-key-value|Sorgu]] her anahtarla karşılaştırılır; benzerlikler [[softmax|softmax]]la toplamı 1 olan ağırlıklara çevrilir; sonuç değerlerin ağırlıklı ortalamasıdır. "profil" hiçbir anahtara eşit değil ama vektörü "çelik"inkine en yakın (kosinüs 0,65; diğer anahtarlar en çok 0,34): ağırlığın çoğu çeliğe gider ve sonuç 78,5'e yaklaşır.`,
         en: R`Attention is a soft dictionary. The [[query-key-value|query]] is compared with every key; the similarities are turned into weights that add up to 1 by [[softmax|softmax]]; the result is the weighted average of the values. "profil" (steel section) equals no key, but its vector is nearest that of "çelik" (steel) (cosine 0.65; the other keys at most 0.34): most of the weight goes to steel and the result comes near 78.5.`,
       },
       {
@@ -166,7 +166,7 @@ const S: Record<string, Section> = {
       },
     ],
     model: {
-      tr: R`Modelimizde her başlık 25 sayıyla bakar: skorlar \(\sqrt{25} = 5\)'e bölünür.`,
+      tr: R`Modelimizde her kafa 25 sayıyla bakar: skorlar \(\sqrt{25} = 5\)'e bölünür.`,
       en: R`In our model every head looks with 25 numbers: the scores are divided by \(\sqrt{25} = 5\).`,
     },
   },
@@ -174,7 +174,7 @@ const S: Record<string, Section> = {
     h: { tr: "Öz-dikkat: her kelime hem soran hem cevaplayan", en: "Self-attention: every word asks and answers" },
     p: [
       {
-        tr: R`Yukarıdaki 5 × 2 matris stüdyosunda \(Q = K = V = X\) ile her adımı tek tek gördünüz. Gerçek [[self-attention|öz-dikkat]] katmanında ise her kelimenin vektörü \(x_i\), öğrenilen üç matrisle üç ayrı role bürünür: <b>sorgu</b> \(q_i = x_i W_Q\) ("neyi arıyorum?"), <b>anahtar</b> \(k_i = x_i W_K\) ("bende hangi ipucu var? — eşleşme etiketi") ve <b>değer</b> \(v_i = x_i W_V\) ("seçilirsem karşı tarafa hangi bilgiyi göndereceğim?"). Anahtar ile değerin ayrı matrisler olması, bir kelimenin <i>eşleşmek için sunduğu etiketle</i> <i>aktardığı içeriği</i> ayırır. Bir başlık, kelime j'ye \(a_{ij} = \mathrm{softmax}_j(q_i\cdot k_j/\sqrt{d_h})\) ağırlığıyla bakar; modelimiz 50 bileşeni iki başlığa böldüğü için başlık genişliği \(d_h = 25\) ve bölen 5'tir.`,
+        tr: R`Yukarıdaki 5 × 2 matris stüdyosunda \(Q = K = V = X\) ile her adımı tek tek gördünüz. Gerçek [[self-attention|öz-dikkat]] katmanında ise her kelimenin vektörü \(x_i\), öğrenilen üç matrisle üç ayrı role bürünür: <b>sorgu</b> \(q_i = x_i W_Q\) ("neyi arıyorum?"), <b>anahtar</b> \(k_i = x_i W_K\) ("bende hangi ipucu var? — eşleşme etiketi") ve <b>değer</b> \(v_i = x_i W_V\) ("seçilirsem karşı tarafa hangi bilgiyi göndereceğim?"). Anahtar ile değerin ayrı matrisler olması, bir kelimenin <i>eşleşmek için sunduğu etiketle</i> <i>aktardığı içeriği</i> ayırır. Bir kafa, kelime j'ye \(a_{ij} = \mathrm{softmax}_j(q_i\cdot k_j/\sqrt{d_h})\) ağırlığıyla bakar; modelimiz 50 bileşeni iki kafaya böldüğü için kafa genişliği \(d_h = 25\) ve bölen 5'tir.`,
         en: R`In the 5 × 2 matrix studio above you traced every step with \(Q = K = V = X\). In a full [[self-attention|self-attention]] layer, three learned matrices give each word vector \(x_i\) three distinct roles: <b>query</b> \(q_i = x_i W_Q\) ("what am I looking for?"), <b>key</b> \(k_i = x_i W_K\) ("what clue do I advertise?"), and <b>value</b> \(v_i = x_i W_V\) ("what content do I send if picked?"). Separating \(W_K\) from \(W_V\) decouples the <i>label used for matching</i> from the <i>payload passed along</i>. Within a head, word i attends to word j with \(a_{ij} = \mathrm{softmax}_j(q_i\cdot k_j/\sqrt{d_h})\); splitting 50 dimensions across two heads gives head width \(d_h = 25\) and divisor 5.`,
       },
       {
@@ -195,15 +195,15 @@ const S: Record<string, Section> = {
     h: { tr: "Boşluk doldurma: ağırlıklar nasıl öğrenilir?", en: "Filling blanks: how the weights are learned" },
     p: [
       {
-        tr: R`Dikkat ağırlıkları, bir sonuca ulaşmaya çalışan ağ tarafından öğrenilir. Buradaki [[masked-language-model|maskeli dil modeli]], [[bert|BERT]]'in ön eğitim hedeflerinden birinin küçük bir örneğidir. Bilinen kelimelerin yaklaşık %15'i gizlenir ve boşluğun hem solundaki hem sağındaki kelimeler ipucu verir. [[gpt|GPT]]'nin sonraki token görevinde ise hedef, girdinin hemen sağındaki henüz görünmeyen tokendır. <a href="https://arxiv.org/abs/1810.04805">BERT çalışması</a>.`,
+        tr: R`Dikkat ağırlıklarını kimse elle yazmaz; ağ, eğitildiği görev boyunca kaybı azaltmaya çalışırken bu ağırlıkları kendiliğinden öğrenir. Buradaki [[masked-language-model|maskeli dil modeli]], [[bert|BERT]]'in ön eğitim hedeflerinden birinin küçük bir örneğidir. Bilinen kelimelerin yaklaşık %15'i gizlenir ve boşluğun hem solundaki hem sağındaki kelimeler ipucu verir. [[gpt|GPT]]'nin sonraki token görevinde ise hedef, girdinin hemen sağındaki henüz görünmeyen token'dır. <a href="https://arxiv.org/abs/1810.04805">BERT çalışması</a>.`,
         en: R`The network learns attention weights while pursuing an objective. The [[masked-language-model|masked language model]] here is a small example of one of [[bert|BERT]]'s pretraining objectives: about 15% of known words are hidden and clues come from both sides. In [[gpt|GPT]]'s next-token objective, the target is the unseen token immediately to the right. <a href="https://arxiv.org/abs/1810.04805">BERT paper</a>.`,
       },
       {
-        tr: R`Gizlenen yerdeki çıktı \(h_i\), sözlükteki her kelimenin gömme vektörü \(e_u\) ile iç çarpılarak puanlanır ve softmax bunları olasılıklara çevirir — yani model, bağlamdan ürettiği \(h_i\) vektörüne geometrik olarak en yakın kelimeyi arar (giriş ve çıkışta aynı gömme tablosunun kullanılmasına <b>bağlı ağırlıklar</b> denir). Kayıp, doğru kelimenin olasılığının eksi logaritmasıdır ([[cross-entropy|çapraz entropi]]). [[backprop|Geri yayılım]] bu kaybın gradyanını \(W_O\)'ya, değerlere ve softmax'tan geçip \(W_Q\) ile \(W_K\)'ya taşır: boşluğu doldurmaya yarayan kelimeye bakmak kaybı düşürür, o yüzden öğrenilir.`,
+        tr: R`Gizlenen yerdeki çıktı \(h_i\), sözlükteki her kelimenin gömme vektörü \(e_u\) ile iç çarpılarak puanlanır ve softmax bunları olasılıklara çevirir — yani model, bağlamdan ürettiği \(h_i\) vektörüne geometrik olarak en yakın kelimeyi arar (girdide ve çıktıda aynı gömme tablosunun kullanılmasına <b>bağlı ağırlıklar</b> denir). Kayıp, doğru kelimenin olasılığının eksi logaritmasıdır ([[cross-entropy|çapraz entropi]]). [[backprop|Geri yayılım]] bu kaybın gradyanını \(W_O\)'ya, değerlere ve softmax'tan geçip \(W_Q\) ile \(W_K\)'ya taşır: boşluğu doldurmaya yarayan kelimeye bakmak kaybı düşürür, o yüzden öğrenilir.`,
         en: R`The output \(h_i\) at the blank is dotted with every word's embedding \(e_u\) and passed through softmax — geometrically, the model looks for the vocabulary word pointing closest to the context vector \(h_i\) (reusing the input embedding table at the output is called <b>tied weights</b>). The loss is minus the log probability of the true word ([[cross-entropy|cross-entropy]]). [[backprop|Backpropagation]] pushes its gradient back into \(W_O\), values, and through softmax into \(W_Q\) and \(W_K\): attending to the clues that fill the blank lowers the loss, so it is learned.`,
       },
       {
-        tr: R`6.775 kelimeye eşit olasılık veren modelin kaybı \(\ln 6775 = 8{,}82\). Python'da eğitilen modellerde ilk beş isabet, kelime sıklığıyla %9,4, eşit ağırlıklı bağlamla %15,3 ve öğrenilmiş dikkatle %19,8 oldu (bu koşuların başlangıç sözlüğü bütün derlemi kullanmıştı). Eğitim sekmesinde yalnız eğitim belgeleriyle yeniden kurulan dört modeli aynı test boşluklarında karşılaştırabilirsiniz.`,
+        tr: R`6.775 kelimeye eşit olasılık veren modelin kaybı \(\ln 6775 = 8{,}82\). Python'da eğitilen modellerde ilk beş isabet, kelime sıklığıyla %9,4, eşit ağırlıklı bağlamla %15,3 ve öğrenilmiş dikkatle %19,8 oldu (bu eğitimlerin başlangıç sözlüğü bütün derlemi kullanmıştı). Eğitim sekmesinde yalnızca eğitim belgeleriyle yeniden kurulan dört modeli aynı test boşluklarında karşılaştırabilirsiniz.`,
         en: R`A model that assigns equal probability to 6,775 words has a loss of \(\ln 6775 = 8.82\). In the Python runs, top-5 accuracy was 9.4% for word frequency, 15.3% for equal-weight context and 19.8% for learned attention (those runs built their starting vocabulary on the whole corpus). The Training tab compares four models built strictly from training documents on matching test blanks.`,
       },
     ],
@@ -224,7 +224,7 @@ const S: Record<string, Section> = {
         en: R`The answer is to add a code of its position to every word's vector: [[positional-encoding|positional encoding]]. Why not just add raw integers 0, 1, 2…? A large index like 31 would swamp small embedding coordinates and break on unseen lengths. Instead, the Transformer uses sine and cosine waves at different frequencies — like the second, minute and hour hands of a clock: every value stays in [−1, 1], fast waves separate neighbours, slow waves separate distant positions, and every slot gets a unique fingerprint.`,
       },
       {
-        tr: R`İki ayrı karşılaştırma yapın. Ağırlıkları öğrenen iki koşuda konumu açınca ilk beş isabet %15,9'dan %19,8'e, ilk tahmin %4,6'dan %6,2'ye çıktı. Konumu açık tutup eşit karışım ağırlıklarını öğrenilen ağırlıklarla karşılaştırınca ilk beş %15,3'ten %19,8'e çıktı. Eşit ağırlıklı konumlu model ile öğrenilen ağırlıklı konumsuz model arasında iki ayar değişir. <a href="#" data-go="train:">Eğitim</a> tablosu ayarları ve ölçüm kapsamını gösterir.`,
+        tr: R`İki ayrı karşılaştırma yapın. Ağırlıkları öğrenen iki eğitimde konumu açınca ilk beş isabet %15,9'dan %19,8'e, ilk tahmin %4,6'dan %6,2'ye çıktı. Konumu açık tutup eşit karışım ağırlıklarını öğrenilen ağırlıklarla karşılaştırınca ilk beş %15,3'ten %19,8'e çıktı. Eşit ağırlıklı konumlu model ile öğrenilen ağırlıklı konumsuz model arasında iki ayar değişir. <a href="#" data-go="train:">Eğitim</a> tablosu ayarları ve ölçüm kapsamını gösterir.`,
         en: R`Make two separate comparisons. With learned weights in both runs, adding positions raised top-5 from 15.9% to 19.8% and top-1 from 4.6% to 6.2%. With positions on in both runs, replacing equal mixing weights with learned weights raised top-5 from 15.3% to 19.8%. Equal weights with positions and learned weights without positions differ in both settings. See the <a href="#" data-go="train:">Training</a> table for the settings and scope of the measurement.`,
       },
     ],
@@ -234,14 +234,14 @@ const S: Record<string, Section> = {
     },
   },
   heads: {
-    h: { tr: "Çok başlı dikkat ve bağlama göre anlam", en: "Multi-head attention and meaning in context" },
+    h: { tr: "Çok kafalı dikkat ve bağlama göre anlam", en: "Multi-head attention and meaning in context" },
     p: [
       {
-        tr: R`Bir başlık tek bir ağırlık dağılımı verir. [[multi-head-attention|Çok başlı dikkat]] vektörün sayılarını parçalara böler: her başlık \(W_Q, W_K, W_V\)'nin kendi sütunlarıyla bakar, sonuçlar yan yana konup \(W_O\) ile karıştırılır. Modelimizin iki başlığı var, her biri 25 sayıyla. Kimse görev vermediği halde başlıklar ayrıştı: test cümlelerinde 0. başlık kelimenin kendisine (%25) ve iki komşusuna bakıyor, 1. başlık daha geniş (6 kelimeden uzaklara verdiği pay %19, öbürününki %8; yine de en çok kelimenin kendisine bakıyor).`,
+        tr: R`Bir kafa tek bir ağırlık dağılımı verir. [[multi-head-attention|Çok kafalı dikkat]] vektörün sayılarını parçalara böler: her kafa \(W_Q, W_K, W_V\)'nin kendi sütunlarıyla bakar, sonuçlar yan yana konup \(W_O\) ile karıştırılır. Modelimizin iki kafası var, her biri 25 sayıyla çalışır. Kimse görev vermediği hâlde kafalar ayrıştı: test cümlelerinde 0. kafa kelimenin kendisine (%25) ve iki komşusuna bakıyor, 1. kafa daha geniş tarıyor (6 kelimeden uzaklara verdiği pay %19, diğerininki %8; buna karşın ağırlığın en büyük payını hâlâ kelimenin kendisine ayırıyor).`,
         en: R`One head gives one distribution of weights. [[multi-head-attention|Multi-head attention]] splits the vector's numbers into parts: every head looks with its own columns of \(W_Q, W_K, W_V\), and the results are put side by side and mixed by \(W_O\). Our model has two heads of 25 numbers each. Nobody gave them a task, yet the heads parted ways: on the test sentences head 0 looks at the word itself (25%) and its two neighbours, head 1 wider (its share for words more than 6 away is 19%, the other's 8%; still, it looks most at the word itself).`,
       },
       {
-        tr: R`Çıktı h, kelimenin bağlama göre değişen temsilidir. "Basınç" en kalabalık üç dalında 236 kez geçiyor (220 cümle): başka bir cümledeki en yakın h vektörü %76 oranında aynı daldan (hep en kalabalık dalı seçmek %39, öbür kelimelerin düz ortalaması ise %87 veriyor). Düz ortalamanın bu ölçüde önde olması şaşırtıcı değil: düz ortalama cümlenin <i>bütün</i> konu kelimelerini eşit harmanlar; tek katmanlı boşluk doldurma modeli ise dalı tahmin etmek için değil, eksik kelimeyi tamamlamak için en yakın 1–2 dilbilgisi komşusuna odaklanmayı öğrenir. Bu yüzden bu ölçü geniş alan komşuluğunu sınar; anlam ayrımını görmek için cümleleri <a href="#" data-go="senses">Anlamlar</a> sekmesinde okuyun.`,
+        tr: R`Çıktı h, kelimenin bağlama göre değişen temsilidir. "Basınç" en kalabalık üç dalında 236 kez geçiyor (220 cümle): başka bir cümledeki en yakın h vektörü %76 oranında aynı daldan (hep en kalabalık dalı seçmek %39, diğer kelimelerin düz ortalaması ise %87 veriyor). Düz ortalamanın bu ölçüde önde olması şaşırtıcı değil: düz ortalama cümlenin <i>bütün</i> konu kelimelerini eşit harmanlar; tek katmanlı boşluk doldurma modeli ise dalı tahmin etmek için değil, eksik kelimeyi tamamlamak için en yakın 1–2 dilbilgisi komşusuna odaklanmayı öğrenir. Bu yüzden bu ölçü geniş alan komşuluğunu sınar; anlam ayrımını görmek için cümleleri <a href="#" data-go="senses">Anlamlar</a> sekmesinde okuyun.`,
         en: R`The output h is a word's contextual representation. "Basınç" occurs 236 times in its three largest branches (220 sentences): the nearest h in another sentence comes from the same branch 76% of the time (always guessing the largest branch gives 39%, and plain averaging of the other words gives 87%). Plain averaging winning here makes sense: it blends <i>every</i> topic word in the sentence equally, whereas a single-layer blank-filling model focuses tightly on the 1–2 immediate grammatical neighbours needed to predict the missing slot. So this metric tests broad topic clustering; inspect the sentences themselves in the <a href="#" data-go="senses">Meanings</a> tab to see sense distinctions.`,
       },
       {
@@ -250,7 +250,7 @@ const S: Record<string, Section> = {
       },
     ],
     model: {
-      tr: R`Ön denemede ilk beş isabet bir başlıkta %19,1, iki başlıkta %19,9 ve beş başlıkta %19,9'du. Bu koşuda iki başlıktan beşe çıkmak puanı artırmadı. Eğitim sekmesinde başlık sayısını değiştirip kendi koşunuzu ölçün.`,
+      tr: R`Ön denemede ilk beş isabet bir kafada %19,1, iki kafada %19,9 ve beş kafada %19,9'du. Bu eğitimde iki kafadan beşe çıkmak skoru artırmadı. Eğitim sekmesinde kafa sayısını değiştirip kendi deneyinizi ölçün.`,
       en: R`In the pilot, top-5 was 19.1% with one head, 19.9% with two and 19.9% with five. Moving from two to five heads did not improve this run's score. Change the number of heads in the Training tab and measure your own run.`,
     },
   },
@@ -264,15 +264,15 @@ const BRIDGE: Text = {
 const RECAP = {
   h: { tr: "Özet ve kendinizi sınayın", en: "Summary and self-test" },
   p: {
-    tr: R`<b>Özet:</b> Dikkat, öğrenilen ve içeriğe bağlı ağırlıklarla alınan bir ortalamadır. Ağırlıkları sorguyla anahtarın ölçekli iç çarpımı ve softmax verir; öz-dikkatte sorgu, anahtar ve değer kelimelerin vektörlerinden üç öğrenilen matrisle üretilir. Ağırlıkları bir görev öğretir: bizde boşluk doldurma. Öz-dikkat sırayı görmez; konum kodları ekler. Başlıklar farklı uzaklıklara bakar. Çıktı, kelimenin bağlamdaki vektörüdür; ama dikkat ağırlıkları bir açıklama değildir ve maliyet uzunluğun karesiyle büyür.`,
+    tr: R`<b>Özet:</b> Dikkat, öğrenilen ve içeriğe bağlı ağırlıklarla alınan bir ortalamadır. Ağırlıkları sorguyla anahtarın ölçekli iç çarpımı ve softmax verir; öz-dikkatte sorgu, anahtar ve değer kelimelerin vektörlerinden üç öğrenilen matrisle üretilir. Ağırlıkları bir görev öğretir: bizde boşluk doldurma. Öz-dikkat sırayı görmez; konum kodları ekler. Kafalar farklı uzaklıklara bakar. Çıktı, kelimenin bağlamdaki vektörüdür; ama dikkat ağırlıkları bir açıklama değildir ve maliyet uzunluğun karesiyle büyür.`,
     en: R`<b>Summary:</b> attention is an average taken with learned weights that depend on the content. The weights come from the scaled dot product of query and key and a softmax; in self-attention the query, the key and the value are made from the words' vectors with three learned matrices. A task teaches the weights: for us, filling blanks. Self-attention does not see the order; position codes add it. The heads look at different distances. The output is the word's vector in context; but attention weights are not an explanation, and the cost grows with the square of the length.`,
   },
   q: {
-    tr: R`<b>Kendinizi sınayın:</b> (1) Konumsuz bir modelde "güçlü kolon [MASK] kiriş" ile "kiriş [MASK] kolon güçlü" cümlelerinde [MASK] için tahminler neden aynıdır? (2) Skorları \(\sqrt d\)'ye bölmeseydik d = 512'de softmax'a ne olurdu? (3) Modelimizde iki başlık ve d = 50 varsa bir başlık kaç sayıyla bakar, skorlar neye bölünür? (4) Bir kelimenin dikkat ağırlığı yüksekse tahmini o kelime mi belirlemiştir? Önce kendiniz cevaplayın, sonra aşağıdan kontrol edin.`,
+    tr: R`<b>Kendinizi sınayın:</b> (1) Konumsuz bir modelde "güçlü kolon [MASK] kiriş" ile "kiriş [MASK] kolon güçlü" cümlelerinde [MASK] için tahminler neden aynıdır? (2) Skorları \(\sqrt d\)'ye bölmeseydik d = 512'de softmax'a ne olurdu? (3) Modelimizde iki kafa ve d = 50 varsa bir kafa kaç sayıyla bakar, skorlar neye bölünür? (4) Bir kelimenin dikkat ağırlığı yüksekse tahmini o kelime mi belirlemiştir? Önce kendiniz cevaplayın, sonra aşağıdan kontrol edin.`,
     en: R`<b>Test yourself:</b> (1) In a model without positions, why are the guesses for [MASK] the same in "güçlü kolon [MASK] kiriş" and "kiriş [MASK] kolon güçlü"? (2) Had we not divided the scores by \(\sqrt d\), what would happen to the softmax at d = 512? (3) With two heads and d = 50 in our model, how many numbers does a head look with, and what are the scores divided by? (4) If a word's attention weight is high, did that word decide the guess? Answer first, then check below.`,
   },
   a: {
-    tr: R`(1) Skorlar ve değerler yalnızca kelime vektörlerinden gelir; karıştırmak her kelimenin aynı anahtar ve değerleri görmesini değiştirmez, yalnızca sıralarını; softmax ve toplam sıraya bakmaz. (2) Skorların standart sapması \(\sqrt{512} \approx 23\) olur; ağırlığın neredeyse tamamı tek bir kelimeye gider (demoda ortalama en büyük ağırlık %97 dolayında; bölününce her boyutta %35 dolayında), öbür kelimelerin gradyanı sıfıra yaklaşır. (3) 25 sayıyla; skorlar \(\sqrt{25} = 5\)'e bölünür. (4) Hayır, kanıtlamaz: ağırlık bir değerin ne kadar karıştığını söyler, değerin tahmine katkısını ve öbür yolların etkisini söylemez. Bir kelimeyi gizleyip tahminin nasıl değiştiğine bakmak daha doğrudan bir sınamadır.`,
+    tr: R`(1) Skorlar ve değerler yalnızca kelime vektörlerinden gelir; karıştırmak her kelimenin aynı anahtar ve değerleri görmesini değiştirmez, yalnızca sıralarını; softmax ve toplam sıraya bakmaz. (2) Skorların standart sapması \(\sqrt{512} \approx 23\) olur; ağırlığın neredeyse tamamı tek bir kelimeye gider (demoda ortalama en büyük ağırlık %97 dolayında; bölününce her boyutta %35 dolayında), diğer kelimelerin gradyanı sıfıra yaklaşır. (3) 25 sayıyla; skorlar \(\sqrt{25} = 5\)'e bölünür. (4) Hayır, kanıtlamaz: ağırlık bir değerin ne kadar karıştığını söyler, değerin tahmine katkısını ve diğer yolların etkisini söylemez. Bir kelimeyi gizleyip tahminin nasıl değiştiğine bakmak daha doğrudan bir sınamadır.`,
     en: R`(1) The scores and the values come from the word vectors alone; shuffling does not change which keys and values each word sees, only their order; the softmax and the sum do not look at the order. (2) The scores' standard deviation would be \(\sqrt{512} \approx 23\); nearly all the weight would go to one word (in the demo the mean largest weight is about 97%; divided, about 35% in every dimension), and the gradients of the other words would get close to zero. (3) With 25 numbers; the scores are divided by \(\sqrt{25} = 5\). (4) No, it does not prove it: the weight says how much of a value is mixed in, not how much that value adds to the guess or what the other paths do. Hiding a word and watching how the guess changes is a more direct test.`,
   },
   next: {
@@ -323,7 +323,7 @@ const ORDER: [string, Section, Record<number, string | Text>, () => HTMLElement]
     "a-train",
     S.train,
     {
-      1: R`L = -\log p(w_i), \qquad p(u) = \frac{e^{\,h_i\cdot e_u + b_u}}{\sum_{u'} e^{\,h_i\cdot e_{u'} + b_{u'}}}`,
+      1: R`L = -\ln p(w_i), \qquad p(u) = \frac{e^{\,h_i\cdot e_u + b_u}}{\sum_{u'} e^{\,h_i\cdot e_{u'} + b_{u'}}}`,
     },
     fillDemo,
   ],

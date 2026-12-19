@@ -911,7 +911,7 @@ export function countDemo(): HTMLElement {
             en: `In raw counts frequent words stand out: "su" (water) and "beton" (concrete) occur so often that they show up next to many words. In all, ${int(total)} co-occurrences within ±5 words were counted in the corpus.`,
           })
         : T({
-            tr: "PPMI sıklığı düzeltir: beklenenden sık birlikte geçen çiftler kalır. Bloklar dalları ayırıyor: beton, donatı, kolon, kiriş bir yanda; su, debi, kanal, boru öbür yanda; taşıt, otobüs, durak başka bir yanda.",
+            tr: "PPMI sıklığı düzeltir: beklenenden sık birlikte geçen çiftler kalır. Bloklar dalları ayırıyor: beton, donatı, kolon, kiriş bir yanda; su, debi, kanal, boru diğer yanda; taşıt, otobüs, durak başka bir yanda.",
             en: "PPMI corrects for frequency: the pairs that occur together more often than expected remain. The blocks separate the branches: beton, donatı, kolon, kiriş on one side; su, debi, kanal, boru on another; taşıt, otobüs, durak on a third.",
           });
   };
@@ -1119,7 +1119,7 @@ export function spaceDemo(): HTMLElement {
     out.replaceChildren(
       h("p", {
         text: T({
-          tr: `En az 10 kez geçen ${int(rows)} kelimede aynı kelimenin iki vektörü arasındaki kosinüs ortalamada ${nf(cmp.before, 2)}; Procrustes'le hizalandıktan sonra ${nf(cmp.after, 2)} (dönüşüm kelimelerin yarısıyla bulundu, öbür yarısında ölçüldü).`,
+          tr: `En az 10 kez geçen ${int(rows)} kelimede aynı kelimenin iki vektörü arasındaki kosinüs ortalamada ${nf(cmp.before, 2)}; Procrustes'le hizalandıktan sonra ${nf(cmp.after, 2)} (dönüşüm kelimelerin yarısıyla bulundu, diğer yarısında ölçüldü).`,
           en: `Over the ${int(rows)} words that occur at least 10 times, the cosine between a word's two vectors is ${nf(cmp.before, 2)} on average; after aligning with Procrustes, ${nf(cmp.after, 2)} (the transformation was fitted on half of the words and measured on the other half).`,
         }),
       }),

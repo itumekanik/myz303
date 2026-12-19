@@ -18,7 +18,7 @@
       "en": "Can one line separate the four points for AND? What about XOR?"
     },
     "task": {
-      "tr": "AND seçiliyken iki ağırlığı da 0,5 yapın. Sabit terimi (b) −0,2’den −0,5’e indirirseniz hangi iki satırda tahmin değişir? Deneyin, sonra XOR’u seçin.",
+      "tr": "AND seçiliyken iki ağırlığı da 0,5 yapın. Biası (b) −0,2’den −0,5’e indirirseniz hangi iki satırda tahmin değişir? Deneyin, sonra XOR’u seçin.",
       "en": "Select AND and set both weights to 0.5. Before lowering the bias (b) from −0.2 to −0.5, predict which two rows will change. Then select XOR."
     },
     "takeaway": {

@@ -68,7 +68,7 @@ const INTRO = {
       ],
       [
         { tr: "Öğrenilen", en: "What is learned" },
-        { tr: "filtreler veya yineleme ağırlıkları", en: "filters or recurrent weights" },
+        { tr: "filtreler veya tekrarlayan ağırlıklar", en: "filters or recurrent weights" },
         { tr: "her kelime için 50 sayılık anlam vektörü", en: "a 50-number meaning vector per word" },
       ],
       [
@@ -89,11 +89,11 @@ const S: Record<string, Section> = {
         en: R`A computer stores letters as numbers. [[unicode|Unicode]] assigns every letter a number written in hexadecimal, a code point: "a" is U+0061 (97), "ş" U+015F (351), "İ" U+0130 (304). In a file these code points are encoded as UTF-8 bytes: English letters take 1 byte, while Turkish ş, ğ, ı, ö, ü, ç, İ take 2. The Turkish documents of our corpus hold 1,901,555 characters but 2,101,617 bytes.`,
       },
       {
-        tr: R`Aynı harf iki biçimde yazılabilir: "ş" tek bir kod noktası (birleşik, NFC) olabileceği gibi, "s" + ayrı bir çengel (U+0327; ayrışık, NFD) olarak da saklanabilir. Göze aynı, bilgisayara farklıdırlar: biri aranınca öbürü bulunmaz. Metin bu yüzden önce tek bir biçime getirilir (normalizasyon; NFC her harfi mümkünse tek kod noktasına toplar). Bölümün kodu her metni önce NFC'ye çevirir.`,
+        tr: R`Aynı harf iki biçimde yazılabilir: "ş" tek bir kod noktası (bileşik, NFC) olabileceği gibi, "s" + ayrı bir çengel (U+0327; ayrık, NFD) olarak da saklanabilir. Göze aynı, bilgisayara farklıdırlar: biri aranınca diğeri bulunmaz. Metin bu yüzden önce tek bir biçime getirilir (normalizasyon; NFC her harfi mümkünse tek kod noktasına toplar). Bölümün kodu her metni önce NFC'ye çevirir.`,
         en: R`One letter can be stored in two ways: "ş" as one code point (composed, NFC), or "s" plus a separate cedilla U+0327 (decomposed, NFD). They look identical to us yet look completely different to the computer: searching for one misses the other. So text is first normalized (NFC folds each letter into a single code point where possible). The chapter's code converts every text to NFC first.`,
       },
       {
-        tr: R`Büyük–küçük harf de dile bağlıdır. Çoğu programlama dilinin varsayılan dönüşümü "I"yı "i" yapar; Türkçede "ı" olmalı. "İ"nin küçüğü de "i" yerine "i" ve ayrı bir nokta (U+0307) olur. "IŞIK" "işik" olur; "İZMİR" ise noktası iki kez yazılmış bir "izmir". Arama ve sayım bundan bozulur. Bölümün kodu dönüşümü Türkçe kurallarla yapar: önce I → ı ve İ → i, sonra öbür harfler.`,
+        tr: R`Büyük–küçük harf de dile bağlıdır. Çoğu programlama dilinin varsayılan dönüşümü "I"yı "i" yapar; Türkçede "ı" olmalı. "İ"nin küçüğü de "i" yerine "i" ve ayrı bir nokta (U+0307) olur. "IŞIK" "işik" olur; "İZMİR" ise noktası iki kez yazılmış bir "izmir". Arama ve sayım bundan bozulur. Bölümün kodu dönüşümü Türkçe kurallarla yapar: önce I → ı ve İ → i, sonra diğer harfler.`,
         en: R`Upper and lower case depend on the language too. Most programming languages turn "I" into "i" by default; in Turkish it should be "ı". The lower case of "İ" becomes "i" plus a separate dot (U+0307) instead of "i". "IŞIK" (light) becomes "işik"; "İZMİR" an "izmir" with its dot written twice. Searching and counting break. The chapter's code changes case with the Turkish rules: first I → ı and İ → i, then the other letters.`,
       },
     ],
@@ -173,7 +173,7 @@ const S: Record<string, Section> = {
     h: { tr: "One-hot, kelime torbası ve TF-IDF", en: "One-hot, bag of words and TF-IDF" },
     p: [
       {
-        tr: R`Bir kelimeyi vektöre çevirmenin en kaba yolu [[one-hot|one-hot]]: sözlükte 28.081 kelime varsa her kelime 28.081 sayılık, tek bir 1 taşıyan bir vektör. Her iki kelime birbirine eşit uzaklıktadır; "kolon" ile "sütun" arasındaki yakınlık, "kolon" ile "otobüs" arasındakinden farksızdır.`,
+        tr: R`Bir kelimeyi vektöre çevirmenin en kaba yolu [[one-hot|one-hot]]: sözlükte 28.081 kelime varsa her kelime 28.081 sayılık, tek bir 1 taşıyan bir vektördür. Farklı herhangi iki kelime birbirine eşit uzaklıktadır; "kolon" ile "sütun" arasındaki yakınlık, "kolon" ile "otobüs" arasındakinden farksızdır.`,
         en: R`The crudest way to turn a word into a vector is [[one-hot|one-hot]]: with 28,081 words in the vocabulary, every word is a vector of 28,081 numbers with a single 1. Every two words are equally far apart; "kolon" (column) is as close to "sütun" (pillar) as to "otobüs" (bus).`,
       },
       {
@@ -206,12 +206,12 @@ const S: Record<string, Section> = {
         en: R`This is easy to count: for every pair of words, how often they appear within ±5 words of each other. That builds a co-occurrence matrix; 572,486 distinct pairs among the 6,775 words with at least 5 occurrences co-occur (distinct words fill both (a, b) and (b, a), while repeated words fill only (a, a); with 1,617 diagonal cells, (1,143,355 + 1,617)/2 = 572,486). Raw counts are swamped by frequent words like "ve". If two words were independent, their joint probability would be \(P(w)\,P(c)\); [[pmi|PMI]] takes the log of how much more often they actually meet than chance predicts (positive when the ratio exceeds 1; in practice \(P(c)\) is smoothed to the 0.75 power so ultra-rare words do not dominate). Clamping negatives to 0 gives <b>PPMI</b>.`,
       },
       {
-        tr: R`Matris büyük ve seyrektir (6.775 × 6.775). [[svd|SVD]] onu üç parçaya ayırıp en güçlü \(k = 50\) yönüne indirir (\(U_k\) kelimelerin bu 50 eksendeki koordinatları, \(\Sigma_k\) her eksenin önem ağırlığı olan tekil değerler, \(V_k\) bağlam yönleridir; \(E = U_k\Sigma_k^{1/2}\) her kelimeye 50 sayılık yoğun bir vektör verir — LSA, Deerwester ve ark. 1990). İlk tekil değer öbürlerinden çok büyük (599,7); ikincisi 215,5, ellincisi 88,1. <b>Deneyin:</b> Sağda <i>Ham sayılar</i> ile <i>PPMI</i> arasında geçiş yapın; PPMI'da üç mühendislik dalının nasıl keskin kare bloklara ayrıldığını görün.`,
+        tr: R`Matris büyük ve seyrektir (6.775 × 6.775). [[svd|SVD]] onu üç parçaya ayırıp en güçlü \(k = 50\) yönüne indirir (\(U_k\) kelimelerin bu 50 eksendeki koordinatları, \(\Sigma_k\) her eksenin önem ağırlığı olan tekil değerler, \(V_k\) bağlam yönleridir; \(E = U_k\Sigma_k^{1/2}\) her kelimeye 50 sayılık yoğun bir vektör verir — LSA, Deerwester ve ark. 1990). İlk tekil değer diğerlerinden çok büyük (599,7); ikincisi 215,5, ellincisi 88,1. <b>Deneyin:</b> Sağda <i>Ham sayılar</i> ile <i>PPMI</i> arasında geçiş yapın; PPMI'da üç mühendislik dalının nasıl keskin kare bloklara ayrıldığını görün.`,
         en: R`The matrix is large and sparse (6,775 × 6,775). [[svd|SVD]] splits it into three factors and keeps the \(k = 50\) strongest directions (\(U_k\) gives word coordinates along those 50 axes, \(\Sigma_k\) holds the singular values weighting each axis's importance, and \(V_k\) gives context directions; \(E = U_k\Sigma_k^{1/2}\) yields a dense 50-number vector per word — LSA, Deerwester et al. 1990). The first singular value is much larger than the rest (599.7 vs 215.5 and 88.1). <b>Try it:</b> toggle between <i>Raw counts</i> and <i>PPMI</i> on the right and watch three engineering branches snap into crisp diagonal blocks.`,
       },
     ],
     model: {
-      tr: R`Bu derlemde sayım, sonraki kısmın tahmine dayanan yönteminden iyi çıktı: önceden yazılmış 108 ilişkili kelime çiftinin %51'inde kelimelerden biri öbürünün en yakın 10 komşusu arasında (word2vec'te %43–44).`,
+      tr: R`Bu derlemde sayım, sonraki kısmın tahmine dayanan yönteminden iyi çıktı: önceden yazılmış 108 ilişkili kelime çiftinin %51'inde kelimelerden biri diğerinin en yakın 10 komşusu arasında (word2vec'te %43–44).`,
       en: R`On this corpus, counting did better than the prediction method of the next section: in 51% of 108 related word pairs written in advance, one word is among the other's 10 nearest neighbours (43–44% with word2vec).`,
     },
   },
@@ -248,7 +248,7 @@ const S: Record<string, Section> = {
     h: { tr: "Gömme uzayını okumak", en: "Reading the embedding space" },
     p: [
       {
-        tr: R`Yakınlık [[cosine-similarity|kosinüsle]] ölçülür: "kolon"un en yakın komşuları kolonun, kolonlar, kolona, kolonu, kiriş… [[word-analogy|Benzetmeler]] uzayda bir paralelkenar kurar: \(a\)'dan \(b\)'ye giden ilişki oku \((b - a)\), \(c\)'nin ucuna eklendiğinde \(b - a + c\) hedefi gösterir ("beton → basınç" oku, "donatı"nın ucuna konunca "çekme"yi gösterir). Derlem yazılmadan önce yazılan 62 benzetmeden 7'si sayımda ve iki word2vec tohumunda birinci: basınç − beton + donatı = çekme, uzama − çekme + basınç = kısalma, korozyon − çelik + ahşap = çürüme, kirişin − kiriş + kolon = kolonun… Girişler dışlanmazsa cevap çoğu zaman girişlerden biridir; benzetmeler küçük bir derlemde kırılgandır.`,
+        tr: R`Yakınlık [[cosine-similarity|kosinüsle]] ölçülür: "kolon"un en yakın komşuları kolonun, kolonlar, kolona, kolonu, kiriş… [[word-analogy|Analojiler]] uzayda bir paralelkenar kurar: \(a\)'dan \(b\)'ye giden ilişki oku \((b - a)\), \(c\)'nin ucuna eklendiğinde \(b - a + c\) hedefi gösterir ("beton → basınç" oku, "donatı"nın ucuna konunca "çekme"yi gösterir). Derlem yazılmadan önce belirlenen 62 analojiden 7'si sayımda ve iki word2vec tohumunda birinci çıkar: basınç − beton + donatı = çekme, uzama − çekme + basınç = kısalma, korozyon − çelik + ahşap = çürüme, kirişin − kiriş + kolon = kolonun… Girişler dışlanmazsa cevap çoğu zaman girişlerden biridir; analojiler küçük bir derlemde kırılgandır.`,
         en: R`Nearness is measured by [[cosine-similarity|cosine similarity]]: the nearest neighbours of "kolon" are kolonun, kolonlar, kolona, kolonu, kiriş… [[word-analogy|Analogies]] trace a parallelogram of meaning: the relation arrow from \(a\) to \(b\) is \((b - a)\), and placing that same arrow on \(c\) lands near \(b - a + c\) (the arrow "concrete → compression" placed on "rebar" points to "tension"). Of 62 analogies written before the corpus, 7 come first in counting and both word2vec seeds: basınç − beton + donatı = çekme, uzama − çekme + basınç = kısalma, korozyon − çelik + ahşap = çürüme, kirişin − kiriş + kolon = kolonun… With the inputs kept, the answer is often one of them; analogies are fragile in a small corpus.`,
       },
       {
@@ -260,26 +260,26 @@ const S: Record<string, Section> = {
         en: R`<b>Polysemy:</b> every word gets one vector. "şerit" is both a traffic lane and a measuring tape; its neighbours spread over two branches. "kemer" is both a safety harness and an arch; "şiddet" both a risk's severity and an earthquake's intensity. Vectors that change with the context are needed: the answer to [[polysemy|polysemy]] is the attention mechanism and the Transformer (chapters 7 and 8).`,
       },
       {
-        tr: R`<b>Önyargı:</b> gömme, derlemde ne yazılıysa onu öğrenir; büyük derlemlerde toplumsal önyargılar da vektörlere geçer (Bolukbasi ve ark. 2016). Bizim derlemi bir dil modeli yazdı ve benzetmelerin kelime çiftleri bilerek birlikte kullanıldı: benzetmelerin bir kısmı bu yüzden tutuyor. Gerçek bir metinle aynı adımlar başka sonuç verebilir; Kodlama sekmesi bunu denemeyi önerir.`,
+        tr: R`<b>Önyargı:</b> gömme, derlemde ne yazılıysa onu öğrenir; büyük derlemlerde toplumsal önyargılar da vektörlere geçer (Bolukbasi ve ark. 2016). Bizim derlemi bir dil modeli yazdı ve analojilerin kelime çiftleri bilerek birlikte kullanıldı: analojilerin bir kısmı bu yüzden tutuyor. Gerçek bir metinle aynı adımlar başka sonuç verebilir; Kodlama sekmesi bunu denemeyi önerir.`,
         en: R`<b>Bias:</b> an embedding learns what the corpus says; in large corpora, social biases pass into the vectors too (Bolukbasi et al. 2016). Our corpus was written by a language model, and the word pairs of the analogies were used together on purpose: that is part of why some analogies hold. The same steps on a real text may give other results; the Coding tab suggests trying it.`,
       },
     ],
     model: {
-      tr: R`Demo, Python'da eğitilen iki word2vec tohumunu üç dalın kelimeleriyle aynı haritada gösterir: önce olduğu gibi, sonra döndürülmüş. Gömme uzayı sekmesinde bütün komşuları, benzetmeleri ve çok anlamlı kelimeleri gezebilirsiniz.`,
+      tr: R`Demo, Python'da eğitilen iki word2vec tohumunu üç dalın kelimeleriyle aynı haritada gösterir: önce olduğu gibi, sonra döndürülmüş. Gömme uzayı sekmesinde bütün komşuları, analojileri ve çok anlamlı kelimeleri gezebilirsiniz.`,
       en: R`The demo shows the two word2vec seeds trained in Python on one map with the words of three branches: first as they are, then rotated. On the Embedding space tab you can explore every neighbour, analogy and word with more than one meaning.`,
     },
   },
 };
 
 const BRIDGE: Text = {
-  tr: R`<b>İkinci oturum.</b> Metni alt-kelime token'larına bölmeyi ve bunun Türkçedeki bedelini gördük. Şimdi vektörlere geçiyoruz: önce saymayla (TF-IDF, birlikte geçme), sonra tahminle (word2vec) ve uzayı okumayla. <i>Küçük bir not:</i> klasik kelime gömmelerinde komşuları ve benzetmeleri doğrudan okuyabilmek için bu oturumda BPE parçaları yerine <b>tam kelimelerle</b> çalışıyoruz; Bölüm 8'deki Transformer ise aynı gömme tablosunu BPE token'larıyla kullanacak.`,
+  tr: R`<b>İkinci oturum.</b> Metni alt-kelime token'larına bölmeyi ve bunun Türkçedeki bedelini gördük. Şimdi vektörlere geçiyoruz: önce saymayla (TF-IDF, birlikte geçme), sonra tahminle (word2vec) ve uzayı okumayla. <i>Küçük bir not:</i> klasik kelime gömmelerinde komşuları ve analojileri doğrudan okuyabilmek için bu oturumda BPE parçaları yerine <b>tam kelimelerle</b> çalışıyoruz; Bölüm 8'deki Transformer ise aynı gömme tablosunu BPE token'larıyla kullanacak.`,
   en: R`<b>Second session.</b> We have seen how to cut text into subword tokens and what that costs in Turkish. Now we move to vectors: first by counting (TF-IDF, co-occurrence), then by prediction (word2vec) and reading the space. <i>Quick note:</i> to make neighbours and analogies easy to read in classical word embeddings, this session works with <b>whole words</b> rather than BPE pieces; Chapter 8's Transformer applies the very same embedding table to BPE tokens.`,
 };
 
 const RECAP = {
   h: { tr: "Özet ve kendinizi sınayın", en: "Summary and self-test" },
   p: {
-    tr: R`<b>Özet:</b> Yazı, normalizasyon ve parçalama adımlarından sonra sayılara çevrilir. Kelimeye bölmek büyüyen bir [[vocabulary|sözlük]] ve [[oov|görülmemiş kelimeler]] verir. [[bpe|BPE]] sık görülen parçaları birleştirir. Metin ve tokenizer birlikte toplam token sayısını belirler. [[tf-idf|TF-IDF]] aynı kelimeleri eşleştirir. Gömmeler, farklı kelimeler arasında da benzerlik ölçmeye yarar. Sayımla ([[pmi|PPMI]] ve [[svd|SVD]]) veya tahminle ([[word2vec|word2vec]]) öğrenilen uzaylarda komşuları ve açıları karşılaştırabilirsiniz. Bu bölümün statik gömmelerinde bir sözcüğün bütün kullanımları aynı vektörü paylaşır. Sıradaki bölümde bağlamın temsil üzerindeki etkisini göreceksiniz.`,
+    tr: R`<b>Özet:</b> Yazı, normalizasyon ve parçalama adımlarından sonra sayılara çevrilir. Kelimeye bölmek büyüyen bir [[vocabulary|sözlük]] ve [[oov|görülmemiş kelimeler]] verir. [[bpe|BPE]] sık görülen parçaları birleştirir. Metin ve tokenizer birlikte toplam token sayısını belirler. [[tf-idf|TF-IDF]] aynı kelimeleri eşleştirir. Gömmeler, farklı kelimeler arasında da benzerlik ölçmeye yarar. Sayımla ([[pmi|PPMI]] ve [[svd|SVD]]) veya tahminle ([[word2vec|word2vec]]) öğrenilen uzaylarda komşuları ve açıları karşılaştırabilirsiniz. Bu bölümün statik gömmelerinde bir kelimenin bütün kullanımları aynı vektörü paylaşır. Sıradaki bölümde bağlamın temsil üzerindeki etkisini göreceksiniz.`,
     en: R`<b>Summary:</b> Normalization and tokenization turn text into numbers. Splitting into words gives a growing [[vocabulary|vocabulary]] and [[oov|unseen words]]. [[bpe|BPE]] merges frequent pieces. The text and tokenizer jointly determine the total token count. [[tf-idf|TF-IDF]] matches the same words. Embeddings can also measure similarity between different words. Compare neighbours and angles in spaces learned by counting ([[pmi|PPMI]] and [[svd|SVD]]) or prediction ([[word2vec|word2vec]]). In these static embeddings, all uses of a word share one vector. In the next chapter, see how context changes that representation.`,
   },
   q: {

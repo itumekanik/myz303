@@ -401,7 +401,7 @@ function buildLiveBertSvg(s: BertSnapshot, phase: MicroPhase, selectedId: string
       attnY,
       364,
       44,
-      T({ tr: `Çift Yönlü Tam Dikkat (${uiState.heads} başlık · T × T)`, en: `Full Bidirectional Attn (${uiState.heads} heads · T × T)` }),
+      T({ tr: `Çift Yönlü Tam Dikkat (${uiState.heads} kafa · T × T)`, en: `Full Bidirectional Attn (${uiState.heads} heads · T × T)` }),
       attnMod
         ? T({
             tr: `[MASK]'in sağ bağlam payı: ${pct(attnMod.extraMetric, 0)}`,
@@ -861,11 +861,11 @@ function build(): void {
 
   const headsSeg = seg<string>(
     [
-      ["1", T({ tr: "1 başlık", en: "1 head" })],
-      ["2", T({ tr: "2 başlık", en: "2 heads" })],
+      ["1", T({ tr: "1 kafa", en: "1 head" })],
+      ["2", T({ tr: "2 kafa", en: "2 heads" })],
     ],
     String(uiState.heads),
-    T({ tr: "Başlık sayısı", en: "Heads" }),
+    T({ tr: "Kafa sayısı", en: "Heads" }),
     (v) => {
       uiState.heads = Number(v);
       ensureStudio(true);

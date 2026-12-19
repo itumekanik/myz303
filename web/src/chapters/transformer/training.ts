@@ -37,7 +37,7 @@ const sym = (s: number): string => String.fromCharCode(65 + s);
 
 const describe = (t: Toy): string =>
   T({
-    tr: `${t.layers} katman, ${t.heads} başlık, tohum ${t.seed}`,
+    tr: `${t.layers} katman, ${t.heads} kafa, tohum ${t.seed}`,
     en: `${t.layers} layer${t.layers > 1 ? "s" : ""}, ${t.heads} head${t.heads > 1 ? "s" : ""}, seed ${t.seed}`,
   });
 
@@ -243,7 +243,7 @@ function insideCard(): HTMLElement | null {
   tr.blocks.forEach((b, l) => {
     for (let hd = 0; hd < t.heads; hd++) {
       const s = scores[l * t.heads + hd];
-      const name = T({ tr: `Katman ${l + 1} · başlık ${hd + 1}`, en: `Layer ${l + 1} · head ${hd + 1}` });
+      const name = T({ tr: `Katman ${l + 1} · kafa ${hd + 1}`, en: `Layer ${l + 1} · head ${hd + 1}` });
       maps.append(
         h(
           "figure",
@@ -266,10 +266,10 @@ function insideCard(): HTMLElement | null {
     }
   });
   return card(
-    h("h2", { text: T({ tr: "Eğitilen başlıklar ne yapıyor?", en: "What do the trained heads do?" }) }),
+    h("h2", { text: T({ tr: "Eğitilen kafalar ne yapıyor?", en: "What do the trained heads do?" }) }),
     intro(
       T({
-        tr: "Bir örnek dizi: koyu çerçeveli semboller tekrarlanan parça, ✓ ve ✗ modelin tekrardaki tahminleri. Altında her başlığın dikkat haritası (satır: bakan konum, sütun: bakılan) ve 64 yeni dizideki ortalaması: bir önceki sembole verdiği ağırlık ve “kopyanın devamına”, yani şimdiki sembolün önceki geçişinin bir sonrasına verdiği ağırlık. İki katmanlı modelde birinci katmanın bir başlığı öncekine, ikinci katmanın bir başlığı kopyanın devamına bakar: tümevarım başlığı (induction head).",
+        tr: "Bir örnek dizi: koyu çerçeveli semboller tekrarlanan parça, ✓ ve ✗ modelin tekrardaki tahminleri. Altında her kafanın dikkat haritası (satır: bakan konum, sütun: bakılan) ve 64 yeni dizideki ortalaması: bir önceki sembole verdiği ağırlık ve “kopyanın devamına”, yani şimdiki sembolün önceki geçişinin bir sonrasına verdiği ağırlık. İki katmanlı modelde birinci katmanın bir kafası öncekine, ikinci katmanın bir kafası kopyanın devamına bakar: tümevarım kafası (induction head).",
         en: "An example sequence: the symbols with a dark frame are the repeated part, ✓ and ✗ the model's guesses in the repeat. Below, every head's attention map (row: the place that looks, column: the place looked at) and its mean on 64 new sequences: the weight on the symbol before, and on “the copy's next”, the symbol after the current symbol's earlier occurrence. In the two-layer model a head of the first layer looks at the symbol before, a head of the second at the copy's next: an induction head.",
       }),
     ),
@@ -297,7 +297,7 @@ function toyCard(): HTMLElement {
   // the parameter count follows the layers and heads chosen
   const aboutText = (): string =>
     T({
-      tr: `Diziler 24 sembolden (A–X) yapılır: rastgele bir dolgu, sonra farklı sembollerden 3–8 uzunlukta bir parça ve aynı parça yeniden. Tekrarın ilk sembolünden sonrası önceden bilinebilir: şimdiki sembolün önceki geçişini bulup bir sonrakini yazmak yeter. Model yalnızca dikkatten oluşan küçük bir GPT (${int(toyParameters())} parametre); her adımda 32 dizi, ${int(TOY.steps)} adım, sayfada bir dakika kadar.`,
+      tr: `Diziler 24 sembolden (A–X) üretilir: önce rastgele bir dolgu, ardından birbirinden farklı 3–8 sembollük bir parça ve aynı parçanın tekrarı gelir. Tekrarın ilk sembolünden sonrası önceden bilinebilir: şimdiki sembolün önceki geçişini bulup bir sonrakini yazmak yeter. Model yalnızca dikkatten oluşan küçük bir GPT (${int(toyParameters())} parametre); her adımda 32 dizi, ${int(TOY.steps)} adım, sayfada bir dakika kadar.`,
       en: `The sequences are made of 24 symbols (A–X): random filler, then a part of 3–8 different symbols and the same part again. After the repeat's first symbol the rest can be known: find the current symbol's earlier occurrence and write the one after it. The model is a small attention-only GPT (${int(toyParameters())} parameters); 32 sequences per step, ${int(TOY.steps)} steps, about a minute on the page.`,
     });
   const about = intro(aboutText());
@@ -320,14 +320,14 @@ function toyCard(): HTMLElement {
           about.textContent = aboutText();
         },
       ),
-      h("span", { class: "eb-count", text: T({ tr: "Başlık", en: "Heads" }) }),
+      h("span", { class: "eb-count", text: T({ tr: "Kafa", en: "Heads" }) }),
       seg(
         [
           [1, "1"],
           [2, "2"],
         ],
         state.heads,
-        T({ tr: "Başlık sayısı", en: "Number of heads" }),
+        T({ tr: "Kafa sayısı", en: "Number of heads" }),
         (v) => {
           state.heads = v;
           about.textContent = aboutText();
@@ -410,7 +410,7 @@ function replayCard(): HTMLElement {
       h("p", {
         class: "sub",
         text: T({
-          tr: "Aynı 4.000 adımlık tarifle RTX 2060 üzerinde yapılan ayrı koşuda doğrulama kaybı 3.900. adımı seçti. Tam duyarlıklı ağırlıklar 129.381 test hedefinde 3,772 nat/token ve 1,726 bit/karakter verdi. Yukarıdaki eğri ve tarayıcıdaki model bölümün arşiv koşusundan geliyor.",
+          tr: "Aynı 4.000 adımlık tarifle RTX 2060 üzerinde yapılan ayrı eğitimde doğrulama kaybı 3.900. adımı seçti. Tam duyarlıklı ağırlıklar 129.381 test hedefinde 3,772 nat/token ve 1,726 bit/karakter verdi. Yukarıdaki eğri ve tarayıcıdaki model bölümün arşiv eğitiminden geliyor.",
           en: "A separate RTX 2060 run with the same 4,000-step recipe selected step 3,900 by validation loss. Full-precision weights achieved 3.772 nats/token and 1.726 bits/character over 129,381 test targets. The chart above and the browser model come from the chapter's archived run.",
         }),
       }),
@@ -485,7 +485,7 @@ function variantsCard(): HTMLElement {
     h("h2", { text: T({ tr: "Bir parçası eksik modeller", en: "Models with one part missing" }) }),
     intro(
       T({
-        tr: "Tek tohumlu Python koşularında veri ve adım bütçesi ortak. Bazı satırlarda birden fazla ayar değişiyor. Karakter başına bit aynı test belgelerinde ölçülür. Tokenizer değişirse hedef sayısı, bağlam ayarı değişirse pencere de değişir. Tablodaki GPT satırları tam Python ağırlıklarını kullanır. Örnekler sıcaklık 0,8 ile “Betonarme kirişlerde” başlangıcından yazıldı.",
+        tr: "Tek tohumlu Python eğitimlerinde veri ve adım bütçesi ortak. Bazı satırlarda birden fazla ayar değişiyor. Karakter başına bit aynı test belgelerinde ölçülür. Tokenizer değişirse hedef sayısı, bağlam ayarı değişirse pencere de değişir. Tablodaki GPT satırları tam Python ağırlıklarını kullanır. Örnekler sıcaklık 0,8 ile “Betonarme kirişlerde” başlangıcından yazıldı.",
         en: "These single-seed Python runs share the data and training budget. Some rows change multiple settings. Bits per character is measured on the same test documents. The target count varies with the tokenizer, and the window varies with the context setting. The GPT rows here use the full Python checkpoint weights. Samples start with “Betonarme kirişlerde” at temperature 0.8.",
       }),
     ),
@@ -502,7 +502,7 @@ function render(): void {
         "p",
         { class: "sub try-cue" },
         T({
-          tr: "Bu sekmede dört deney var: (1) GPT'nin 4.000 adımlık eğitim kaydının adım adım tekrarı; (2) Sohbet SFT kayıp maskelemesi; (3) Tarayıcıda 2 katmanlı kopyalama oyuncağını (tümevarım başlığı) canlı eğitmek; (4) Bir parçası eksik (ablasyon) modellerin karşılaştırması.",
+          tr: "Bu sekmede dört deney var: (1) GPT'nin 4.000 adımlık eğitim kaydının adım adım tekrarı; (2) Sohbet SFT kayıp maskelemesi; (3) Tarayıcıda 2 katmanlı kopyalama oyuncağını (tümevarım kafası) canlı eğitmek; (4) Bir parçası eksik (ablasyon) modellerin karşılaştırması.",
           en: "Four studies on this tab: (1) step-by-step replay of GPT's 4,000-step training; (2) Chat SFT loss masking; (3) live browser training of the 2-layer copying toy (induction head); (4) ablation table of models with one part removed.",
         }),
       ),

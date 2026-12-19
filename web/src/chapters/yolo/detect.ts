@@ -293,7 +293,7 @@ function controls(): HTMLElement {
       ? h("p", {
           class: "sub",
           text: T({
-            tr: "Önce yalnızca güven eşiğini artırın. Sadece puanı eşiği aşan adaylar kalır. Ardından NMS, aynı sınıfta daha önce seçilen bir kutuyla örtüşmesi (IoU) ikinci eşiği aşan kutuları eler.",
+            tr: "Önce yalnızca güven eşiğini artırın. Sadece skoru eşiği aşan adaylar kalır. Ardından NMS, aynı sınıfta daha önce seçilen bir kutuyla örtüşmesi (IoU) ikinci eşiği aşan kutuları eler.",
             en: "First raise only the confidence threshold. Only scores above it pass. Next, NMS drops a box when its overlap (IoU) with a previously kept box of the same class exceeds the second threshold.",
           }),
         })
@@ -653,7 +653,7 @@ function showLand(c: Current, legend: HTMLElement, results: HTMLElement): void {
     ...(compare ? [T({ tr: "referans", en: "reference" }), T({ tr: "Piksel IoU", en: "Pixel IoU" })] : []),
   ];
   results.replaceChildren(
-    h("h2", { text: T({ tr: "Karenin ne kadarı ne?", en: "How much of the tile is what?" }) }),
+    h("h2", { text: T({ tr: "Arazi örtüsü dağılımı", en: "How much of the tile is what?" }) }),
     h(
       "div",
       { class: "yo-table-wrap" },

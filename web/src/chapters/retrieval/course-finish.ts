@@ -8,7 +8,7 @@ import { compareRetrievers, finishReply, loadWordVectors, type FinishRun, type S
 
 const names = {
   plain: { tr: "Kaynaksız GPT", en: "GPT without sources" },
-  lexical: { tr: "Sözcük araması · TF-IDF", en: "Word search · TF-IDF" },
+  lexical: { tr: "Kelime araması · TF-IDF", en: "Word search · TF-IDF" },
   semantic: { tr: "Gömme araması · word2vec", en: "Embedding search · word2vec" },
 };
 const methods = ["lexical", "semantic"] as const;
@@ -218,7 +218,7 @@ export function courseFinish(): HTMLElement {
     h("p", {
       class: "sub",
       text: T({
-        tr: "Önce hangi aramanın ilgili pasajı bulacağını tahmin edin. İki yöntem aynı Türkçe pasajları sıralar. TF-IDF ortak sözcükleri, sayıları ve kimlikleri, word2vec ise bilinen sözcük vektörlerinin ortalamasını kullanır.",
+        tr: "Önce hangi aramanın ilgili pasajı bulacağını tahmin edin. İki yöntem aynı Türkçe pasajları sıralar. TF-IDF ortak kelimeleri, sayıları ve kimlikleri, word2vec ise bilinen kelime vektörlerinin ortalamasını kullanır.",
         en: "Predict which search will find the relevant passage. Both methods rank the same Turkish passages. TF-IDF uses shared terms, numbers and IDs. Word2vec averages the available word vectors.",
       }),
     }),

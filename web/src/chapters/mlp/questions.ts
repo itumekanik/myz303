@@ -266,7 +266,7 @@ export const PRACTICE: PracticeSection[] = [
             },
           },
           {
-            text: { tr: "Girdi katmanındaki özellik sayısını dörde çıkarır", en: "It raises the input layer’s feature count to four" },
+            text: { tr: "Girdi katmanındaki öznitelik sayısını dörde çıkarır", en: "It raises the input layer’s feature count to four" },
             why: {
               tr: R`Bu ağda gizli uzay iki boyutludur (\(h_1, h_2\)), yani boyut artmaz. Değişen, noktaların konumudur.`,
               en: R`The hidden space here has two dimensions (\(h_1, h_2\)), so the size does not grow. What changes is where the points are.`,
@@ -580,7 +580,7 @@ export const PRACTICE: PracticeSection[] = [
           {
             text: { tr: "İleri geçiş yapmadan kaybın türevlerini bulması", en: "It computes loss derivatives without a forward pass" },
             why: {
-              tr: "Geri hesap, ileri hesabın bulduğu değerleri kullanır; önce ileri hesap yapılır.",
+              tr: "Geri yayılım, ileri yayılımın bulduğu değerleri kullanır; önce ileri yayılım yapılır.",
               en: "The backward pass uses the values found by the forward pass, which comes first.",
             },
           },
@@ -603,7 +603,7 @@ export const PRACTICE: PracticeSection[] = [
         ],
         answer: 2,
         explain: {
-          tr: R`Her ara sonuç bir kez kullanılır, bu yüzden geri hesap, ağ ne kadar büyük olursa olsun, yaklaşık iki ileri hesap tutar. Her ağırlığı tek tek oynatmak ise en az ağırlık sayısı kadar ileri hesap ister: SimpleCNN için 582 bin.`,
+          tr: R`Her ara sonuç bir kez kullanılır, bu yüzden geri yayılım, ağ ne kadar büyük olursa olsun, yaklaşık iki ileri yayılım tutar. Her ağırlığı tek tek oynatmak ise en az ağırlık sayısı kadar ileri yayılım ister: SimpleCNN için 582 bin.`,
           en: R`Every intermediate result is used once, so the backward pass costs about two forward passes, however large the network is. Nudging each weight in turn would take at least as many forward passes as there are weights: 582 thousand for SimpleCNN.`,
         },
       },

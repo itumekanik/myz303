@@ -26,7 +26,7 @@
       "en": "Which numbers changed as the window moved? Which stayed the same?"
     },
     "answer": {
-      "tr": "Aynı dokuz filtre ağırlığı bu kez başka piksellerle çarpılır. Örneğin sağ ortadaki ağırlık +2’dir. Oradaki piksel 0,8 ise toplama 1,6 ekler. Piksel 0 ise katkısı sıfırdır. Hücrenin değerini bulmak için dokuz katkıyı toplarız. Bu el yapımı filtrenin sabit terimi sıfırdır.",
+      "tr": "Aynı dokuz filtre ağırlığı bu kez başka piksellerle çarpılır. Örneğin sağ ortadaki ağırlık +2’dir. Oradaki piksel 0,8 ise toplama 1,6 ekler. Piksel 0 ise katkısı sıfırdır. Hücrenin değerini bulmak için dokuz katkıyı toplarız. Bu el yapımı filtrenin biası sıfırdır.",
       "en": "The same nine weights multiply a different patch of pixels. For instance, the middle-right weight is +2. A pixel of 0.8 there adds 1.6 to the sum. A zero pixel contributes nothing. Sum all nine contributions to get the cell value. This hand-built filter has zero bias."
     },
     "practice": "px-conv",

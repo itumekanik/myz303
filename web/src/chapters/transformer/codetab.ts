@@ -459,7 +459,7 @@ const CODE = [
           },
           { tr: R`<b>Saymak:</b> aynı token'larda n-gram modelleri.`, en: R`<b>Counting:</b> n-gram models on the same tokens.` },
           {
-            tr: R`<b>Okumak:</b> logit lens, başlıkların ortalamaları, kopyalama sınavı ve iki katmanın neden gerektiğini gösteren oyuncak.`,
+            tr: R`<b>Okumak:</b> logit lens, kafaların ortalamaları, kopyalama sınavı ve iki katmanın neden gerektiğini gösteren oyuncak.`,
             en: R`<b>Reading:</b> the logit lens, the heads' averages, the copy test and the toy that shows why two layers are needed.`,
           },
           {
@@ -501,10 +501,7 @@ const CODE = [
               { tr: "sayım modelleri ve GPT, test belgelerinde", en: "the counting models and the GPT, on the test documents" },
             ],
             ['<code>lens "…"</code>', { tr: "her bloktan sonra modelin tahmini", en: "the model's guess after every block" }],
-            [
-              "<code>heads</code>",
-              { tr: "başlıkların ortalamaları; model kopyalıyor mu?", en: "the heads' averages; does the model copy?" },
-            ],
+            ["<code>heads</code>", { tr: "kafaların ortalamaları; model kopyalıyor mu?", en: "the heads' averages; does the model copy?" }],
             [
               "<code>copy</code>, <code>copy --layers 1</code>",
               { tr: "kopyalama oyuncağı: iki katman ve bir katman", en: "the copying toy: two layers and one" },
@@ -601,7 +598,7 @@ const CODE = [
       },
       {
         p: {
-          tr: R`12. haftanın Python köşesi sözlükler: bu dosyada başka iki kullanımı da var. Modelin ileri geçişi bir <code>keep</code> sözlüğü alabilir ve dikkat haritalarını içine koyar (<code>keep.setdefault("maps", []).append(A)</code>): fonksiyonun dönüşünü değiştirmeden ara sonuçları toplamanın yolu. İnce ayarda adım boyu bir sözlükten seçilir: <code>{"probe": 3e-3, "finetune": 3e-4, "scratch": 1e-3}[mode]</code>.`,
+          tr: R`12. haftanın Python köşesi sözlükler: bu dosyada başka iki kullanımı da var. Modelin ileri geçişi bir <code>keep</code> sözlüğü alabilir ve dikkat haritalarını içine koyar (<code>keep.setdefault("maps", []).append(A)</code>): fonksiyonun dönüşünü değiştirmeden ara sonuçları toplamanın yolu. İnce ayarda öğrenme oranı bir sözlükten seçilir: <code>{"probe": 3e-3, "finetune": 3e-4, "scratch": 1e-3}[mode]</code>.`,
           en: R`Week 12's Python corner is dictionaries: this file uses them in two more ways. The model's forward pass can take a <code>keep</code> dictionary and puts the attention maps into it (<code>keep.setdefault("maps", []).append(A)</code>): a way to collect what happens inside without changing what the function returns. In fine-tuning the step size is chosen from a dictionary: <code>{"probe": 3e-3, "finetune": 3e-4, "scratch": 1e-3}[mode]</code>.`,
         },
       },
@@ -634,7 +631,7 @@ const CODE = [
             {
               at: 'if k in "LOB":',
               text: {
-                tr: 'Harfler, öbür işaretler ve satır sonları dizi olarak kalır; rakamlar (N) tek tek: "30" iki token. Birleştirmeler bu sınırları hiç aşmaz.',
+                tr: 'Harfler, diğer işaretler ve satır sonları dizi olarak kalır; rakamlar (N) tek tek: "30" iki token. Birleştirmeler bu sınırları hiç aşmaz.',
                 en: 'Letters, other characters and line breaks stay together as runs; digits (N) one by one: "30" is two tokens. Merges never cross these borders.',
               },
             },
@@ -714,7 +711,7 @@ const CODE = [
             {
               at: 'if self.s["norm"] == "post":',
               text: {
-                tr: "2017'nin düzeni: önce topla, sonra normalize et. Bu ayarla model aynı adım boyuyla öğrenemedi (2,99 bit/karakter).",
+                tr: "2017'nin düzeni: önce topla, sonra normalize et. Bu ayarla model aynı öğrenme oranıyla öğrenemedi (2,99 bit/karakter).",
                 en: "The 2017 layout: add first, then normalise. With it the model did not learn at the same step size (2.99 bits per character).",
               },
             },
@@ -789,7 +786,7 @@ const CODE = [
             {
               at: "decay = [p for p in model.parameters() if p.requires_grad and p.dim() >= 2]",
               text: {
-                tr: "Ağırlık azaltma yalnızca matrislere; sapmalar ve normalizasyonun sayıları serbest (GPT-2'nin yolu).",
+                tr: "Ağırlık sönümü yalnızca matrislere; biaslar ve normalizasyonun sayıları serbest (GPT-2'nin yolu).",
                 en: "Weight decay only on the matrices; biases and the normalisations' numbers stay free (GPT-2's way).",
               },
             },
@@ -959,7 +956,7 @@ const CODE = [
   },
   {
     id: "gc-read",
-    title: { tr: "Modeli okumak: logit lens ve başlıklar", en: "Reading the model: the logit lens and the heads" },
+    title: { tr: "Modeli okumak: logit lens ve kafalar", en: "Reading the model: the logit lens and the heads" },
     blocks: [
       {
         file: {
@@ -994,7 +991,7 @@ const CODE = [
       { term: "PowerShell", lines: [] as string[], out: "heads" },
       {
         p: {
-          tr: R`Katmanlar sekmesindeki tablonun aynısı. Blok 1 · başlık 4 ağırlığının %60'ını bir önceki token'a veriyor; sonraki blokların başlıkları ortalama 12–24 token geriye bakıyor. “spread evenly” satırı ağırlığını eşit dağıtan bir başlık: hiçbir başlık [DOC]'a ondan belirgin biçimde fazla vermiyor. Son satır kopyalama sınavı: rastgele token'lardan bir dizi iki kez yazılınca ikinci kopyanın kaybı düşmüyor; bu model kopyalamayı öğrenmedi.`,
+          tr: R`Katmanlar sekmesindeki tablonun aynısı. Blok 1 · kafa 4 ağırlığının %60'ını bir önceki token'a veriyor; sonraki blokların kafaları ortalama 12–24 token geriye bakıyor. “spread evenly” satırı ağırlığını eşit dağıtan bir kafa: hiçbir kafa [DOC]'a ondan belirgin biçimde fazla vermiyor. Son satır kopyalama sınavı: rastgele token'lardan bir dizi iki kez yazılınca ikinci kopyanın kaybı düşmüyor; bu model kopyalamayı öğrenmedi.`,
           en: R`The same table as in the Layers tab. Block 1 · head 4 gives 60% of its weight to the token before; the heads of the later blocks look 12 to 24 tokens back on average. The “spread evenly” row is a head that shares its weight evenly: no head gives [DOC] clearly more. The last line is the copy test: when a run of random tokens is written twice, the loss on the second copy does not fall; this model did not learn to copy.`,
         },
       },
@@ -1031,7 +1028,7 @@ const CODE = [
       { term: "PowerShell", lines: [] as string[], out: "copy1" },
       {
         p: {
-          tr: R`İki katmanlı oyuncak 900. adıma kadar %25'in pek üstüne çıkmıyor (şans %4), sonra 300 adımda %91'e sıçrıyor. Tek katmanlı model 1.500 adımda %30 dolayında kalıyor. Birinci katmanın bir başlığı her konuma önceki simgeyi yazar; ikinci katmanın başlığı bu bilgiyle şimdiki simgenin önceki geçişini bulur ve ondan sonrakini alır: iki adım, iki katman. Eğitim sekmesi aynı oyuncağı sayfada eğitir.`,
+          tr: R`İki katmanlı oyuncak 900. adıma kadar %25'in pek üstüne çıkmıyor (şans %4), sonra 300 adımda %91'e sıçrıyor. Tek katmanlı model 1.500 adımda %30 dolayında kalıyor. Birinci katmanın bir kafası her konuma önceki simgeyi yazar; ikinci katmanın kafası bu bilgiyle şimdiki simgenin önceki geçişini bulur ve ondan sonrakini alır: iki adım, iki katman. Eğitim sekmesi aynı oyuncağı sayfada eğitir.`,
           en: R`The two-layer toy hardly rises above 25% until step 900 (chance is 4%), then jumps to 91% within 300 steps. The one-layer model stays around 30% for 1,500 steps. A head of the first layer writes the symbol before into every place; with it, a head of the second layer finds the current symbol's earlier occurrence and takes what came after it: two steps, two layers. The Training tab trains the same toy on the page.`,
         },
       },
@@ -1277,7 +1274,7 @@ const CODE = [
             en: "★ <code>train --layers 2</code> and <code>train --dim 64</code>: how do the parameter count and the test loss change? Compare with the table in the Training tab.",
           },
           {
-            tr: "★★ <code>train --positions none</code>, sonra <code>heads --positions none</code>: konumsuz modelde de bir başlık bir önceki token'ı buluyor mu? Nedensel maske sıra hakkında ne söyler?",
+            tr: "★★ <code>train --positions none</code>, sonra <code>heads --positions none</code>: konumsuz modelde de bir kafa bir önceki token'ı buluyor mu? Nedensel maske sıra hakkında ne söyler?",
             en: "★★ <code>train --positions none</code>, then <code>heads --positions none</code>: does a head still find the token before without positions? What does the causal mask say about order?",
           },
           {
@@ -1297,7 +1294,7 @@ const CODE = [
             en: "★★★ <code>generate</code> computes the whole text again for every token. The page's engine keeps the earlier tokens' keys and values in every block (a KV cache). Write it in Python and measure the speed on a text of 128 tokens.",
           },
           {
-            tr: "★★★ Sinüs konumları yerine dönen konum kodlaması (RoPE) yazın: q ve k'yi konuma göre döndürün. Kayıp ve başlıkların uzaklıkları nasıl değişiyor?",
+            tr: "★★★ Sinüs konumları yerine dönen konum kodlaması (RoPE) yazın: q ve k'yi konuma göre döndürün. Kayıp ve kafaların uzaklıkları nasıl değişiyor?",
             en: "★★★ Write rotary position embeddings (RoPE) instead of the sines: rotate q and k by position. How do the loss and the heads' distances change?",
           },
         ],

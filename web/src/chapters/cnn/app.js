@@ -203,7 +203,7 @@ function renderFinalTest(st) {
   const message = active
     ? L({ tr: "Ayrılmış test kümesi ölçülüyor…", en: "Evaluating the held-out test set…" })
     : finalTestError || (st.test
-      ? `${reference ? L({ tr: "Referans koşu", en: "Reference run" }) + " · " : ""}${result}`
+      ? `${reference ? L({ tr: "Referans eğitim", en: "Reference run" }) + " · " : ""}${result}`
       : L({ tr: "Ayarları doğrulamayla seçin. Son çalıştırmayı burada test edin.", en: "Choose settings on validation. Run the test on your final model here." }));
   if (note.textContent !== message) note.textContent = message;
 }

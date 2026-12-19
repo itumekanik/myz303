@@ -38,7 +38,7 @@ test("course finish compares two retrieval methods and records an evidence obser
   await query.fill("kinikrupluxq");
   await finish.getByRole("button", { name: "İki aramayı karşılaştır" }).click();
   await expect(ranks).toHaveCount(2);
-  await expect(ranks).toHaveText([/Sözcük araması.*Pozitif benzerlikte sonuç yok/s, /Gömme araması.*Pozitif benzerlikte sonuç yok/s]);
+  await expect(ranks).toHaveText([/Kelime araması.*Pozitif benzerlikte sonuç yok/s, /Gömme araması.*Pozitif benzerlikte sonuç yok/s]);
   await expect(note).toHaveValue("P3 bulundu ama bağlama sığmadı.");
 
   await finish.locator("#rr-finish-case").selectOption({ label: "Fuar kaydı" });

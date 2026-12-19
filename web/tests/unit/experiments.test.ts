@@ -27,5 +27,5 @@ test("CNN metadata distinguishes archived, local, live and initial models", () =
   const local = { ...live, running: false, source: "local" as const };
   assert.equal(experimentInfo("cnn", "infer", local)?.[1].en, "Saved local CNN");
   assert.equal(experimentInfo("cnn", "infer", { ...local, initial: true })?.[1].en, "Initial weights");
-  assert.equal(experimentInfo("yolo", "train")?.[1].tr, "Kayıtlı koşu");
+  assert.equal(experimentInfo("yolo", "train")?.[1].tr, "Kayıtlı eğitim");
 });

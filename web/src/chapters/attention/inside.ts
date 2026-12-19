@@ -114,9 +114,9 @@ function render(resetMotion = true): void {
     render();
   });
   const headSeg = seg(
-    Array.from({ length: heads }, (_, k) => [k, T({ tr: `${k}. başlık`, en: `head ${k}` })] as [number, string]),
+    Array.from({ length: heads }, (_, k) => [k, T({ tr: `${k}. kafa`, en: `head ${k}` })] as [number, string]),
     m,
-    T({ tr: "Başlık", en: "Head" }),
+    T({ tr: "Kafa", en: "Head" }),
     (v) => {
       state.head = v;
       render();
@@ -151,7 +151,7 @@ function render(resetMotion = true): void {
     }),
     intro(
       T({
-        tr: `${T(MODEL_NAMES[mode])} bu cümleyi işler. Gizlenecek kelimeyi ve bakan kelimeyi seçin. Her vektörün ilk ${SHOW} sayısı gösteriliyor. Vektör boyutu ${d}, başlık boyutu ${dh}.`,
+        tr: `${T(MODEL_NAMES[mode])} bu cümleyi işler. Gizlenecek kelimeyi ve bakan kelimeyi seçin. Her vektörün ilk ${SHOW} sayısı gösteriliyor. Vektör boyutu ${d}, kafa boyutu ${dh}.`,
         en: `${T(MODEL_NAMES[mode])} processes this sentence. Choose the word to hide and the word that looks. The first ${SHOW} numbers of each vector are shown. The vector size is ${d} and the head size is ${dh}.`,
       }),
     ),
@@ -201,8 +201,8 @@ function render(resetMotion = true): void {
     h("h2", {
       text: T(
         uniform
-          ? { tr: `2. Değerler (${m}. başlık)`, en: `2. The values (head ${m})` }
-          : { tr: `2. Sorgu, anahtarlar, değerler (${m}. başlık)`, en: `2. The query, the keys, the values (head ${m})` },
+          ? { tr: `2. Değerler (${m}. kafa)`, en: `2. The values (head ${m})` }
+          : { tr: `2. Sorgu, anahtarlar, değerler (${m}. kafa)`, en: `2. The query, the keys, the values (head ${m})` },
       ),
     }),
     step(
@@ -213,7 +213,7 @@ function render(resetMotion = true): void {
               en: "The equal-weight condition computes values with v = x W_V and mixes them with fixed coefficients.",
             }
           : {
-              tr: `q = x W_Q, k = x W_K, v = x W_V; ${m}. başlık her vektörün ${ho}.–${ho + dh - 1}. sayılarını kullanır (sayılar, başlıklar gibi, 0'dan numaralanır). "${shown[i]}" kelimesinin sorgusu: ${vec(p.Q, i * d + ho)}.`,
+              tr: `q = x W_Q, k = x W_K, v = x W_V; ${m}. kafa her vektörün ${ho}.–${ho + dh - 1}. sayılarını kullanır (sayılar, kafalar gibi, 0'dan numaralanır). "${shown[i]}" kelimesinin sorgusu: ${vec(p.Q, i * d + ho)}.`,
               en: `q = x W_Q, k = x W_K, v = x W_V; head ${m} uses numbers ${ho}–${ho + dh - 1} of every vector (numbers, like heads, count from 0). The query of "${shown[i]}": ${vec(p.Q, i * d + ho)}.`,
             },
       ),
@@ -277,7 +277,7 @@ function render(resetMotion = true): void {
     h("h2", { text: T({ tr: "4. Ağırlıklı toplam, W_O ve artık bağlantı", en: "4. The weighted sum, W_O and the residual connection" }) }),
     step(
       T({
-        tr: `${m}. başlığın sonucu c = Σ a_j v_j = ${vec(p.C, i * d + ho)}. İlk bileşeni yukarıda adım adım hesapladık. İki başlığın çıktısını yan yana koyarak ${d} sayılık C vektörünü oluştururuz. Çıkış dönüşümü C W_O = ${vec(p.O, i * d)}. Artık bağlantı, girdiyi de korur. h = x + C W_O = ${vec(p.H, i * d)}.`,
+        tr: `${m}. kafanın sonucu c = Σ a_j v_j = ${vec(p.C, i * d + ho)}. İlk bileşeni yukarıda adım adım hesapladık. İki kafanın çıktısını yan yana koyarak ${d} sayılık C vektörünü oluştururuz. Çıktı dönüşümü C W_O = ${vec(p.O, i * d)}. Artık bağlantı, girdiyi de korur. h = x + C W_O = ${vec(p.H, i * d)}.`,
         en: `Head ${m} gives c = Σ a_j v_j = ${vec(p.C, i * d + ho)}. The animation traces its first coordinate. Placing both heads’ outputs side by side gives a vector C with ${d} numbers. The output projection produces C W_O = ${vec(p.O, i * d)}. The residual connection adds the input back, giving h = x + C W_O = ${vec(p.H, i * d)}.`,
       }),
     ),
@@ -308,7 +308,7 @@ function render(resetMotion = true): void {
     h("h2", { text: T({ tr: "5. Tahmin", en: "5. The guess" }) }),
     step(
       T({
-        tr: `h her kelimenin vektörüyle çarpılır ve sapması eklenir: z_u = h·e_u + b_u (${int(V)} kelime). Sapma b kelimenin sıklığından başladı; h·e bağlamın katkısı. Softmax olasılıkları verir.`,
+        tr: `h her kelimenin vektörüyle çarpılır ve biası eklenir: z_u = h·e_u + b_u (${int(V)} kelime). Bias b kelimenin sıklığından başladı; h·e bağlamın katkısı. Softmax olasılıkları verir.`,
         en: `h is multiplied by every word's vector and its bias is added: z_u = h·e_u + b_u (${int(V)} words). The bias b started from the word's frequency; h·e is the context's share. Softmax gives the probabilities.`,
       }),
     ),

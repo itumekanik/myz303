@@ -41,7 +41,7 @@ export const MODEL_NAMES: Record<ModelName, Text> = {
 /** The two companions differ from the main model in one thing each. */
 export const MODEL_NOTES: Record<ModelName, Text> = {
   attention: { tr: "öğrenilen ağırlıklar, sinüs konum kodları", en: "learned weights, sine position codes" },
-  uniform: { tr: "her öbür kelimeye aynı ağırlık, sinüs konum kodları", en: "the same weight for every other word, sine position codes" },
+  uniform: { tr: "diğer her kelimeye aynı ağırlık, sinüs konum kodları", en: "the same weight for every other word, sine position codes" },
   nopos: { tr: "öğrenilen ağırlıklar, konum yok: sırayı görmez", en: "learned weights, no positions: it does not see the order" },
 };
 

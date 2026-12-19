@@ -38,7 +38,7 @@ type Mode = "visible" | "hidden" | "average";
 const MODES: Record<Mode, { tr: string; en: string }> = {
   visible: { tr: "Dikkat: kelime yerinde", en: "Attention: the word in place" },
   hidden: { tr: "Dikkat: kelime gizli", en: "Attention: the word hidden" },
-  average: { tr: "Öbür kelimelerin düz ortalaması", en: "Plain average of the other words" },
+  average: { tr: "Diğer kelimelerin düz ortalaması", en: "Plain average of the other words" },
 };
 
 const state = {
@@ -433,7 +433,7 @@ function mapCard(f: Found | null): HTMLElement {
     h("h2", { text: T({ tr: "Cümlelerdeki vektörlerin haritası", en: "A map of the vectors in the sentences" }) }),
     intro(
       T({
-        tr: `Her nokta kelimenin bir cümledeki vektörü; renk cümlenin dalı. Harita 50 boyutlu vektörlerin en çok yayıldığı iki yönü gösterir (PCA). "Kelime yerinde": çıktı h. "Kelime gizli": aynı cümlede kelime [MASK] olunca h; artık yalnızca bağlamın söyledikleri. "Düz ortalama": 6. bölümün vektörleriyle öbür kelimelerin ortalaması, dikkatsiz bağlam. 6. bölümün word2vec'i kelimenin kendisine bu haritada tek bir nokta verirdi. En çok üç dal seçilebilir.`,
+        tr: `Her nokta kelimenin bir cümledeki vektörü; renk cümlenin dalı. Harita 50 boyutlu vektörlerin en çok yayıldığı iki yönü gösterir (PCA). "Kelime yerinde": çıktı h. "Kelime gizli": aynı cümlede kelime [MASK] olunca h; artık yalnızca bağlamın söyledikleri. "Düz ortalama": 6. bölümün vektörleriyle diğer kelimelerin ortalaması, dikkatsiz bağlam. 6. bölümün word2vec'i kelimenin kendisine bu haritada tek bir nokta verirdi. En çok üç dal seçilebilir.`,
         en: `Every point is the word's vector in one sentence; the colour is the sentence's branch. The map shows the two directions along which the 50-dimensional vectors spread the most (PCA). "The word in place": the output h. "The word hidden": h in the same sentence with the word turned into [MASK]; only what the context says. "Plain average": the mean of the other words with chapter 6's vectors, context without attention. Chapter 6's word2vec would give the word itself a single point on this map. Up to three branches can be chosen.`,
       }),
     ),
@@ -576,7 +576,7 @@ function shareCard(): HTMLElement {
     h("h2", { text: T({ tr: "Alan komşuluğu", en: "Topic neighbours" }) }),
     intro(
       T({
-        tr: `Başka bir cümledeki en yakın kelime vektörü aynı daldan mı? Tablo, kelimenin en sık geçtiği üç dalda bu soruya verilen evet oranını gösterir (aynı belgedeki farklı cümleler de aday olabilir; yukarıdaki belge filtresi haritadaki seçili kelimeye uygulanır). "En kalabalık dal" hep en sık dalı seçmenin sonucudur. Cümlenin öbür kelimelerinin düz ortalaması yedi örneğin altısında dikkat vektöründen 6–9 puan yüksektir — çünkü düz ortalama cümledeki tüm konu kelimelerini eşit harmanlar; tek katmanlı boşluk doldurma modeli ise dalı değil eksik kelimeyi tahmin etmek için en yakın 1–2 komşuya odaklanmayı öğrenir. Farklı anlamlar için cümleleri okuyup kullanımın neye işaret ettiğine bakın.`,
+        tr: `Başka bir cümledeki en yakın kelime vektörü aynı daldan mı? Tablo, kelimenin en sık geçtiği üç dalda bu soruya verilen evet oranını gösterir (aynı belgedeki farklı cümleler de aday olabilir; yukarıdaki belge filtresi haritadaki seçili kelimeye uygulanır). "En kalabalık dal" hep en sık dalı seçmenin sonucudur. Cümlenin diğer kelimelerinin düz ortalaması yedi örneğin altısında dikkat vektöründen 6–9 puan yüksektir — çünkü düz ortalama cümledeki tüm konu kelimelerini eşit harmanlar; tek katmanlı boşluk doldurma modeli ise dalı değil eksik kelimeyi tahmin etmek için en yakın 1–2 komşuya odaklanmayı öğrenir. Farklı anlamlar için cümleleri okuyup kullanımın neye işaret ettiğine bakın.`,
         en: `Is the nearest word vector from another sentence in the same branch? The table shows the yes rate in the word's three largest branches (other sentences from the same document may also qualify; the filter above applies to the selected word on the map). "Largest branch" always guesses the most common branch. Plain averaging beats the attention vector by 6–9 points on six of seven words — because it blends every topic word equally, whereas a single-layer blank-filling model learns to focus narrowly on the 1–2 neighbours that predict the missing slot. Read the sentences themselves to compare the word's senses.`,
       }),
     ),

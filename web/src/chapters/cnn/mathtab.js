@@ -83,7 +83,7 @@ const SECTIONS = [
       } },
       { h: { tr: "Başlangıç ağırlıkları", en: "Initial weights" } },
       { p: {
-        tr: R`Eğitim rastgele ağırlıklardan başlar. PyTorch, Conv ve Linear katmanlarında her ağırlığı ve bias'ı şu aralıktan düzgün dağılımla çeker:`,
+        tr: R`Eğitim rastgele ağırlıklardan başlar. PyTorch, Conv ve Linear katmanlarında her ağırlığı ve biası şu aralıktan düzgün dağılımla çeker:`,
         en: R`Training starts from random weights. In Conv and Linear layers, PyTorch draws every weight and bias uniformly from this range:`,
       } },
       { eq: R`w \sim \mathcal{U}\!\left(-\frac{1}{\sqrt{n_{\text{in}}}},\ \frac{1}{\sqrt{n_{\text{in}}}}\right)` },
@@ -301,10 +301,10 @@ const SECTIONS = [
     id: "m-softmax",
     title: { tr: "Softmax ve çapraz entropi", en: "Softmax and cross-entropy" },
     blocks: [
-      { eq: R`p_k = \operatorname{softmax}(\mathbf{z})_k = \frac{e^{z_k}}{\sum_{j=0}^{K-1} e^{z_j}} \qquad L = -\sum_{k=0}^{K-1} y_k \log p_k = -\log p_c` },
+      { eq: R`p_k = \operatorname{softmax}(\mathbf{z})_k = \frac{e^{z_k}}{\sum_{j=0}^{K-1} e^{z_j}} \qquad L = -\sum_{k=0}^{K-1} y_k \ln p_k = -\ln p_c` },
       { p: {
-        tr: R`\(K = 10\): sınıf sayısı (sınıflar 0–9); \(\mathbf{z}\): FC2'nin 10 [[logit|logiti]]; \(c\): doğru sınıf; \(\mathbf{y}\): doğru sınıfta 1, diğerlerinde 0 olan "one-hot" vektör; \(\log\): MLP bölümündeki \(\ln\), yani doğal logaritma. [[softmax|Softmax]] ve [[cross-entropy|çapraz entropi]] birlikte çalışır: bütün logitler eşitken \(p_k = 1/10\) ve \(L = \log 10 \approx 2{,}303\). Eğitimin başında logitler küçük ve birbirine yakın olduğu için kayıp bu değere yakın çıkar; çok farklıysa (örneğin 5) başlangıçta bir şeyler yanlıştır.`,
-        en: R`\(K = 10\): the number of classes (classes 0–9); \(\mathbf{z}\): the 10 [[logit|logits]] of FC2; \(c\): the correct class; \(\mathbf{y}\): the "one-hot" vector, 1 at the correct class and 0 elsewhere; \(\log\): chapter 2's \(\ln\), the natural logarithm. [[softmax|Softmax]] and [[cross-entropy|cross-entropy]] work as a pair: with all logits equal, \(p_k = 1/10\) and \(L = \log 10 \approx 2.303\). At the start of training the logits are small and close to each other, so the loss comes out close to this value; if it is very different (say 5), something is wrong with the setup.`,
+        tr: R`\(K = 10\): sınıf sayısı (sınıflar 0–9); \(\mathbf{z}\): FC2'nin 10 [[logit|logiti]]; \(c\): doğru sınıf; \(\mathbf{y}\): doğru sınıfta 1, diğerlerinde 0 olan "one-hot" vektör; \(\ln\): doğal logaritma. [[softmax|Softmax]] ve [[cross-entropy|çapraz entropi]] birlikte çalışır: bütün logitler eşitken \(p_k = 1/10\) ve \(L = \ln 10 \approx 2{,}303\). Eğitimin başında logitler küçük ve birbirine yakın olduğu için kayıp bu değere yakın çıkar; çok farklıysa (örneğin 5) başlangıçta bir şeyler yanlıştır.`,
+        en: R`\(K = 10\): the number of classes (classes 0–9); \(\mathbf{z}\): the 10 [[logit|logits]] of FC2; \(c\): the correct class; \(\mathbf{y}\): the "one-hot" vector, 1 at the correct class and 0 elsewhere; \(\ln\): the natural logarithm. [[softmax|Softmax]] and [[cross-entropy|cross-entropy]] work as a pair: with all logits equal, \(p_k = 1/10\) and \(L = \ln 10 \approx 2.303\). At the start of training the logits are small and close to each other, so the loss comes out close to this value; if it is very different (say 5), something is wrong with the setup.`,
       } },
       { callout: "info", title: { tr: "MLP bölümüyle bağlantı: iki sınıfta softmax = sigmoid", en: "The link to chapter 2: with two classes, softmax = sigmoid" }, text: {
         tr: R`\(K = 2\) iken \(p_1 = \dfrac{e^{z_1}}{e^{z_0}+e^{z_1}} = \dfrac{1}{1+e^{-(z_1-z_0)}} = \sigma(z_1 - z_0)\): softmax sigmoid'e, çok sınıflı çapraz entropi de <a href="#" data-go="math:mm-loss" data-chapter="mlp">MLP bölümündeki</a> ikili çapraz entropiye iner. Aşağıda bulacağımız \(p_k - y_k\) gradyanı, oradaki \(\hat y - y\)'nin 10 sınıflı hâlidir.`,
@@ -320,15 +320,15 @@ const SECTIONS = [
         tr: R`Bu yüzden hesapta \(c = \max_j z_j\) çıkarılır: en büyük üs 0 olur ve taşma imkânsızlaşır. PyTorch kaybı doğrudan şu "log-sum-exp" biçiminde hesaplar; modelde ayrı bir softmax katmanı olmamasının nedeni budur:`,
         en: R`So the computation subtracts \(c = \max_j z_j\): the largest exponent becomes 0 and overflow is impossible. PyTorch computes the loss directly in this "log-sum-exp" form, which is why the model has no separate softmax layer:`,
       } },
-      { eq: R`L = -z_c + \log\sum_{j} e^{z_j}` },
+      { eq: R`L = -z_c + \ln\sum_{j} e^{z_j}` },
       { h: { tr: "Gradyan: tahmin eksi hedef", en: "The gradient: prediction minus target" } },
       { derive: { title: { tr: "Çapraz entropinin logitlere göre türevi", en: "The derivative of cross-entropy with respect to the logits" }, steps: [
-        { tex: R`L = -z_c + \log\sum_j e^{z_j}`, why: {
-          tr: R`Log-sum-exp biçimi: \(-\log p_c = -\log e^{z_c} + \log\sum_j e^{z_j}\).`,
-          en: R`The log-sum-exp form: \(-\log p_c = -\log e^{z_c} + \log\sum_j e^{z_j}\).` } },
-        { tex: R`\frac{\partial}{\partial z_k}\,\log\sum_j e^{z_j} = \frac{e^{z_k}}{\sum_j e^{z_j}} = p_k`, why: {
-          tr: R`\(\log u\)'nun türevi \(u'/u\)'dur; toplamda \(z_k\)'ye bağlı tek terim \(e^{z_k}\)'dir.`,
-          en: R`The derivative of \(\log u\) is \(u'/u\); the only term of the sum that depends on \(z_k\) is \(e^{z_k}\).` } },
+        { tex: R`L = -z_c + \ln\sum_j e^{z_j}`, why: {
+          tr: R`Log-sum-exp biçimi: \(-\ln p_c = -\ln e^{z_c} + \ln\sum_j e^{z_j}\).`,
+          en: R`The log-sum-exp form: \(-\ln p_c = -\ln e^{z_c} + \ln\sum_j e^{z_j}\).` } },
+        { tex: R`\frac{\partial}{\partial z_k}\,\ln\sum_j e^{z_j} = \frac{e^{z_k}}{\sum_j e^{z_j}} = p_k`, why: {
+          tr: R`\(\ln u\)'nun türevi \(u'/u\)'dur; toplamda \(z_k\)'ye bağlı tek terim \(e^{z_k}\)'dir.`,
+          en: R`The derivative of \(\ln u\) is \(u'/u\); the only term of the sum that depends on \(z_k\) is \(e^{z_k}\).` } },
         { tex: R`\frac{\partial(-z_c)}{\partial z_k} = -\mathbb{1}[k = c] = -y_k`, why: { tr: "Yalnızca doğru sınıfın logiti için −1.", en: "−1 only for the logit of the correct class." } },
         { tex: R`\frac{\partial L}{\partial z_k} = p_k - y_k`, why: {
           tr: R`İki parçanın toplamı. Gradyan <b>tahmin edilen olasılık eksi hedeftir</b>: doğru sınıf için \(p_c - 1 \le 0\) (logit büyütülür), diğerleri için \(p_k \ge 0\) (küçültülür). Değerler hep \([-1, 1]\) aralığındadır; bu da eğitimi kararlı yapar.`,
@@ -399,7 +399,7 @@ const SECTIONS = [
       { table: {
         head: [{ tr: "Katman", en: "Layer" }, { tr: "İleri", en: "Forward" }, R`\({\delta_x}\)`, { tr: "Parametre gradyanı", en: "Parameter gradient" }],
         rows: [
-          ["Softmax + CE", R`\(L = -\log p_c\)`, R`\(\mathbf{p}-\mathbf{y}\)`, "—"],
+          ["Softmax + CE", R`\(L = -\ln p_c\)`, R`\(\mathbf{p}-\mathbf{y}\)`, "—"],
           ["FC2, FC1", R`\(\mathbf{W}\mathbf{x}+\mathbf{b}\)`, R`\(\mathbf{W}^\top\boldsymbol\delta\)`, R`\(\boldsymbol\delta\mathbf{x}^\top,\ \boldsymbol\delta\)`],
           ["ReLU", R`\(\max(0,z)\)`, R`\(\delta\odot\mathbb{1}[z>0]\)`, "—"],
           [{ tr: "Düzleştirme", en: "Flatten" }, { tr: "yeniden şekillendirme", en: "reshape" }, { tr: "geri şekillendirme", en: "reshape back" }, "—"],
@@ -575,7 +575,7 @@ const SECTIONS = [
           en: R`Substituting steps 3 and 4 and simplifying. Reading: the mean of the incoming gradient and its component along \(\hat x\) are removed, so \(\sum_i \partial L/\partial x_i = 0\). Shifting all values of a channel together does not change the normalized result, so the gradient in that direction is zero.` } },
       ] } },
       { p: {
-        tr: R`Son satırın bir sonucu: BatchNorm'dan hemen önceki evrişimin bias'ı \(b_o\), kanalın bütün değerlerine aynı miktarda eklenir, yani gradyanı \(\partial L/\partial b_o = \sum_i \partial L/\partial x_i = 0\)'dır (yuvarlama hataları dışında). Ortalama çıkarılınca bias zaten yok olur; bu yüzden BatchNorm'dan önceki evrişimlerde genellikle <code>bias=False</code> yazılır. SimpleCNN'de Conv1 ve Conv2'nin 32 + 64 = 96 bias'ı bu nedenle gereksizdir (bu sekmenin 1. kısmındaki tabloda sayıldılar).`,
+        tr: R`Son satırın bir sonucu: BatchNorm'dan hemen önceki evrişimin biası \(b_o\), kanalın bütün değerlerine aynı miktarda eklenir, yani gradyanı \(\partial L/\partial b_o = \sum_i \partial L/\partial x_i = 0\)'dır (yuvarlama hataları dışında). Ortalama çıkarılınca bias zaten yok olur; bu yüzden BatchNorm'dan önceki evrişimlerde genellikle <code>bias=False</code> yazılır. SimpleCNN'de Conv1 ve Conv2'nin 32 + 64 = 96 biası bu nedenle gereksizdir (bu sekmenin 1. kısmındaki tabloda sayıldılar).`,
         en: R`A consequence of the last line: the bias \(b_o\) of the convolution right before BatchNorm is added equally to every value of the channel, so its gradient is \(\partial L/\partial b_o = \sum_i \partial L/\partial x_i = 0\) (up to rounding errors). Subtracting the mean removes the bias anyway; that is why convolutions before BatchNorm are usually written with <code>bias=False</code>. In SimpleCNN the 32 + 64 = 96 biases of Conv1 and Conv2 are therefore redundant (the table in section 1 counts them).`,
       } },
       { h: { tr: "Özet: bu sekmede ne öğrendik?", en: "Recap: what did this tab add?" } },
@@ -943,7 +943,7 @@ const WIDGETS = {
             h("td", { text: String(k) }), h("td", { text: fmtNum(v, 2) }), h("td", { text: fmtNum(e[k], 4) }),
             h("td", { text: fmtNum(p[k], 4) }), h("td", { text: k === c ? "1" : "0" }),
             h("td", { text: fmtNum(p[k] - (k === c ? 1 : 0), 6) }), h("td", { text: fmtNum(numeric[k], 6) })))))),
-        h("div", { class: "m-calc", text: display(`L = -\\log p_{${c}} = -\\log ${nm(p[c], 4)} = ${nm(loss(z, c), 4)}`) }),
+        h("div", { class: "m-calc", text: display(`L = -\\ln p_{${c}} = -\\ln ${nm(p[c], 4)} = ${nm(loss(z, c), 4)}`) }),
         h("p", { class: "m-hint", text: L({
           tr: `Analitik ve sayısal gradyan arasındaki en büyük fark: ${inline(sci(diff))} (${inline("h = 10^{-5}")} ile sonlu fark).`,
           en: `Largest difference between the analytic and numerical gradient: ${inline(sci(diff))} (finite difference with ${inline("h = 10^{-5}")}).`,

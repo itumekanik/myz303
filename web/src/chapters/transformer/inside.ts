@@ -90,11 +90,11 @@ function render(): void {
           keepFocus(root(), render);
         },
       ),
-      h("span", { class: "eb-count", text: T({ tr: "Başlık", en: "Head" }) }),
+      h("span", { class: "eb-count", text: T({ tr: "Kafa", en: "Head" }) }),
       seg(
         Array.from({ length: heads }, (_, k) => [k, String(k + 1)] as [number, string]),
         m,
-        T({ tr: "Başlık", en: "Head" }),
+        T({ tr: "Kafa", en: "Head" }),
         (v) => {
           state.head = v;
           keepFocus(root(), render);
@@ -159,9 +159,9 @@ function render(): void {
     vec(b.qkv, t * d3 + 2 * d + m * dh, 4),
   ]);
   const s3 = step(
-    T({ tr: `3. Başlık ${m + 1}: sorgu, anahtarlar, değerler.`, en: `3. Head ${m + 1}: query, keys, values.` }),
+    T({ tr: `3. Kafa ${m + 1}: sorgu, anahtarlar, değerler.`, en: `3. Head ${m + 1}: query, keys, values.` }),
     T({
-      tr: `Normalize edilmiş vektör tek bir matrisle 3 × 128 sayıya çıkar; her başlık bunlardan kendine düşen ${dh} sayıyı kullanır. “${showToken(pieces[i])}” token'ının sorgusu q = ${q(i)}. Her token'ın anahtarı ve değeri:`,
+      tr: `Normalize edilmiş vektör tek bir matrisle 3 × 128 sayıya çıkar; her kafa bunlardan kendine düşen ${dh} sayıyı kullanır. “${showToken(pieces[i])}” token'ının sorgusu q = ${q(i)}. Her token'ın anahtarı ve değeri:`,
       en: `One matrix takes the normalised vector to 3 × 128 numbers; every head uses its own ${dh} of each. The query of “${showToken(pieces[i])}” is q = ${q(i)}. Every token's key and value:`,
     }),
     table([T({ tr: "Token", en: "Token" }), T({ tr: "Anahtar k", en: "Key k" }), T({ tr: "Değer v", en: "Value v" })], kv),
@@ -194,7 +194,7 @@ function render(): void {
   const s5 = step(
     T({ tr: "5. Karışım, W_O ve artık bağlantı.", en: "5. The mix, W_O and the residual connection." }),
     T({
-      tr: `Başlığın sonucu değerlerin ağırlıklı toplamı: ${vec(b.y, i * d + m * dh)}. Dört başlığın sonuçları yan yana 128 sayı olur, W_O onları karıştırır: o = ${vec(b.o, i * d)}. Artık bağlantı bunu akışa ekler: x + o = ${vec(b.x1, i * d)}; uzunluk ${nf(norm(b.x0, i * d, d), 2)} → ${nf(norm(b.x1, i * d, d), 2)}.`,
+      tr: `Kafanın sonucu değerlerin ağırlıklı toplamı: ${vec(b.y, i * d + m * dh)}. Dört kafanın sonuçları yan yana 128 sayı olur, W_O onları karıştırır: o = ${vec(b.o, i * d)}. Artık bağlantı bunu akışa ekler: x + o = ${vec(b.x1, i * d)}; uzunluk ${nf(norm(b.x0, i * d, d), 2)} → ${nf(norm(b.x1, i * d, d), 2)}.`,
       en: `The head's result is the weighted sum of the values: ${vec(b.y, i * d + m * dh)}. The four heads' results side by side are 128 numbers, which W_O mixes: o = ${vec(b.o, i * d)}. The residual connection adds it to the stream: x + o = ${vec(b.x1, i * d)}; length ${nf(norm(b.x0, i * d, d), 2)} → ${nf(norm(b.x1, i * d, d), 2)}.`,
     }),
   );
@@ -235,7 +235,7 @@ function render(): void {
         h("h2", { text: T({ tr: "Bir metin bir bloktan geçiyor", en: "A text through a block" }) }),
         intro(
           T({
-            tr: "Kısa bir metin, sayfadaki GPT'nin bir bloğundan sayı sayı. Bir blok, bir başlık ve bakan bir token seçin; her vektörün ilk birkaç sayısı gösterilir. Sayılar motorun ve Python'unkiyle aynı.",
+            tr: "Kısa bir metni sayfadaki GPT'nin bir bloğundan sayı sayı geçirin. Bir blok, bir kafa ve bakan bir token seçin; her vektörün ilk birkaç sayısı gösterilir. Sayılar motorun ve Python'unkiyle aynı.",
             en: "A short text through a block of the page's GPT, number by number. Pick a block, a head and a token that looks; the first few numbers of every vector are shown. The numbers are the engine's and the same as Python's.",
           }),
         ),

@@ -29,7 +29,7 @@ const INTRO = {
   },
   p: [
     {
-      tr: R`[[rag|<b>RAG</b> (getirim destekli üretim)]], önce ilgili pasajları dış bir belge dizininde arar, sonra bulunan metinleri soruyla birlikte dil modeline verir (<a href="https://arxiv.org/abs/2005.11401">Özgün çalışma</a>, Lewis ve ark., 2020). Bu deneyde modelin ağırlıkları sabit kalır: değişen şey, modelin cevabı yazarken okuyabildiği [[prompt|istem]] metnidir. Bir belge dizinini sözcük ağırlıklarıyla ([[tf-idf|TF-IDF]]) ya da bir kodlayıcının gömmeleriyle (<a href="transformer.html#teori/gt-family">Kodlayıcı ve kod çözücü</a>) kurabilirsiniz.`,
+      tr: R`[[rag|<b>RAG</b> (getirim destekli üretim)]], önce ilgili pasajları dış bir belge dizininde arar, sonra bulunan metinleri soruyla birlikte dil modeline verir (<a href="https://arxiv.org/abs/2005.11401">Özgün çalışma</a>, Lewis ve ark., 2020). Bu deneyde modelin ağırlıkları sabit kalır: değişen şey, modelin cevabı yazarken okuyabildiği [[prompt|istem]] metnidir. Bir belge dizinini kelime ağırlıklarıyla ([[tf-idf|TF-IDF]]) ya da bir kodlayıcının gömmeleriyle (<a href="transformer.html#teori/gt-family">Kodlayıcı ve kod çözücü</a>) kurabilirsiniz.`,
       en: R`[[rag|<b>RAG</b> (retrieval-augmented generation)]] first searches an external document index for relevant passages and then supplies them alongside the question (<a href="https://arxiv.org/abs/2005.11401">Original paper</a>, Lewis et al., 2020). The model weights stay fixed; what changes is the [[prompt|prompt]] text visible while writing the answer. The index can use word weights ([[tf-idf|TF-IDF]]) or encoder embeddings (<a href="transformer.html#teori/gt-family">Encoders and decoders</a>).`,
     },
     {
@@ -69,7 +69,7 @@ const S: Record<string, Section> = {
     h: { tr: "Açık kitap sınavı ve 4 aşamalı hata merdiveni", en: "An open-book exam and the 4-stage failure ladder" },
     p: [
       {
-        tr: R`8. bölümde hem ham GPT'nin hem de [[sft|SFT]] uygulanmış sohbet modelinin akıcı Türkçe yazarken sayıları kolayca uydurabildiğini gördük ([[hallucination|halüsinasyon]]). Bunun nedeni basittir: yalnızca ağırlıklara dayanan bir model <b>kapalı kitap sınava</b> girer; yeni bir yönetmelik maddesi, dün alınan bir saha ölçümü ya da eğitimde seyrek geçen bir değer ağırlıklarda güvenilir biçimde durmaz.`,
+        tr: R`8. bölümde hem Temel GPT'nin hem de [[sft|SFT]] uygulanmış sohbet modelinin akıcı Türkçe yazarken sayıları kolayca uydurabildiğini gördük ([[hallucination|halüsinasyon]]). Bunun nedeni basittir: yalnızca ağırlıklara dayanan bir model <b>kapalı kitap sınava</b> girer; yeni bir yönetmelik maddesi, dün alınan bir saha ölçümü ya da eğitimde seyrek geçen bir değer ağırlıklarda güvenilir biçimde durmaz.`,
         en: R`In chapter 8 both the base GPT and its [[sft|SFT]] chat copy wrote fluent Turkish while inventing numbers ([[hallucination|hallucination]]). A parametric-only model sits a <b>closed-book exam</b>: a revised building code clause, yesterday's field measurement, or a rare number is not reliably stored in its weights.`,
       },
       {
@@ -84,12 +84,12 @@ const S: Record<string, Section> = {
   },
   search: {
     h: {
-      tr: "Belge bulma: sözcük araması, anlamsal arama ve parçalama",
+      tr: "Belge bulma: kelime araması, anlamsal arama ve parçalama",
       en: "Finding passages: lexical search, semantic search and chunking",
     },
     p: [
       {
-        tr: R`Dış belgeleri taramanın iki ana yolu vardır. <b>Sözcük tabanlı arama</b> ([[tf-idf|TF-IDF]] veya BM25) sorgudaki kelimelerin belgede kaç kez geçtiğine ve derlemde ne kadar seyrek olduğuna bakar; <code>K-17</code>, <code>C30/37</code>, <code>TBDY 2018</code> gibi birebir kod ve numaralarda çok keskindir. <b>[[semantic-search|Anlamsal arama]]</b> ise 6. bölümdeki gömme vektörlerini veya bir kodlayıcıyı kullanarak anlamca yakın metinleri (örneğin <i>donatı</i> ile <i>çelik çubuk</i>, ya da <i>kür</i> ile <i>kürünün</i>) yakalar.`,
+        tr: R`Dış belgeleri taramanın iki ana yolu vardır. <b>Kelime tabanlı arama</b> ([[tf-idf|TF-IDF]] veya BM25) sorgudaki kelimelerin belgede kaç kez geçtiğine ve derlemde ne kadar seyrek olduğuna bakar; <code>K-17</code>, <code>C30/37</code>, <code>TBDY 2018</code> gibi birebir kod ve numaralarda çok keskindir. <b>[[semantic-search|Anlamsal arama]]</b> ise 6. bölümdeki gömme vektörlerini veya bir kodlayıcıyı kullanarak anlamca yakın metinleri (örneğin <i>donatı</i> ile <i>çelik çubuk</i>, ya da <i>kür</i> ile <i>kürünün</i>) yakalar.`,
         en: R`Two main families search an index. <b>Lexical search</b> ([[tf-idf|TF-IDF]] or BM25) scores exact word overlap weighted by rarity; it shines on precise codes like <code>K-17</code>, <code>C30/37</code> or <code>TBDY 2018</code>. <b>[[semantic-search|Semantic search]]</b> compares dense embeddings (chapter 6 or a neural encoder) so synonyms or Turkish suffixes (<i>kür</i> vs <i>kürünün</i>) still match even without identical spelling.`,
       },
       {
@@ -134,7 +134,7 @@ const S: Record<string, Section> = {
         en: R`Even with the right passage in the prompt, a generator can still err: blending numbers across sentences or wrapping a fabricated sentence in quotation marks. The experiments across chapters 8, 9, and 11 build [[grounding|<b>grounding</b>]] in three steps:`,
       },
       {
-        tr: R`<b>1) Serbest alıntı</b> modelin kaynağın metnini kendisinin kopyalamasını ister (uydurma alıntı riski yüksek). <b>2) Cümle kimliği işaretçisi</b> (<code>P1.2</code>) modelden yalnızca kısa bir kimlik yazmasını ister; gerçek cümle kaynak tablosundan deterministik kodla çekilir. <b>3) Önce dayanak</b> ([[reranking|yeniden sıralama]] + [[abstention|çekimserlik]]) ise üretimi bekletir: küçük bir seçici her cümleyi puanlar ve iki kapı uygular — en yüksek puan <b>eşiği</b> geçmeli ve ikinci adaydan en az <b>fark (margin)</b> kadar önde olmalıdır. İki kapıdan biri geçilmezse sistem tahminde bulunmak yerine çekimser kalır; üretimden sonra deterministik kontrol de sayı ile birimi seçilen cümlede ayrıca doğrular.`,
+        tr: R`<b>1) Serbest alıntıda</b> modelin kaynak metni kendi başına kopyalaması beklenir (uydurma alıntı riski yüksektir). <b>2) Cümle kimliği işaretçisinde</b> (<code>P1.2</code>) model yalnızca kısa bir kimlik yazar; gerçek cümle kaynak tablosundan deterministik kodla çekilir. <b>3) Önce dayanak</b> ([[reranking|yeniden sıralama]] + [[abstention|çekimserlik]]) ise üretimi bekletir: küçük bir seçici her cümleyi puanlar ve iki kapı uygular — en yüksek puan <b>eşiği</b> geçmeli ve ikinci adaydan en az <b>fark (margin)</b> kadar önde olmalıdır. İki kapıdan biri geçilmezse sistem tahminde bulunmak yerine çekimser kalır; üretimden sonra deterministik kontrol de sayı ile birimi seçilen cümlede ayrıca doğrular.`,
         en: R`<b>1) Free quotation</b> asks the model to copy text verbatim (high fabricated-quote risk). <b>2) Sentence-ID pointer</b> (<code>P1.2</code>) asks only for a short ID and looks up the exact sentence with deterministic code. <b>3) Evidence-first</b> ([[reranking|reranking]] + [[abstention|abstention]]) runs a ranker before generation with two gates: the top score must clear a <b>threshold</b> and lead the runner-up by a minimum <b>margin</b>. Failing either gate triggers abstention; after generation, a deterministic check verifies the cited number and unit against the selected sentence.`,
       },
     ],
@@ -339,7 +339,7 @@ function searchChunkDemo(): HTMLElement {
         en: "[Chunk 1] Specimen K-17 was inspected.  |  [Chunk 2] The second reading measured 18 mm.",
       },
       verdict: {
-        tr: "Risk: 'K-17' ve '18 mm' ayrı parçalara bölündü; arama birini getirip öbürünü kaybeder.",
+        tr: "Risk: 'K-17' ve '18 mm' ayrı parçalara bölündü; arama birini getirip diğerini kaybeder.",
         en: "Risk: 'K-17' and '18 mm' land in different chunks; search retrieves one without the other.",
       },
     },
@@ -423,7 +423,7 @@ function searchChunkDemo(): HTMLElement {
   return h(
     "div",
     { class: "t-demo eb-demo" },
-    h("div", { class: "eb-head", text: T({ tr: "Sözcük vs anlamsal arama", en: "Lexical vs semantic search" }) }),
+    h("div", { class: "eb-head", text: T({ tr: "Kelime vs anlamsal arama", en: "Lexical vs semantic search" }) }),
     h("div", { class: "yo-table-wrap" }, table),
     h("div", { class: "eb-head", text: T({ tr: "Parçalama (chunking) boyutu neyi değiştirir?", en: "How chunk size changes retrieval" }) }),
     h("div", { class: "seg", role: "group", "aria-label": T({ tr: "Parça boyutu", en: "Chunk size" }) }, ...btns),

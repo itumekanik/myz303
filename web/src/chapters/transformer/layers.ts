@@ -45,7 +45,7 @@ function matrixTable(ws: readonly string[], A: Float64Array, head: number, n: nu
     {
       class: "at-matrix",
       "aria-label": T({
-        tr: `Blok ${state.block + 1}, başlık ${head + 1}: dikkat ağırlıkları`,
+        tr: `Blok ${state.block + 1}, kafa ${head + 1}: dikkat ağırlıkları`,
         en: `Block ${state.block + 1}, head ${head + 1}: attention weights`,
       }),
     },
@@ -201,14 +201,14 @@ function attentionCard(): HTMLElement {
     },
     focus: "tl-tok",
   });
-  const grid = h("div", { class: "tf-head-grid", role: "group", "aria-label": T({ tr: "Bloklar ve başlıklar", en: "Blocks and heads" }) });
+  const grid = h("div", { class: "tf-head-grid", role: "group", "aria-label": T({ tr: "Bloklar ve kafalar", en: "Blocks and heads" }) });
   const cell = Math.max(1, Math.min(6, Math.floor(108 / n)));
   for (let b = 0; b < layers; b++)
     for (let hd = 0; hd < heads; hd++) {
       const M = t.blocks[b].A.subarray(hd * n * n, (hd + 1) * n * n);
       const role = L!.file.heads.find((r) => r.block === b && r.head === hd)!;
       const tag = role.previous > 0.25 ? T({ tr: "önceki token'a bakar", en: "looks at the token before" }) : "";
-      const name = T({ tr: `Blok ${b + 1} · başlık ${hd + 1}`, en: `Block ${b + 1} · head ${hd + 1}` });
+      const name = T({ tr: `Blok ${b + 1} · kafa ${hd + 1}`, en: `Block ${b + 1} · head ${hd + 1}` });
       const btn = h(
         "button",
         {
@@ -232,7 +232,7 @@ function attentionCard(): HTMLElement {
     h("h2", { text: T({ tr: "Dikkat haritaları", en: "Attention maps" }) }),
     intro(
       T({
-        tr: "Önce bir token seçin ve en yüksek ağırlıkları okuyun. Her başlık, seçilen token'a ve solundakilere ağırlık dağıtır. Haritada satır bakan, sütun bakılan token'dır. [DOC] belge başlangıcıdır.",
+        tr: "Önce bir token seçin ve en yüksek ağırlıkları okuyun. Her kafa, seçilen token'a ve solundakilere ağırlık dağıtır. Haritada satır bakan, sütun bakılan token'dır. [DOC] belge başlangıcıdır.",
         en: "First select a token and read its largest weights. Each head distributes weight across that token and its left context. The row is the token looking and the column is the one it looks at. [DOC] marks a document start.",
       }),
     ),
@@ -263,7 +263,7 @@ function attentionCard(): HTMLElement {
     grid,
     h("h3", {
       class: "eb-h3",
-      text: T({ tr: `Blok ${state.block + 1}, başlık ${state.head + 1}`, en: `Block ${state.block + 1}, head ${state.head + 1}` }),
+      text: T({ tr: `Blok ${state.block + 1}, kafa ${state.head + 1}`, en: `Block ${state.block + 1}, head ${state.head + 1}` }),
     }),
     cellReader(ws, A, state.head),
     n <= 40
@@ -379,7 +379,7 @@ function headsCard(): HTMLElement {
         "tr",
         {},
         ...[
-          { tr: "Başlık", en: "Head" },
+          { tr: "Kafa", en: "Head" },
           { tr: "Önceki token'a", en: "To the token before" },
           { tr: "Kendisine", en: "To itself" },
           { tr: "[DOC]'a (belge başı)", en: "To [DOC] (document start)" },
@@ -413,10 +413,10 @@ function headsCard(): HTMLElement {
     ),
   );
   return card(
-    h("h2", { text: T({ tr: "Başlıklar ortalamada ne yapıyor?", en: "What do the heads do on average?" }) }),
+    h("h2", { text: T({ tr: "Kafalar ortalamada ne yapıyor?", en: "What do the heads do on average?" }) }),
     intro(
       T({
-        tr: `Test belgelerinin ilk 128 token'ında (45 belge, her biri [DOC] ile başlar) her başlığın ortalama ağırlığı; son satır, ağırlığını önceki token'lara eşit dağıtan bir başlığın değerleri. Blok ${best.block + 1} · başlık ${best.head + 1} ağırlığının ${pct(best.previous, 0)} kadarını bir önceki token'a verir ve ortalama ${nf(best.distance, 1)} token geriye bakar. Sonraki blokların başlıkları daha uzağa bakar: ortalama ${nf(Math.min(...later), 1)} ile ${nf(Math.max(...later), 1)} token arası. Büyük dil modellerinde bazı başlıklar ağırlıklarının büyük kısmını metnin ilk token'ına bırakır (“dikkat havuzu”). Bu küçük modelde öyle bir başlık yok: [DOC]'un payı en çok ${pct(most, 0)}, eşit dağıtan bir başlık da ${pct(even.first, 0)} verirdi. Yukarıdaki kısa cümlelerde [DOC]'un payı büyük görünür, çünkü bakılacak token azdır.`,
+        tr: `Test belgelerinin ilk 128 token'ında (45 belge, her biri [DOC] ile başlar) her kafanın ortalama ağırlığı; son satır, ağırlığını önceki token'lara eşit dağıtan bir kafanın değerleri. Blok ${best.block + 1} · kafa ${best.head + 1} ağırlığının ${pct(best.previous, 0)} kadarını bir önceki token'a verir ve ortalama ${nf(best.distance, 1)} token geriye bakar. Sonraki blokların kafaları daha uzağa bakar: ortalama ${nf(Math.min(...later), 1)} ile ${nf(Math.max(...later), 1)} token arası. Büyük dil modellerinde bazı kafalar ağırlıklarının büyük kısmını metnin ilk token'ına bırakır (“dikkat havuzu”). Bu küçük modelde öyle bir kafa yok: [DOC]'un payı en çok ${pct(most, 0)}, eşit dağıtan bir kafa da ${pct(even.first, 0)} verirdi. Yukarıdaki kısa cümlelerde [DOC]'un payı büyük görünür, çünkü bakılacak token azdır.`,
         en: `Each head's mean weight on the first 128 tokens of the test documents (45 documents, each starting with [DOC]); the last row is what a head sharing its weight evenly over the tokens before would give. Block ${best.block + 1} · head ${best.head + 1} gives ${pct(best.previous, 0)} of its weight to the token before and looks ${nf(best.distance, 1)} tokens back on average. The heads of the later blocks look further: between ${nf(Math.min(...later), 1)} and ${nf(Math.max(...later), 1)} tokens on average. In large language models some heads leave most of their weight on the text's first token (an “attention sink”). This small model has no such head: [DOC]'s share is at most ${pct(most, 0)}, and a head spreading evenly would give ${pct(even.first, 0)}. In the short sentences above [DOC]'s share looks large because there are few tokens to look at.`,
       }),
     ),

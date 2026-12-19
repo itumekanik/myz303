@@ -177,7 +177,7 @@ export function cellDemo(): HTMLElement {
     plot.setCursor(index);
     const gap = nf(Math.abs(jolted[index] - quiet[index]), 3);
     comparison.textContent = T({
-      tr: `t = ${t} · Sarsıntılı dizide y = ${nf(jolted[index], 3)}, sıfır girdili dizide y = ${nf(quiet[index], 3)}. ${t === 1 ? "İki dizi de sıfırla başlar. Başlangıç durumu sıfır olsa da hücrenin sabit terimleri (bias) çıktıyı etkiler." : t < 5 ? "Şu anda girdiler farklı. Beşinci adıma geldiğinizde ne olacağını tahmin edin." : `İki girdi de artık sıfır. Çıktılar arasındaki ${gap} fark, önceki girdilerin gizli durumdaki etkisini gösteriyor.`}`,
+      tr: `t = ${t} · Sarsıntılı dizide y = ${nf(jolted[index], 3)}, sıfır girdili dizide y = ${nf(quiet[index], 3)}. ${t === 1 ? "İki dizi de sıfırla başlar. Başlangıç durumu sıfır olsa da hücrenin biasları çıktıyı etkiler." : t < 5 ? "Şu anda girdiler farklı. Beşinci adıma geldiğinizde ne olacağını tahmin edin." : `İki girdi de artık sıfır. Çıktılar arasındaki ${gap} fark, önceki girdilerin gizli durumdaki etkisini gösteriyor.`}`,
       en: `t = ${t} · With the jolt, y = ${nf(jolted[index], 3)}. With zero input throughout, y = ${nf(quiet[index], 3)}. ${t === 1 ? "Both sequences start at zero. Even from a zero initial state the cell’s biases influence the output." : t < 5 ? "The inputs differ now. Predict what happens at step five." : `Both inputs are now zero. The output gap of ${gap} shows the effect of previous inputs carried in the hidden state.`}`,
     });
     const head = ["t", "x", "h₁", "h₂", "h₃", "y"];
@@ -213,7 +213,7 @@ export function cellDemo(): HTMLElement {
       h(
         "p",
         {},
-        h("b", { text: T({ tr: "Girdi ve sabit terim", en: "Input and bias" }) }),
+        h("b", { text: T({ tr: "Girdi ve bias", en: "Input and bias" }) }),
         ` · ${number(TOY.U[0])} × ${number(TOY.x[t - 1])} + ${number(TOY.b[0])} = ${nf(input + TOY.b[0], 3)}`,
       ),
       h("p", {}, h("b", { text: T({ tr: "Toplam", en: "Sum" }) }), ` · z ≈ ${number(history)} + ${number(input + TOY.b[0])} ≈ ${nf(z, 3)}`),

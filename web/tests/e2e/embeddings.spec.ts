@@ -189,7 +189,7 @@ test.describe("chapter 6: embeddings", () => {
     await open(page, "embeddings.html#matematik/em-bpe");
     await expect(page.locator("#em-bpe .m-widget")).toContainText("13 birleştirme uygulandı", { timeout: 30_000 });
     await open(page, "embeddings.html#matematik/em-ppmi");
-    await expect(page.locator("#em-ppmi .m-widget")).toContainText("İki tekil değer öbürlerinin yaklaşık iki katı");
+    await expect(page.locator("#em-ppmi .m-widget")).toContainText("İki tekil değer diğerlerinin yaklaşık iki katı");
     await open(page, "embeddings.html#matematik/em-bridge");
     await expect(page.locator("#em-bridge .m-widget")).toContainText("Korelasyon 0,90", { timeout: 30_000 });
     await open(page, "embeddings.html#matematik/em-space");

@@ -232,7 +232,7 @@ function renderNetworkSvg(model: ToyWord2Vec, onSelect: (wordId: number) => void
         stroke: "var(--border)",
         "stroke-width": 1,
       }),
-      svgEl("text", { x: xHid, y: 165.5, "text-anchor": "middle", class: "eb-svg-pill-text" }, "½ (vₐ + v_b)"),
+      svgEl("text", { x: xHid, y: 165.5, "text-anchor": "middle", class: "eb-svg-pill-text" }, "½ (v₁ + v₂)"),
     );
     svg.append(g);
   }

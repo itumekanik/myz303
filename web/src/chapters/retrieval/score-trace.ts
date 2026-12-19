@@ -55,7 +55,7 @@ export function scoreTrace({ terms, passages, ranking, comparable }: ReturnType<
       } else if (final) {
         message.textContent = ranking.length
           ? T({
-              tr: `k = ${limit}. Pozitif puanları büyükten küçüğe sıralayın. İlk sırada ${ranking[0].passage.id} var. Puan sözcük benzerliğini ölçer. İddiayı sınamak için pasajı okuyun.`,
+              tr: `k = ${limit}. Pozitif puanları büyükten küçüğe sıralayın. İlk sırada ${ranking[0].passage.id} var. Puan kelime benzerliğini ölçer. İddiayı sınamak için pasajı okuyun.`,
               en: `k = ${limit}. Sort positive scores in descending order. ${ranking[0].passage.id} ranks first. Scores measure word similarity. Read the passage to check the claim.`,
             })
           : T({

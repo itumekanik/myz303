@@ -32,7 +32,7 @@ export type BuildingKey = "elastic" | "yielding";
 export const BUILDINGS: Record<BuildingKey, Building> = { elastic: ELASTIC, yielding: YIELDING };
 export const BUILDING_NAMES: Record<BuildingKey, Text> = {
   elastic: { tr: "doğrusal (elastik) bina", en: "linear (elastic) building" },
-  yielding: { tr: "akan bina", en: "yielding building" },
+  yielding: { tr: "akan (elasto-plastik) bina", en: "yielding building" },
 };
 
 export const MODEL_NAMES: Record<Kind, Text> = {

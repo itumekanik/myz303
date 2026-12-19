@@ -297,7 +297,7 @@ const CODE = [
             en: R`<b>Dense vectors:</b> counting (PPMI and SVD) and predicting (word2vec, with PyTorch); then gensim and FastText.`,
           },
           {
-            tr: R`<b>Uzayı okumak:</b> komşular, benzetmeler, iki eğitimi bir dönmeyle üst üste koymak, bir harita.`,
+            tr: R`<b>Uzayı okumak:</b> komşular, analojiler, iki eğitimi bir dönmeyle üst üste koymak, bir harita.`,
             en: R`<b>Reading the space:</b> neighbours, analogies, laying two trainings on each other with a rotation, a map.`,
           },
         ],
@@ -632,7 +632,7 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
       { term: "PowerShell", lines: OUT.stats },
       {
         p: {
-          tr: R`28.081 farklı kelimenin yarısına yakını (%47) yalnızca bir kez geçiyor. Dal dal tabloda yeni kelimeler azalıyor ama bitmiyor: on beşinci dal bile 1.154 yeni kelime getiriyor. Ayrılan 45 belgenin kelimelerinin %6,9'u öbür belgelerin hiçbirinde yok; kelime düzeyindeki bir sözlük bunlara bir numara veremez. Sıradaki adımın, BPE'nin, çözdüğü sorun bu.`,
+          tr: R`28.081 farklı kelimenin yarısına yakını (%47) yalnızca bir kez geçiyor. Dal dal tabloda yeni kelimeler azalıyor ama bitmiyor: on beşinci dal bile 1.154 yeni kelime getiriyor. Ayrılan 45 belgenin kelimelerinin %6,9'u diğer belgelerin hiçbirinde yok; kelime düzeyindeki bir sözlük bunlara bir numara veremez. Sıradaki adımın, BPE'nin, çözdüğü sorun bu.`,
           en: R`Almost half (47%) of the 28,081 different words occur only once. In the branch-by-branch table new words get fewer but do not stop: even the fifteenth branch brings 1,154 new words. 6.9% of the words of the 45 documents set aside occur in none of the other documents; a vocabulary of words cannot give them a number. That is the problem the next step, BPE, solves.`,
         },
       },
@@ -761,7 +761,7 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
     blocks: [
       {
         p: {
-          tr: R`30 belgenin İngilizce çevirisi var. Aynı içerik iki dilde kaç token tutuyor? Adil olsun diye çevrilen belgeler iki yarıya bölünür: her dilin BPE'si bir yarıdan öğrenir ve öbür yarıda ölçülür, sonra yarılar yer değiştirir. Türkçe metni bir de İngilizce BPE ile böleriz: çoğunlukla İngilizceyle eğitilmiş bir tokenizer'ın Türkçeyi böldüğü gibi.`,
+          tr: R`30 belgenin İngilizce çevirisi var. Aynı içerik iki dilde kaç token tutuyor? Adil olsun diye çevrilen belgeler iki yarıya bölünür: her dilin BPE'si bir yarıdan öğrenir ve diğer yarıda ölçülür, sonra yarılar yer değiştirir. Türkçe metni bir de İngilizce BPE ile böleriz: çoğunlukla İngilizceyle eğitilmiş bir tokenizer'ın Türkçeyi böldüğü gibi.`,
           en: R`30 documents have English translations. How many tokens does the same content take in each language? To be fair, the translated documents are split in two halves: each language's BPE learns from one half and is measured on the other, then the halves swap. We also split the Turkish text with the English BPE, as a tokenizer trained mostly on English would.`,
         },
       },
@@ -790,7 +790,7 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
       { term: "PowerShell", lines: OUT.cost },
       {
         p: {
-          tr: R`Kendi BPE'siyle Türkçe, İngilizceyle neredeyse aynı sayıda token tutuyor (0,96 katı): Türkçe kelimeler uzun ama sayıca az (28.934'e karşı 43.132). İngilizce BPE ile ise 2,12 katı: aynı içerik iki kat token, yani bir dil modelinde iki kat hesap ve bağlam penceresinin yarısı. Öbür 180 belgeyle eğitilmiş, daha çok metin görmüş Türkçe BPE kelime başına 1,93 token'a iniyor.`,
+          tr: R`Kendi BPE'siyle Türkçe, İngilizceyle neredeyse aynı sayıda token tutuyor (0,96 katı): Türkçe kelimeler uzun ama sayıca az (28.934'e karşı 43.132). İngilizce BPE ile ise 2,12 katı: aynı içerik iki kat token, yani bir dil modelinde iki kat hesap ve bağlam penceresinin yarısı. Diğer 180 belgeyle eğitilmiş, daha çok metin görmüş Türkçe BPE kelime başına 1,93 token'a iniyor.`,
           en: R`With its own BPE, Turkish takes almost as many tokens as English (0.96 times): Turkish words are long but fewer (28,934 against 43,132). With the English BPE, 2.12 times: the same content in twice the tokens, which in a language model means twice the computation and half the context window. A Turkish BPE trained on the other 180 documents, which saw more text, gets down to 1.93 tokens per word.`,
         },
       },
@@ -1021,7 +1021,7 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
       { term: "PowerShell", lines: OUT.ppmi },
       {
         p: {
-          tr: R`Hepsi 2,1 saniye. Dolu hücrelerin %94'ü şanstan sık birlikte geçmeyi gösteriyor; PPMI'ın sıfırladığı az. İlk tekil değer (600) öbürlerinden çok büyük: o yön kelimelerin sıklığını taşıyor (ilk tekil vektörle kelime sayısının logaritması arasındaki korelasyon 0,95). Sonrakiler yavaşça iniyor (215, 201, … 88); bilgi tek bir yöne değil, 50 yönün hepsine yayılmış.`,
+          tr: R`Hepsi 2,1 saniye. Dolu hücrelerin %94'ü şanstan sık birlikte geçmeyi gösteriyor; PPMI'ın sıfırladığı az. İlk tekil değer (600) diğerlerinden çok büyük: o yön kelimelerin sıklığını taşıyor (ilk tekil vektörle kelime sayısının logaritması arasındaki korelasyon 0,95). Sonrakiler yavaşça iniyor (215, 201, … 88); bilgi tek bir yöne değil, 50 yönün hepsine yayılmış.`,
           en: R`All in 2.1 seconds. 94% of the filled cells show pairs that occur together more often than chance; PPMI sets few of them to zero. The first singular value (600) is much larger than the others: that direction carries the words' frequency (the correlation between the first singular vector and the logarithm of the word counts is 0.95). The next ones fall slowly (215, 201, … 88); the information is spread over all 50 directions, not one.`,
         },
       },
@@ -1065,7 +1065,7 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
             {
               at: "neg = torch.bmm(self.contexts(noise), v.unsqueeze(2)).squeeze(2)",
               text: {
-                tr: "bmm: bir yığındaki her çift için 5 iç çarpım, tek seferde.",
+                tr: "bmm: bir batch'teki her çift için 5 iç çarpım, tek seferde.",
                 en: "bmm: 5 dot products for every pair of a batch, at once.",
               },
             },
@@ -1192,7 +1192,7 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
             {
               at: "common = dict(vector_size=dim, window=window, min_count=min_count, sg=1, negative=NEGATIVE, sample=SUBSAMPLE,",
               text: {
-                tr: "sg=1 skip-gram demektir (0 olsaydı CBOW). Öbür ayarlar bizim word2vec'imizinkiler.",
+                tr: "sg=1 skip-gram demektir (0 olsaydı CBOW). Diğer ayarlar bizim word2vec'imizinkiler.",
                 en: "sg=1 means skip-gram (0 would be CBOW). The other settings are those of our word2vec.",
               },
             },
@@ -1216,7 +1216,7 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
       { term: "PowerShell", lines: OUT.gensim },
       {
         p: {
-          tr: R`Word2Vec'in sözlüğü bizimkiyle aynı 6.775 kelime; "kolon"un komşuları da benzer. "kolonlarımızdakiler" ve "paslanırsa" derlemde hiç geçmiyor, Word2Vec'te vektörleri yok. FastText onlara parçalarından birer vektör kuruyor ve komşuları anlamlı: kolonları, kolonlar…; paslanır, paslanmaz, paslı. Benzetmede ikisi de bizim modelimiz gibi "çekme"yi buluyor. Bedeli: FastText iki kattan yavaş (70 s'ye karşı 29 s) ve parça tabloları bellekte büyük yer tutar.`,
+          tr: R`Word2Vec'in sözlüğü bizimkiyle aynı 6.775 kelime; "kolon"un komşuları da benzer. "kolonlarımızdakiler" ve "paslanırsa" derlemde hiç geçmiyor, Word2Vec'te vektörleri yok. FastText onlara parçalarından birer vektör kuruyor ve komşuları anlamlı: kolonları, kolonlar…; paslanır, paslanmaz, paslı. Analojide ikisi de bizim modelimiz gibi "çekme"yi buluyor. Bedeli: FastText iki kattan yavaş (70 s'ye karşı 29 s) ve parça tabloları bellekte büyük yer tutar.`,
           en: R`Word2Vec's vocabulary is the same 6,775 words as ours, and the neighbours of "kolon" are alike. "kolonlarımızdakiler" and "paslanırsa" never occur in the corpus, so Word2Vec has no vector for them. FastText builds them vectors from their pieces, and their neighbours make sense: kolonları, kolonlar…; paslanır, paslanmaz, paslı. In the analogy both find "çekme", as our model does. The price: FastText is more than twice as slow (70 s against 29 s), and its tables of pieces take much memory.`,
         },
       },
@@ -1225,11 +1225,11 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
   },
   {
     id: "ec-read",
-    title: { tr: "Uzayı okumak: komşular ve benzetmeler", en: "Reading the space: neighbours and analogies" },
+    title: { tr: "Uzayı okumak: komşular ve analojiler", en: "Reading the space: neighbours and analogies" },
     blocks: [
       {
         p: {
-          tr: R`Vektörler birim uzunluğa ölçeklenince iki kelimenin iç çarpımı aralarındaki açının kosinüsüdür. Bir kelimenin en yakın komşuları, onunla kosinüsü en büyük kelimelerdir. Benzetme "a : b = c : ?" için \(b - a + c\)'ye en yakın kelimeye bakılır (3CosAdd, Mikolov ve ark. 2013).`,
+          tr: R`Vektörler birim uzunluğa ölçeklenince iki kelimenin iç çarpımı aralarındaki açının kosinüsüdür. Bir kelimenin en yakın komşuları, onunla kosinüsü en büyük kelimelerdir. Analoji "a : b = c : ?" için \(b - a + c\)'ye en yakın kelimeye bakılır (3CosAdd, Mikolov ve ark. 2013).`,
           en: R`With the vectors scaled to length 1, the dot product of two words is the cosine of the angle between them. A word's nearest neighbours are the words with the largest cosine with it. For an analogy "a : b = c : ?" we look for the word nearest to \(b - a + c\) (3CosAdd, Mikolov et al. 2013).`,
         },
       },
@@ -1272,14 +1272,14 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
       { term: "PowerShell", lines: OUT.neighborsPpmi },
       {
         p: {
-          tr: R`Sayma modelinin komşuları benzer ama aynı değil: "şerit" için trafik anlamı öne çıkıyor (taşıt, yolun, kırmızı, kuyrukta). Benzetmeler:`,
+          tr: R`Sayma modelinin komşuları benzer ama aynı değil: "şerit" için trafik anlamı öne çıkıyor (taşıt, yolun, kırmızı, kuyrukta). Analojiler:`,
           en: R`The counting model's neighbours are alike but not the same: for "şerit" the traffic meaning comes first (taşıt, yolun, kırmızı, kuyrukta: vehicle, the road's, red, in the queue). Analogies:`,
         },
       },
       { term: "PowerShell", lines: OUT.analogy },
       {
         p: {
-          tr: R`Beton basınçta, donatı çekmede çalışır: model bunu kelimelerin geçtiği yerlerden buluyor. Çelik korozyonla, ahşap çürümeyle bozulur: PPMI'da üç kelime dışarıda bırakılmasa bile en yakın kelime "çürüme". Üçüncüde beklenen "betonun", "dayanıma" ile neredeyse berabere ikinci: benzetmeler her zaman tutmaz ve skorlar birbirine yakındır. Gömme uzayı sekmesindeki tablo 62 benzetmenin üç modelde hangi sırada çıktığını gösterir.`,
+          tr: R`Beton basınçta, donatı çekmede çalışır: model bunu kelimelerin geçtiği yerlerden buluyor. Çelik korozyonla, ahşap çürümeyle bozulur: PPMI'da üç kelime dışarıda bırakılmasa bile en yakın kelime "çürüme". Üçüncüde beklenen "betonun", "dayanıma" ile neredeyse berabere ikinci: analojiler her zaman tutmaz ve skorlar birbirine yakındır. Gömme uzayı sekmesindeki tablo 62 analojinin üç modelde hangi sırada çıktığını gösterir.`,
           en: R`Concrete works in compression, reinforcement in tension: the model finds this from where the words occur. Steel decays by corrosion, timber by rot: with PPMI the nearest word is "çürüme" even without leaving the three words out. In the third, the expected "betonun" (concrete's) is second, almost level with "dayanıma" (to strength): analogies do not always hold, and the scores are close. The table on the Embedding space tab shows at which rank 62 analogies come out in the three models.`,
         },
       },
@@ -1292,7 +1292,7 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
     blocks: [
       {
         p: {
-          tr: R`Aynı ayarlarla, yalnızca tohumu değiştirerek iki kez eğitilen word2vec'in vektörleri birbirine benzemez: kayıp yalnızca iç çarpımlara bakar ve uzayın bütünüyle dönmesi iç çarpımları değiştirmez. Procrustes bir uzayı öbürünün üstüne getiren ortogonal dönüşümü (bir dönme, gerekirse bir yansımayla) bulur: \(B^{\top}A\)'nın SVD'si \(U\Sigma V^{\top}\) ise \(R = UV^{\top}\). Dönüşüm kelimelerin rastgele bir yarısıyla bulunur ve öbür yarısında ölçülür; yoksa kelimeleri ezberleyebilirdi.`,
+          tr: R`Aynı ayarlarla, yalnızca tohumu değiştirerek iki kez eğitilen word2vec'in vektörleri birbirine benzemez: kayıp yalnızca iç çarpımlara bakar ve uzayın bütünüyle dönmesi iç çarpımları değiştirmez. Procrustes bir uzayı diğerinin üstüne getiren ortogonal dönüşümü (bir dönme, gerekirse bir yansımayla) bulur: \(B^{\top}A\)'nın SVD'si \(U\Sigma V^{\top}\) ise \(R = UV^{\top}\). Dönüşüm kelimelerin rastgele bir yarısıyla bulunur ve diğer yarısında ölçülür; yoksa kelimeleri ezberleyebilirdi.`,
           en: R`Trained twice with the same settings and only the seed changed, word2vec's vectors look nothing alike: the loss only looks at dot products, and turning the whole space does not change them. Procrustes finds the orthogonal transformation (a rotation, with a reflection if needed) that lays one space on the other: if the SVD of \(B^{\top}A\) is \(U\Sigma V^{\top}\), then \(R = UV^{\top}\). The transformation is fitted on a random half of the words and measured on the other half; otherwise it could learn the words by heart.`,
         },
       },
@@ -1310,7 +1310,7 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
             },
             {
               at: "fit, test = order[: len(ia) // 2], order[len(ia) // 2:]",
-              text: { tr: "Yarısıyla uydur, öbür yarısıyla ölç.", en: "Fit on one half, measure on the other." },
+              text: { tr: "Yarısıyla uydur, diğer yarısıyla ölç.", en: "Fit on one half, measure on the other." },
             },
             {
               at: "overlap = float(np.mean([len(set(x) & set(y)) / k for x, y in zip(ta, tb)]))",
@@ -1374,7 +1374,7 @@ print(E.words("İzmir'deki TBDY'ye göre 30 m² alanda C30/37 beton"))`,
             en: "★ <code>ppmi --window 2</code> and <code>neighbors kolon şerit --model ppmi --window 2</code>: which neighbours does a narrow window bring, words of the same kind or of the same topic? Compare with <code>--window 10</code>.",
           },
           {
-            tr: "★★ <code>SUBSAMPLE = 1</code> (seyreltme yok) ya da <code>ALPHA = 1</code> yapıp yeniden eğitin: komşular ve benzetmeler nasıl değişiyor? Eğitim ne kadar uzuyor?",
+            tr: "★★ <code>SUBSAMPLE = 1</code> (seyreltme yok) ya da <code>ALPHA = 1</code> yapıp yeniden eğitin: komşular ve analojiler nasıl değişiyor? Eğitim ne kadar uzuyor?",
             en: "★★ Set <code>SUBSAMPLE = 1</code> (no subsampling) or <code>ALPHA = 1</code> and train again: how do the neighbours and analogies change? How much longer does training take?",
           },
           {

@@ -76,7 +76,7 @@ const describe = (s: Settings): string =>
   [
     s.mix === "attention" ? T({ tr: "dikkat", en: "attention" }) : T({ tr: "eşit ağırlık", en: "same weight" }),
     s.positions === "sin" ? T({ tr: "sinüs konum", en: "sine positions" }) : T({ tr: "konumsuz", en: "no positions" }),
-    s.mix === "attention" ? T({ tr: `${s.heads} başlık`, en: `${s.heads} head${s.heads > 1 ? "s" : ""}` }) : null,
+    s.mix === "attention" ? T({ tr: `${s.heads} kafa`, en: `${s.heads} head${s.heads > 1 ? "s" : ""}` }) : null,
     s.freeze ? T({ tr: "vektörler sabit", en: "vectors fixed" }) : null,
   ]
     .filter(Boolean)
@@ -178,7 +178,7 @@ function pythonCard(): HTMLElement {
     h("h2", { text: T({ tr: "Python'da eğitilen modeller", en: "Models trained in Python" }) }),
     intro(
       T({
-        tr: `Katmanlar 150 belgenin 13.562 cümlesiyle eğitildi. 15 belgenin 1.363 cümlesiyle tur seçildi. Son ölçüm 45 belgedeki 4.035 cümlenin ${int(f.frequency.test.blanks)} boşluğunda yapıldı. Her turda her cümlenin bilinen kelimelerinin %15'i gizlenir; doğrulama kaybının en düşük olduğu tur saklandı. Tablo sayfaya gelen modellerle ölçüldü (kelime vektörleri 8 bit; Python'un kendi çıktısı binde bir iki farklı). Başlangıç word2vec gömmeleri ve sözlüğü ise bu belgeler dahil bütün derlemden geldi. Aşağıdaki eğitim-belgesi koşusunda sözlük ve gömmeler de ayrı tutuldu.`,
+        tr: `Katmanlar 150 belgenin 13.562 cümlesiyle eğitildi. 15 belgenin 1.363 cümlesiyle tur seçildi. Son ölçüm 45 belgedeki 4.035 cümlenin ${int(f.frequency.test.blanks)} boşluğunda yapıldı. Her turda her cümlenin bilinen kelimelerinin %15'i gizlenir; doğrulama kaybının en düşük olduğu tur saklandı. Tablo sayfaya gelen modellerle ölçüldü (kelime vektörleri 8 bit; Python'un kendi çıktısı binde bir iki farklı). Başlangıç word2vec gömmeleri ve sözlüğü ise bu belgeler dahil bütün derlemden geldi. Aşağıdaki eğitim-belgesi deneyinde sözlük ve gömmeler de ayrı tutuldu.`,
         en: `The layers trained on 13,562 sentences from 150 documents. Epoch selection used 1,363 sentences from 15 documents. The final measurement used ${int(f.frequency.test.blanks)} blanks in 4,035 sentences from 45 documents. Every epoch hides 15% of every sentence's known words; the epoch with the lowest validation loss was kept. The table was measured with the models sent to the page (word vectors in 8 bits; Python's own output differs by a thousandth or two). The initial word2vec embeddings and vocabulary used the full corpus, including those documents. The train-only run below fits its vocabulary and embeddings separately.`,
       }),
     ),
@@ -187,7 +187,7 @@ function pythonCard(): HTMLElement {
       "p",
       { class: "sub" },
       T({
-        tr: `Konum kodları iki modelde de açıkken ilk beş isabet eşit ağırlıkla %${nf(f.models.uniform.test.top5 * 100, 1)}, öğrenilen ağırlıkla %${nf(f.models.attention.test.top5 * 100, 1)}. İki model de ağırlıkları öğrenirken konumsuz koşu %${nf(f.models.nopos.test.top5 * 100, 1)}, konumlu koşu %${nf(f.models.attention.test.top5 * 100, 1)}. Eşit ağırlıklı modelle konumsuz dikkati doğrudan kıyaslayınca iki ayar birden değişir. Kayıp, doğru kelimeye verilen olasılığın −log değeri üzerinden hesaplanır.`,
+        tr: `Konum kodları iki modelde de açıkken ilk beş isabet eşit ağırlıkla %${nf(f.models.uniform.test.top5 * 100, 1)}, öğrenilen ağırlıkla %${nf(f.models.attention.test.top5 * 100, 1)}. İki model de ağırlıkları öğrenirken konumsuz eğitim %${nf(f.models.nopos.test.top5 * 100, 1)}, konumlu eğitim %${nf(f.models.attention.test.top5 * 100, 1)}. Eşit ağırlıklı modelle konumsuz dikkati doğrudan kıyaslayınca iki ayar birden değişir. Kayıp, doğru kelimeye verilen olasılığın −ln değeri üzerinden hesaplanır.`,
         en: `With position codes on in both models, top-5 is ${nf(f.models.uniform.test.top5 * 100, 1)}% with equal weights and ${nf(f.models.attention.test.top5 * 100, 1)}% with learned weights. With learned weights in both, top-5 is ${nf(f.models.nopos.test.top5 * 100, 1)}% without positions and ${nf(f.models.attention.test.top5 * 100, 1)}% with them. Comparing equal weights directly with position-free attention changes both settings. Loss uses the negative log probability assigned to the right word.`,
       }),
     ),
@@ -327,7 +327,7 @@ function lossPlot(): XYPlot {
     height: 220,
     xStep: 1,
     xName: T({ tr: "tur", en: "epoch" }),
-    yName: T({ tr: "kayıp (−log p)", en: "loss (−log p)" }),
+    yName: T({ tr: "kayıp (−ln p)", en: "loss (−log p)" }),
     tip: (s, i) => ({
       title: s.name ?? "",
       rows: [{ value: nf(Number(s.y[i]), 3), label: T({ tr: `tur ${int(Number(s.x[i]))}`, en: `epoch ${int(Number(s.x[i]))}` }) }],
@@ -395,12 +395,12 @@ function exampleView(r: Run): HTMLElement {
       h(
         "div",
         { class: "eb-row" },
-        h("div", { class: "eb-row-head" }, h("strong", { text: T({ tr: `${head}. başlık`, en: `Head ${head}` }) })),
+        h("div", { class: "eb-row-head" }, h("strong", { text: T({ tr: `${head}. kafa`, en: `Head ${head}` }) })),
         sentenceView(ws, {
           weights: pass.A.subarray((head * n + at) * n, (head * n + at + 1) * n),
           selected: at,
           hidden: at,
-          label: T({ tr: `${head}. başlığın ağırlıkları`, en: `The weights of head ${head}` }),
+          label: T({ tr: `${head}. kafanın ağırlıkları`, en: `The weights of head ${head}` }),
         }),
       ),
     );
@@ -410,7 +410,7 @@ function exampleView(r: Run): HTMLElement {
     h("p", {
       class: "sub",
       text: T({
-        tr: `Bir doğrulama cümlesi (${bname(branch)}). "${ws[at]}" gizli. Şu ana kadarki en düşük doğrulama kaybına sahip ${epoch}. turun ağırlıklarıyla boşluk nereye bakıyor? Modelin ilk beş tahmininde doğru sözcük var mı?`,
+        tr: `Bir doğrulama cümlesi (${bname(branch)}). "${ws[at]}" gizli. Şu ana kadarki en düşük doğrulama kaybına sahip ${epoch}. turun ağırlıklarıyla boşluk nereye bakıyor? Modelin ilk beş tahmininde doğru kelime var mı?`,
         en: `A validation sentence (${bname(branch)}). "${ws[at]}" is hidden. Where does the blank look using the best validation checkpoint so far (epoch ${epoch})? Is the correct word among the top five?`,
       }),
     }),
@@ -472,9 +472,9 @@ function trainCard(): HTMLElement {
     (v) => (state.positions = v as Settings["positions"]),
   );
   const heads = seg(
-    [1, 2, 5].map((k) => [k, T({ tr: `${k} başlık`, en: `${k} head${k > 1 ? "s" : ""}` })] as [number, string]),
+    [1, 2, 5].map((k) => [k, T({ tr: `${k} kafa`, en: `${k} head${k > 1 ? "s" : ""}` })] as [number, string]),
     state.heads,
-    T({ tr: "Başlık sayısı", en: "Heads" }),
+    T({ tr: "Kafa sayısı", en: "Heads" }),
     (v) => (state.heads = v),
   );
   const freeze = h("input", { type: "checkbox" }) as HTMLInputElement;

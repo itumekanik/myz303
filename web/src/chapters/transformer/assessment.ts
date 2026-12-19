@@ -209,7 +209,7 @@ export function assessmentCard(
       h("p", {
         class: "sub",
         text: T({
-          tr: "Otomatik kural, beklenen kavram ifadelerini ve tanımlı çelişkileri arar. Aynı fikrin başka sözcüklerle anlatılması eşleşmeden kalabilir. Cevaplanamaz bir soruda kabul edilen çekimserlik ifadelerine uymayan dolu çıktı, dayanaksız olarak sayılır. Çıktıdaki iddiayı referans ve varsa pasajla karşılaştırın.",
+          tr: "Otomatik kural, beklenen kavram ifadelerini ve tanımlı çelişkileri arar. Aynı fikrin başka kelimelerle anlatılması eşleşmeden kalabilir. Cevaplanamaz bir soruda kabul edilen çekimserlik ifadelerine uymayan dolu çıktı, dayanaksız olarak sayılır. Çıktıdaki iddiayı referans ve varsa pasajla karşılaştırın.",
           en: "The automatic rule looks for required concept phrases and listed contradictions. Different wording can leave a valid answer unverified. For an unanswerable question, a non-empty output outside the accepted abstention phrases counts as unsupported. Compare the claim with the reference and any supplied passage.",
         }),
       }),

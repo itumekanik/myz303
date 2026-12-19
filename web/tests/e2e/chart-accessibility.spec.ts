@@ -25,7 +25,7 @@ test("the Zipf canvas lets the reader change series and inspect both axes", asyn
   const reader = page.locator("#em-zipf .plot-reader");
   await reader.locator("summary").click();
   const series = reader.getByRole("combobox", { name: /Seri.*Zipf/ });
-  await series.selectOption({ label: "Uyumlanan doğru" });
+  await series.selectOption({ label: "Uydurulan doğru" });
   const sample = reader.getByRole("slider", { name: /Örnek.*Zipf/ });
   await sample.focus();
   await page.keyboard.press("End");

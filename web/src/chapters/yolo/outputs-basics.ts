@@ -183,20 +183,20 @@ export function petsDemo(): HTMLElement {
     const line = (label: string, sum: number[], value: number, why: Text) =>
       h("li", {}, h("strong", { text: `${label} = ${sum.length > 1 ? `${sum.join(" + ")} = ` : ""}${value}` }), ` ${T(why)}`);
     work.replaceChildren(
-      h("p", { class: "yr-mini", text: T({ tr: `"${who}" sınıfı, öbürlerine karşı:`, en: `The class "${who}" against the rest:` }) }),
+      h("p", { class: "yr-mini", text: T({ tr: `"${who}" sınıfı, diğerlerine karşı:`, en: `The class "${who}" against the rest:` }) }),
       h(
         "ul",
         {},
         line("TP", [c.tp], c.tp, { tr: "(köşegendeki hücre)", en: "(the diagonal cell)" }),
         line("FP", rowRest, c.fp, {
-          tr: `(satırın geri kalanı: "${who}" dendi ama değil)`,
+          tr: `(satırın geri kalanı: "${who}" tahmin edildi ama değil)`,
           en: `(the rest of the row: called "${who}" but is not)`,
         }),
         line("FN", colRest, c.fn, {
-          tr: `(sütunun geri kalanı: gerçekte ${who}, başka bir şey dendi)`,
+          tr: `(sütunun geri kalanı: gerçekte ${who}, ama başka sınıf tahmin edildi)`,
           en: `(the rest of the column: really ${who}, called something else)`,
         }),
-        line("TN", others, c.tn, { tr: "(öteki dört hücre)", en: "(the other four cells)" }),
+        line("TN", others, c.tn, { tr: "(diğer dört hücre)", en: "(the other four cells)" }),
       ),
       h("p", {
         class: "yr-calc",
