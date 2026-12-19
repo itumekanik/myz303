@@ -298,7 +298,13 @@
         <label><span data-i18n="th.conv.kernel">Çekirdek</span> <select id="t-conv-kernel-select"></select></label>
         <label>Padding <select id="t-conv-pad"><option>0</option><option>1</option><option>2</option></select></label>
         <label>Stride <select id="t-conv-stride"><option>1</option><option>2</option></select></label>
+        <label><span data-i18n data-en="Speed">Hız</span> <select id="t-conv-speed">
+          <option value="slow" data-i18n data-en="Slow">Yavaş</option>
+          <option value="normal" selected data-i18n data-en="Normal">Normal</option>
+          <option value="fast" data-i18n data-en="Fast">Hızlı</option>
+        </select></label>
         <button type="button" class="btn small primary" id="t-conv-play" disabled>▶ Kaydır</button>
+        <button type="button" class="btn small" id="t-conv-step" disabled data-i18n data-en="Step +1">Adım +1</button>
       </div>
       <div class="conv-stage">
         <figure class="t-fig">
@@ -381,6 +387,7 @@
       <p class="sub" id="t-pool-keys" data-i18n data-en="Point to or tap a cell to find its 2×2 region. With the output focused, use the arrow keys to select a cell and Enter to enlarge it.">Bir hücrenin 2×2 bölgesini görmek için üzerine gelin veya dokunun. Çıktıya odaklandığınızda ok tuşları hücreyi seçer, Enter görünümü büyütür.</p>
       <span id="t-pool-readout" class="cnn-pixel-status" role="status"></span>
       <div class="scale-legend"><span>0</span><span class="scale-bar sequential"></span><span data-i18n="scale.max">en yüksek</span></div>
+      <div id="t-rf-tracer" class="rf-tracer"></div>
     </div>
   </article>
 
@@ -563,6 +570,7 @@
       <h2 data-i18n="th.recap.h">Özet ve modern CNN'lere köprü</h2>
       <p data-i18n="th.recap.p"><b>Özet:</b> Bir CNN, MLP'nin nöronunu, kaybını ve öğrenme yöntemini olduğu gibi kullanır; yeni olan, görüntünün yapısına uygun katmanlardır. [[convolution|<b>Evrişim</b>]] küçük bir filtreyi her konumda yeniden kullanarak yerel desenleri bulur; [[relu|<b>ReLU</b>]] doğrusal olmayan adımı ekler; [[pooling|<b>havuzlama</b>]] haritaları küçültüp [[receptive-field|algı alanını]] büyütür. Sonda düzleştirilen öznitelikleri bir MLP sınıflandırır; [[softmax|softmax]] ve [[cross-entropy|çapraz entropi]] tahmini ölçer, [[backprop|geri yayılım]] ve [[adam|Adam]] 582.218 parametrenin hepsini günceller. Eğitimi iki katman iyileştirir: [[dropout|<b>Dropout</b>]] [[overfitting|aşırı uyumu]] azaltır, [[batchnorm|<b>BatchNorm</b>]] her kanalı ortak bir ölçeğe getirip eğitimi kolaylaştırır. İkisi de eğitimde ve çıkarımda farklı davranır. Bilgilerinizi puanlanan <a href="#alistirma" data-go="practice:">Alıştırma</a> sekmesinde 25 etkileşimli soruyla sınayabilirsiniz.</p>
       <div class="in-model" data-i18n="th.recap.modern"><b>SimpleCNN'den modern mimarilere dört adım:</b> (1) <b>3-kanallı RGB giriş:</b> MNIST tek kanallı (gri tonlu) idi; gerçek renkli görüntüler <code>3×H×W</code> (Kırmızı, Yeşil, Mavi) geldiğinden ilk katmandaki her filtre de Conv2'deki gibi 3 boyutlu (<code>3×k×k</code>) bir bloktur. (2) <b>Flatten + FC yerine GAP ve uzamsal haritalar:</b> SimpleCNN'in parametrelerinin %90'ı FC1'dedir ve Flatten konum bilgisini dağıtır; modern sınıflandırıcılar her kanalın ortalamasını alan <i>Global Average Pooling</i> (GAP) kullanır, nesne tespiti ise uzamsal ızgarayı hiç düzleştirmeden korur. (3) <b>Artık (skip) bağlantılar (ResNet):</b> Onlarca katmanlı derin CNN'lerde gradyanın kaybolmaması için katman çıktısına girdinin kendisi eklenir (\(y = F(x) + x\)) — aynı fikri Bölüm 8'de Transformer bloklarında da göreceğiz. (4) <b>Veri artırma ve karışıklık matrisi:</b> Gerçek projelerde görüntülere hafif döndürme/kırpma (<i>data augmentation</i>) uygulanır ve tek bir doğruluk yüzdesi yerine 10×10 <i>karışıklık matrisiyle</i> (confusion matrix) hangi sınıfların (ör. 4↔9, 3↔5) karıştığı incelenir.</div>
+      <div id="t-rgb-demo" class="rgb-demo"></div>
       <p data-i18n="th.recap.next"><b>Sıradaki adım ne?</b> SimpleCNN, ortalanmış tek bir rakama tek bir etiket atar. Gerçek bir uydu ya da drone görüntüsünde ise onlarca bina yan yanadır: modelin yalnızca "ne var?" sorusunu değil, <b>"her biri tam olarak nerede ve kaç metrekare?"</b> sorularını da yanıtlaması gerekir. Bölüm 4'teki YOLO, düzleştirmeyi bırakıp uzamsal öznitelik haritalarını koruyarak tam da bu adımı atar.</p>
     </div>
   </div>

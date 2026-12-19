@@ -6,7 +6,7 @@
  * - lifecycleDemo: Pretraining -> SFT -> Preference Alignment (RLHF/DPO) interactive comparator
  * - kvCacheDemo: Parallel training vs autoregressive inference (Naive O(T²) vs KV-Cache O(T))
  */
-import { h } from "../../shared/core.js";
+import { h, svg, svgText } from "../../shared/core.js";
 import type { Text } from "../../shared/chapters.ts";
 import { nf, pct, seg, slider, T } from "./page.ts";
 
@@ -561,6 +561,34 @@ export function lifecycleDemo(): HTMLElement {
 
   function paint() {
     const d = LIFE_DATA[lifeState.stage];
+    const gradStrip =
+      lifeState.stage === "pretrain"
+        ? h(
+            "div",
+            { class: "rag-chunk-list" },
+            ...["Soru:", "C30", "dayanımı", "nedir?", "30", "MPa"].map((tok) =>
+              h("span", { class: "yo-qchip is-kept", text: `${tok} · ∇ aktif` }),
+            ),
+          )
+        : lifeState.stage === "sft"
+          ? h(
+              "div",
+              { class: "rag-chunk-list" },
+              ...["Soru:", "C30", "nedir?", "Cevap:"].map((tok) => h("span", { class: "yo-qchip is-wait", text: `${tok} · mask (−100)` })),
+              ...["f_ck = 30 MPa", "[SON]"].map((tok) => h("span", { class: "yo-qchip is-kept", text: `${tok} · ∇ aktif` })),
+            )
+          : h(
+              "div",
+              { class: "rag-chunk-list" },
+              h("span", {
+                class: "yo-qchip is-kept",
+                text: T({ tr: "✓ Tercih edilen (dürüst çekimserlik) ↑ +∇", en: "✓ Preferred (honest abstention) ↑ +∇" }),
+              }),
+              h("span", {
+                class: "yo-qchip is-drop-now",
+                text: T({ tr: "✕ Reddedilen (uydurma sayı) ↓ −∇", en: "✕ Rejected (hallucinated figure) ↓ −∇" }),
+              }),
+            );
     body.replaceChildren(
       h(
         "dl",
@@ -572,6 +600,7 @@ export function lifecycleDemo(): HTMLElement {
         h("dt", { text: T({ tr: "Hedef", en: "Goal" }) }),
         h("dd", { text: T(d.goal) }),
       ),
+      gradStrip,
       h(
         "div",
         { class: "gp-life-chat" },
@@ -822,7 +851,51 @@ export function modernGptDemo(): HTMLElement {
           { tr: "Çıkarım-optimal (D/N ≈ 1.875) → küçük ve hızlı", en: "Inference-optimal (D/N ≈ 1,875) → small & fast" },
         ],
       ];
+      // Compact Chinchilla IsoFLOP log-log curve SVG (C1, C2, C3 fixed compute budgets)
+      const isoW = 440;
+      const isoH = 136;
+      const isoSvg = svg("svg", {
+        viewBox: `0 0 ${isoW} ${isoH}`,
+        class: "tf-align-svg",
+        role: "img",
+        "aria-label": T({ tr: "Chinchilla IsoFLOP log-log ölçekleme eğrileri", en: "Chinchilla IsoFLOP log-log scaling curves" }),
+      });
+      isoSvg.append(svg("line", { x1: 36, y1: 112, x2: isoW - 14, y2: 112, stroke: "var(--grid)" }));
+      isoSvg.append(svg("line", { x1: 36, y1: 14, x2: 36, y2: 112, stroke: "var(--grid)" }));
+      const curves = [
+        { label: "C₁ (10²⁰)", cx: 120, cy: 52, color: "var(--series-2)" },
+        { label: "C₂ (10²¹)", cx: 215, cy: 70, color: "var(--series-1)" },
+        { label: "C₃ (10²²)", cx: 320, cy: 88, color: "var(--series-3)" },
+      ];
+      // Optimal D ≈ 20N ridge connecting the U-curve minima
+      isoSvg.append(
+        svg("line", {
+          x1: 80,
+          y1: 45,
+          x2: 370,
+          y2: 96,
+          stroke: "var(--accent)",
+          "stroke-dasharray": "4 3",
+          "stroke-width": 1.6,
+        }),
+      );
+      for (const c of curves) {
+        const pts: string[] = [];
+        for (let dx = -68; dx <= 68; dx += 8) {
+          const x = c.cx + dx;
+          const y = c.cy - (dx * dx) / 140;
+          if (x >= 40 && x <= isoW - 18 && y >= 16) pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+        }
+        isoSvg.append(svg("polyline", { points: pts.join(" "), fill: "none", stroke: c.color, "stroke-width": 2 }));
+        isoSvg.append(svg("circle", { cx: c.cx, cy: c.cy, r: 4, fill: c.color }));
+        isoSvg.append(svgText(c.cx, c.cy - 18, c.label, "tick", "middle"));
+      }
+      isoSvg.append(svgText(365, 106, "D ≈ 20N", "tick", "end"));
+      isoSvg.append(svgText(isoW / 2, 128, T({ tr: "Parametre sayısı N (log ölçek)", en: "Parameters N (log scale)" }), "tick", "middle"));
+      isoSvg.append(svgText(6, 22, T({ tr: "Kayıp", en: "Loss" }), "tick"));
+
       body.replaceChildren(
+        isoSvg,
         h(
           "div",
           { class: "yo-table-wrap" },

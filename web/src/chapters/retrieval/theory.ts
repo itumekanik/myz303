@@ -3,7 +3,7 @@
  * teaching RAG, lexical vs semantic retrieval, chunking, context budgets, grounding & abstention,
  * and engineering verification. Interactive demos compute live with zero extra network calls.
  */
-import { h } from "../../shared/core.js";
+import { h, svg, svgText } from "../../shared/core.js";
 import { KIT } from "../../shared/kit.js";
 import type { Text } from "../../shared/chapters.ts";
 import { nf, T } from "../../shared/plots.ts";
@@ -241,7 +241,24 @@ const CAPSTONE: { n: string; id: string; title: Text; idea: Text }[] = [
 function ladderDemo(): HTMLElement {
   const stages = [
     {
+      label: { tr: "Temiz akış", en: "Clean run" },
+      failIdx: -1,
+      symptom: {
+        tr: "Her halka sağlam: K-17 ölçüm fişi dizinde var, hibrit RRF #1 sıraya çıkarıyor, 128 token bütçesine sığıyor, GPT doğru 18 mm değerini yazıp doğrulayıcıdan geçiriyor.",
+        en: "Every stage succeeds: K-17's slip is indexed, hybrid RRF ranks it #1, it fits the 128-token budget, and GPT answers 18 mm cleanly past the verifier.",
+      },
+      example: {
+        tr: "Çıktı: “K-17 ikinci okumada 18 mm yer değiştirdi (P1.1).” — doğrulama GEÇTİ.",
+        en: "Output: “K-17 moved 18 mm at the second reading (P1.1).” — verification PASSED.",
+      },
+      fix: {
+        tr: "Şimdi soldaki 4 hata aşamasından birini enjekte ederek boru hattının tam nerede kırıldığını görün!",
+        en: "Now inject any of the 4 faults to see exactly where the pipeline breaks!",
+      },
+    },
+    {
       label: { tr: "1. Korpusta yok", en: "1. Missing from corpus" },
+      failIdx: 0,
       symptom: {
         tr: "Aranan ölçüm ya da kural hiçbir kaynak belgede kayıtlı değil.",
         en: "The measurement or rule does not exist in any indexed document.",
@@ -257,6 +274,7 @@ function ladderDemo(): HTMLElement {
     },
     {
       label: { tr: "2. Arama kaçırdı", en: "2. Missed by search" },
+      failIdx: 1,
       symptom: {
         tr: "Doğru belge korpusta var ama ilk k sonuç arasına giremedi.",
         en: "The right document exists, but did not rank inside the top k results.",
@@ -266,12 +284,13 @@ function ladderDemo(): HTMLElement {
         en: "Example: at k = 1, 'K-17 field summary' pulled the planning note and left the measurement slip at rank 2.",
       },
       fix: {
-        tr: "Çözüm: Sorguyu netleştirin, k'yi artırın, parçalama boyutunu gözden geçirin veya hibrit (TF-IDF + vektör) arama kullanın.",
-        en: "Fix: refine the query, raise k, check chunking, or use hybrid (lexical + semantic) search.",
+        tr: "Çözüm: Sorguyu netleştirin, k'yi artırın, parçalama boyutunu gözden geçirin veya hibrit (BM25 + BERT RRF) arama kullanın.",
+        en: "Fix: refine the query, raise k, check chunking, or use hybrid (BM25 + BERT RRF) search.",
       },
     },
     {
       label: { tr: "3. Bütçe kesti", en: "3. Cut by context budget" },
+      failIdx: 3,
       symptom: {
         tr: "Arama belgeyi buldu ama bağlam penceresi dolduğu için isteme sığmadı veya kırpıldı.",
         en: "Search found the passage, but the context window overflowed and truncated it.",
@@ -287,6 +306,7 @@ function ladderDemo(): HTMLElement {
     },
     {
       label: { tr: "4. Model yanlış okudu", en: "4. Misread by generator" },
+      failIdx: 4,
       symptom: {
         tr: "Doğru cümle istemde tam olarak vardı, ama GPT başka bir sayıyı aldı ya da yanlış kimlik yazdı.",
         en: "The exact sentence sat in the prompt, yet GPT copied the wrong number or cited the wrong ID.",
@@ -301,7 +321,16 @@ function ladderDemo(): HTMLElement {
       },
     },
   ];
-  let active = 0;
+  const nodes: Text[] = [
+    { tr: "Dizin", en: "Index" },
+    { tr: "BM25+BERT", en: "BM25+BERT" },
+    { tr: "RRF+Kapı", en: "RRF+Gate" },
+    { tr: "Bütçe", en: "Budget" },
+    { tr: "GPT", en: "GPT" },
+    { tr: "Doğrula", en: "Verify" },
+  ];
+  let active = 1;
+  const pipeBox = h("div");
   const out = h("div", { class: "eb-rows", role: "status" });
   const buttons = stages.map((st, idx) => {
     const b = h("button", { type: "button", text: T(st.label) });
@@ -314,6 +343,53 @@ function ladderDemo(): HTMLElement {
   const paint = () => {
     buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === active)));
     const st = stages[active];
+    const W = 520;
+    const H = 74;
+    const root = svg("svg", {
+      viewBox: `0 0 ${W} ${H}`,
+      class: "tf-align-svg",
+      role: "img",
+      "aria-label": T({ tr: "Uçtan uca RAG boru hattı hata enjeksiyonu", en: "End-to-end RAG pipeline fault injection" }),
+    });
+    const bw = 72;
+    const gap = 14;
+    nodes.forEach((lbl, i) => {
+      const x = 6 + i * (bw + gap);
+      const broken = st.failIdx === i;
+      const downstream = st.failIdx >= 0 && i > st.failIdx;
+      const fill = broken ? "var(--critical)" : downstream ? "var(--surface-2)" : "var(--series-3)";
+      root.append(
+        svg("rect", {
+          x,
+          y: 16,
+          width: bw,
+          height: 36,
+          rx: 8,
+          fill,
+          "fill-opacity": broken ? 0.24 : downstream ? 0.6 : 0.18,
+          stroke: broken ? "var(--critical)" : downstream ? "var(--border)" : "var(--series-3)",
+          "stroke-width": broken ? 2.2 : 1.4,
+          "stroke-dasharray": downstream ? "4 3" : null,
+        }),
+      );
+      root.append(svgText(x + bw / 2, 38, T(lbl), "tick", "middle"));
+      if (broken) root.append(svgText(x + bw / 2, 65, "✕ HATA", "tick", "middle"));
+      else if (st.failIdx === -1 && i === nodes.length - 1) root.append(svgText(x + bw / 2, 65, "✓ OK", "tick", "middle"));
+      if (i < nodes.length - 1) {
+        root.append(
+          svg("line", {
+            x1: x + bw + 2,
+            y1: 34,
+            x2: x + bw + gap - 2,
+            y2: 34,
+            stroke: st.failIdx >= 0 && i >= st.failIdx ? "var(--critical)" : "var(--series-3)",
+            "stroke-width": 1.8,
+            "stroke-dasharray": st.failIdx >= 0 && i >= st.failIdx ? "3 2" : null,
+          }),
+        );
+      }
+    });
+    pipeBox.replaceChildren(root);
     out.replaceChildren(
       h("p", { text: T(st.symptom) }),
       h("p", { class: "sub", text: T(st.example) }),
@@ -324,110 +400,161 @@ function ladderDemo(): HTMLElement {
   return h(
     "div",
     { class: "t-demo eb-demo" },
-    h("div", { class: "eb-head", text: T({ tr: "4 aşamalı hata teşhis merdiveni", en: "4-stage failure diagnostic ladder" }) }),
+    h("div", {
+      class: "eb-head",
+      text: T({ tr: "Uçtan uca RAG boru hattı · Hata enjekte et", en: "End-to-end RAG pipeline · Inject a fault" }),
+    }),
     h("div", { class: "seg", role: "group", "aria-label": T({ tr: "Hata aşaması", en: "Failure stage" }) }, ...buttons),
+    pipeBox,
     out,
   );
 }
 
 function searchChunkDemo(): HTMLElement {
-  const modes = [
+  // 1) Interactive Hybrid Search mode comparator (BM25 vs Dense BERT vs Hybrid RRF)
+  type SearchMode = "bm25" | "dense" | "rrf";
+  let mode: SearchMode = "rrf";
+  const docs = [
     {
-      label: { tr: "Çok küçük (1 cümle)", en: "Too small (1 sentence)" },
-      preview: {
-        tr: "[Parça 1] Numune K-17 incelemesi yapıldı.  |  [Parça 2] İkinci okumada 18 mm ölçüldü.",
-        en: "[Chunk 1] Specimen K-17 was inspected.  |  [Chunk 2] The second reading measured 18 mm.",
-      },
-      verdict: {
-        tr: "Risk: 'K-17' ve '18 mm' ayrı parçalara bölündü; arama birini getirip diğerini kaybeder.",
-        en: "Risk: 'K-17' and '18 mm' land in different chunks; search retrieves one without the other.",
-      },
+      id: "P1",
+      text: { tr: "K-17 numunesi ikinci okumada 18 mm yer değiştirdi.", en: "Specimen K-17 moved 18 mm at the second reading." },
+      rLex: 1,
+      rDense: 2,
     },
     {
-      label: { tr: "Dengeli (2–3 cümle + örtüşme)", en: "Balanced (2–3 sentences + overlap)" },
-      preview: {
-        tr: "[Parça 1] K-17 ikinci okumada 18 mm yer değiştirdi. İlk okuma 12 mm idi.",
-        en: "[Chunk 1] K-17 moved 18 mm at the second reading. The first reading was 12 mm.",
-      },
-      verdict: {
-        tr: "İyi denge: Numune kimliği, okuma sırası, değer ve birim tek parçada; bağlam bütçesi de verimli.",
-        en: "Good balance: specimen ID, reading number, value and unit stay together while fitting the budget.",
-      },
+      id: "P2",
+      text: { tr: "Çelik çubuk çekme gerilmesini güvenle karşılar.", en: "Steel rebar safely carries tensile stress." },
+      rLex: 3,
+      rDense: 1,
     },
     {
-      label: { tr: "Çok büyük (tüm rapor)", en: "Too large (whole report)" },
-      preview: {
-        tr: "[Parça 1] Proje özeti… 12 farklı numune… hava durumu… K-17 18 mm… ekip listesi… (420 token)",
-        en: "[Chunk 1] Project summary… 12 specimens… weather… K-17 18 mm… crew list… (420 tokens)",
-      },
-      verdict: {
-        tr: "Risk: İlgisiz metin TF-IDF ve vektör puanını sulandırır; parça 128 token'lık pencereye hiç sığmaz.",
-        en: "Risk: irrelevant text dilutes search scores and overflows a 128-token context window.",
-      },
+      id: "P3",
+      text: { tr: "Saha özeti: K-17 ikinci okuma planlandı.", en: "Field summary: K-17 second reading planned." },
+      rLex: 2,
+      rDense: 3,
     },
   ];
-  let pick = 1;
-  const out = h("div", { class: "eb-rows", role: "status" });
-  const btns = modes.map((m, idx) => {
-    const b = h("button", { type: "button", text: T(m.label) });
+  const hybridOut = h("div", { class: "eb-rows", role: "status" });
+  const modeBtns = (
+    [
+      ["bm25", { tr: "Yalnız BM25", en: "BM25 only" }],
+      ["dense", { tr: "Yalnız BERT Yoğun", en: "BERT Dense only" }],
+      ["rrf", { tr: "Hibrit RRF", en: "Hybrid RRF" }],
+    ] as [SearchMode, Text][]
+  ).map(([key, lbl]) => {
+    const b = h("button", { type: "button", text: T(lbl) });
     b.addEventListener("click", () => {
-      pick = idx;
-      paint();
+      mode = key;
+      paintHybrid();
     });
-    return b;
+    return { key, b };
   });
-  const paint = () => {
-    btns.forEach((b, i) => b.setAttribute("aria-pressed", String(i === pick)));
-    out.replaceChildren(h("p", { class: "tf-text", text: T(modes[pick].preview) }), h("p", { class: "sub", text: T(modes[pick].verdict) }));
+  const paintHybrid = () => {
+    modeBtns.forEach(({ key, b }) => b.setAttribute("aria-pressed", String(key === mode)));
+    const ranked = [...docs].sort((a, b) => {
+      if (mode === "bm25") return a.rLex - b.rLex;
+      if (mode === "dense") return a.rDense - b.rDense;
+      const rrfA = 1 / (60 + a.rLex) + 1 / (60 + a.rDense);
+      const rrfB = 1 / (60 + b.rLex) + 1 / (60 + b.rDense);
+      return rrfB - rrfA;
+    });
+    hybridOut.replaceChildren(
+      h(
+        "ol",
+        { class: "tf-notes" },
+        ...ranked.map((d) => {
+          const rrfVal = 1 / (60 + d.rLex) + 1 / (60 + d.rDense);
+          const tag =
+            mode === "bm25"
+              ? `BM25 #${d.rLex}`
+              : mode === "dense"
+                ? `BERT #${d.rDense}`
+                : `RRF ${nf(rrfVal, 4)} (BM25 #${d.rLex} + BERT #${d.rDense})`;
+          return h("li", {}, h("strong", { text: `${d.id} · ${tag}` }), " — ", T(d.text));
+        }),
+      ),
+    );
   };
-  paint();
-  const table = h(
-    "table",
-    { class: "yo-table" },
-    h(
-      "thead",
-      {},
+  paintHybrid();
+
+  // 2) Live Overlapping Chunking Simulator with size & overlap sliders
+  const sampleWords = T({
+    tr: "Saha notu: ekip sabah sahaya girdi. Numune K-17 ikinci okumada 18 mm yer değiştirdi. İlk okuma 12 mm idi. C30/37 beton silindir numunesi 28 gün kür sonunda 34 MPa verdi.",
+    en: "Field note: crew arrived on site. Specimen K-17 moved 18 mm at the second reading. First reading was 12 mm. C30/37 concrete cylinder reached 34 MPa after 28 days curing.",
+  }).split(" ");
+  let chunkSize = 10;
+  let overlap = 3;
+  const sizeInput = h("input", { type: "range", min: "6", max: "20", step: "1", value: String(chunkSize) }) as HTMLInputElement;
+  const ovInput = h("input", { type: "range", min: "0", max: "5", step: "1", value: String(overlap) }) as HTMLInputElement;
+  const sizeOut = h("output");
+  const ovOut = h("output");
+  const chunkOut = h("div", { class: "eb-rows", role: "status" });
+
+  const paintChunks = () => {
+    const safeOv = Math.min(overlap, chunkSize - 2);
+    sizeOut.textContent = String(chunkSize);
+    ovOut.textContent = String(safeOv);
+    const step = chunkSize - safeOv;
+    const chunks: string[] = [];
+    for (let i = 0; i < sampleWords.length; i += step) {
+      chunks.push(sampleWords.slice(i, i + chunkSize).join(" "));
+      if (i + chunkSize >= sampleWords.length) break;
+    }
+    const intact = chunks.some((c) => c.includes("K-17") && c.includes("18 mm"));
+    chunkOut.replaceChildren(
       h(
-        "tr",
-        {},
-        h("th", { scope: "col", text: T({ tr: "Sorgu türü", en: "Query type" }) }),
-        h("th", { scope: "col", text: "TF-IDF" }),
-        h("th", { scope: "col", text: T({ tr: "Anlamsal", en: "Semantic" }) }),
+        "div",
+        { class: "rag-chunk-list" },
+        ...chunks.map((c, idx) =>
+          h(
+            "div",
+            { class: `rag-chunk-chip${c.includes("K-17") && c.includes("18 mm") ? " intact" : ""}` },
+            h("strong", { text: `#${idx + 1} ` }),
+            c,
+          ),
+        ),
       ),
-    ),
-    h(
-      "tbody",
-      {},
-      h(
-        "tr",
-        {},
-        h("th", { scope: "row", text: T({ tr: "Tam kod (K-17, C30/37)", en: "Exact code (K-17, C30/37)" }) }),
-        h("td", { text: T({ tr: "Güçlü", en: "Strong" }) }),
-        h("td", { text: T({ tr: "Karıştırabilir", en: "Can blur codes" }) }),
-      ),
-      h(
-        "tr",
-        {},
-        h("th", { scope: "row", text: T({ tr: "Ek / eşanlam (kür / kürünün)", en: "Suffix / synonym" }) }),
-        h("td", { text: T({ tr: "Kaçırabilir", en: "Can miss" }) }),
-        h("td", { text: T({ tr: "Güçlü", en: "Strong" }) }),
-      ),
-      h(
-        "tr",
-        {},
-        h("th", { scope: "row", text: T({ tr: "Çözüm", en: "Best practice" }) }),
-        h("td", { colspan: "2", text: T({ tr: "Hibrit arama (ikisinin puanını birleştir)", en: "Hybrid search (combine both scores)" }) }),
-      ),
-    ),
-  );
+      h("p", {
+        class: "sub",
+        text: intact
+          ? T({
+              tr: `✓ ${chunks.length} parça üretildi (örtüşme: ${safeOv} kelime). “K-17” ile “18 mm” aynı parçada korundu!`,
+              en: `✓ ${chunks.length} chunks produced (overlap: ${safeOv} words). “K-17” and “18 mm” stayed together in one chunk!`,
+            })
+          : T({
+              tr: `⚠ ${chunks.length} parça üretildi — “K-17” ile “18 mm” ayrı parçalara bölündü! Örtüşmeyi (overlap) veya parça boyutunu artırın.`,
+              en: `⚠ ${chunks.length} chunks produced — “K-17” and “18 mm” split across boundaries! Raise overlap or chunk size.`,
+            }),
+      }),
+    );
+  };
+  sizeInput.addEventListener("input", () => {
+    chunkSize = Number(sizeInput.value);
+    paintChunks();
+  });
+  ovInput.addEventListener("input", () => {
+    overlap = Number(ovInput.value);
+    paintChunks();
+  });
+  paintChunks();
+
   return h(
     "div",
     { class: "t-demo eb-demo" },
-    h("div", { class: "eb-head", text: T({ tr: "Kelime vs anlamsal arama", en: "Lexical vs semantic search" }) }),
-    h("div", { class: "yo-table-wrap" }, table),
-    h("div", { class: "eb-head", text: T({ tr: "Parçalama (chunking) boyutu neyi değiştirir?", en: "How chunk size changes retrieval" }) }),
-    h("div", { class: "seg", role: "group", "aria-label": T({ tr: "Parça boyutu", en: "Chunk size" }) }, ...btns),
-    out,
+    h("div", { class: "eb-head", text: T({ tr: "Hibrit arama: BM25 ↔ BERT Yoğun ↔ RRF", en: "Hybrid search: BM25 ↔ BERT Dense ↔ RRF" }) }),
+    h("div", { class: "seg", role: "group", "aria-label": T({ tr: "Arama yöntemi", en: "Search mode" }) }, ...modeBtns.map((x) => x.b)),
+    hybridOut,
+    h("div", {
+      class: "eb-head",
+      text: T({ tr: "Canlı parçalama & örtüşme (Chunking + Overlap) simülatörü", en: "Live Chunking & Overlap simulator" }),
+    }),
+    h(
+      "div",
+      { class: "t-controls" },
+      h("label", {}, T({ tr: "Parça boyutu (kelime) ", en: "Chunk size (words) " }), sizeInput, sizeOut),
+      h("label", {}, T({ tr: "Örtüşme (overlap) ", en: "Overlap " }), ovInput, ovOut),
+    ),
+    chunkOut,
   );
 }
 

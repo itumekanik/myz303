@@ -4,7 +4,7 @@
  * (about 0.3 MB, loaded when the tab opens). The main record is test record 17 (PGA 0.32 g), as on the
  * Earthquake tab.
  */
-import { h, watchSize } from "../../shared/core.js";
+import { h, svg, svgText, watchSize } from "../../shared/core.js";
 import { stepPlayer } from "../../shared/step-player.ts";
 import { forward, gradientThroughTime, predict, X_SCALE, type Kind, type Model } from "../../engines/rnn/cells.ts";
 import { eigenvalueOf, eigenvalues, nrmse, percentile, periodDamping, residual, type Complex } from "../../engines/rnn/metrics.ts";
@@ -462,10 +462,11 @@ export function bpttDemo(): HTMLElement {
   );
   withModels(host, (L) => {
     const at = 500;
-    const curves: { values: Float64Array; style: Kind }[] = [];
+    const curves: { values: Float64Array; style: Kind | "truth" }[] = [];
     const rows: HTMLElement[] = [];
     for (const k of ["linear", "rnn", "gru", "lstm"] as Kind[]) {
-      const g = gradientThroughTime(L.models.elastic[k], s.x, at).h;
+      const grad = gradientThroughTime(L.models.elastic[k], s.x, at);
+      const g = grad.h;
       const ref = g[at] || 1e-300;
       const logs = Float64Array.from(g, (v) => Math.max(-8, Math.log10(Math.max(v, 1e-300) / ref)));
       curves.push({ values: logs, style: k });
@@ -478,10 +479,32 @@ export function bpttDemo(): HTMLElement {
           }),
         }),
       );
+      if (k === "lstm" && grad.c.length) {
+        const refC = grad.c[at] || 1e-300;
+        const logsC = Float64Array.from(grad.c, (v) => Math.max(-8, Math.log10(Math.max(v, 1e-300) / refC)));
+        curves.push({ values: logsC, style: "truth" });
+        const backC = (sec: number) => logsC[at - Math.round(sec / DT)];
+        rows.push(
+          h("p", {
+            text: T({
+              tr: `LSTM hücre durumu cₜ (otoyol): 1 s geriye \\(10^{${tex(backC(1))}}\\), 5 s geriye \\(10^{${tex(backC(5))}}\\).`,
+              en: `LSTM cell state cₜ (highway): 1 s back \\(10^{${tex(backC(1))}}\\), 5 s back \\(10^{${tex(backC(5))}}\\).`,
+            }),
+          }),
+        );
+      }
     }
     plot.set(curves, [-8, 0.5]);
     read.replaceChildren(...rows);
-    host.append(legend(curves.map((c) => ({ style: c.style, text: T(MODEL_NAMES[c.style]) }))), read);
+    host.append(
+      legend(
+        curves.map((c) => ({
+          style: c.style,
+          text: c.style === "truth" ? T({ tr: "LSTM cₜ (hücre otoyolu)", en: "LSTM cₜ (cell highway)" }) : T(MODEL_NAMES[c.style]),
+        })),
+      ),
+      read,
+    );
   });
   return host;
 }
@@ -555,7 +578,104 @@ export function vanishDemo(): HTMLElement {
     },
   );
   draw();
-  return demo(presets, s, plot.wrap, read);
+  // Animated backward gradient pulse comparing |λ|=0.85 decay, |λ|=1.15 explosion, and LSTM c_t highway (f=0.98)
+  const pulseBox = h("div", { class: "rq-pulse-box" });
+  const STEPS = 10;
+  let stepBack = STEPS - 1;
+  let timer: ReturnType<typeof setInterval> | null = null;
+  const stopPulse = () => {
+    if (timer !== null) {
+      clearInterval(timer);
+      timer = null;
+    }
+  };
+  const tracks = [
+    { label: { tr: "|λ| = 0,85 (sönüm)", en: "|λ| = 0.85 (vanish)" }, factor: 0.85, color: "var(--series-1)" },
+    { label: { tr: "|λ| = 1,15 (patlama)", en: "|λ| = 1.15 (explode)" }, factor: 1.15, color: "var(--critical)" },
+    { label: { tr: "LSTM cₜ (fₜ = 0,98)", en: "LSTM cₜ (fₜ = 0.98)" }, factor: 0.98, color: "var(--series-3)" },
+  ];
+  const paintPulse = () => {
+    const W = 500;
+    const H = 128;
+    const root = svg("svg", {
+      viewBox: `0 0 ${W} ${H}`,
+      class: "rq-pulse-svg",
+      role: "img",
+      "aria-label": T({ tr: "Zamanda geri gradyan nabzı animasyonu", en: "Backward gradient pulse animation through time" }),
+    });
+    const x0 = 138;
+    const dx = (W - x0 - 20) / (STEPS - 1);
+    tracks.forEach((tr, row) => {
+      const y = 26 + row * 34;
+      root.append(svgText(6, y + 4, T(tr.label), "tick"));
+      root.append(svg("line", { x1: x0, y1: y, x2: x0 + dx * (STEPS - 1), y2: y, stroke: "var(--border)", "stroke-width": 1.5 }));
+      for (let t = 0; t < STEPS; t++) {
+        const dist = STEPS - 1 - t; // steps back from loss at t = STEPS-1
+        const reached = dist <= stepBack;
+        const mag = tr.factor ** dist;
+        const r = reached ? Math.max(2.5, Math.min(13, 6.5 * Math.sqrt(mag))) : 3;
+        const op = reached ? Math.max(0.15, Math.min(1, mag)) : 0.25;
+        root.append(
+          svg("circle", {
+            cx: x0 + t * dx,
+            cy: y,
+            r,
+            fill: tr.color,
+            "fill-opacity": op,
+            stroke: dist === stepBack ? "var(--text)" : "none",
+            "stroke-width": 1.6,
+          }),
+        );
+      }
+    });
+    root.append(svgText(x0, H - 6, "t = 1", "tick", "middle"));
+    root.append(svgText(x0 + dx * (STEPS - 1), H - 6, T({ tr: "t = 10 (kayıp ←)", en: "t = 10 (loss ←)" }), "tick", "end"));
+    const btn = h("button", {
+      type: "button",
+      class: "btn small primary",
+      text: timer
+        ? T({ tr: "❚❚ Durdur", en: "❚❚ Pause" })
+        : T({ tr: "▶ Geri gradyan nabzını oynat", en: "▶ Play backward gradient pulse" }),
+    });
+    btn.addEventListener("click", () => {
+      if (timer) {
+        stopPulse();
+        paintPulse();
+        return;
+      }
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        stepBack = STEPS - 1;
+        paintPulse();
+        return;
+      }
+      stepBack = 0;
+      paintPulse();
+      timer = setInterval(() => {
+        if (!pulseBox.isConnected || pulseBox.closest("[hidden]")) {
+          stopPulse();
+          return;
+        }
+        if (stepBack >= STEPS - 1) {
+          stopPulse();
+          paintPulse();
+          return;
+        }
+        stepBack++;
+        paintPulse();
+      }, 360);
+    });
+    pulseBox.replaceChildren(
+      h(
+        "div",
+        { class: "rf-head" },
+        h("strong", { text: T({ tr: "Zamanda geri gradyan nabzı (t=10 → t=1)", en: "Backward gradient pulse (t=10 → t=1)" }) }),
+        btn,
+      ),
+      root,
+    );
+  };
+  paintPulse();
+  return demo(presets, s, plot.wrap, read, pulseBox);
 }
 
 function fmtSci(v: number): string {
@@ -633,9 +753,175 @@ export function lstmDemo(): HTMLElement {
           en: "As long as the forget gate stays near 1, the cell state is carried on. The cell shown is the one whose final value matches the permanent drift best: a number that remembers the building's yielding.",
         }),
       }),
+      forgetValveWidget(),
+      hysteresisWidget(s.y),
     );
   });
   return host;
+}
+
+/** Interactive LSTM forget-gate "valve": see how f_t retains or flushes an impulse over 12 steps. */
+function forgetValveWidget(): HTMLElement {
+  let fGate = 0.95;
+  const host = h("div", { class: "rq-valve" });
+  const chartBox = h("div");
+  const status = h("p", { class: "sub", role: "status" });
+  const draw = () => {
+    const N = 12;
+    const vals: number[] = [];
+    let c = 1.0; // impulse stored at t = 0
+    for (let t = 0; t < N; t++) {
+      vals.push(c);
+      c *= fGate;
+    }
+    const W = 440;
+    const H = 96;
+    const root = svg("svg", {
+      viewBox: `0 0 ${W} ${H}`,
+      class: "rq-pulse-svg",
+      role: "img",
+      "aria-label": T({ tr: "LSTM unutma kapısı musluk grafiği", en: "LSTM forget-gate valve chart" }),
+    });
+    const bw = (W - 36) / N;
+    vals.forEach((v, i) => {
+      const hBar = Math.max(2, v * 62);
+      root.append(
+        svg("rect", {
+          x: 18 + i * bw + 3,
+          y: 74 - hBar,
+          width: bw - 6,
+          height: hBar,
+          rx: 3,
+          fill: "var(--series-3)",
+          "fill-opacity": 0.25 + 0.75 * v,
+        }),
+      );
+      root.append(svgText(18 + i * bw + bw / 2, 88, `t+${i}`, "tick", "middle"));
+    });
+    chartBox.replaceChildren(root);
+    status.textContent = T({
+      tr: `fₜ = ${nf(fGate, 2)}: t = 0'daki 1,00 sarsıntı belleği 11 adım sonra ${nf(vals[N - 1], 3)} olarak kalır (musluk açık → uzun bellek; kısık → hızlı unutma).`,
+      en: `fₜ = ${nf(fGate, 2)}: an impulse of 1.00 stored at t = 0 remains ${nf(vals[N - 1], 3)} after 11 steps (open valve → long memory; closed → fast reset).`,
+    });
+  };
+  const sl = slider(T({ tr: "Unutma kapısı musluğu fₜ", en: "Forget-gate valve fₜ" }), {
+    min: 0.1,
+    max: 1.0,
+    step: 0.05,
+    value: fGate,
+    format: (v) => nf(v, 2),
+    onInput: (v) => {
+      fGate = v;
+      draw();
+    },
+  });
+  draw();
+  host.append(
+    h("div", {
+      class: "rq-demo-head",
+      text: T({ tr: "Unutma kapısı musluk deneyi: cₜ = fₜ · cₜ₋₁", en: "Forget-gate valve experiment: cₜ = fₜ · cₜ₋₁" }),
+    }),
+    sl,
+    chartBox,
+    status,
+  );
+  return host;
+}
+
+/** Live Force–Displacement Hysteresis Loop of the yielding building with a time scrubber. */
+function hysteresisWidget(u: Float64Array): HTMLElement {
+  // Compute bilinear hysteretic restoring force matching YIELDING (u_y ≈ 2.5 cm, post-yield ratio α = 0.10)
+  const uy = 2.5;
+  const alpha = 0.1;
+  const force = new Float64Array(u.length);
+  let up = 0;
+  for (let i = 0; i < u.length; i++) {
+    const trial = (1 - alpha) * (u[i] - up);
+    const fy2 = (1 - alpha) * uy;
+    let f2 = trial;
+    if (trial > fy2) {
+      f2 = fy2;
+      up = u[i] - uy;
+    } else if (trial < -fy2) {
+      f2 = -fy2;
+      up = u[i] + uy;
+    }
+    force[i] = alpha * u[i] + f2;
+  }
+  const uMax = Math.max(4, ...Array.from(u, (v) => Math.abs(v))) * 1.08;
+  const fMax = Math.max(3, ...Array.from(force, (v) => Math.abs(v))) * 1.15;
+  let endIdx = u.length - 1;
+  const box = h("div");
+  const status = h("p", { class: "sub", role: "status" });
+
+  const draw = () => {
+    const W = 440;
+    const H = 170;
+    const cx = W / 2;
+    const cy = H / 2;
+    const sx = (W / 2 - 28) / uMax;
+    const sy = (H / 2 - 22) / fMax;
+    const X = (val: number) => cx + val * sx;
+    const Y = (val: number) => cy - val * sy;
+    const root = svg("svg", {
+      viewBox: `0 0 ${W} ${H}`,
+      class: "rq-pulse-svg",
+      role: "img",
+      "aria-label": T({
+        tr: "Akan binanın kuvvet–yer değiştirme histerezis döngüsü",
+        en: "Force–displacement hysteresis loop of the yielding building",
+      }),
+    });
+    // Axes + elastic reference dashed line
+    root.append(svg("line", { x1: 20, y1: cy, x2: W - 20, y2: cy, stroke: "var(--grid)", "stroke-width": 1 }));
+    root.append(svg("line", { x1: cx, y1: 14, x2: cx, y2: H - 14, stroke: "var(--grid)", "stroke-width": 1 }));
+    root.append(
+      svg("line", {
+        x1: X(-uy * 1.2),
+        y1: Y(-uy * 1.2),
+        x2: X(uy * 1.2),
+        y2: Y(uy * 1.2),
+        stroke: "var(--muted)",
+        "stroke-dasharray": "4 3",
+        "stroke-width": 1,
+      }),
+    );
+    const pts: string[] = [];
+    for (let i = 0; i <= endIdx; i += 2) pts.push(`${X(u[i]).toFixed(1)},${Y(force[i]).toFixed(1)}`);
+    pts.push(`${X(u[endIdx]).toFixed(1)},${Y(force[endIdx]).toFixed(1)}`);
+    root.append(svg("polyline", { points: pts.join(" "), fill: "none", stroke: "var(--series-1)", "stroke-width": 1.8 }));
+    root.append(svg("circle", { cx: X(u[endIdx]), cy: Y(force[endIdx]), r: 4.5, fill: "var(--critical)" }));
+    root.append(svgText(W - 22, cy - 6, T({ tr: "u (cm)", en: "u (cm)" }), "tick", "end"));
+    root.append(svgText(cx + 6, 20, T({ tr: "Kuvvet f(u)", en: "Force f(u)" }), "tick"));
+    box.replaceChildren(root);
+    status.textContent = T({
+      tr: `t = ${nf(endIdx * DT, 2)} s · u = ${nf(u[endIdx], 2)} cm. Elastik bina kesikli doğru üstünde gidip gelirdi; akan bina akma sınırını (±2,5 cm) aştıkça paralelkenar döngü açar ve sıfıra dönmez (kalıcı ötelenme).`,
+      en: `t = ${nf(endIdx * DT, 2)} s · u = ${nf(u[endIdx], 2)} cm. An elastic building stays on the dashed line; once yielding exceeds ±2.5 cm, the hysteresis loop opens and leaves a permanent offset.`,
+    });
+  };
+  const sc = slider(T({ tr: "Deprem zaman gezgini t", en: "Earthquake time scrubber t" }), {
+    min: 10,
+    max: u.length - 1,
+    step: 5,
+    value: endIdx,
+    format: (v) => `${nf(v * DT, 1)} s`,
+    onInput: (v) => {
+      endIdx = v;
+      draw();
+    },
+  });
+  draw();
+  return h(
+    "div",
+    { class: "rq-valve" },
+    h("div", {
+      class: "rq-demo-head",
+      text: T({ tr: "Canlı Kuvvet–Yer Değiştirme Histerezis Döngüsü", en: "Live Force–Displacement Hysteresis Loop" }),
+    }),
+    sc,
+    box,
+    status,
+  );
 }
 
 /** The LSTM cell (scaled to ±1) whose value over the record follows the true displacement's slow part best. */

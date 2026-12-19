@@ -685,6 +685,46 @@ export function toyAttentionBridge(): HTMLElement {
   rebuildInputTable();
   paintComputed();
 
+  let playTimer: ReturnType<typeof setInterval> | null = null;
+  const playBtn = h("button", {
+    type: "button",
+    class: "btn small primary",
+    text: T({ tr: "▶ 5 Adımı Oynat", en: "▶ Play 5 Steps" }),
+  }) as HTMLButtonElement;
+  const stopAuto = () => {
+    if (playTimer !== null) {
+      clearInterval(playTimer);
+      playTimer = null;
+      playBtn.textContent = T({ tr: "▶ 5 Adımı Oynat", en: "▶ Play 5 Steps" });
+    }
+  };
+  playBtn.addEventListener("click", () => {
+    if (playTimer !== null) {
+      stopAuto();
+      return;
+    }
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      toyAttnState.focusRow = (toyAttnState.focusRow + 1) % 5;
+      paintComputed();
+      return;
+    }
+    toyAttnState.focusRow = 0;
+    paintComputed();
+    playBtn.textContent = T({ tr: "❚❚ Durdur", en: "❚❚ Pause" });
+    playTimer = setInterval(() => {
+      if (!playBtn.isConnected || playBtn.closest("[hidden]")) {
+        stopAuto();
+        return;
+      }
+      if (toyAttnState.focusRow >= 4) {
+        stopAuto();
+        return;
+      }
+      toyAttnState.focusRow++;
+      paintComputed();
+    }, 900);
+  });
+
   return h(
     "div",
     { class: "at-self-bridge", id: "a-self-toy" },
@@ -713,7 +753,7 @@ export function toyAttentionBridge(): HTMLElement {
         }),
       }),
     ),
-    h("div", { class: "at-toy-controls" }, presetSeg, maskSeg, resetBtn),
+    h("div", { class: "at-toy-controls" }, presetSeg, maskSeg, playBtn, resetBtn),
     h("div", { class: "at-toy-toprow" }, inputWrap, outputWrap, svgWrap),
     matsWrap,
     inspectorWrap,

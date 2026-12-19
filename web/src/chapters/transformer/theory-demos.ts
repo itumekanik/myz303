@@ -5,7 +5,7 @@
  * trained without one part, pretraining, the ViT against the CNN) come from the data file. The Theory tab is built
  * again when the language changes (theory.ts): what the demos show is kept here.
  */
-import { h } from "../../shared/core.js";
+import { h, svg, svgText } from "../../shared/core.js";
 import { stepPlayer } from "../../shared/step-player.ts";
 import { runSliced } from "../../engines/run.ts";
 import { nextScores, scoresOf, softmaxInPlace, trace } from "../../engines/transformer/gpt.ts";
@@ -156,7 +156,102 @@ export function blockDemo(): HTMLElement {
     };
     draw();
   });
-  return demo(head(T({ tr: "Bir parça eksik olunca", en: "With one part missing" })), body);
+  return demo(head(T({ tr: "Bir parça eksik olunca", en: "With one part missing" })), body, sinusoidPeWidget());
+}
+
+/** Interactive Sinusoidal PE heatmap + relative offset Δ dot-product invariance explorer. */
+let peOffset = 4;
+function sinusoidPeWidget(): HTMLElement {
+  const POS = 20;
+  const DIM = 16;
+  const pe = (t: number, i: number) => {
+    const k = Math.floor(i / 2);
+    const ang = t / 10000 ** ((2 * k) / DIM);
+    return i % 2 === 0 ? Math.sin(ang) : Math.cos(ang);
+  };
+  const dot = (t1: number, t2: number) => {
+    let s = 0;
+    for (let i = 0; i < DIM; i++) s += pe(t1, i) * pe(t2, i);
+    return s / (DIM / 2); // normalized cosine (since ||PE||² = DIM/2)
+  };
+  const host = h("div", { class: "tf-pe-box" });
+  const chart = h("div");
+  const note = h("p", { class: "sub", role: "status" });
+
+  const draw = () => {
+    const tA = 3;
+    const tB = tA + peOffset;
+    const tC = 10;
+    const tD = Math.min(POS - 1, tC + peOffset);
+    const sim1 = dot(tA, tB);
+    const sim2 = dot(tC, tD);
+    const cw = 15;
+    const ch = 10;
+    const ox = 34;
+    const oy = 18;
+    const W = ox + POS * cw + 10;
+    const H = oy + DIM * ch + 18;
+    const root = svg("svg", {
+      viewBox: `0 0 ${W} ${H}`,
+      class: "tf-align-svg",
+      role: "img",
+      "aria-label": T({ tr: "Sinüs konum kodlaması ısı haritası", en: "Sinusoidal positional encoding heatmap" }),
+    });
+    for (let t = 0; t < POS; t++) {
+      for (let d = 0; d < DIM; d++) {
+        const v = pe(t, d);
+        const fill = v >= 0 ? `rgba(42, 120, 214, ${(0.12 + 0.85 * v).toFixed(2)})` : `rgba(217, 119, 6, ${(0.12 + 0.85 * -v).toFixed(2)})`;
+        root.append(svg("rect", { x: ox + t * cw, y: oy + d * ch, width: cw - 1, height: ch - 1, fill }));
+      }
+      if (t % 5 === 0) root.append(svgText(ox + t * cw + cw / 2, H - 4, String(t), "tick", "middle"));
+    }
+    // Highlight the two paired columns separated by Δ
+    for (const col of [tA, tB]) {
+      root.append(
+        svg("rect", {
+          x: ox + col * cw - 0.5,
+          y: oy - 1,
+          width: cw,
+          height: DIM * ch + 1,
+          fill: "none",
+          stroke: "var(--critical)",
+          "stroke-width": 1.6,
+        }),
+      );
+    }
+    root.append(
+      svgText(ox, 12, T({ tr: "Konum t (0..19) · hızlı → yavaş frekanslar", en: "Position t (0..19) · fast → slow waves" }), "tick"),
+    );
+    root.append(svgText(4, oy + 10, "d=0", "tick"));
+    root.append(svgText(4, oy + DIM * ch - 2, "d=15", "tick"));
+    chart.replaceChildren(root);
+    note.textContent = T({
+      tr: `Göreli uzaklık Δ = ${peOffset}: cos(PE[${tA}], PE[${tB}]) = ${nf(sim1, 3)} ve cos(PE[${tC}], PE[${tD}]) = ${nf(sim2, 3)} — başlangıç konumu değişse de iç çarpım yalnızca Δ mesafesine bağlı kalır!`,
+      en: `Relative offset Δ = ${peOffset}: cos(PE[${tA}], PE[${tB}]) = ${nf(sim1, 3)} and cos(PE[${tC}], PE[${tD}]) = ${nf(sim2, 3)} — the dot product depends purely on Δ regardless of starting position!`,
+    });
+  };
+  const sl = slider(T({ tr: "Göreli uzaklık Δ", en: "Relative offset Δ" }), {
+    min: 0,
+    max: 9,
+    step: 1,
+    value: peOffset,
+    format: (v) => `Δ = ${v}`,
+    onInput: (v) => {
+      peOffset = v;
+      draw();
+    },
+  });
+  draw();
+  host.append(
+    h("div", {
+      class: "rq-demo-head",
+      text: T({ tr: "Sinüs konum kodlaması ısı haritası (PE)", en: "Sinusoidal positional encoding heatmap (PE)" }),
+    }),
+    sl,
+    chart,
+    note,
+  );
+  return host;
 }
 
 // ---------------------------------------------------------------------

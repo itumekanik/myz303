@@ -6,7 +6,7 @@
  * - segmentDemo: 3-part embeddings (Token + Segment A/B + Position) and NSP -> RoBERTa
  * - finetuneHeadsDemo: One pretrained BERT body -> 4 task heads (CLS, NER, Extractive QA, Dense RAG Search)
  */
-import { h } from "../../shared/core.js";
+import { h, svg, svgText } from "../../shared/core.js";
 import type { Text } from "../../shared/chapters.ts";
 import { nf, pct, seg, T } from "./page.ts";
 
@@ -690,6 +690,87 @@ export function finetuneHeadsDemo(): HTMLElement {
 
   function paint() {
     const sp = HEAD_SPECS[headState.head];
+    let extra: HTMLElement | null = null;
+    if (headState.head === "qa") {
+      // Live QA Start / End probability span arcs highlighting "18 mm"
+      const toks =
+        T({ tr: "tr", en: "en" }) === "tr"
+          ? ["Ölçüm:", "K-17", "ikinci", "okumada", "18", "mm", "yer", "değiştirdi"]
+          : ["Slip:", "K-17", "moved", "18", "mm", "at", "reading", "two"];
+      const sIdx = T({ tr: "tr", en: "en" }) === "tr" ? 4 : 3;
+      const eIdx = sIdx + 1;
+      const W = 460;
+      const H = 96;
+      const root = svg("svg", {
+        viewBox: `0 0 ${W} ${H}`,
+        class: "tf-align-svg",
+        role: "img",
+        "aria-label": T({ tr: "QA başlangıç ve bitiş olasılık yayları", en: "QA start and end span arcs" }),
+      });
+      const step = (W - 20) / toks.length;
+      toks.forEach((tok, i) => {
+        const x = 10 + i * step;
+        const inSpan = i >= sIdx && i <= eIdx;
+        root.append(
+          svg("rect", {
+            x: x + 2,
+            y: 44,
+            width: step - 4,
+            height: 24,
+            rx: 5,
+            fill: inSpan ? "var(--accent-soft)" : "var(--surface-2)",
+            stroke: inSpan ? "var(--accent)" : "var(--border)",
+            "stroke-width": inSpan ? 1.8 : 1,
+          }),
+        );
+        root.append(svgText(x + step / 2, 60, tok, "tick", "middle"));
+        if (i === sIdx) root.append(svgText(x + step / 2, 34, "P_start 0.91", "tick", "middle"));
+        if (i === eIdx) root.append(svgText(x + step / 2, 86, "P_end 0.94", "tick", "middle"));
+      });
+      const sx = 10 + sIdx * step + step / 2;
+      const ex = 10 + eIdx * step + step / 2;
+      root.append(
+        svg("path", { d: `M${sx} 44 Q${(sx + ex) / 2} 12 ${ex} 44`, fill: "none", stroke: "var(--series-3)", "stroke-width": 2 }),
+      );
+      extra = h("div", { class: "rq-valve" }, root);
+    } else if (headState.head === "rag") {
+      // Live 3×3 Bi-Encoder Cosine Similarity Matrix bridging to Chapter 11
+      const labels =
+        T({ tr: "tr", en: "en" }) === "tr"
+          ? ["Sorgu: K-17 ölçüm?", "P1: K-17 18 mm", "P2: Planlandı"]
+          : ["Query: K-17 reading?", "P1: K-17 18 mm", "P2: Planned"];
+      const sim = [
+        [1.0, 0.89, 0.42],
+        [0.89, 1.0, 0.38],
+        [0.42, 0.38, 1.0],
+      ];
+      extra = h(
+        "div",
+        { class: "yo-table-wrap" },
+        h(
+          "table",
+          { class: "yo-table compact" },
+          h("thead", {}, h("tr", {}, h("th", { text: "cos(u, v)" }), ...labels.map((l) => h("th", { text: l })))),
+          h(
+            "tbody",
+            {},
+            ...labels.map((rowL, r) =>
+              h(
+                "tr",
+                {},
+                h("th", { scope: "row", text: rowL }),
+                ...sim[r].map((v, c) =>
+                  h("td", {
+                    style: `background:color-mix(in srgb, var(--series-3) ${Math.round(v * 35)}%, transparent);font-weight:${r !== c && v > 0.8 ? 700 : 400}`,
+                    text: nf(v, 2),
+                  }),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     body.replaceChildren(
       h(
         "dl",
@@ -701,6 +782,7 @@ export function finetuneHeadsDemo(): HTMLElement {
         h("dt", { text: T({ tr: "Çıktı", en: "Output" }) }),
         h("dd", {}, h("strong", { text: T(sp.output) })),
       ),
+      extra,
       h("p", { class: "rq-readout", role: "status", text: T(sp.why) }),
     );
   }

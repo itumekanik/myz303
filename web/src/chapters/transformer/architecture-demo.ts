@@ -1,4 +1,4 @@
-import { h, svg } from "../../shared/core.js";
+import { h, svg, svgText } from "../../shared/core.js";
 import { keepFocus, seg, T } from "./lab.ts";
 import { doublePress } from "../../shared/ui.ts";
 
@@ -43,7 +43,18 @@ function connection(text: string): HTMLElement {
   return h("div", { class: "tf-architecture-link" }, h("span", { "aria-hidden": "true" }), h("strong", { text }));
 }
 
-/** Arrows represent available information paths. No attention weights are inferred here. */
+/** Illustrative SOV→SVO alignment weights for "Kolon yükü taşır ." → "The column carries the load ." */
+const CROSS_ALIGN: readonly (readonly number[])[] = [
+  [0.72, 0.14, 0.1, 0.04], // The ← Kolon
+  [0.88, 0.06, 0.04, 0.02], // column ← Kolon
+  [0.08, 0.1, 0.78, 0.04], // carries ← taşır (SOV→SVO!)
+  [0.1, 0.7, 0.16, 0.04], // the ← yükü
+  [0.06, 0.84, 0.08, 0.02], // load ← yükü
+  [0.05, 0.05, 0.12, 0.78], // . ← .
+  [0.04, 0.06, 0.15, 0.75], // [SON] ← .
+];
+
+/** Arrows represent available information paths plus an illustrative TR→EN SOV↔SVO alignment diagram. */
 function crossAttention(step: number) {
   const arrows = svg("svg", { viewBox: "0 0 360 52", "aria-hidden": "true", focusable: "false" });
   for (const [role, x, end] of [
@@ -54,6 +65,72 @@ function crossAttention(step: number) {
     const path = svg("path", { class: `tf-cross-path tf-cross-${role}`, d: `M${x} 2 C${x} 24 ${end} 16 ${end} 46`, pathLength: 100 });
     arrows.append(path, svg("path", { class: `tf-cross-${role}`, d: `M${end - 5} 40 L${end} 47 L${end + 5} 40` }));
   }
+
+  // Live TR -> EN SOV/SVO alignment arcs for the active target word
+  const targetIdx = Math.min(Math.max(0, step - 1), CROSS_ALIGN.length - 1);
+  const weights = CROSS_ALIGN[targetIdx];
+  const targetWord = targetIdx < TRANSLATION.length ? TRANSLATION[targetIdx] : T({ tr: "[SON]", en: "[END]" });
+  const alignSvg = svg("svg", {
+    viewBox: "0 0 360 92",
+    class: "tf-align-svg",
+    role: "img",
+    "aria-label": T({
+      tr: `Türkçe→İngilizce SOV↔SVO çapraz dikkat hizalaması: ${targetWord}`,
+      en: `Turkish→English SOV↔SVO cross-attention alignment for ${targetWord}`,
+    }),
+  });
+  const srcXs = [54, 144, 234, 314];
+  const tgtX = 180;
+  SOURCE.forEach((tok, i) => {
+    const w = weights[i];
+    const x = srcXs[i];
+    alignSvg.append(
+      svg("path", {
+        d: `M${x} 28 C${x} 52 ${tgtX} 44 ${tgtX} 68`,
+        fill: "none",
+        stroke: w > 0.5 ? "var(--accent)" : "var(--series-1)",
+        "stroke-width": (0.8 + w * 4.2).toFixed(1),
+        "stroke-opacity": (0.2 + w * 0.8).toFixed(2),
+      }),
+    );
+    alignSvg.append(
+      svg("rect", {
+        x: x - 34,
+        y: 6,
+        width: 68,
+        height: 22,
+        rx: 6,
+        fill: w > 0.5 ? "var(--accent-soft)" : "var(--surface-2)",
+        stroke: w > 0.5 ? "var(--accent)" : "var(--border)",
+      }),
+    );
+    alignSvg.append(svgText(x, 21, `${tok} ${Math.round(w * 100)}%`, "tick", "middle"));
+  });
+  alignSvg.append(
+    svg("rect", {
+      x: tgtX - 54,
+      y: 68,
+      width: 108,
+      height: 20,
+      rx: 6,
+      fill: "var(--series-1)",
+      "fill-opacity": 0.16,
+      stroke: "var(--series-1)",
+    }),
+  );
+  alignSvg.append(svgText(tgtX, 82, `q${step} → "${targetWord}"`, "tick", "middle"));
+
+  const sovNote =
+    targetIdx === 2
+      ? T({
+          tr: "SOV → SVO sıçraması: Türkçe fiil “taşır” cümlenin sonunda, İngilizce “carries” ortada — çapraz dikkat doğrudan 3. kaynak konuma zıplar!",
+          en: "SOV → SVO jump: Turkish verb “taşır” sits at the end while English “carries” comes early — cross-attention jumps straight to source slot 3!",
+        })
+      : T({
+          tr: `q${step} her kaynak anahtarıyla (K) karşılaştırılır. Softmax puanları ağırlığa çevirir; yukarıdaki örnek yaylar “${targetWord}” hedefinin kaynakta nereye odaklandığını gösterir.`,
+          en: `q${step} is compared with each source key (K). Softmax turns scores into weights; the illustrative arcs above show where “${targetWord}” aligns in the source.`,
+        });
+
   return h(
     "div",
     { class: "tf-cross", "data-cross-step": String(step) },
@@ -66,13 +143,8 @@ function crossAttention(step: number) {
     ),
     arrows,
     h("strong", { text: T(label.cross) }),
-    h("span", {
-      class: "sub",
-      text: T({
-        tr: `q${step} her kaynak anahtarıyla (K) karşılaştırılır. Softmax bu puanları ağırlıklara çevirir. Kod çözücü, kaynak değerlerinin (V) ağırlıklı toplamını kullanır.`,
-        en: `q${step} is compared with each source key (K). Softmax turns these scores into weights. The decoder uses the weighted sum of source values (V).`,
-      }),
-    }),
+    alignSvg,
+    h("span", { class: "sub", text: sovNote }),
   );
 }
 

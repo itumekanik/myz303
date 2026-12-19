@@ -4,7 +4,7 @@
  * first time a demo needs it. The Theory tab is built again when the language changes (theory.ts): what the demos
  * were given and learned is kept here, and a training that is still running draws into the demo on the page now.
  */
-import { h } from "../../shared/core.js";
+import { h, svg, svgText } from "../../shared/core.js";
 import { Rand, shuffled } from "../../engines/rand.ts";
 import { runSliced } from "../../engines/run.ts";
 import { unitRows } from "../../engines/text/space.ts";
@@ -582,6 +582,7 @@ export function scaleDemo(): HTMLElement {
     const { s, a } = draw(d, k.scaled, new Rand(100 + k.draw));
     const mean = s.reduce((x, y) => x + y, 0) / s.length;
     const sd = Math.sqrt(s.reduce((x, y) => x + (y - mean) ** 2, 0) / s.length);
+    const maxGrad = Math.max(...a.map((w) => w * (1 - w)));
     bars.replaceChildren(
       ...a.map((w, i) =>
         h(
@@ -598,8 +599,8 @@ export function scaleDemo(): HTMLElement {
     );
     out.textContent =
       T({
-        tr: `d = ${d}: skorların yayılması (standart sapma) ${nf(sd, 2)}, en büyük ağırlık %${pc(Math.max(...a))}.`,
-        en: `d = ${d}: the spread of the scores (standard deviation) ${nf(sd, 2)}, the largest weight ${pc(Math.max(...a))}%.`,
+        tr: `d = ${d}: skorların yayılması (std) ${nf(sd, 2)}, en büyük ağırlık %${pc(Math.max(...a))}, en büyük Softmax gradyanı max|∂a/∂s| = ${nf(maxGrad, 4)}.`,
+        en: `d = ${d}: score spread (sd) ${nf(sd, 2)}, largest weight ${pc(Math.max(...a))}%, peak Softmax gradient max|∂a/∂s| = ${nf(maxGrad, 4)}.`,
       }) +
       (c
         ? T({
@@ -935,5 +936,48 @@ export function headsDemo(): HTMLElement {
     });
   paint();
   paintCost();
-  return demo(head(T({ tr: "İki kafa, iki bakış", en: "Two heads, two ways of looking" })), heads, body, length, cost);
+  return demo(head(T({ tr: "İki kafa, iki bakış", en: "Two heads, two ways of looking" })), heads, body, multiHeadFlowSvg(), length, cost);
+}
+
+/** Compact Split → Parallel Attend → Concat (W_O) architectural flow diagram for Multi-Head Attention. */
+function multiHeadFlowSvg(): HTMLElement {
+  const W = 480;
+  const H = 104;
+  const root = svg("svg", {
+    viewBox: `0 0 ${W} ${H}`,
+    class: "tf-align-svg",
+    role: "img",
+    "aria-label": T({
+      tr: "Çok kafalı dikkat akışı: bölme, paralel dikkat ve W_O ile birleştirme",
+      en: "Multi-head attention flow: split, parallel attend and concat via W_O",
+    }),
+  });
+  const box = (x: number, y: number, w: number, hh: number, label: string, sub: string, color: string) => {
+    root.append(svg("rect", { x, y, width: w, height: hh, rx: 7, fill: color, "fill-opacity": 0.14, stroke: color, "stroke-width": 1.4 }));
+    root.append(svgText(x + w / 2, y + hh / 2 - 2, label, "tick", "middle"));
+    root.append(svgText(x + w / 2, y + hh / 2 + 12, sub, "tick", "middle"));
+  };
+  box(6, 30, 74, 44, "x (d=50)", T({ tr: "girdi", en: "input" }), "var(--muted)");
+  box(112, 10, 126, 36, T({ tr: "Kafa 0 (dₕ=25)", en: "Head 0 (dₕ=25)" }), T({ tr: "yakın komşu", en: "local span" }), "var(--series-1)");
+  box(
+    112,
+    58,
+    126,
+    36,
+    T({ tr: "Kafa 1 (dₕ=25)", en: "Head 1 (dₕ=25)" }),
+    T({ tr: "geniş bağlam", en: "wide context" }),
+    "var(--series-2)",
+  );
+  box(268, 30, 92, 44, "Concat", "25 + 25 = 50", "var(--series-3)");
+  box(386, 30, 88, 44, "× W_O", T({ tr: "kafa harmanı", en: "mix heads" }), "var(--accent)");
+  for (const [x1, y1, x2, y2] of [
+    [80, 44, 112, 28],
+    [80, 60, 112, 76],
+    [238, 28, 268, 44],
+    [238, 76, 268, 60],
+    [360, 52, 386, 52],
+  ]) {
+    root.append(svg("line", { x1, y1, x2, y2, stroke: "var(--muted)", "stroke-width": 1.4 }));
+  }
+  return h("div", { class: "rq-valve" }, root);
 }

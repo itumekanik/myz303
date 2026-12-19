@@ -428,30 +428,54 @@ export function iouDemo(): HTMLElement {
             ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
             ctx.fillRect(inter[0] * sc, inter[1] * sc, w * sc, hh * sc);
           }
-          // the corner that resizes the prediction, also when the boxes do not overlap
+          // the corner that resizes the prediction, also when the boxes do not overlap (large touch target)
           ctx.fillStyle = "#fff";
-          ctx.fillRect(pred[2] * sc - 5 * dpr, pred[3] * sc - 5 * dpr, 10 * dpr, 10 * dpr);
+          ctx.fillRect(pred[2] * sc - 7 * dpr, pred[3] * sc - 7 * dpr, 14 * dpr, 14 * dpr);
+          ctx.strokeStyle = "#111";
+          ctx.lineWidth = 1.5 * dpr;
+          ctx.strokeRect(pred[2] * sc - 7 * dpr, pred[3] * sc - 7 * dpr, 14 * dpr, 14 * dpr);
         },
       },
     ]);
     const m2 = s.metresPerPixel[0] * s.metresPerPixel[1];
     const area = (b: Box) => (b[2] - b[0]) * (b[3] - b[1]);
     const union = area(truth) + area(pred) - w * hh;
+    // Compute live CIoU to demonstrate why training gets a pulling gradient even when IoU = 0
+    const encW = Math.max(truth[2], pred[2]) - Math.min(truth[0], pred[0]);
+    const encH = Math.max(truth[3], pred[3]) - Math.min(truth[1], pred[1]);
+    const c2 = encW * encW + encH * encH + 1e-7;
+    const tCx = (truth[0] + truth[2]) / 2;
+    const tCy = (truth[1] + truth[3]) / 2;
+    const pCx = (pred[0] + pred[2]) / 2;
+    const pCy = (pred[1] + pred[3]) / 2;
+    const rho2 = (tCx - pCx) ** 2 + (tCy - pCy) ** 2;
+    const vAsp =
+      (4 / (Math.PI * Math.PI)) *
+      (Math.atan((truth[2] - truth[0]) / Math.max(1, truth[3] - truth[1])) -
+        Math.atan((pred[2] - pred[0]) / Math.max(1, pred[3] - pred[1]))) **
+        2;
+    const alphaAsp = vAsp / (1 - iou + vAsp + 1e-7);
+    const ciou = iou - rho2 / c2 - alphaAsp * vAsp;
     const fmtBox = (b: Box) => `(${b.map((v) => nf(v, 0)).join("; ")})`;
     const centre = (b: Box) => `(${[(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, b[2] - b[0], b[3] - b[1]].map((v) => nf(v, 0)).join("; ")})`;
     readout.replaceChildren(
       h("div", {
         class: "formula small",
-        text: `\\(\\mathrm{IoU} = \\dfrac{\\text{${T({ tr: "kesişim", en: "intersection" })}}}{\\text{${T({ tr: "birleşim", en: "union" })}}} = \\dfrac{${texNumber(w * hh * m2, 0)}\\ \\mathrm{m^2}}{${texNumber(union * m2, 0)}\\ \\mathrm{m^2}} = ${texNumber(iou, 2)}\\)`,
+        text: `\\(\\mathrm{IoU} = \\dfrac{\\text{${T({ tr: "kesişim", en: "intersection" })}}}{\\text{${T({ tr: "birleşim", en: "union" })}}} = \\dfrac{${texNumber(w * hh * m2, 0)}\\ \\mathrm{m^2}}{${texNumber(union * m2, 0)}\\ \\mathrm{m^2}} = ${texNumber(iou, 2)}, \\quad \\mathrm{CIoU} = ${texNumber(ciou, 2)}\\)`,
       }),
       h("p", {
         class: `pc-msg ${good ? "good" : "bad"}`,
         text: good
           ? T({ tr: "IoU ≥ 0,5: bu tahmin doğru tespit sayılır.", en: "IoU ≥ 0.5: this prediction counts as a correct detection." })
-          : T({
-              tr: "IoU < 0,5: bu tahmin yanlış tespit sayılır ve gerçek nesne kaçırılmış olur.",
-              en: "IoU < 0.5: this prediction counts as wrong, and the true object as missed.",
-            }),
+          : iou === 0
+            ? T({
+                tr: `IoU = 0: kutular hiç örtüşmüyor! Düz IoU kaybı burada kördür, oysa CIoU (${nf(ciou, 2)}) merkez uzaklığı cezasıyla kutuyu doğru hedefe çekmeye devam eder.`,
+                en: `IoU = 0: the boxes do not overlap! Plain IoU loss is flat here, whereas CIoU (${nf(ciou, 2)}) keeps pulling the box toward the true centre.`,
+              })
+            : T({
+                tr: "IoU < 0,5: bu tahmin yanlış tespit sayılır ve gerçek nesne kaçırılmış olur.",
+                en: "IoU < 0.5: this prediction counts as wrong, and the true object as missed.",
+              }),
       }),
       h(
         "p",
@@ -484,7 +508,7 @@ export function iouDemo(): HTMLElement {
   let drag: { mode: "move" | "size"; x: number; y: number; box: Box } | null = null;
   view.canvas.addEventListener("pointerdown", (e) => {
     const p = view.toTile(e);
-    const near = Math.abs(p.x - pred[2]) < 12 && Math.abs(p.y - pred[3]) < 12;
+    const near = Math.abs(p.x - pred[2]) < 22 && Math.abs(p.y - pred[3]) < 22;
     const inside = p.x > pred[0] && p.x < pred[2] && p.y > pred[1] && p.y < pred[3];
     if (!near && !inside) return;
     drag = { mode: near ? "size" : "move", x: p.x, y: p.y, box: [...pred] as Box };
@@ -763,6 +787,7 @@ export function nmsDemo(): HTMLElement {
   const view = new TileView(T({ tr: "Adaylar ve NMS", en: "Candidates and NMS" }));
   const status = h("p", { class: "yo-big", "aria-live": "polite" });
   const tally = h("strong", { id: "y-nms-tally" });
+  const queueBox = h("div", { class: "yo-nms-queue", id: "y-nms-queue" });
   const evidence = h("p", { class: "sub", id: "y-nms-evidence" });
   const controls = h("div");
   const end = h("button", { type: "button", class: "btn small", text: T({ tr: "Sona git", en: "To the end" }) });
@@ -810,6 +835,28 @@ export function nmsDemo(): HTMLElement {
       tr: `${above.length} aday = ${kept.length} tutulan + ${removed.length} elenen + ${waitingBoxes.length} bekleyen`,
       en: `${above.length} candidates = ${kept.length} kept + ${removed.length} removed + ${waitingBoxes.length} waiting`,
     });
+    const keptSet = new Set(kept);
+    const removedSet = new Set(removed);
+    const stepRemovedSet = new Set(last ? last.removed : []);
+    queueBox.replaceChildren(
+      ...above.slice(0, 8).map((c, idx) => {
+        const cls =
+          c === last?.kept
+            ? "is-now"
+            : stepRemovedSet.has(c)
+              ? "is-drop-now"
+              : keptSet.has(c)
+                ? "is-kept"
+                : removedSet.has(c)
+                  ? "is-dropped"
+                  : "is-wait";
+        const tag = c === last?.kept ? "★" : stepRemovedSet.has(c) || removedSet.has(c) ? "✕" : keptSet.has(c) ? "✓" : "…";
+        return h("span", {
+          class: `yo-qchip ${cls}`,
+          text: `${tag} #${idx + 1} ${nf(c.score, 2)}`,
+        });
+      }),
+    );
     if (!last) {
       status.textContent = T({
         tr: `${above.length} aday ${nf(conf, 2)} güven eşiğini geçti. NMS sonunda ${steps.length} nesne kalacak.`,
@@ -872,6 +919,7 @@ export function nmsDemo(): HTMLElement {
     ),
     controls,
     h("div", { class: "t-controls" }, tally, end),
+    queueBox,
     view.canvas,
     h(
       "div",

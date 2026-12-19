@@ -100,6 +100,7 @@ const state = {
   maxTokens: 240,
   randomSeed: true,
   seed: 42,
+  showContextWin: false,
   loading: false,
   generating: false,
   loadError: "" as string,
@@ -158,8 +159,28 @@ function updateLiveDisplay(): void {
     );
   } else {
     const nodes: (Node | string)[] = [];
-    if (state.prompt) nodes.push(el("span", { class: "po-paper-prompt" }, state.prompt));
-    if (state.generated) nodes.push(el("span", { class: "po-paper-gen" }, state.generated));
+    const block = MODEL_META[state.modelId].block;
+    const totalLen = state.prompt.length + state.generated.length;
+    const winStart = Math.max(0, totalLen - block);
+    if (state.prompt) {
+      if (state.showContextWin && winStart < state.prompt.length) {
+        const before = state.prompt.slice(0, winStart);
+        const inside = state.prompt.slice(winStart);
+        nodes.push(el("span", { class: "po-paper-prompt" }, before || null, inside ? el("mark", { class: "po-ctx-win" }, inside) : null));
+      } else {
+        nodes.push(el("span", { class: "po-paper-prompt" }, state.prompt));
+      }
+    }
+    if (state.generated) {
+      if (state.showContextWin) {
+        const genWinStart = Math.max(0, winStart - state.prompt.length);
+        const before = state.generated.slice(0, genWinStart);
+        const inside = state.generated.slice(genWinStart);
+        nodes.push(el("span", { class: "po-paper-gen" }, before || null, inside ? el("mark", { class: "po-ctx-win" }, inside) : null));
+      } else {
+        nodes.push(el("span", { class: "po-paper-gen" }, state.generated));
+      }
+    }
     if (state.generating) nodes.push(el("span", { class: "po-cursor", "aria-hidden": "true" }));
     paper.replaceChildren(...nodes);
   }
@@ -211,17 +232,25 @@ function updateLiveDisplay(): void {
   btnCopy.disabled = state.prompt.length + state.generated.length === 0;
   btnCopy.textContent = state.copied ? L({ tr: "✓ Kopyalandı", en: "✓ Copied" }) : L({ tr: "Şiiri kopyala", en: "Copy poem" });
 
-  // Live candidate probabilities
+  // Live candidate probabilities (dim candidates pruned by Top-k / Top-p)
   if (state.lastCandidates.length > 0) {
     probWrap.hidden = false;
+    let cumProb = 0;
     probGrid.replaceChildren(
-      ...state.lastCandidates.map((c) => {
+      ...state.lastCandidates.map((c, idx) => {
+        const prunedByK = state.topK > 0 && idx >= state.topK;
+        const prunedByP = idx > 0 && cumProb >= state.topP;
+        const pruned = (prunedByK || prunedByP) && c.id !== state.lastPickedId;
+        cumProb += c.prob;
         const pct = fmtDec(c.prob * 100, 1);
         const fill = el("div", { class: "po-cand-fill" });
         fill.style.width = `${Math.max(2, Math.min(100, c.prob * 100))}%`;
         return el(
           "div",
-          { class: `po-cand${c.id === state.lastPickedId ? " is-chosen" : ""}` },
+          {
+            class: `po-cand${c.id === state.lastPickedId ? " is-chosen" : ""}${pruned ? " is-pruned" : ""}`,
+            title: pruned ? L({ tr: "Top-k / Top-p süzgeciyle elendi", en: "Pruned by Top-k / Top-p cutoff" }) : "",
+          },
           el(
             "div",
             { class: "po-cand-top" },
@@ -693,21 +722,52 @@ function render(): void {
   );
   probWrap.hidden = true;
 
+  const ctxToggle = el("input", { type: "checkbox", id: "po-ctx-toggle" }) as HTMLInputElement;
+  ctxToggle.checked = state.showContextWin;
+  ctxToggle.addEventListener("change", () => {
+    state.showContextWin = ctxToggle.checked;
+    updateLiveDisplay();
+  });
+
+  const quickExps: { label: Text; temp: number; topK: number; topP: number; prompt?: string }[] = [
+    { label: { tr: "1) T=0,2 (tekrarlı / güvenli)", en: "1) T=0.2 (safe / repetitive)" }, temp: 0.2, topK: 30, topP: 0.92 },
+    { label: { tr: "2) T=1,3 (yaratıcı / cesur)", en: "2) T=1.3 (creative / wild)" }, temp: 1.3, topK: 50, topP: 0.98 },
+    { label: { tr: "3) Top-k=3 (dar havuz)", en: "3) Top-k=3 (tight pool)" }, temp: 0.85, topK: 3, topP: 1.0 },
+  ];
+  const expBar = el(
+    "div",
+    { class: "po-exp-bar" },
+    el("span", { class: "po-hint" }, L({ tr: "3 Hızlı Deney:", en: "3 Quick Experiments:" })),
+    ...quickExps.map((ex) => {
+      const b = el("button", { type: "button", class: "po-chip" }, L(ex.label));
+      b.addEventListener("click", () => {
+        stopGeneration();
+        state.temperature = ex.temp;
+        state.topK = ex.topK;
+        state.topP = ex.topP;
+        render();
+      });
+      return b;
+    }),
+  );
+
   const stageCard = el(
     "section",
     { class: "card po-stage" },
     el("div", { class: "po-stage-head" }, el("h3", {}, L({ tr: "Üretilen Şiir", en: "Generated Poem" })), statusEl),
+    expBar,
     warnEl,
     paperEl,
     el(
       "div",
       { class: "po-stage-foot" },
       el(
-        "span",
-        { class: "po-hint" },
+        "label",
+        { class: "po-hint", style: "display:inline-flex;align-items:center;gap:6px;cursor:pointer" },
+        ctxToggle,
         L({
-          tr: "Vurgulu kısım sizin başlangıcınız, devamı modelin ürettiği karakterlerdir.",
-          en: "Highlighted text is your prompt; the rest is generated character by character.",
+          tr: "Son 64-karakter bağlam penceresini vurgula",
+          en: "Highlight active 64-char context window",
         }),
       ),
       btnCopy,

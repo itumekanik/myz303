@@ -3,7 +3,7 @@
  * engines/text: the corpus (data/text-corpus.js, about 1 MB) and the trained word vectors (data/text-models.js,
  * about 1.5 MB) are loaded the first time a demo needs them.
  */
-import { h } from "../../shared/core.js";
+import { h, svg, svgText } from "../../shared/core.js";
 import { stepPlayer } from "../../shared/step-player.ts";
 import { runSliced } from "../../engines/run.ts";
 import { BPE, tokenCostSteps, trainBPE, type CostRun } from "../../engines/text/bpe.ts";
@@ -1026,6 +1026,7 @@ export function w2vDemo(): HTMLElement {
         en: "word2vec on the texts of reinforced concrete, hydraulics and transport:",
       }),
     ),
+    negSamplingWidget(),
     go,
     replay,
     legend(THREE),
@@ -1109,6 +1110,7 @@ export function spaceDemo(): HTMLElement {
     map.wrap,
     note,
     out,
+    cosineAngleWidget(),
   );
   let draw = () => {};
   whenLoaded(spaces, host, (S) => {
@@ -1188,4 +1190,245 @@ export function spaceDemo(): HTMLElement {
     draw();
   });
   return host;
+}
+
+/** Interactive Negative Sampling Pull–Push & Collapse simulator in 2D. */
+function negSamplingWidget(): HTMLElement {
+  const words5 = [
+    { tr: "beton", en: "concrete", g: 0, x0: -0.7, y0: 0.6 },
+    { tr: "çimento", en: "cement", g: 0, x0: 0.55, y0: 0.5 },
+    { tr: "donatı", en: "rebar", g: 0, x0: -0.25, y0: -0.65 },
+    { tr: "su", en: "water", g: 1, x0: 0.7, y0: -0.55 },
+    { tr: "boru", en: "pipe", g: 1, x0: -0.6, y0: -0.35 },
+  ];
+  const posPairs: [number, number][] = [
+    [0, 1],
+    [0, 2],
+    [1, 2],
+    [3, 4],
+  ];
+  const negPairs: [number, number][] = [
+    [0, 3],
+    [0, 4],
+    [1, 3],
+    [2, 4],
+  ];
+  let pts = words5.map((w) => [w.x0, w.y0]);
+  let useNeg = true;
+  let step = 0;
+  const box = h("div");
+  const status = h("p", { class: "sub", role: "status" });
+
+  const reset = () => {
+    pts = words5.map((w) => [w.x0, w.y0]);
+    step = 0;
+    paint();
+  };
+  const advance = () => {
+    const lr = 0.22;
+    const dx = new Array(pts.length).fill(0);
+    const dy = new Array(pts.length).fill(0);
+    // Pull positive pairs closer (same context)
+    for (const [a, b] of posPairs) {
+      const vx = pts[b][0] - pts[a][0];
+      const vy = pts[b][1] - pts[a][1];
+      dx[a] += lr * vx;
+      dy[a] += lr * vy;
+      dx[b] -= lr * vx;
+      dy[b] -= lr * vy;
+    }
+    // Push negative pairs apart (different contexts) — or pull ALL together if turned off!
+    for (const [a, b] of negPairs) {
+      const vx = pts[b][0] - pts[a][0];
+      const vy = pts[b][1] - pts[a][1];
+      const d = Math.hypot(vx, vy) || 0.05;
+      if (useNeg) {
+        const f = lr * Math.max(0, 1.35 - d) * 0.6;
+        dx[a] -= (f * vx) / d;
+        dy[a] -= (f * vy) / d;
+        dx[b] += (f * vx) / d;
+        dy[b] += (f * vy) / d;
+      } else {
+        // Without negative sampling, optimizing only positive co-occurrence collapses vectors toward one point
+        dx[a] += 0.14 * vx;
+        dy[a] += 0.14 * vy;
+        dx[b] -= 0.14 * vx;
+        dy[b] -= 0.14 * vy;
+      }
+    }
+    for (let i = 0; i < pts.length; i++) {
+      pts[i][0] = Math.max(-0.92, Math.min(0.92, pts[i][0] + dx[i]));
+      pts[i][1] = Math.max(-0.92, Math.min(0.92, pts[i][1] + dy[i]));
+    }
+    step++;
+    paint();
+  };
+
+  const paint = () => {
+    const W = 420;
+    const H = 152;
+    const X = (v: number) => W / 2 + v * (W / 2 - 44);
+    const Y = (v: number) => H / 2 - v * (H / 2 - 22);
+    const root = svg("svg", {
+      viewBox: `0 0 ${W} ${H}`,
+      class: "tf-align-svg",
+      role: "img",
+      "aria-label": T({ tr: "Negatif örnekleme çekme ve itme simülatörü", en: "Negative sampling pull-push and collapse simulator" }),
+    });
+    for (const [a, b] of posPairs) {
+      root.append(
+        svg("line", {
+          x1: X(pts[a][0]),
+          y1: Y(pts[a][1]),
+          x2: X(pts[b][0]),
+          y2: Y(pts[b][1]),
+          stroke: "var(--series-3)",
+          "stroke-width": 1.3,
+          "stroke-opacity": 0.65,
+        }),
+      );
+    }
+    if (useNeg) {
+      for (const [a, b] of negPairs) {
+        root.append(
+          svg("line", {
+            x1: X(pts[a][0]),
+            y1: Y(pts[a][1]),
+            x2: X(pts[b][0]),
+            y2: Y(pts[b][1]),
+            stroke: "var(--critical)",
+            "stroke-width": 1,
+            "stroke-dasharray": "3 3",
+            "stroke-opacity": 0.45,
+          }),
+        );
+      }
+    }
+    words5.forEach((w, i) => {
+      const cx = X(pts[i][0]);
+      const cy = Y(pts[i][1]);
+      const color = w.g === 0 ? "var(--series-1)" : "var(--series-2)";
+      root.append(svg("circle", { cx, cy, r: 5.5, fill: color }));
+      root.append(svgText(cx + 8, cy + 4, T(w), "tick"));
+    });
+    box.replaceChildren(root);
+    const sep = Math.hypot(pts[0][0] - pts[3][0], pts[0][1] - pts[3][1]);
+    status.textContent = useNeg
+      ? T({
+          tr: `Adım ${step} (Negatif örnekleme AÇIK): yeşil bağlar aynı bağlamı çeker, kırmızı kesikli itmeler farklı dalları ayırır (“beton”–“su” mesafesi = ${nf(sep, 2)}).`,
+          en: `Step ${step} (Negative sampling ON): green pulls group co-occurring words while red pushes separate unrelated pairs (“concrete”–“water” distance = ${nf(sep, 2)}).`,
+        })
+      : T({
+          tr: `Adım ${step} (Negatif örnekleme KAPALI): itme kuvveti yok — tüm kelimeler tek bir noktaya çöküyor (“beton”–“su” mesafesi = ${nf(sep, 2)})!`,
+          en: `Step ${step} (Negative sampling OFF): with no repulsive force, every word collapses toward one single point (“concrete”–“water” distance = ${nf(sep, 2)})!`,
+        });
+  };
+  const toggle = seg(
+    [
+      ["on", T({ tr: "Negatif örnekleme: AÇIK", en: "Negative sampling: ON" })],
+      ["off", T({ tr: "KAPALI (çöküşü gör!)", en: "OFF (watch collapse!)" })],
+    ],
+    "on",
+    T({ tr: "Negatif örnekleme modu", en: "Negative sampling mode" }),
+    (v) => {
+      useNeg = v === "on";
+      reset();
+    },
+  );
+  const stepBtn = button(T({ tr: "Adım +1 (çek & it)", en: "Step +1 (pull & push)" }), advance);
+  const resetBtn = button(T({ tr: "Sıfırla", en: "Reset" }), reset);
+  paint();
+  return h(
+    "div",
+    { class: "rq-valve" },
+    h("div", {
+      class: "rq-demo-head",
+      text: T({
+        tr: "Negatif örnekleme neden zorunlu? (Çekme–İtme & Çöküş)",
+        en: "Why is negative sampling mandatory? (Pull–Push & Collapse)",
+      }),
+    }),
+    h("div", { class: "eb-tools" }, toggle, stepBtn, resetBtn),
+    box,
+    status,
+  );
+}
+
+/** Interactive 2D Cosine Angle vs Euclidean Length visual comparison. */
+function cosineAngleWidget(): HTMLElement {
+  let angleDeg = 25;
+  let lenB = 1.6;
+  const box = h("div");
+  const status = h("p", { class: "sub", role: "status" });
+  const angIn = h("input", { type: "range", min: "0", max: "180", step: "5", value: String(angleDeg) }) as HTMLInputElement;
+  const lenIn = h("input", { type: "range", min: "0.5", max: "2.2", step: "0.1", value: String(lenB) }) as HTMLInputElement;
+  const angOut = h("output");
+  const lenOut = h("output");
+
+  const paint = () => {
+    angOut.textContent = `${angleDeg}°`;
+    lenOut.textContent = nf(lenB, 1);
+    const rad = (angleDeg * Math.PI) / 180;
+    const ux = 1.0;
+    const uy = 0.0;
+    const vx = lenB * Math.cos(rad);
+    const vy = lenB * Math.sin(rad);
+    const cos = Math.cos(rad);
+    const euc = Math.hypot(ux - vx, uy - vy);
+    const W = 380;
+    const H = 138;
+    const ox = 155;
+    const oy = 108;
+    const sc = 42;
+    const root = svg("svg", {
+      viewBox: `0 0 ${W} ${H}`,
+      class: "tf-align-svg",
+      role: "img",
+      "aria-label": T({ tr: "2B kosinüs açısı ve Öklid uzunluk karşılaştırması", en: "2D cosine angle vs Euclidean length comparison" }),
+    });
+    root.append(svg("line", { x1: 20, y1: oy, x2: W - 20, y2: oy, stroke: "var(--grid)" }));
+    root.append(svg("line", { x1: ox, y1: 12, x2: ox, y2: H - 10, stroke: "var(--grid)" }));
+    root.append(svg("line", { x1: ox, y1: oy, x2: ox + ux * sc, y2: oy - uy * sc, stroke: "var(--series-1)", "stroke-width": 2.6 }));
+    root.append(svg("line", { x1: ox, y1: oy, x2: ox + vx * sc, y2: oy - vy * sc, stroke: "var(--series-2)", "stroke-width": 2.6 }));
+    root.append(
+      svg("line", {
+        x1: ox + ux * sc,
+        y1: oy - uy * sc,
+        x2: ox + vx * sc,
+        y2: oy - vy * sc,
+        stroke: "var(--critical)",
+        "stroke-dasharray": "4 3",
+        "stroke-width": 1.3,
+      }),
+    );
+    root.append(svgText(ox + ux * sc + 6, oy - 4, "u (‖u‖=1)", "tick"));
+    root.append(svgText(ox + vx * sc + 6, oy - vy * sc - 4, `v (‖v‖=${nf(lenB, 1)})`, "tick"));
+    box.replaceChildren(root);
+    status.textContent = T({
+      tr: `Açı θ = ${angleDeg}° → cos(θ) = ${nf(cos, 3)} | Öklid mesafesi ‖u−v‖ = ${nf(euc, 2)}. Şimdi ‖v‖ uzunluğunu kaydırın: Öklid mesafesi hızla değişirken kosinüs benzerliği hiç değişmez!`,
+      en: `Angle θ = ${angleDeg}° → cos(θ) = ${nf(cos, 3)} | Euclidean distance ‖u−v‖ = ${nf(euc, 2)}. Drag ‖v‖: Euclidean distance shifts wildly while cosine similarity stays 100% invariant!`,
+    });
+  };
+  angIn.addEventListener("input", () => {
+    angleDeg = Number(angIn.value);
+    paint();
+  });
+  lenIn.addEventListener("input", () => {
+    lenB = Number(lenIn.value);
+    paint();
+  });
+  paint();
+  return h(
+    "div",
+    { class: "rq-valve" },
+    h("div", { class: "rq-demo-head", text: T({ tr: "Kosinüs açısı vs Öklid mesafesi", en: "Cosine angle vs Euclidean distance" }) }),
+    h(
+      "div",
+      { class: "t-controls" },
+      h("label", {}, T({ tr: "Açı θ ", en: "Angle θ " }), angIn, angOut),
+      h("label", {}, T({ tr: "Uzunluk ‖v‖ ", en: "Length ‖v‖ " }), lenIn, lenOut),
+    ),
+    box,
+    status,
+  );
 }

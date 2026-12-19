@@ -302,7 +302,7 @@ export const KERNELS = {
   sharpen: { label: { tr: "Keskinleştirme (3×3)", en: "Sharpen (3×3)" }, k: 3, values: [0, -1, 0, -1, 5, -1, 0, -1, 0] },
   custom: { label: { tr: "Özel · değerleri düzenleyin (3×3)", en: "Custom · edit the values (3×3)" }, k: 3, values: [0, 1, 0, 1, -4, 1, 0, 1, 0] },
 };
-export const conv = { kernel: "sobelX", picked: false, pad: 0, stride: 1, data: null, reveal: Infinity, anim: 0, pos: null };
+export const conv = { kernel: "sobelX", picked: false, pad: 0, stride: 1, speed: "normal", data: null, reveal: Infinity, anim: 0, pos: null };
 export const CONV_CELL = 8;
 
 export function convKernel() {
@@ -383,7 +383,14 @@ export function setupConv() {
   });
   $("#t-conv-pad").addEventListener("change", (e) => { conv.pad = Number(e.target.value); stopConvAnim(); updateConv(); });
   $("#t-conv-stride").addEventListener("change", (e) => { conv.stride = Number(e.target.value); stopConvAnim(); updateConv(); });
+  $("#t-conv-speed")?.addEventListener("change", (e) => { conv.speed = e.target.value; });
   $("#t-conv-play").addEventListener("click", playConv);
+  $("#t-conv-step")?.addEventListener("click", () => {
+    if (!conv.data) return;
+    stopConvAnim();
+    const total = conv.data.oh * conv.data.ow;
+    setConvPos(((conv.pos ?? -1) + 1) % total);
+  });
   $("#t-conv-products").addEventListener("toggle", (event) => {
     if (event.currentTarget.open) stopConvAnim();
     else conv.steps?.stop();
@@ -398,6 +405,7 @@ export function setupConv() {
 export function updateConv() {
   if (!T.image) return;
   $("#t-conv-play").disabled = false;
+  if ($("#t-conv-step")) $("#t-conv-step").disabled = false;
   const ker = convKernel();
   const { out, oh, ow } = conv2d(T.image.x, SIZE, SIZE, ker.values, ker.k, ker.bias, conv.pad, conv.stride);
   conv.data = { ker, out, oh, ow, scale: maxAbs(out) };
@@ -593,13 +601,22 @@ export function playConv() {
   conv.steps?.stop();
   $("#t-conv-products").open = false;
   const total = conv.data.oh * conv.data.ow;
-  const perFrame = Math.max(1, Math.ceil(total / 300));   // about 5 seconds
   conv.reveal = 0;
   $("#t-conv-play").textContent = t("th.stop");
-  const frame = () => {
-    conv.reveal = Math.min(total, conv.reveal + perFrame);
-    paintConvOut();
-    setConvPos(conv.reveal - 1);
+  let lastTs = performance.now();
+  let acc = 0;
+  const frame = (now) => {
+    const dt = Math.min(100, Math.max(0, now - lastTs));
+    lastTs = now;
+    const rate = conv.speed === "slow" ? 6 : conv.speed === "fast" ? Math.max(60, total / 3) : 28; // cells per second
+    acc += (dt / 1000) * rate;
+    const step = Math.floor(acc);
+    if (step > 0) {
+      acc -= step;
+      conv.reveal = Math.min(total, conv.reveal + step);
+      paintConvOut();
+      setConvPos(conv.reveal - 1);
+    }
     if (conv.reveal < total) conv.anim = requestAnimationFrame(frame);
     else stopConvAnim();
   };
@@ -2338,6 +2355,211 @@ export function setupToolbar() {
   });
 }
 
+// =====================================================================
+// Receptive Field Back-Tracer (MaxPool2 4×4 -> Input 28×28) & 3-Channel RGB Mini-Demo
+// =====================================================================
+const rfState = { r: 1, c: 1, stage: 4, timer: 0 };
+
+function renderRfTracer() {
+  const host = $("#t-rf-tracer");
+  if (!host) return;
+  const { r, c } = rfState;
+  const layers = [
+    { name: "MaxPool2", grid: 4, y0: r, x0: c, size: 1, color: "var(--series-3)" },
+    { name: "Conv2 (5×5)", grid: 8, y0: 2 * r, x0: 2 * c, size: 2, color: "var(--series-2)" },
+    { name: "MaxPool1", grid: 12, y0: 2 * r, x0: 2 * c, size: 6, color: "var(--series-1)" },
+    { name: "Conv1 (5×5)", grid: 24, y0: 4 * r, x0: 4 * c, size: 12, color: "var(--accent)" },
+    { name: L({ tr: "Giriş 28×28", en: "Input 28×28" }), grid: 28, y0: 4 * r, x0: 4 * c, size: 16, color: "var(--critical)" },
+  ];
+  const stopRf = () => {
+    if (rfState.timer) {
+      clearInterval(rfState.timer);
+      rfState.timer = 0;
+    }
+  };
+  const playBtn = h("button", {
+    type: "button",
+    class: "btn small primary",
+    text: rfState.timer ? L({ tr: "❚❚ Durdur", en: "❚❚ Pause" }) : L({ tr: "▶ Geri izle", en: "▶ Trace back" }),
+  });
+  playBtn.addEventListener("click", () => {
+    if (rfState.timer) {
+      stopRf();
+      renderRfTracer();
+      return;
+    }
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      rfState.stage = 4;
+      renderRfTracer();
+      return;
+    }
+    rfState.stage = 0;
+    renderRfTracer();
+    rfState.timer = setInterval(() => {
+      if (!host.isConnected || host.closest("[hidden]")) {
+        stopRf();
+        return;
+      }
+      if (rfState.stage >= 4) {
+        stopRf();
+        renderRfTracer();
+        return;
+      }
+      rfState.stage++;
+      renderRfTracer();
+    }, 650);
+  });
+
+  // 4×4 cell picker for MaxPool2
+  const picker = h("div", { class: "rf-picker", role: "group", "aria-label": L({ tr: "MaxPool2 (4×4) hücre seçici", en: "MaxPool2 (4×4) cell picker" }) });
+  for (let rr = 0; rr < 4; rr++) {
+    for (let cc = 0; cc < 4; cc++) {
+      const b = h("button", {
+        type: "button",
+        class: `rf-cell${rr === r && cc === c ? " active" : ""}`,
+        "aria-pressed": String(rr === r && cc === c),
+        text: `${rr + 1},${cc + 1}`,
+      });
+      b.addEventListener("click", () => {
+        stopRf();
+        rfState.r = rr;
+        rfState.c = cc;
+        rfState.stage = 4;
+        renderRfTracer();
+      });
+      picker.append(b);
+    }
+  }
+
+  // Compact SVG showing all 5 layer grids expanding backward
+  const box = 76;
+  const gap = 22;
+  const W = layers.length * box + (layers.length - 1) * gap + 16;
+  const H = 112;
+  const chart = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "rf-svg", role: "img", "aria-label": L({ tr: "Alıcı alan geri izleyici: MaxPool2 1×1'den giriş 16×16'ya", en: "Receptive field back-tracer: MaxPool2 1×1 back to input 16×16" }) });
+  layers.forEach((lay, i) => {
+    const ox = 8 + i * (box + gap);
+    const oy = 16;
+    const active = i <= rfState.stage;
+    chart.append(svg("rect", { x: ox, y: oy, width: box, height: box, rx: 4, fill: "var(--surface-2)", stroke: active ? lay.color : "var(--border)", "stroke-width": active ? 1.6 : 1, opacity: active ? 1 : 0.4 }));
+    const cellPx = box / lay.grid;
+    if (active) {
+      chart.append(svg("rect", {
+        x: ox + lay.x0 * cellPx,
+        y: oy + lay.y0 * cellPx,
+        width: lay.size * cellPx,
+        height: lay.size * cellPx,
+        fill: lay.color,
+        "fill-opacity": 0.35,
+        stroke: lay.color,
+        "stroke-width": 1.6,
+      }));
+    }
+    chart.append(svgText(ox + box / 2, 11, lay.name, "tick", "middle"));
+    chart.append(svgText(ox + box / 2, oy + box + 14, `${lay.size}×${lay.size} / ${lay.grid}×${lay.grid}`, "tick", "middle"));
+    if (i < layers.length - 1) {
+      chart.append(svgText(ox + box + gap / 2, oy + box / 2 + 4, "←", "tick", "middle"));
+    }
+  });
+
+  const cur = layers[rfState.stage];
+  const note = h("p", {
+    class: "sub",
+    role: "status",
+    text: L({
+      tr: `MaxPool2 (${r + 1}, ${c + 1}) hücresi → ${cur.name} haritasında [${cur.y0 + 1}..${cur.y0 + cur.size}, ${cur.x0 + 1}..${cur.x0 + cur.size}] (${cur.size}×${cur.size}) bölgesini görür.`,
+      en: `MaxPool2 cell (${r + 1}, ${c + 1}) → sees region [${cur.y0 + 1}..${cur.y0 + cur.size}, ${cur.x0 + 1}..${cur.x0 + cur.size}] (${cur.size}×${cur.size}) in ${cur.name}.`,
+    }),
+  });
+  host.replaceChildren(
+    h("div", { class: "rf-head" }, h("strong", { text: L({ tr: "Alıcı alan (Receptive Field) geri izleyicisi", en: "Receptive field back-tracer" }) }), playBtn),
+    h("div", { class: "rf-row" }, picker, h("div", { class: "rf-svg-wrap" }, chart)),
+    note,
+  );
+}
+
+const RGB_PRESETS = {
+  redEdge: {
+    label: { tr: "Kırmızı kenar", en: "Red edge" },
+    R: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+    G: [0, 0, 0.1, 0, 0, 0.1, 0, 0, 0.1],
+    B: [0, 0, 0.1, 0, 0, 0.1, 0, 0, 0.1],
+  },
+  greenLeaf: {
+    label: { tr: "Yeşil yaprak", en: "Green leaf" },
+    R: [0.1, 0.2, 0.1, 0.1, 0.2, 0.1, 0.1, 0.1, 0.1],
+    G: [0.2, 0.8, 0.9, 0.2, 0.9, 0.9, 0.2, 0.7, 0.8],
+    B: [0.1, 0.1, 0.2, 0.1, 0.1, 0.2, 0.1, 0.1, 0.1],
+  },
+  blueSky: {
+    label: { tr: "Mavi gökyüzü", en: "Blue sky" },
+    R: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
+    G: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4],
+    B: [0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9],
+  },
+  gray: {
+    label: { tr: "Gri ton (R=G=B)", en: "Grayscale (R=G=B)" },
+    R: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    G: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    B: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+  },
+};
+const RGB_KERNEL = {
+  R: [-1, 0, 1, -1, 0, 1, -1, 0, 1],
+  G: [0, 0.5, 0.5, 0, 0.5, 0.5, 0, 0.5, 0.5],
+  B: [-0.2, -0.2, -0.2, -0.2, -0.2, -0.2, -0.2, -0.2, -0.2],
+  bias: 0.1,
+};
+const rgbState = { preset: "redEdge" };
+
+function renderRgbDemo() {
+  const host = $("#t-rgb-demo");
+  if (!host) return;
+  const p = RGB_PRESETS[rgbState.preset] || RGB_PRESETS.redEdge;
+  const dot = (a, b) => a.reduce((acc, v, i) => acc + v * b[i], 0);
+  const sR = dot(p.R, RGB_KERNEL.R);
+  const sG = dot(p.G, RGB_KERNEL.G);
+  const sB = dot(p.B, RGB_KERNEL.B);
+  const total = sR + sG + sB + RGB_KERNEL.bias;
+
+  const btns = h("div", { class: "seg", role: "group", "aria-label": L({ tr: "RGB yama örneği", en: "RGB patch preset" }) },
+    ...Object.entries(RGB_PRESETS).map(([key, item]) => {
+      const b = h("button", { type: "button", "aria-pressed": String(key === rgbState.preset), text: L(item.label) });
+      b.addEventListener("click", () => {
+        rgbState.preset = key;
+        renderRgbDemo();
+      });
+      return b;
+    }),
+  );
+
+  const sliceCard = (ch, vals, sum, tint) =>
+    h("div", { class: "rgb-slice" },
+      h("span", { class: "rgb-tag", style: `color:${tint}`, text: ch }),
+      h("div", { class: "rgb-grid" }, ...vals.map((v) => h("span", {
+        style: `background:color-mix(in srgb, ${tint} ${Math.round(v * 80)}%, var(--surface-2))`,
+        text: fmtNum(v, 1),
+      }))),
+      h("span", { class: "sub", text: `⊙ W_${ch} = ${fmtNum(sum, 2)}` }),
+    );
+
+  host.replaceChildren(
+    h("div", { class: "rf-head" },
+      h("strong", { text: L({ tr: "3-Kanallı RGB evrişim: 3 dilim çarpılır → tek çıkış sayısı", en: "3-Channel RGB convolution: 3 slices multiply → 1 output number" }) }),
+      btns),
+    h("div", { class: "rgb-slices" },
+      sliceCard("R", p.R, sR, "#dc2626"),
+      h("span", { class: "op", text: "+" }),
+      sliceCard("G", p.G, sG, "#16a34a"),
+      h("span", { class: "op", text: "+" }),
+      sliceCard("B", p.B, sB, "#2563eb"),
+      h("span", { class: "op", text: `+ b (${fmtNum(RGB_KERNEL.bias, 1)}) =` }),
+      h("div", { class: "rgb-out" }, h("strong", { text: fmtNum(total, 2) }), h("small", { text: L({ tr: "1 piksel", en: "1 pixel" }) })),
+    ),
+  );
+}
+
 export async function startTheory() {
   if (T.started) return;
   T.started = true;
@@ -2350,6 +2572,8 @@ export async function startTheory() {
   setupSoftmax();
   setupOptimization();
   updateActivation();
+  renderRfTracer();
+  renderRgbDemo();
   T.loading = true;
   await loadParams();
   await loadBatch();
@@ -2409,6 +2633,8 @@ document.addEventListener("lang-change", () => {
   $("#t-opt-play").textContent = opt.anim ? t("th.stop") : t("th.play");
   $("#t-filters-title").textContent = t(modelView.which === "initial" ? "th.filters.initial" : "th.filters.trained");
   renderFilterStrip();
+  renderRfTracer();
+  renderRgbDemo();
   refreshAll();
   drawOpt();
 });
