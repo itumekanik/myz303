@@ -13,5 +13,6 @@ Object.assign(TABS, {
   chat: { tab: "#tab-chat", panel: "#panel-chat", hash: "#sohbet" },
   layers: { tab: "#tab-layers", panel: "#panel-layers", hash: "#katmanlar" },
   math: { tab: "#tab-math", panel: "#panel-math", hash: "#matematik" },
+  code: { tab: "#tab-code", panel: "#panel-code", hash: "#kodlama" },
   practice: { tab: "#tab-practice", panel: "#panel-practice", hash: "#alistirma" },
 });

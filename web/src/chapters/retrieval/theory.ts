@@ -33,8 +33,8 @@ const INTRO = {
       en: R`[[rag|<b>RAG</b> (retrieval-augmented generation)]] first searches an external document index for relevant passages and then supplies them alongside the question (<a href="https://arxiv.org/abs/2005.11401">Original paper</a>, Lewis et al., 2020). The generator's weights (Chapter 9: [[gpt|GPT]]) stay fixed; what changes is the [[prompt|prompt]] text visible while writing the answer. Modern RAG combines lexical scoring ([[tf-idf|TF-IDF]] / BM25) with bidirectional encoder embeddings from <a href="bert.html">Chapter 10: BERT</a>.`,
     },
     {
-      tr: R`Bu bölüm öğrenme yolunun kapanışıdır: Bölüm 9'un üretici <b>GPT</b>'si ile Bölüm 10'un çift yönlü anlayıcı <b>BERT</b>'i burada tek bir doğrulanabilir mühendislik boru hattında buluşur. Önce aşağıdaki 5 kısımda RAG'nin mimarisini ve kırılma noktalarını kavrayın; sonra <b>Deneme alanı</b>nda K-17 kayıtları ve inşaat sözlüğü üzerinde bizzat sınayın.`,
-      en: R`This chapter closes the learning path by uniting Chapter 9's generative <b>GPT</b> with Chapter 10's bidirectional <b>BERT</b> inside one verifiable engineering pipeline. Read the 5 sections below to understand how modern RAG works and where it fails, then test every mechanism live in the <b>Playground</b>.`,
+      tr: R`Bu bölüm öğrenme yolunun kapanışıdır: Bölüm 9'un üretici <b>GPT</b>'si ile Bölüm 10'un çift yönlü anlayıcı <b>BERT</b>'i burada tek bir doğrulanabilir mühendislik boru hattında buluşur. Önce aşağıdaki 5 kısımda RAG'nin mimarisini ve kırılma noktalarını kavrayın; sonra <b>Deneme alanı</b>nda K-17 kayıtlarını sınayın; <b>Matematik</b> (BM25, RRF, Recall@k/MRR/NDCG), <b>Kodlama</b> (Python boru hattı) ve <b>Alıştırma</b> (10 soru + bitirme deneyi) sekmeleriyle tamamlayın.`,
+      en: R`This chapter closes the learning path by uniting Chapter 9's generative <b>GPT</b> with Chapter 10's bidirectional <b>BERT</b> inside one verifiable engineering pipeline. Read the 5 sections below to understand modern RAG and its failure modes, test every mechanism live in the <b>Playground</b>, and finish with <b>Math</b> (BM25, RRF, Recall@k/MRR/NDCG), <b>Coding</b> (Python pipeline) and <b>Practice</b> (10 scored questions + final experiment).`,
     },
   ],
   compare: {
@@ -712,6 +712,14 @@ export function buildRetrievalTheory(panel: HTMLElement): void {
     ["rr-limits", S.limits, {}, limitsDemo],
   ];
 
+  const mathLinks: Record<string, string> = {
+    "rr-why-rag": "rrm-metrics",
+    "rr-search": "rrm-bm25",
+    "rr-budget": "rrm-gates",
+    "rr-grounding": "rrm-gates",
+    "rr-limits": "rrm-rerank",
+  };
+
   const sections = specs.map(([id, s, formulas, demo], idx) => {
     const paragraphs: (Node | null)[] = [];
     s.p.forEach((p, i) => {
@@ -719,7 +727,7 @@ export function buildRetrievalTheory(panel: HTMLElement): void {
       if (formulas[i]) paragraphs.push(formula(formulas[i]));
     });
     paragraphs.push(html("div", { class: "in-model" }, s.model));
-    return sectionCard(id, idx + 1, s.h, paragraphs, demo(), null);
+    return sectionCard(id, idx + 1, s.h, paragraphs, demo(), mathLinks[id] ?? null);
   });
 
   const capstoneGrid = h(
@@ -783,10 +791,22 @@ export function buildRetrievalTheory(panel: HTMLElement): void {
           text: T({ tr: "Deneme alanında kaynakları sına →", en: "Test retrieval in Playground →" }),
         }),
         h("a", {
-          href: "#alistirma/rr-course-finish",
+          href: "#matematik",
           class: "btn small",
-          "data-go": "practice:rr-course-finish",
-          text: T({ tr: "Bitirme deneyine geç →", en: "Open the Final experiment →" }),
+          "data-go": "math",
+          text: T({ tr: "BM25, RRF & Metrikler (Matematik) →", en: "BM25, RRF & Metrics (Math) →" }),
+        }),
+        h("a", {
+          href: "#kodlama",
+          class: "btn small",
+          "data-go": "code",
+          text: T({ tr: "Python RAG Kodlama →", en: "Python RAG Coding →" }),
+        }),
+        h("a", {
+          href: "#alistirma",
+          class: "btn small",
+          "data-go": "practice",
+          text: T({ tr: "10 Soru & Bitirme deneyi →", en: "10 Questions & Final experiment →" }),
         }),
       ),
     ),

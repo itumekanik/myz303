@@ -157,6 +157,53 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
       box,
     );
   },
+
+  /** Interactive Chinchilla Compute-Optimal & GQA KV-Cache Reduction calculator. */
+  chinchillaGqa(state) {
+    const s = (state.chinchillaGqa ??= { paramsB: 7, gqa: 4 });
+    const box = out();
+    const draw = () => {
+      const N = s.paramsB * 1e9;
+      const DoptB = 20 * s.paramsB; // billions of tokens
+      const flopsE21 = (6 * N * (DoptB * 1e9)) / 1e21; // ZettaFLOPs (10^21)
+      const savePct = Math.round((1 - 1 / s.gqa) * 100);
+      box.replaceChildren(
+        eq(
+          R`N = ${s.paramsB}\text{B} \;\Rightarrow\; D_{\text{opt}} \approx 20N = ${DoptB}\text{B token}, \qquad C \approx 6ND \approx ${nf(flopsE21, 1).replace(",", "{,}")}\times 10^{21}\text{ FLOP}`,
+        ),
+        why(
+          T({
+            tr: `Aynı modelde GQA paylaşım oranı H_q / H_kv = ${s.gqa} seçildiğinde uzun bağlam KV-Cache belleği 1/${s.gqa} oranına iner (%${savePct} VRAM tasarrufu), böylece çok daha uzun bağlam veya daha büyük yığın (batch) tek GPU'ya sığar.`,
+            en: `With a GQA sharing factor of H_q / H_kv = ${s.gqa}, long-context KV-Cache memory shrinks by 1/${s.gqa} (${savePct}% VRAM saved), fitting longer prompts or larger batches on one GPU.`,
+          }),
+        ),
+      );
+    };
+    const pSl = slider(T({ tr: "Model büyüklüğü N (milyar)", en: "Model size N (billions)" }), {
+      min: 1,
+      max: 70,
+      step: 1,
+      value: s.paramsB,
+      format: (v) => `${v}B`,
+      onInput: (v) => {
+        s.paramsB = v;
+        draw();
+      },
+    });
+    const gSl = slider(T({ tr: "GQA kafa paylaşımı (H_q / H_kv)", en: "GQA head ratio (H_q / H_kv)" }), {
+      min: 1,
+      max: 8,
+      step: 1,
+      value: s.gqa,
+      format: (v) => (v === 1 ? "1× (MHA)" : `${v}×`),
+      onInput: (v) => {
+        s.gqa = v;
+        draw();
+      },
+    });
+    draw();
+    return h("div", { class: "m-widget" }, h("div", { class: "m-controls" }, pSl, gSl), box);
+  },
 };
 
 const SECTIONS = [
@@ -286,6 +333,42 @@ Z &= \mathrm{LN}_{\text{final}}\!\big(X^{(N)}\big)\,E^{\top} \in \mathbb{R}^{T \
         },
       },
       { widget: "scale" },
+    ],
+  },
+  {
+    id: "gm2-scaling",
+    title: {
+      tr: "Ölçekleme yasaları (Chinchilla) ve modern GPT (RoPE · RMSNorm · SwiGLU · GQA)",
+      en: "Scaling laws (Chinchilla) & modern GPT (RoPE · RMSNorm · SwiGLU · GQA)",
+    },
+    blocks: [
+      {
+        p: {
+          tr: R`Bir GPT eğitiminde ileri geçiş token başına \(\approx 2N\) kayan noktalı işlem, geri geçiş \(\approx 4N\) işlem gerektirir; toplam bütçe \(C \approx 6ND\) FLOP olur. <b>Chinchilla</b> (Hoffmann ve ark., 2022) sabit eğitim bütçesi altında en düşük test kaybının kabaca \(D_{\text{opt}} \approx 20N\) dengesinde elde edildiğini gösterdi.`,
+          en: R`Forward passes cost \(\approx 2N\) FLOPs per token and backward passes \(\approx 4N\), totaling \(C \approx 6ND\) FLOPs. <b>Chinchilla</b> (Hoffmann et al., 2022) showed that for a fixed training budget, validation loss is minimized near \(D_{\text{opt}} \approx 20N\).`,
+        },
+      },
+      {
+        eq: R`\begin{aligned}
+C &\approx 6 N D, \qquad D_{\text{opt}} \approx 20 N \\
+\mathrm{RMSNorm}(x) &= \frac{x}{\sqrt{\frac{1}{d}\sum_{i=1}^d x_i^2 + \varepsilon}} \odot \gamma \\
+\mathrm{SwiGLU}(x) &= \big(\mathrm{SiLU}(x W_g) \odot (x W_u)\big)\,W_d \\
+\mathrm{VRAM}_{\text{KV, GQA}} &= 2 L T d \cdot \frac{H_{kv}}{H_q} \cdot \text{bayt}
+\end{aligned}`,
+      },
+      {
+        p: {
+          tr: R`<b>RoPE</b> (Dönen Konum Kodlaması) her iki boyut çiftini \((2k, 2k+1)\) konum açısı \(m\,\theta_k\) kadar döndürerek iç çarpımda \(q_m^\top k_n\) yalnızca göreli uzaklık \((m - n)\)'ye bağlı kalır. <b>GQA</b> ise \(H_q\) sorgu kafasını \(H_{kv} \le H_q\) anahtar/değer grubuna eşleyerek KV-Cache bellek darboğazını doğrudan azaltır.`,
+          en: R`<b>RoPE</b> (Rotary Position Embedding) rotates each pair \((2k, 2k+1)\) by angle \(m\,\theta_k\), making the dot product \(q_m^\top k_n\) depend purely on relative distance \((m - n)\). <b>GQA</b> maps \(H_q\) query heads onto \(H_{kv} \le H_q\) key/value groups, directly relieving the KV-Cache memory bottleneck.`,
+        },
+      },
+      { widget: "chinchillaGqa" },
+      {
+        links: [
+          { tab: "theory", section: "gp-modern" },
+          { tab: "code", section: "gpc-kvcache" },
+        ],
+      },
     ],
   },
 ];

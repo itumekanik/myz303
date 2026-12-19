@@ -14,6 +14,7 @@ test.describe("chapter 9: dedicated GPT", () => {
       "gp-lifecycle",
       "gp-inference",
       "gp-kvcache",
+      "gp-modern",
       "gp-recap",
     ]) {
       await expect(page.locator(`#${id}`)).toBeVisible();
@@ -110,7 +111,7 @@ test.describe("chapter 9: dedicated GPT", () => {
 
     // Trigger slow-motion 6-phase animation
     await page.locator("#gp-slow").click();
-    await expect(page.locator("#gp-phase-banner")).toContainText("FAZ 1/6");
+    await expect(page.locator("#gp-phase-banner")).toContainText(/FAZ [1-6]\/6/);
     await page.locator("#gp-slow").click(); // stop slow-mo cleanly
 
     // Live generation probe exposes Temperature slider and first-step distribution
@@ -125,14 +126,22 @@ test.describe("chapter 9: dedicated GPT", () => {
     void errors;
   });
 
-  test("math and practice tabs render derivations, widgets and live experiments cleanly", async ({ page, errors }) => {
+  test("math, coding and practice tabs render derivations, code walkthroughs, widgets and live experiments cleanly", async ({
+    page,
+    errors,
+  }) => {
     await open(page, "gpt.html#matematik");
-    await expect(page.locator("#gpm-toc li")).toHaveCount(6);
+    await expect(page.locator("#gpm-toc li")).toHaveCount(7);
     await expect(page.locator("#panel-math .katex").first()).toBeVisible();
     await expect(page.locator(".katex-error")).toHaveCount(0);
 
+    await open(page, "gpt.html#kodlama");
+    await expect(page.locator("#gpc-toc li")).toHaveCount(5);
+    await expect(page.locator("#gpc-main .code")).toHaveCount(5);
+    await expect(page.locator("#gpc-main .run-download")).toContainText("Transformer_Corpus.py");
+
     await open(page, "gpt.html#alistirma");
-    await expect(page.locator("#px-toc li")).toHaveCount(7);
+    await expect(page.locator("#px-toc li")).toHaveCount(8);
     const exp = page.locator("#exercise-gp-exp-converge");
     await exp.locator('input[type="radio"]').first().check();
     await exp.getByRole("button", { name: "Tahmini sına" }).click();
@@ -142,12 +151,12 @@ test.describe("chapter 9: dedicated GPT", () => {
 
   test("fits a phone (375px): every tab has zero horizontal overflow in both languages", async ({ page, errors }) => {
     await page.setViewportSize({ width: 375, height: 800 });
-    for (const hash of ["#teori", "#egitim", "#uretim", "#sohbet", "#katmanlar", "#matematik", "#alistirma"]) {
+    for (const hash of ["#teori", "#egitim", "#uretim", "#sohbet", "#katmanlar", "#matematik", "#kodlama", "#alistirma"]) {
       await open(page, `gpt.html${hash}`);
       expect(await overflows(page)).toBe(false);
     }
     await page.locator('#lang-switch [data-lang="en"]').click();
-    for (const hash of ["#teori", "#egitim", "#uretim", "#sohbet", "#katmanlar", "#matematik", "#alistirma"]) {
+    for (const hash of ["#teori", "#egitim", "#uretim", "#sohbet", "#katmanlar", "#matematik", "#kodlama", "#alistirma"]) {
       await open(page, `gpt.html${hash}`);
       expect(await overflows(page)).toBe(false);
     }

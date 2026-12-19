@@ -741,6 +741,94 @@ export function buildGptPractice(gptProvider?: () => Promise<Gpt>): PracticeSect
         },
       ],
     },
+    {
+      id: "gpq-modern",
+      title: { tr: "Ölçekleme yasaları, bağlam içi öğrenme ve modern GPT", en: "Scaling laws, in-context learning & modern GPT" },
+      intro: {
+        tr: "Chinchilla hesap-optimal veri dengesi, GQA KV-Cache tasarrufu ve few-shot bağlam içi öğrenme.",
+        en: "Chinchilla compute-optimal scaling, GQA KV-Cache savings and few-shot in-context learning.",
+      },
+      read: { tab: "theory", section: "gp-modern" },
+      questions: [
+        {
+          id: "gp-chinchilla",
+          kind: "number",
+          q: {
+            tr: "Chinchilla hesap-optimal kuralına (D ≈ 20N) göre N = 7 milyar parametreli bir GPT modeli kabaca kaç milyar token ile eğitilmelidir?",
+            en: "Under the Chinchilla compute-optimal rule (D ≈ 20N), roughly how many billion tokens should train an N = 7 billion parameter GPT?",
+          },
+          label: { tr: "Token (milyar) =", en: "Tokens (billions) =" },
+          answer: 140,
+          hint: { tr: "D ≈ 20 × N = 20 × 7 milyar.", en: "D ≈ 20 × N = 20 × 7 billion." },
+          mistakes: [
+            {
+              value: 42,
+              why: {
+                tr: "6 × 7 = 42, 6ND formülündeki 6 katsayısından geliyor; Chinchilla veri oranı D ≈ 20N → 20 × 7 = 140 milyar token.",
+                en: "6 × 7 = 42 uses the 6 from C ≈ 6ND; the Chinchilla token ratio is D ≈ 20N → 20 × 7 = 140 billion tokens.",
+              },
+            },
+            {
+              value: 70,
+              why: {
+                tr: "10N yerine 20N kullanılır: 20 × 7 = 140 milyar token.",
+                en: "The ratio is 20N rather than 10N: 20 × 7 = 140 billion tokens.",
+              },
+            },
+          ],
+          compute: () => 20 * 7,
+          explain: {
+            tr: "Chinchilla (Hoffmann ve ark., 2022) sabit eğitim FLOP bütçesinde en iyi kayıp için yaklaşık D ≈ 20N önerir: 7B parametre için 140B token (toplam ≈ 6 × 7×10⁹ × 140×10⁹ ≈ 5,9×10²¹ FLOP).",
+            en: "Chinchilla (Hoffmann et al., 2022) finds minimum loss for a fixed FLOP budget near D ≈ 20N: 140B tokens for a 7B model (~5.9×10²¹ FLOPs).",
+          },
+        },
+        {
+          id: "gp-gqa-icl",
+          kind: "choice",
+          q: {
+            tr: "Modern GPT'lerde (Llama, Gemma, Qwen) GQA (Grouped-Query Attention) tam olarak hangi darboğazı hafifletir?",
+            en: "In modern GPTs (Llama, Gemma, Qwen), which exact bottleneck does GQA (Grouped-Query Attention) relieve?",
+          },
+          options: [
+            {
+              text: { tr: "Eğitim verisindeki token sayısını yarıya indirir", en: "It cuts the required training dataset size in half" },
+              why: {
+                tr: "GQA veri gereksinimini değil dikkat kafalarının anahtar/değer (K, V) paylaşımını değiştirir.",
+                en: "GQA changes key/value sharing across heads, not training data volume.",
+              },
+            },
+            {
+              text: {
+                tr: "Birden fazla sorgu kafasının aynı K ve V önbelleğini paylaşmasıyla uzun bağlamda KV-Cache VRAM tüketimini 4–8× azaltır",
+                en: "Sharing K and V across groups of query heads cuts long-context KV-Cache VRAM by 4–8×",
+              },
+            },
+            {
+              text: { tr: "Nedensel maskeye olan ihtiyacı ortadan kaldırır", en: "It eliminates the need for a causal mask" },
+              why: {
+                tr: "Üretici GPT her zaman nedensel maske kullanır.",
+                en: "Autoregressive GPT always keeps the causal mask.",
+              },
+            },
+            {
+              text: {
+                tr: "Few-shot istemlerde model ağırlıklarını anlık günceller",
+                en: "It updates weights on the fly during few-shot prompts",
+              },
+              why: {
+                tr: "Bağlam içi öğrenmede (few-shot) hiçbir ağırlık güncellenmez; desen dikkatle bağlamdan okunur.",
+                en: "In-context learning never updates weights; attention reads the pattern from the prompt.",
+              },
+            },
+          ],
+          answer: 1,
+          explain: {
+            tr: "Uzun bağlam çıkarımında ana dar boğaz her katmanda tüm geçmiş token'lar için saklanan K ve V önbelleğidir. GQA, H_q sorgu kafasını daha az sayıda H_kv anahtar/değer grubuna bağlayarak kaliteyi neredeyse korurken VRAM'i H_q/H_kv kat küçültür.",
+            en: "During long-context decoding, the main bottleneck is the stored K and V cache across layers. GQA maps H_q query heads onto fewer H_kv key/value groups, shrinking VRAM by H_q/H_kv with almost no quality loss.",
+          },
+        },
+      ],
+    },
     ...(gptProvider
       ? [
           {

@@ -709,3 +709,203 @@ export function kvCacheDemo(): HTMLElement {
   );
   return host;
 }
+
+// =====================================================================
+// 7. Modern GPT Evolution (RoPE, RMSNorm, SwiGLU, GQA) & Scaling/ICL
+// =====================================================================
+type ModernTab = "arch" | "scaling" | "icl";
+const modernState: { tab: ModernTab; kvRatio: number } = { tab: "arch", kvRatio: 4 };
+
+export function modernGptDemo(): HTMLElement {
+  const host = h("div", { class: "t-demo eb-demo" });
+  const body = h("div", { class: "gp-modern-body" });
+
+  function paint() {
+    if (modernState.tab === "arch") {
+      const rows: [Text, Text, Text, Text][] = [
+        [
+          { tr: "Konum", en: "Position" },
+          { tr: "Mutlak sinüs / öğrenilen P", en: "Absolute sin / learned P" },
+          { tr: "RoPE (dönen konum)", en: "RoPE (rotary)" },
+          { tr: "q ve k'yi açıyla döndürür; uzun bağlama kolay geneller", en: "Rotates q and k; generalizes cleanly to long context" },
+        ],
+        [
+          { tr: "Normalizasyon", en: "Norm" },
+          { tr: "LayerNorm (ortalama + varyans)", en: "LayerNorm (mean + var)" },
+          { tr: "RMSNorm (yalnız karekök)", en: "RMSNorm (RMS only)" },
+          { tr: "Ortalama çıkarmadan aynı kararlılık, daha hızlı çekirdek", en: "Skips mean subtraction — same stability, faster kernel" },
+        ],
+        [
+          { tr: "FFN Aktivasyonu", en: "FFN" },
+          { tr: "GELU (d → 4d → d)", en: "GELU (d → 4d → d)" },
+          { tr: "SwiGLU (kapılı çift yol)", en: "SwiGLU (gated)" },
+          { tr: "Bilgiyi kapıyla süzer; aynı bütçede daha düşük kayıp", en: "Multiplicative gating yields lower loss per FLOP" },
+        ],
+        [
+          { tr: "KV-Cache / Dikkat", en: "Attention / KV" },
+          { tr: "MHA (her Q'ya ayrı K, V)", en: "MHA (separate K, V per Q)" },
+          { tr: "GQA / MQA (paylaşımlı K, V)", en: "GQA / MQA (shared K, V)" },
+          {
+            tr: "4–8 Q kafası tek K, V paylaşır → KV-Cache VRAM 4–8× düşer",
+            en: "4–8 Q heads share one K, V → 4–8× smaller KV-Cache VRAM",
+          },
+        ],
+      ];
+      const table = h(
+        "table",
+        { class: "yo-table" },
+        h(
+          "thead",
+          {},
+          h(
+            "tr",
+            {},
+            h("th", { scope: "col", text: T({ tr: "Parça", en: "Part" }) }),
+            h("th", { scope: "col", text: "GPT-2 (2019)" }),
+            h("th", { scope: "col", text: T({ tr: "Modern GPT", en: "Modern GPT" }) }),
+            h("th", { scope: "col", text: T({ tr: "Neden değişti?", en: "Why it changed" }) }),
+          ),
+        ),
+        h(
+          "tbody",
+          {},
+          ...rows.map(([part, oldV, newV, why]) =>
+            h(
+              "tr",
+              {},
+              h("th", { scope: "row", text: T(part) }),
+              h("td", { text: T(oldV) }),
+              h("td", {}, h("strong", { text: T(newV) })),
+              h("td", { text: T(why) }),
+            ),
+          ),
+        ),
+      );
+      const kvSl = slider(T({ tr: "GQA paylaşım oranı (Q/KV kafa oranı)", en: "GQA sharing ratio (Q/KV heads)" }), {
+        min: 1,
+        max: 8,
+        step: 1,
+        value: modernState.kvRatio,
+        format: (v) => (v === 1 ? "1× (MHA)" : `${v}× (GQA)`),
+        onInput: (v) => {
+          modernState.kvRatio = v;
+          paint();
+        },
+      });
+      const baseMB = 1024;
+      const gqaMB = baseMB / modernState.kvRatio;
+      body.replaceChildren(
+        h("div", { class: "yo-table-wrap" }, table),
+        kvSl,
+        h("p", {
+          class: "rq-readout",
+          role: "status",
+          text: T({
+            tr: `Örnek 8K bağlamda MHA KV-Cache'i ${baseMB} MB iken ${modernState.kvRatio}× GQA bunu ${nf(gqaMB, 0)} MB'a indirir (%${Math.round((1 - 1 / modernState.kvRatio) * 100)} VRAM tasarrufu).`,
+            en: `At an 8K context where MHA KV-Cache needs ${baseMB} MB, ${modernState.kvRatio}× GQA shrinks it to ${nf(gqaMB, 0)} MB (${Math.round((1 - 1 / modernState.kvRatio) * 100)}% VRAM saved).`,
+          }),
+        }),
+      );
+    } else if (modernState.tab === "scaling") {
+      const rows: [string, string, string, Text][] = [
+        ["GPT-3 (2020)", "175B", "300B", { tr: "Veri az (D/N ≈ 1,7) → eksik eğitilmiş", en: "Under-trained (D/N ≈ 1.7)" }],
+        [
+          "Chinchilla (2022)",
+          "70B",
+          "1,4T",
+          { tr: "Hesap-optimal denge (D/N = 20) → GPT-3'ü yener", en: "Compute-optimal (D/N = 20) → beats larger models" },
+        ],
+        [
+          "Llama-3 8B (2024)",
+          "8B",
+          "15T",
+          { tr: "Çıkarım-optimal (D/N ≈ 1.875) → küçük ve hızlı", en: "Inference-optimal (D/N ≈ 1,875) → small & fast" },
+        ],
+      ];
+      body.replaceChildren(
+        h(
+          "div",
+          { class: "yo-table-wrap" },
+          h(
+            "table",
+            { class: "yo-table" },
+            h(
+              "thead",
+              {},
+              h(
+                "tr",
+                {},
+                h("th", { scope: "col", text: "Model" }),
+                h("th", { scope: "col", text: T({ tr: "Parametre (N)", en: "Params (N)" }) }),
+                h("th", { scope: "col", text: T({ tr: "Token (D)", en: "Tokens (D)" }) }),
+                h("th", { scope: "col", text: T({ tr: "Strateji", en: "Regime" }) }),
+              ),
+            ),
+            h(
+              "tbody",
+              {},
+              ...rows.map(([m, n, d, s]) =>
+                h("tr", {}, h("th", { scope: "row", text: m }), h("td", { text: n }), h("td", { text: d }), h("td", { text: T(s) })),
+              ),
+            ),
+          ),
+        ),
+        h("p", {
+          class: "rq-readout",
+          role: "status",
+          text: T({
+            tr: "Kural: Eğitim hesabı C ≈ 6ND FLOP. Chinchilla sabit eğitim bütçesinde D ≈ 20N önerir; üretimde milyonlarca sorguya yanıt veren küçük modeller ise (Llama-3 8B gibi) kasıtlı olarak çok daha fazla token'la (aşırı eğitim) beslenir.",
+            en: "Rule of thumb: training compute C ≈ 6ND FLOPs. Chinchilla recommends D ≈ 20N for a fixed training budget, while small serving models (like Llama-3 8B) intentionally over-train on far more tokens to stay cheap at inference.",
+          }),
+        }),
+      );
+    } else {
+      body.replaceChildren(
+        h(
+          "div",
+          { class: "in-model" },
+          h("strong", { text: T({ tr: "Zero-shot (0 örnek): ", en: "Zero-shot (0 examples): " }) }),
+          h("code", { text: T({ tr: "“C30 → fck = ?”", en: "“C30 → fck = ?”" }) }),
+          " — ",
+          T({ tr: "Model biçimi tahmin etmek zorunda kalır.", en: "The model has to guess the output format." }),
+        ),
+        h(
+          "div",
+          { class: "in-model" },
+          h("strong", { text: T({ tr: "Few-shot (bağlam içi öğrenme): ", en: "Few-shot (in-context learning): " }) }),
+          h("code", { text: T({ tr: "“C25 → 25 MPa | C30 → 30 MPa | C35 →”", en: "“C25 → 25 MPa | C30 → 30 MPa | C35 →”" }) }),
+          " — ",
+          T({
+            tr: "Tek bir ağırlık bile güncellenmez! Tümevarım kafaları (Katmanlar sekmesi) önceki desenleri bağlamdan okuyup sonraki token dağılımını “35 MPa”ya odaklar.",
+            en: "Not a single weight changes! Induction heads (Layers tab) match the earlier pattern inside the prompt and focus next-token probability onto “35 MPa”.",
+          }),
+        ),
+      );
+    }
+  }
+
+  const modeSeg = seg<ModernTab>(
+    [
+      ["arch", T({ tr: "RoPE · RMSNorm · SwiGLU · GQA", en: "RoPE · RMSNorm · SwiGLU · GQA" })],
+      ["scaling", T({ tr: "Ölçekleme (Chinchilla)", en: "Scaling (Chinchilla)" })],
+      ["icl", T({ tr: "Bağlam İçi Öğrenme", en: "In-Context Learning" })],
+    ],
+    modernState.tab,
+    T({ tr: "Modern GPT görünümü", en: "Modern GPT view" }),
+    (v) => {
+      modernState.tab = v;
+      paint();
+    },
+  );
+
+  paint();
+  host.append(
+    h("div", {
+      class: "rq-demo-head",
+      text: T({ tr: "GPT-2'den günümüz büyük dil modellerine köprü", en: "Bridge from GPT-2 to modern LLMs" }),
+    }),
+    h("div", { class: "eb-tools" }, modeSeg),
+    body,
+  );
+  return host;
+}

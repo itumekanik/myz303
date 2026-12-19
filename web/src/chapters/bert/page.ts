@@ -10,5 +10,6 @@ Object.assign(TABS, {
   theory: { tab: "#tab-theory", panel: "#panel-theory", hash: "#teori" },
   train: { tab: "#tab-train", panel: "#panel-train", hash: "#egitim" },
   math: { tab: "#tab-math", panel: "#panel-math", hash: "#matematik" },
+  code: { tab: "#tab-code", panel: "#panel-code", hash: "#kodlama" },
   practice: { tab: "#tab-practice", panel: "#panel-practice", hash: "#alistirma" },
 });

@@ -42,6 +42,6 @@
   "page": {
     "title": { "tr": "GPT: Mimari ve Canlı Eğitim", "en": "GPT: Architecture and Live Training" },
     "brand": { "tr": "GPT", "en": "GPT" },
-    "tabs": ["theory", "train", "generate", "chat", "layers", "math", "practice"]
+    "tabs": ["theory", "train", "generate", "chat", "layers", "math", "code", "practice"]
   }
 }

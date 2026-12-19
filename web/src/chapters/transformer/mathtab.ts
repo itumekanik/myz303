@@ -435,7 +435,9 @@ const MATH = [
           en: "The block stayed the same; the details changed. Positions are mostly given by rotary embeddings (RoPE): q and k are rotated by position, so the part of a score that depends on position depends only on how far apart the two tokens are. Instead of layer normalisation RMSNorm (which does not subtract the mean), instead of GELU the gated SwiGLU are common. In a mixture of experts (MoE) the feed-forward network is many networks and every token goes to only a few of them: the parameters grow, the computation per token does not. For long contexts the cost of attention and of the cache is cut further; for example, several heads share the same keys and values.",
         },
       },
-      { links: [{ tab: "theory", section: "gt-block" }, { tab: "inside" }] },
+      {
+        links: [{ tab: "theory", section: "gt-block" }, { tab: "inside" }, { chapter: "gpt", tab: "math", section: "gm2-scaling" }],
+      },
     ],
   },
   {

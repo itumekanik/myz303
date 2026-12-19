@@ -19,6 +19,8 @@ import { buildRetrievalTheory } from "./theory.ts";
 Object.assign(TABS, {
   theory: { tab: "#tab-theory", panel: "#panel-theory", hash: "#teori" },
   play: { tab: "#tab-play", panel: "#panel-play", hash: "#deneme" },
+  math: { tab: "#tab-math", panel: "#panel-math", hash: "#matematik" },
+  code: { tab: "#tab-code", panel: "#panel-code", hash: "#kodlama" },
   practice: { tab: "#tab-practice", panel: "#panel-practice", hash: "#alistirma" },
 });
 
@@ -436,7 +438,7 @@ for (const next of passages) {
 function render(): void {
   theory(document.getElementById("panel-theory")!);
   play(document.getElementById("panel-play")!);
-  const finish = document.getElementById("panel-practice")!;
+  const finish = document.getElementById("rr-course-finish-host")!;
   keepFocus(finish, () => finish.replaceChildren(courseFinish()));
 }
 

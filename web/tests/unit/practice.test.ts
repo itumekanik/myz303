@@ -18,6 +18,7 @@ import { corpusData } from "../../src/engines/attention/sentences.ts";
 import type { Weights } from "../../src/engines/attention/model.ts";
 import { buildPractice as buildTfPractice, type TfLab } from "../../src/chapters/transformer/questions.ts";
 import { buildGptPractice } from "../../src/chapters/gpt/questions.ts";
+import { buildRetrievalPractice } from "../../src/chapters/retrieval/questions.ts";
 import { gptOf, vitOf, type TransformerFile } from "../../src/engines/transformer/data.ts";
 import { corpusOf, modelOf, type CorpusFile, type ModelsFile } from "../../src/engines/text/corpus.ts";
 import { unitRows, wordBranches } from "../../src/engines/text/space.ts";
@@ -196,8 +197,14 @@ const BANKS = [
   {
     name: "gpt",
     sections: buildGptPractice(() => tfLab().then((x) => x.gpt)),
-    count: 25,
-    theory: ["gp-surgery", "gp-causal", "gp-studio", "gp-kvcache", "gp-inference", "gp-lifecycle", undefined],
+    count: 27,
+    theory: ["gp-surgery", "gp-causal", "gp-studio", "gp-kvcache", "gp-inference", "gp-lifecycle", "gp-modern", undefined],
+  },
+  {
+    name: "retrieval",
+    sections: buildRetrievalPractice(),
+    count: 10,
+    theory: ["rr-why-rag", "rr-search", "rr-budget", "rr-grounding", "rr-limits"],
   },
 ];
 const questions = BANKS.flatMap((b) => b.sections.flatMap((s) => s.questions));

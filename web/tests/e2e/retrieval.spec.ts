@@ -365,3 +365,37 @@ test("retrieval: the run buttons keep focus, and a language switch keeps the rep
   await expect(first.locator("[data-evidence-first-answer]")).toHaveAttribute("lang", "tr");
   void errors;
 });
+
+test("retrieval: math, coding and scored practice tabs work alongside the final experiment without overflow", async ({ page, errors }) => {
+  await open(page, "retrieval.html#matematik");
+  await expect(page.locator("#rrm-toc li")).toHaveCount(5);
+  await expect(page.locator("#panel-math .katex").first()).toBeVisible();
+  await expect(page.locator(".katex-error")).toHaveCount(0);
+
+  await open(page, "retrieval.html#kodlama");
+  await expect(page.locator("#rrc-toc li")).toHaveCount(4);
+  await expect(page.locator("#rrc-main .code")).toHaveCount(4);
+  await expect(page.locator("#rrc-main .run-download")).toContainText("RAG_Pipeline_Demo.py");
+
+  await open(page, "retrieval.html#alistirma");
+  await expect(page.locator("#px-toc li")).toHaveCount(5);
+  await expect(page.locator("#px-summary")).toContainText("0 / 10");
+  const bm25Q = page.locator("#exercise-rag-bm25-sat");
+  await bm25Q.locator("input").fill("1,5");
+  await bm25Q.getByRole("button", { name: "Kontrol et" }).click();
+  await expect(bm25Q).toContainText("Doğru");
+  await expect(page.locator("#px-summary")).toContainText("1 / 10");
+  await expect(page.locator("#rr-course-finish")).toBeVisible();
+
+  await page.setViewportSize({ width: 375, height: 800 });
+  for (const hash of ["#teori", "#matematik", "#kodlama", "#alistirma"]) {
+    await open(page, `retrieval.html${hash}`);
+    expect(await overflows(page)).toBe(false);
+  }
+  await page.locator('#lang-switch [data-lang="en"]').click();
+  for (const hash of ["#teori", "#matematik", "#kodlama", "#alistirma"]) {
+    await open(page, `retrieval.html${hash}`);
+    expect(await overflows(page)).toBe(false);
+  }
+  void errors;
+});

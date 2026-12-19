@@ -313,6 +313,12 @@ function build(): void {
       h("button", {
         type: "button",
         class: "btn small",
+        "data-go": "code",
+        text: T({ tr: "PyTorch & Sentence-BERT Kodlama →", en: "PyTorch & Sentence-BERT Coding →" }),
+      }),
+      h("button", {
+        type: "button",
+        class: "btn small",
         "data-go": "practice",
         text: T({ tr: "Alıştırmalarla kendini sına →", en: "Test yourself in Practice →" }),
       }),

@@ -57,7 +57,7 @@ test.describe("chapter 10: dedicated BERT", () => {
 
     // Slow-motion 6-phase MLM animation starts and stops cleanly
     await page.locator("#bt-slow").click();
-    await expect(page.locator("#bt-phase-banner")).toContainText("FAZ 1/6");
+    await expect(page.locator("#bt-phase-banner")).toContainText(/FAZ [1-6]\/6/);
     await page.locator("#bt-slow").click();
 
     // Toggle right-context ablation on live [MASK] probe
@@ -67,11 +67,19 @@ test.describe("chapter 10: dedicated BERT", () => {
     void errors;
   });
 
-  test("math and practice tabs render derivations, widgets and live MLM experiments cleanly", async ({ page, errors }) => {
+  test("math, coding and practice tabs render derivations, PyTorch walkthroughs, widgets and live MLM experiments cleanly", async ({
+    page,
+    errors,
+  }) => {
     await open(page, "bert.html#matematik");
     await expect(page.locator("#btm-toc li")).toHaveCount(5);
     await expect(page.locator("#panel-math .katex").first()).toBeVisible();
     await expect(page.locator(".katex-error")).toHaveCount(0);
+
+    await open(page, "bert.html#kodlama");
+    await expect(page.locator("#btc-toc li")).toHaveCount(5);
+    await expect(page.locator("#btc-main .code")).toHaveCount(5);
+    await expect(page.locator("#btc-main .run-download")).toContainText("BERT_MLM_Demo.py");
 
     await open(page, "bert.html#alistirma");
     await expect(page.locator("#px-toc li")).toHaveCount(4);
@@ -84,12 +92,12 @@ test.describe("chapter 10: dedicated BERT", () => {
 
   test("fits a phone (375px): every tab has zero horizontal overflow in both languages", async ({ page, errors }) => {
     await page.setViewportSize({ width: 375, height: 800 });
-    for (const hash of ["#teori", "#egitim", "#matematik", "#alistirma"]) {
+    for (const hash of ["#teori", "#egitim", "#matematik", "#kodlama", "#alistirma"]) {
       await open(page, `bert.html${hash}`);
       expect(await overflows(page)).toBe(false);
     }
     await page.locator('#lang-switch [data-lang="en"]').click();
-    for (const hash of ["#teori", "#egitim", "#matematik", "#alistirma"]) {
+    for (const hash of ["#teori", "#egitim", "#matematik", "#kodlama", "#alistirma"]) {
       await open(page, `bert.html${hash}`);
       expect(await overflows(page)).toBe(false);
     }

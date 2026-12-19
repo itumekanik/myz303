@@ -35,6 +35,6 @@
   "page": {
     "title": { "tr": "Kaynak bulma ve kanıta dayalı cevap", "en": "Retrieval and evidence-based answers" },
     "brand": { "tr": "Kaynağa dayalı cevap", "en": "Evidence-based answers" },
-    "tabs": ["theory", "play", "practice"]
+    "tabs": ["theory", "play", "math", "code", "practice"]
   }
 }

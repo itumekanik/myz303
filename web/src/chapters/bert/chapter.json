@@ -42,6 +42,6 @@
   "page": {
     "title": { "tr": "BERT: Mimari ve Canlı MLM Eğitimi", "en": "BERT: Architecture and Live MLM Training" },
     "brand": { "tr": "BERT", "en": "BERT" },
-    "tabs": ["theory", "train", "math", "practice"]
+    "tabs": ["theory", "train", "math", "code", "practice"]
   }
 }

@@ -9,7 +9,7 @@ import type { Text } from "../../shared/chapters.ts";
 import { architectureSurgeryDemo } from "./architecture-surgery.ts";
 import { gptInferenceVisualizer } from "./inference-visualizer.ts";
 import { T } from "./page.ts";
-import { kvCacheDemo, lifecycleDemo, parallelTargetsDemo, prelnDemo, trainingLoopDemo } from "./theory-demos.ts";
+import { kvCacheDemo, lifecycleDemo, modernGptDemo, parallelTargetsDemo, prelnDemo, trainingLoopDemo } from "./theory-demos.ts";
 
 const R = String.raw;
 const { html, formula, sectionCard, nextChapterCard } = KIT as {
@@ -37,8 +37,8 @@ const INTRO = {
       en: R`This chapter gives two visual answers: <b>(1)</b> which parts of the 2017 blueprint were removed or rewired to create GPT, and <b>(2)</b> how weights, activations, causal attention heads and gradients evolve <b>across the entire network at once</b> during next-token training.`,
     },
     {
-      tr: R`<b>7 sekmenin haritası:</b> <i>Teori</i>'de 2017 mimarisinden GPT'ye dönüşümü, 6 fazlı eğitimi, 2B gömme uzayı çıkarımını ve KV-Cache'i izleyin; <i>Eğitim</i>'de canlı Float64 mini-GPT'yi (ve 1,07M arşiv/SFT deneylerini) çalıştırın; <i>Üretim</i>'de 1,07M GPT ile sıcaklık/top-p ve halüsinasyonu test edin; <i>Sohbet</i>'te Temel GPT ile SFT kopyasını karşılaştırın; <i>Katmanlar</i>'da 16 dikkat kafasını ve logit lens'i inceleyin; <i>Matematik</i> ve <i>Alıştırma</i> ile pekiştirin.`,
-      en: R`<b>Map of the 7 tabs:</b> in <i>Theory</i> follow the 2017 → GPT morph, 6-phase training, 2D embedding-space inference and KV-Cache; in <i>Training</i> train a live Float64 mini-GPT (plus 1.07M archive & SFT studies); in <i>Generate</i> test temperature/top-p and hallucination on the 1.07M GPT; in <i>Chat</i> compare Base GPT against its SFT copy; in <i>Layers</i> inspect all 16 heads and the logit lens; deepen with <i>Math</i> and <i>Practice</i>.`,
+      tr: R`<b>8 sekmenin haritası:</b> <i>Teori</i>'de 2017 mimarisinden GPT'ye dönüşümü, 6 fazlı eğitimi, 2B gömme uzayı çıkarımını, KV-Cache'i ve modern LLM evrimini izleyin; <i>Eğitim</i>'de canlı Float64 mini-GPT'yi (ve 1,07M arşiv/SFT deneylerini) çalıştırın; <i>Üretim</i>'de 1,07M GPT ile sıcaklık/top-p ve halüsinasyonu test edin; <i>Sohbet</i>'te Temel GPT ile SFT kopyasını karşılaştırın; <i>Katmanlar</i>'da 16 dikkat kafasını ve logit lens'i inceleyin; <i>Matematik</i>, <i>Kodlama</i> ve <i>Alıştırma</i> ile pekiştirin.`,
+      en: R`<b>Map of the 8 tabs:</b> in <i>Theory</i> follow the 2017 → GPT morph, 6-phase training, 2D embedding-space inference, KV-Cache and modern LLM evolution; in <i>Training</i> train a live Float64 mini-GPT (plus 1.07M archive & SFT studies); in <i>Generate</i> test temperature/top-p and hallucination on the 1.07M GPT; in <i>Chat</i> compare Base GPT against its SFT copy; in <i>Layers</i> inspect all 16 heads and the logit lens; deepen with <i>Math</i>, <i>Coding</i> and <i>Practice</i>.`,
     },
   ],
   compare: {
@@ -204,6 +204,26 @@ const S: Record<string, Section> = {
       en: R`<strong>Try it now:</strong> toggle KV-Cache on/off and increase \(T\) to 10 to see the exact fraction of recomputation eliminated.`,
     },
   },
+  modern: {
+    h: {
+      tr: "Ölçekleme yasaları, bağlam içi öğrenme ve modern GPT (RoPE · RMSNorm · SwiGLU · GQA)",
+      en: "Scaling laws, in-context learning & modern GPT (RoPE · RMSNorm · SwiGLU · GQA)",
+    },
+    p: [
+      {
+        tr: R`Büyük dil modellerinin patlaması yalnızca daha büyük ağlar kurmaktan değil, <b>ölçekleme yasalarını</b> keşfetmekten geldi. Kaplan ve ark. (2020) kaybın parametre sayısı \(N\), veri boyutu \(D\) ve hesap bütçesi \(C \approx 6ND\) ile düzgün bir güç yasasına uyduğunu gösterdi. Ardından <b>Chinchilla</b> çalışması (Hoffmann ve ark., 2022) önemli bir düzeltme getirdi: sabit bir eğitim bütçesinde en düşük kayıp için parametre ve token sayısı birlikte büyümeli — pratik hesap-optimal kural \(D \approx 20N\) (ör. 70B model için 1,4 trilyon token). Bugünkü Llama/Gemma tarzı modeller ise çıkarımı ucuz tutmak için küçük ağları bunun çok üzerinde token'la eğitir.`,
+        en: R`The modern LLM surge was guided by <b>scaling laws</b>. Kaplan et al. (2020) showed loss follows smooth power laws in parameter count \(N\), dataset tokens \(D\) and compute \(C \approx 6ND\). <b>Chinchilla</b> (Hoffmann et al., 2022) refined the optimal balance: for a fixed training budget, parameters and tokens should scale together at roughly \(D \approx 20N\) (e.g. 70B parameters on 1.4T tokens). Today's serving models (Llama/Gemma) intentionally train smaller networks on far more tokens to keep inference fast and cheap.`,
+      },
+      {
+        tr: R`Yeterli ölçekte şaşırtıcı bir yetenek kendiliğinden doğar: <b>Bağlam İçi Öğrenme (In-Context Learning)</b>. İsteme 2–3 örnek koyduğunuzda (<i>few-shot</i>) modelin tek bir ağırlığı bile güncellenmez; ancak <a href="#" data-go="layers">Katmanlar</a> sekmesinde incelediğimiz <b>tümevarım kafaları</b> örnek desenini bağlamdan okuyup sonraki token dağılımını anında o göreve uyarlar. Günümüz GPT'leri de çekirdek Pre-LN bloğunu korurken dört nokta iyileştirmeyle hızlanır: mutlak konum yerine <b>RoPE</b>, LayerNorm yerine <b>RMSNorm</b>, GELU yerine <b>SwiGLU</b> ve KV-Cache belleğini 4–8× küçülten <b>GQA</b> (gruplanmış sorgu dikkati).`,
+        en: R`At scale, an unexpected ability emerges: <b>In-Context Learning</b>. Placing 2–3 examples inside the prompt (<i>few-shot</i>) updates zero weights, yet the <b>induction heads</b> seen in the <a href="#" data-go="layers">Layers</a> tab read the prompt's pattern and steer next-token probabilities on the fly. Meanwhile, modern GPTs keep the exact Pre-LN causal skeleton while upgrading four details: <b>RoPE</b> for relative position, <b>RMSNorm</b> for faster normalization, <b>SwiGLU</b> for gated FFNs, and <b>GQA</b> (Grouped-Query Attention) to slash KV-Cache VRAM by 4–8×.`,
+      },
+    ],
+    model: {
+      tr: R`<strong>Şimdi deneyin:</strong> Sağda üç görünüm arasında geçiş yapın — GQA kafa paylaşım oranını artırıp KV-Cache VRAM düşüşünü ölçün, Chinchilla rejimlerini karşılaştırın ve Zero-shot vs Few-shot farkını görün.`,
+      en: R`<strong>Try it now:</strong> switch across the three tabs on the right — adjust the GQA sharing ratio to see KV-Cache VRAM drop, compare Chinchilla regimes, and contrast zero-shot vs few-shot prompting.`,
+    },
+  },
 };
 
 const ORDER: [string, Section, Record<number, string>, () => HTMLElement][] = [
@@ -243,6 +263,14 @@ const ORDER: [string, Section, Record<number, string>, () => HTMLElement][] = [
   ],
   ["gp-kvcache", S.kvcache, {}, kvCacheDemo],
   ["gp-lifecycle", S.lifecycle, {}, lifecycleDemo],
+  [
+    "gp-modern",
+    S.modern,
+    {
+      0: R`C \approx 6 N D \text{ FLOP}, \qquad D_{\text{Chinchilla}} \approx 20 N`,
+    },
+    modernGptDemo,
+  ],
 ];
 
 const MATH_LINKS: Record<string, string> = {
@@ -253,6 +281,7 @@ const MATH_LINKS: Record<string, string> = {
   "gp-lifecycle": "gm2-opt",
   "gp-inference": "gm2-loss",
   "gp-kvcache": "gm2-scale",
+  "gp-modern": "gm2-scaling",
 };
 
 const RECAP = {
@@ -338,6 +367,12 @@ function build(): void {
         class: "btn small",
         "data-go": "layers",
         text: T({ tr: "Katmanlar & Logit Lens →", en: "Layers & Logit Lens →" }),
+      }),
+      h("button", {
+        type: "button",
+        class: "btn small",
+        "data-go": "code",
+        text: T({ tr: "PyTorch & Hugging Face Kodlama →", en: "PyTorch & Hugging Face Coding →" }),
       }),
       h("button", {
         type: "button",
