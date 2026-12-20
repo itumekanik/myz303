@@ -10,6 +10,22 @@ The site shows the newest version here at the bottom of the start page and of th
 page title, top left). To release one, add a section below with the version and the date, set the
 same version in `web/package.json`, and push to `main`. The build fails if the two differ.
 
+## [1.14.0] - 2026-12-20
+
+### Added
+
+- **Complete Chapter 9–11 curriculum:** added dedicated PyTorch & Hugging Face **Coding** tabs to Chapter 9 (GPT) and Chapter 10 (BERT), plus full **Math** (BM25, RRF, Recall@k/MRR/NDCG@k, Bi-Encoder vs. Cross-Encoder, context budget & abstention gates), **Coding** (zero-dependency end-to-end `RAG_Pipeline_Demo.py`), and 10-question scored **Practice** tabs to Chapter 11 (RAG).
+- **Modern LLM concepts:** interactive Chinchilla IsoFLOP scaling curves (`D ≈ 20N`), In-Context Learning (zero-shot vs. few-shot), and RoPE / RMSNorm / SwiGLU / GQA KV-Cache VRAM reduction explorer in Chapter 9.
+- **High-impact animations & simulations (Chapters 3–11 & Poetry GPT):** MaxPool2 → 28×28 Receptive Field back-tracer and 3-channel RGB convolution mini-demo (Ch. 3); sliding-window NMS candidate queue and live CIoU readout (Ch. 4); backward gradient pulse, LSTM forget-gate valve and exact `f / fᵧ` bilinear hysteresis loop (Ch. 5); negative-sampling pull–push collapse simulator and 2D cosine vs. Euclidean comparison (Ch. 6); 5-word self-attention playback and multi-head projection flow diagram (Ch. 7); TR→EN SOV↔SVO cross-attention arcs and sinusoidal PE relative-offset heatmap (Ch. 8); SFT gradient mask chips and KV-Cache step grid (Ch. 9); QA start/end span arcs and Bi-Encoder cosine matrix (Ch. 10); interactive chunking overlap visualizer and 4-stage RAG fault-injection diagram (Ch. 11); live context-window highlighting, pruned candidate feedback and experiment presets in Poetry GPT.
+
+### Changed
+
+- **Two-pass 360° pedagogical & UX audit across all 11 chapters:** standardized Turkish terminology (`kafa`, `algı alanı`, `\ln`, locale-aware `%` formatting), removed cross-chapter duplication between Chapters 8–11, improved mobile ergonomics & horizontal-scroll cues, and unified offline `file://` navigation and run-box instructions.
+
+### Fixed
+
+- Deep links inside collapsed `<details data-expand-on-jump>` blocks now expand immediately before scrolling; language and theme switches preserve user edits, cursors and accordions; fixed dark/light WCAG AA contrast, SVG arc scoping, timer/listener cleanups, `generate_cached` greedy branch, PyTorch 2.x nested-tensor warning, and RAG amount/percent regex matching.
+
 ## [1.13.0] - 2026-12-18
 
 ### Added
