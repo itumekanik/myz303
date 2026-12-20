@@ -45,7 +45,7 @@ function save(name, text) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function runBox({ file, text, packages, colabStep, colab, install, extra, args = "", writefile = false }) {
+export function runBox({ file, text, packages = "", colabStep, colab, install, extra, args = "", writefile = false, inRepo = true }) {
   const command = args ? `${file} ${args}` : file;
   const download = h("button", { type: "button", class: "btn small primary run-download", text: `⬇ ${L({ tr: `${file} dosyasını indir`, en: `Download ${file}` })}` });
   download.addEventListener("click", () => save(file, text));
@@ -53,15 +53,17 @@ export function runBox({ file, text, packages, colabStep, colab, install, extra,
 
   // The body has its own box: a browser may wrap the content of <details> in a box of its own
   const way = (title, ...body) => h("details", { class: "run-way" }, h("summary", { text: L(title) }), h("div", { class: "run-way-body" }, ...body));
-  const run = (prefix) => [
-    `$ ${prefix.venv}`,
-    `$ ${prefix.python} -m pip install ${packages}`,
-    `$ ${prefix.python} ${command}`,
-  ];
+  const run = (prefix) => packages
+    ? [
+        `$ ${prefix.venv}`,
+        `$ ${prefix.python} -m pip install ${packages}`,
+        `$ ${prefix.python} ${command}`,
+      ]
+    : [`$ ${prefix.python.replace(/\.venv.*/, prefix.plain)} ${command}`];
   const colabSteps = writefile
     ? [
         { tr: `İlk hücrenin en üstüne \`%%writefile ${file}\` yazın, alt satırına **Tümünü kopyala** ile kopyaladığınız dosyayı yapıştırın ve hücreyi **Shift + Enter** ile çalıştırın: dosya Colab'ın diskine kaydedilir.`, en: `At the top of the first cell write \`%%writefile ${file}\`, paste the file copied with **Copy all** below it and run the cell with **Shift + Enter**: the file is saved to Colab's disk.` },
-        { tr: "Yeni bir hücrede şu iki satırı çalıştırın (baştaki `!`, satırı Python yerine kabuğa gönderir):", en: "In a new cell run these two lines (the leading `!` sends the line to the shell instead of Python):" },
+        { tr: packages ? "Yeni bir hücrede şu iki satırı çalıştırın (baştaki `!`, satırı Python yerine kabuğa gönderir):" : "Yeni bir hücrede şu satırı çalıştırın (baştaki `!`, satırı Python yerine kabuğa gönderir):", en: packages ? "In a new cell run these two lines (the leading `!` sends the line to the shell instead of Python):" : "In a new cell run this line (the leading `!` sends the line to the shell instead of Python):" },
       ]
     : [
         { tr: "**Tümünü kopyala** ile dosyayı kopyalayıp ilk hücreye yapıştırın.", en: "Copy the file with **Copy all** and paste it into the first cell." },
@@ -70,10 +72,15 @@ export function runBox({ file, text, packages, colabStep, colab, install, extra,
 
   return h("section", { class: "run-box", "aria-label": L({ tr: `${file} dosyasını çalıştırmak`, en: `Running ${file}` }) },
     h("h3", { text: L({ tr: "Bu dosyayı nasıl çalıştırırım?", en: "How do I run this file?" }) }),
-    h("p", {}, rich({
-      tr: `Proje klasörünüz varsa \`${file}\` kök klasörde hazır. Yoksa dosyayı buradan indirin ya da kopyalayın:`,
-      en: `If you have the project folder, \`${file}\` is ready at its root. If not, download or copy the file here:`,
-    })),
+    h("p", {}, rich(inRepo
+      ? {
+          tr: `Proje klasörünüz varsa \`${file}\` kök klasörde hazır. Yoksa dosyayı buradan indirin ya da kopyalayın:`,
+          en: `If you have the project folder, \`${file}\` is ready at its root. If not, download or copy the file here:`,
+        }
+      : {
+          tr: `Tek dosyada çalışan bu demoyu buradan indirin ya da kopyalayın (\`${file}\`):`,
+          en: `Download or copy this self-contained demo file (\`${file}\`) right here:`,
+        })),
     h("div", { class: "run-actions" }, download, copy),
     way({ tr: "Hiçbir şey kurmadan: Google Colab", en: "With nothing to install: Google Colab" },
       steps([
@@ -81,7 +88,7 @@ export function runBox({ file, text, packages, colabStep, colab, install, extra,
         ...(colabStep ? [colabStep] : []),
         ...colabSteps,
       ]),
-      writefile ? terminal(L({ tr: "Colab hücresi", en: "Colab cell" }), [`$ !pip install ${packages}`, `$ !python ${command}`], "") : null,
+      writefile ? terminal(L({ tr: "Colab hücresi", en: "Colab cell" }), packages ? [`$ !pip install ${packages}`, `$ !python ${command}`] : [`$ !python ${command}`], "") : null,
       note(colab),
       note({
         tr: "Colab, Google'ın ücretsiz bir hizmetidir: kod Google'ın bilgisayarlarında çalışır ve not defteri Google Drive'ınızda saklanır.",
@@ -91,15 +98,19 @@ export function runBox({ file, text, packages, colabStep, colab, install, extra,
       steps([
         { tr: "Python yoksa {python} adresinden kurun (3.10 ya da daha yenisi). Kurulumun ilk ekranında **Add python.exe to PATH** kutusunu işaretleyin.", en: "If you have no Python, install it from {python} (3.10 or newer). On the installer's first screen, tick **Add python.exe to PATH**." },
         { tr: `\`${file}\` dosyasını bir klasöre koyun. Dosya Gezgini'nde klasöre sağ tıklayıp **Terminalde aç**'ı seçin.`, en: `Put \`${file}\` in a folder. In File Explorer, right-click the folder and choose **Open in Terminal**.` },
-        { tr: "Şu üç komutu yazın. İlk ikisi yalnızca bir kez gerekir: sanal ortamı (`.venv`) kurar ve kütüphaneleri içine yükler.", en: "Type these three commands. The first two are needed only once: they create the virtual environment (`.venv`) and install the libraries into it." },
+        packages
+          ? { tr: "Şu üç komutu yazın. İlk ikisi yalnızca bir kez gerekir: sanal ortamı (`.venv`) kurar ve kütüphaneleri içine yükler.", en: "Type these three commands. The first two are needed only once: they create the virtual environment (`.venv`) and install the libraries into it." }
+          : { tr: "Ek paket gerekmez; şu komutu yazıp doğrudan çalıştırın:", en: "No extra packages are needed; run this command directly:" },
       ]),
-      terminal(L({ tr: "PowerShell · dosyanın klasöründe", en: "PowerShell · in the file's folder" }), run({ venv: "py -m venv .venv", python: ".venv\\Scripts\\python.exe" })),
+      terminal(L({ tr: "PowerShell · dosyanın klasöründe", en: "PowerShell · in the file's folder" }), run({ venv: "py -m venv .venv", python: ".venv\\Scripts\\python.exe", plain: "py" })),
       note(install)),
     way({ tr: "Kendi bilgisayarımda: macOS ya da Linux", en: "On my computer: macOS or Linux" },
       steps([
         { tr: "Terminalde `python3 --version` yazın. Python yoksa ya da 3.10'dan eskiyse macOS'ta {python} adresinden, Linux'ta paket yöneticisiyle kurun (Ubuntu'da `sudo apt install python3-venv`).", en: "Type `python3 --version` in a terminal. If there is no Python or it is older than 3.10, install it from {python} on macOS, or with the package manager on Linux (`sudo apt install python3-venv` on Ubuntu)." },
-        { tr: `Terminalde \`${file}\` dosyasının bulunduğu klasöre geçin (\`cd\`) ve şu üç komutu yazın. İlk ikisi yalnızca bir kez gerekir.`, en: `In the terminal, change to the folder with \`${file}\` (\`cd\`) and type these three commands. The first two are needed only once.` },
+        packages
+          ? { tr: `Terminalde \`${file}\` dosyasının bulunduğu klasöre geçin (\`cd\`) ve şu üç komutu yazın. İlk ikisi yalnızca bir kez gerekir.`, en: `In the terminal, change to the folder with \`${file}\` (\`cd\`) and type these three commands. The first two are needed only once.` }
+          : { tr: `Terminalde \`${file}\` dosyasının bulunduğu klasöre geçin (\`cd\`) ve şu komutu çalıştırın:`, en: `In the terminal, change to the folder with \`${file}\` (\`cd\`) and run this command:` },
       ]),
-      terminal(L({ tr: "Terminal · dosyanın klasöründe", en: "Terminal · in the file's folder" }), run({ venv: "python3 -m venv .venv", python: ".venv/bin/python" }), "$")),
+      terminal(L({ tr: "Terminal · dosyanın klasöründe", en: "Terminal · in the file's folder" }), run({ venv: "python3 -m venv .venv", python: ".venv/bin/python", plain: "python3" }), "$")),
     note(extra));
 }

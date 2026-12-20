@@ -664,7 +664,7 @@ const HEAD_SPECS: Record<HeadKey, { input: Text; head: Text; output: Text; why: 
       tr: "İki vektör (w_start, w_end) → pasajda başlangıç ve bitiş puanı",
       en: "Two vectors (w_start, w_end) → start & end span scores in passage",
     },
-    output: { tr: "Çıkarılan kesit: “18 mm” (başlangıç=9, bitiş=10)", en: "Extracted span: “18 mm” (start=9, end=10)" },
+    output: { tr: "Çıkarılan kesit: “18 mm” (başlangıç=10, bitiş=11)", en: "Extracted span: “18 mm” (start=10, end=11)" },
     why: {
       tr: "BERT cevabı sıfırdan uydurmak yerine doğrudan verilen kaynak pasajın içindeki tam başlangıç ve bitiş token'larını işaretler!",
       en: "Instead of generating freely, extractive QA points directly to the exact start and end tokens inside the source!",
@@ -724,8 +724,10 @@ export function finetuneHeadsDemo(): HTMLElement {
           }),
         );
         root.append(svgText(x + step / 2, 60, tok, "tick", "middle"));
-        if (i === sIdx) root.append(svgText(x + step / 2, 34, "P_start 0.91", "tick", "middle"));
-        if (i === eIdx) root.append(svgText(x + step / 2, 86, "P_end 0.94", "tick", "middle"));
+        if (i === sIdx)
+          root.append(svgText(x + step / 2, 34, T({ tr: `P_baş ${nf(0.91, 2)}`, en: `P_start ${nf(0.91, 2)}` }), "tick", "middle"));
+        if (i === eIdx)
+          root.append(svgText(x + step / 2, 86, T({ tr: `P_bit ${nf(0.94, 2)}`, en: `P_end ${nf(0.94, 2)}` }), "tick", "middle"));
       });
       const sx = 10 + sIdx * step + step / 2;
       const ex = 10 + eIdx * step + step / 2;

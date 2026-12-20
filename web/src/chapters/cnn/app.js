@@ -1084,6 +1084,7 @@ export function openZoom(canvas, opener = document.activeElement, pixel = 0, onI
   $("#zoom-announcement").textContent = "";
   hideTip();
   zoom.dialog.showModal();
+  startZoomPoll();
   selectZoomPixel(pixel);
   zoom.canvas.focus({ preventScroll: true });
   $("#zoom-announcement").textContent = $("#zoom-readout").textContent;
@@ -1155,7 +1156,28 @@ for (const field of [zoomRow, zoomColumn]) {
   field.addEventListener("input", () => zoomCoordinates(false));
   field.addEventListener("blur", () => zoomCoordinates(true));
 }
+let zoomPollTimer = 0;
+function startZoomPoll() {
+  clearInterval(zoomPollTimer);
+  zoomPollTimer = setInterval(() => {
+    if (!zoom.dialog.open) {
+      clearInterval(zoomPollTimer);
+      zoomPollTimer = 0;
+      return;
+    }
+    if (zoom.source?._paint && zoom.source._paint[0] !== zoom.canvas._paint?.[0]) {
+      paint(zoom.canvas, ...zoom.source._paint);
+      const [, w, hgt] = zoom.canvas._paint;
+      zoomRow.max = String(hgt);
+      zoomColumn.max = String(w);
+      selectZoomPixel(zoom.index);
+    }
+  }, 500);
+}
+
 zoom.dialog.addEventListener("close", () => {
+  clearInterval(zoomPollTimer);
+  zoomPollTimer = 0;
   if (zoom.source?.isConnected) zoom.onInspect?.(zoom.index);
   if (zoom.opener?.getClientRects().length) zoom.opener.focus({ preventScroll: true });
   zoom.opener = null;
@@ -1163,16 +1185,6 @@ zoom.dialog.addEventListener("close", () => {
 });
 $("#zoom-close").addEventListener("click", () => zoom.dialog.close());
 zoom.dialog.addEventListener("click", (event) => { if (event.target === zoom.dialog) zoom.dialog.close(); });   // backdrop
-// Live views (filters while training, inference after a new epoch) keep the zoomed copy current
-setInterval(() => {
-  if (zoom.dialog.open && zoom.source?._paint && zoom.source._paint[0] !== zoom.canvas._paint?.[0]) {
-    paint(zoom.canvas, ...zoom.source._paint);
-    const [, w, hgt] = zoom.canvas._paint;
-    zoomRow.max = String(hgt);
-    zoomColumn.max = String(w);
-    selectZoomPixel(zoom.index);
-  }
-}, 500);
 
 document.addEventListener("theme-change", () => {
   if (infer.result) renderLayers(infer.result);

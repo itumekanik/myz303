@@ -602,6 +602,7 @@ export function playConv() {
   $("#t-conv-products").open = false;
   const total = conv.data.oh * conv.data.ow;
   conv.reveal = 0;
+  paintConvOut();
   $("#t-conv-play").textContent = t("th.stop");
   let lastTs = performance.now();
   let acc = 0;
@@ -696,6 +697,17 @@ export function fillBnText() {
   for (const el of document.querySelectorAll("#t-bn [data-bn]")) {
     el.innerHTML = termify(L(BN_TEXT[el.dataset.bn]));   // static, author-written markup
   }
+  updateBnSummaryCount();
+}
+
+function updateBnSummaryCount() {
+  const sum = $("#t-bn-maps-details > summary");
+  if (!sum) return;
+  const n = T.batch.length || 48;
+  sum.textContent = L({
+    tr: `Batch'teki ${n} öznitelik haritasını aç ve piksel seç`,
+    en: `Open the ${n} batch feature maps to pick a pixel`,
+  });
 }
 
 export function setupBN() {
@@ -935,6 +947,7 @@ export function updateBN(announce = false) {
   histogram($("#t-bn-h3"), ys, lo, hi, yMean, { mark: y, zero: true });
 
   const where = L({ tr: `görüntü ${pick.img + 1}, satır ${pick.r + 1}, sütun ${pick.c + 1}`, en: `image ${pick.img + 1}, row ${pick.r + 1}, column ${pick.c + 1}` });
+  updateBnSummaryCount();
   const form = $("#t-bn-coordinates");
   $("#t-bn-image").max = String(n);
   if (announce || !form.contains(document.activeElement)) {
@@ -2331,6 +2344,27 @@ export function refreshAll() {
   }
 }
 
+/** Redraws theory demos on language or theme switch without resetting user edits or cursors. */
+function redrawForLocaleOrTheme() {
+  if (!T.image) return;
+  renderToolbar();
+  renderSchematic();
+  updateConv();
+  updateActivation();
+  updatePool();
+  $("#t-sm-sub").textContent = sm.base ? t("th.sm.subreal") : t("th.sm.subdemo");
+  updateSoftmax();
+  updateDropout(false);
+  if (T.params && T.batch.length) {
+    if (bnState.filter !== T.filter || bnState.version !== T.version || !bnState.z) {
+      computeBnBatch();
+      resetBnParams();
+      bnState.version = T.version;
+    }
+    updateBN();
+  }
+}
+
 export function setupToolbar() {
   $("#t-next-image").addEventListener("click", () => {
     if (!T.batch.length) return;
@@ -2360,84 +2394,58 @@ export function setupToolbar() {
 // =====================================================================
 const rfState = { r: 1, c: 1, stage: 4, timer: 0 };
 
-function renderRfTracer() {
-  const host = $("#t-rf-tracer");
-  if (!host) return;
-  const { r, c } = rfState;
-  const layers = [
+function stopRfAnim() {
+  if (rfState.timer) {
+    clearInterval(rfState.timer);
+    rfState.timer = 0;
+  }
+  const btn = $("#t-rf-play");
+  if (btn) btn.textContent = L({ tr: "▶ Geri izle", en: "▶ Trace back" });
+}
+
+function rfLayersOf(r, c) {
+  return [
     { name: "MaxPool2", grid: 4, y0: r, x0: c, size: 1, color: "var(--series-3)" },
     { name: "Conv2 (5×5)", grid: 8, y0: 2 * r, x0: 2 * c, size: 2, color: "var(--series-2)" },
     { name: "MaxPool1", grid: 12, y0: 2 * r, x0: 2 * c, size: 6, color: "var(--series-1)" },
     { name: "Conv1 (5×5)", grid: 24, y0: 4 * r, x0: 4 * c, size: 12, color: "var(--accent)" },
     { name: L({ tr: "Giriş 28×28", en: "Input 28×28" }), grid: 28, y0: 4 * r, x0: 4 * c, size: 16, color: "var(--critical)" },
   ];
-  const stopRf = () => {
-    if (rfState.timer) {
-      clearInterval(rfState.timer);
-      rfState.timer = 0;
-    }
-  };
-  const playBtn = h("button", {
-    type: "button",
-    class: "btn small primary",
-    text: rfState.timer ? L({ tr: "❚❚ Durdur", en: "❚❚ Pause" }) : L({ tr: "▶ Geri izle", en: "▶ Trace back" }),
-  });
-  playBtn.addEventListener("click", () => {
-    if (rfState.timer) {
-      stopRf();
-      renderRfTracer();
-      return;
-    }
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
-      rfState.stage = 4;
-      renderRfTracer();
-      return;
-    }
-    rfState.stage = 0;
-    renderRfTracer();
-    rfState.timer = setInterval(() => {
-      if (!host.isConnected || host.closest("[hidden]")) {
-        stopRf();
-        return;
-      }
-      if (rfState.stage >= 4) {
-        stopRf();
-        renderRfTracer();
-        return;
-      }
-      rfState.stage++;
-      renderRfTracer();
-    }, 650);
-  });
+}
 
-  // 4×4 cell picker for MaxPool2
-  const picker = h("div", { class: "rf-picker", role: "group", "aria-label": L({ tr: "MaxPool2 (4×4) hücre seçici", en: "MaxPool2 (4×4) cell picker" }) });
-  for (let rr = 0; rr < 4; rr++) {
-    for (let cc = 0; cc < 4; cc++) {
-      const b = h("button", {
-        type: "button",
-        class: `rf-cell${rr === r && cc === c ? " active" : ""}`,
-        "aria-pressed": String(rr === r && cc === c),
-        text: `${rr + 1},${cc + 1}`,
-      });
-      b.addEventListener("click", () => {
-        stopRf();
-        rfState.r = rr;
-        rfState.c = cc;
-        rfState.stage = 4;
-        renderRfTracer();
-      });
-      picker.append(b);
-    }
+function updateRfTracer() {
+  const host = $("#t-rf-tracer");
+  if (!host) return;
+  const wrap = host.querySelector(".rf-svg-wrap");
+  const note = host.querySelector(".rf-note");
+  const playBtn = $("#t-rf-play");
+  if (!wrap || !note || !playBtn) {
+    renderRfTracer();
+    return;
   }
+  const { r, c } = rfState;
+  const layers = rfLayersOf(r, c);
+  playBtn.textContent = rfState.timer ? L({ tr: "❚❚ Durdur", en: "❚❚ Pause" }) : L({ tr: "▶ Geri izle", en: "▶ Trace back" });
+  host.querySelectorAll(".rf-cell").forEach((btn) => {
+    const active = Number(btn.dataset.r) === r && Number(btn.dataset.c) === c;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
 
   // Compact SVG showing all 5 layer grids expanding backward
   const box = 76;
   const gap = 22;
   const W = layers.length * box + (layers.length - 1) * gap + 16;
   const H = 112;
-  const chart = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "rf-svg", role: "img", "aria-label": L({ tr: "Alıcı alan geri izleyici: MaxPool2 1×1'den giriş 16×16'ya", en: "Receptive field back-tracer: MaxPool2 1×1 back to input 16×16" }) });
+  const chart = svg("svg", {
+    viewBox: `0 0 ${W} ${H}`,
+    class: "rf-svg",
+    role: "img",
+    "aria-label": L({
+      tr: "Algı alanı geri izleyicisi: MaxPool2 1×1'den giriş 16×16'ya",
+      en: "Receptive field back-tracer: MaxPool2 1×1 back to input 16×16",
+    }),
+  });
   layers.forEach((lay, i) => {
     const ox = 8 + i * (box + gap);
     const oy = 16;
@@ -2462,21 +2470,82 @@ function renderRfTracer() {
       chart.append(svgText(ox + box + gap / 2, oy + box / 2 + 4, "←", "tick", "middle"));
     }
   });
+  wrap.replaceChildren(chart);
 
   const cur = layers[rfState.stage];
-  const note = h("p", {
-    class: "sub",
-    role: "status",
-    text: L({
-      tr: `MaxPool2 (${r + 1}, ${c + 1}) hücresi → ${cur.name} haritasında [${cur.y0 + 1}..${cur.y0 + cur.size}, ${cur.x0 + 1}..${cur.x0 + cur.size}] (${cur.size}×${cur.size}) bölgesini görür.`,
-      en: `MaxPool2 cell (${r + 1}, ${c + 1}) → sees region [${cur.y0 + 1}..${cur.y0 + cur.size}, ${cur.x0 + 1}..${cur.x0 + cur.size}] (${cur.size}×${cur.size}) in ${cur.name}.`,
-    }),
+  note.textContent = L({
+    tr: `MaxPool2 (${r + 1}, ${c + 1}) hücresi → ${cur.name} haritasında [${cur.y0 + 1}..${cur.y0 + cur.size}, ${cur.x0 + 1}..${cur.x0 + cur.size}] (${cur.size}×${cur.size}) bölgesini görür.`,
+    en: `MaxPool2 cell (${r + 1}, ${c + 1}) → sees region [${cur.y0 + 1}..${cur.y0 + cur.size}, ${cur.x0 + 1}..${cur.x0 + cur.size}] (${cur.size}×${cur.size}) in ${cur.name}.`,
   });
+}
+
+function renderRfTracer() {
+  const host = $("#t-rf-tracer");
+  if (!host) return;
+  const playBtn = h("button", {
+    id: "t-rf-play",
+    type: "button",
+    class: "btn small primary",
+    text: rfState.timer ? L({ tr: "❚❚ Durdur", en: "❚❚ Pause" }) : L({ tr: "▶ Geri izle", en: "▶ Trace back" }),
+  });
+  playBtn.addEventListener("click", () => {
+    if (rfState.timer) {
+      stopRfAnim();
+      updateRfTracer();
+      return;
+    }
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      rfState.stage = 4;
+      updateRfTracer();
+      return;
+    }
+    rfState.stage = 0;
+    rfState.timer = setInterval(() => {
+      if (!host.isConnected || host.closest("[hidden]")) {
+        stopRfAnim();
+        return;
+      }
+      if (rfState.stage >= 4) {
+        stopRfAnim();
+        updateRfTracer();
+        return;
+      }
+      rfState.stage++;
+      updateRfTracer();
+    }, 650);
+    updateRfTracer();
+  });
+
+  // 4×4 cell picker for MaxPool2
+  const picker = h("div", { class: "rf-picker", role: "group", "aria-label": L({ tr: "MaxPool2 (4×4) hücre seçici", en: "MaxPool2 (4×4) cell picker" }) });
+  for (let rr = 0; rr < 4; rr++) {
+    for (let cc = 0; cc < 4; cc++) {
+      const b = h("button", {
+        type: "button",
+        class: `rf-cell${rr === rfState.r && cc === rfState.c ? " active" : ""}`,
+        "aria-pressed": String(rr === rfState.r && cc === rfState.c),
+        "data-r": String(rr),
+        "data-c": String(cc),
+        text: `${rr + 1},${cc + 1}`,
+      });
+      b.addEventListener("click", () => {
+        stopRfAnim();
+        rfState.r = rr;
+        rfState.c = cc;
+        rfState.stage = 4;
+        updateRfTracer();
+      });
+      picker.append(b);
+    }
+  }
+
   host.replaceChildren(
-    h("div", { class: "rf-head" }, h("strong", { text: L({ tr: "Alıcı alan (Receptive Field) geri izleyicisi", en: "Receptive field back-tracer" }) }), playBtn),
-    h("div", { class: "rf-row" }, picker, h("div", { class: "rf-svg-wrap" }, chart)),
-    note,
+    h("div", { class: "rf-head" }, h("strong", { text: L({ tr: "Algı alanı (Receptive Field) geri izleyicisi", en: "Receptive field back-tracer" }) }), playBtn),
+    h("div", { class: "rf-row" }, picker, h("div", { class: "rf-svg-wrap" })),
+    h("p", { class: "sub rf-note", role: "status" }),
   );
+  updateRfTracer();
 }
 
 const RGB_PRESETS = {
@@ -2513,9 +2582,17 @@ const RGB_KERNEL = {
 };
 const rgbState = { preset: "redEdge" };
 
-function renderRgbDemo() {
+function updateRgbSlices() {
   const host = $("#t-rgb-demo");
   if (!host) return;
+  const slices = host.querySelector(".rgb-slices");
+  if (!slices) {
+    renderRgbDemo();
+    return;
+  }
+  host.querySelectorAll(".rgb-preset-btn").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.key === rgbState.preset));
+  });
   const p = RGB_PRESETS[rgbState.preset] || RGB_PRESETS.redEdge;
   const dot = (a, b) => a.reduce((acc, v, i) => acc + v * b[i], 0);
   const sR = dot(p.R, RGB_KERNEL.R);
@@ -2523,41 +2600,53 @@ function renderRgbDemo() {
   const sB = dot(p.B, RGB_KERNEL.B);
   const total = sR + sG + sB + RGB_KERNEL.bias;
 
+  const sliceCard = (ch, cls, vals, ker, sum, tintVar) =>
+    h("div", { class: "rgb-slice" },
+      h("span", { class: `rgb-tag ${cls}` }, ch, " · ", L({ tr: "giriş ⊙ filtre", en: "input ⊙ kernel" })),
+      h("div", { class: "rgb-pair" },
+        h("div", { class: "rgb-grid", "aria-label": `${ch} ${L({ tr: "giriş yaması", en: "input patch" })}` }, ...vals.map((v) => h("span", {
+          style: `background:color-mix(in srgb, ${tintVar} ${Math.round(v * 26)}%, var(--surface-2))`,
+          text: fmtNum(v, 1),
+        }))),
+        h("span", { class: "rgb-dot", "aria-hidden": "true", text: "⊙" }),
+        h("div", { class: "rgb-grid is-kernel", "aria-label": `${ch} ${L({ tr: "3×3 filtre ağırlıkları", en: "3×3 kernel weights" })}` }, ...ker.map((w) => h("span", {
+          text: fmtNum(w, 1),
+        }))),
+      ),
+      h("span", { class: "sub" }, "W", h("sub", { text: ch }), ` → ${fmtNum(sum, 2)}`),
+    );
+
+  slices.replaceChildren(
+    sliceCard("R", "rgb-ch-r", p.R, RGB_KERNEL.R, sR, "var(--critical)"),
+    h("span", { class: "op", text: "+" }),
+    sliceCard("G", "rgb-ch-g", p.G, RGB_KERNEL.G, sG, "var(--good)"),
+    h("span", { class: "op", text: "+" }),
+    sliceCard("B", "rgb-ch-b", p.B, RGB_KERNEL.B, sB, "var(--accent)"),
+    h("span", { class: "op", text: `+ b (${fmtNum(RGB_KERNEL.bias, 1)}) =` }),
+    h("div", { class: "rgb-out" }, h("strong", { text: fmtNum(total, 2) }), h("small", { text: L({ tr: "1 piksel", en: "1 pixel" }) })),
+  );
+}
+
+function renderRgbDemo() {
+  const host = $("#t-rgb-demo");
+  if (!host) return;
   const btns = h("div", { class: "seg", role: "group", "aria-label": L({ tr: "RGB yama örneği", en: "RGB patch preset" }) },
     ...Object.entries(RGB_PRESETS).map(([key, item]) => {
-      const b = h("button", { type: "button", "aria-pressed": String(key === rgbState.preset), text: L(item.label) });
+      const b = h("button", { type: "button", class: "rgb-preset-btn", "data-key": key, "aria-pressed": String(key === rgbState.preset), text: L(item.label) });
       b.addEventListener("click", () => {
         rgbState.preset = key;
-        renderRgbDemo();
+        updateRgbSlices();
       });
       return b;
     }),
   );
-
-  const sliceCard = (ch, vals, sum, tint) =>
-    h("div", { class: "rgb-slice" },
-      h("span", { class: "rgb-tag", style: `color:${tint}`, text: ch }),
-      h("div", { class: "rgb-grid" }, ...vals.map((v) => h("span", {
-        style: `background:color-mix(in srgb, ${tint} ${Math.round(v * 80)}%, var(--surface-2))`,
-        text: fmtNum(v, 1),
-      }))),
-      h("span", { class: "sub", text: `⊙ W_${ch} = ${fmtNum(sum, 2)}` }),
-    );
-
   host.replaceChildren(
     h("div", { class: "rf-head" },
-      h("strong", { text: L({ tr: "3-Kanallı RGB evrişim: 3 dilim çarpılır → tek çıkış sayısı", en: "3-Channel RGB convolution: 3 slices multiply → 1 output number" }) }),
+      h("strong", { text: L({ tr: "3-Kanallı RGB evrişim: 3 dilim kendi 3×3 filtresiyle çarpılır → tek çıkış sayısı", en: "3-Channel RGB convolution: 3 slices multiply their 3×3 kernels → 1 output number" }) }),
       btns),
-    h("div", { class: "rgb-slices" },
-      sliceCard("R", p.R, sR, "#dc2626"),
-      h("span", { class: "op", text: "+" }),
-      sliceCard("G", p.G, sG, "#16a34a"),
-      h("span", { class: "op", text: "+" }),
-      sliceCard("B", p.B, sB, "#2563eb"),
-      h("span", { class: "op", text: `+ b (${fmtNum(RGB_KERNEL.bias, 1)}) =` }),
-      h("div", { class: "rgb-out" }, h("strong", { text: fmtNum(total, 2) }), h("small", { text: L({ tr: "1 piksel", en: "1 pixel" }) })),
-    ),
+    h("div", { class: "rgb-slices" }),
   );
+  updateRgbSlices();
 }
 
 export async function startTheory() {
@@ -2584,6 +2673,7 @@ document.addEventListener("tab-shown", (event) => {
   if (event.detail !== "theory") {
     if (conv.anim) stopConvAnim();
     if (opt.anim) stopOptAnim();
+    stopRfAnim();
     return;
   }
   if (!T.started) startTheory();
@@ -2632,10 +2722,11 @@ document.addEventListener("lang-change", () => {
   $("#t-conv-play").textContent = conv.anim ? t("th.stop") : t("th.slide");
   $("#t-opt-play").textContent = opt.anim ? t("th.stop") : t("th.play");
   $("#t-filters-title").textContent = t(modelView.which === "initial" ? "th.filters.initial" : "th.filters.trained");
+  stopRfAnim();
   renderFilterStrip();
   renderRfTracer();
   renderRgbDemo();
-  refreshAll();
+  redrawForLocaleOrTheme();
   drawOpt();
 });
 
@@ -2643,7 +2734,7 @@ document.addEventListener("theme-change", () => {
   if (!T.started) return;
   paintSurface();
   if (bnState.z) renderBnMaps();   // the maps use the theme's color scale
-  refreshAll();
+  redrawForLocaleOrTheme();
   drawOpt();
 });
 

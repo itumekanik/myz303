@@ -355,8 +355,8 @@ function renderStageMathBody(
     h("code", {
       class: "gp-math-formula",
       text: greedy
-        ? `T = 0 (argmax): p["${sampled.token}"] = 1,000   |   H = 0,00 bit`
-        : `p_v = exp((z_v − z_max) / ${nf(temperature, 1)}) / Σ   (z_max = ${snf(det.softmaxMaxLogit, 2)}, Σ = ${nf(det.softmaxExpSum, 3)}, H = ${nf(tr.entropyBits, 2)} bit)`,
+        ? `T = 0 (argmax): p["${sampled.token}"] = ${nf(1, 3)}   |   H = ${nf(0, 2)} ${T({ tr: "bit", en: "bits" })}`
+        : `p_v = exp((z_v − z_max) / ${nf(temperature, 1)}) / Σ   (z_max = ${snf(det.softmaxMaxLogit, 2)}, Σ = ${nf(det.softmaxExpSum, 3)}, H = ${nf(tr.entropyBits, 2)} ${T({ tr: "bit", en: "bits" })})`,
     }),
     h("p", {
       class: "gp-math-explain",

@@ -1,6 +1,6 @@
 /**
- * Chapter 8, Theory tab: ten sections from the original architecture to GPT, transfer and ViT, each
- * next to a live demo (theory-demos.ts).
+ * Chapter 8, Theory tab: seven sections from the original Encoder-Decoder architecture to blocks,
+ * causal masking, measuring, BPE tokens, pretraining and ViT, each next to a live demo (theory-demos.ts).
  *
  * Texts are { tr, en } pairs of HTML; \( TeX \) is typeset by math.js and [[key|text]] links a glossary term.
  * Every number was measured with this chapter's code (Transformer_Corpus.py, ViT_MNIST.py and their twin on the

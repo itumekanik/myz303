@@ -34,7 +34,10 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
       const ceil = k1 + 1;
       box.replaceChildren(
         eq(
-          R`\mathrm{TF}_{\text{BM25}} = \frac{${s.tf}\cdot(${texNum(k1, 1)} + 1)}{${s.tf} + ${texNum(k1, 1)}\big(1 - ${texNum(b, 2)} + ${texNum(b, 2)}\cdot ${texNum(dlRatio, 2)}\big)} = ${texNum(bm25Tf, 3)} \qquad (\text{üst sınır } k_1+1 = ${texNum(ceil, 1)})`,
+          T({
+            tr: R`\mathrm{TF}_{\text{BM25}} = \frac{${s.tf}\cdot(${texNum(k1, 1)} + 1)}{${s.tf} + ${texNum(k1, 1)}\big(1 - ${texNum(b, 2)} + ${texNum(b, 2)}\cdot ${texNum(dlRatio, 2)}\big)} = ${texNum(bm25Tf, 3)} \qquad (\text{üst sınır } k_1+1 = ${texNum(ceil, 1)})`,
+            en: R`\mathrm{TF}_{\text{BM25}} = \frac{${s.tf}\cdot(${texNum(k1, 1)} + 1)}{${s.tf} + ${texNum(k1, 1)}\big(1 - ${texNum(b, 2)} + ${texNum(b, 2)}\cdot ${texNum(dlRatio, 2)}\big)} = ${texNum(bm25Tf, 3)} \qquad (\text{upper bound } k_1+1 = ${texNum(ceil, 1)})`,
+          }),
         ),
         why(
           T({
@@ -82,7 +85,10 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
       const wins = score > oneSided;
       box.replaceChildren(
         eq(
-          R`\mathrm{RRF}(d) = \frac{1}{${s.k0} + ${s.rLex}} + \frac{1}{${s.k0} + ${s.rDense}} = ${texNum(score, 4)} \qquad \text{(tek taraflı \#1 / \#25: } ${texNum(oneSided, 4)}\text{)}`,
+          T({
+            tr: R`\mathrm{RRF}(d) = \frac{1}{${s.k0} + ${s.rLex}} + \frac{1}{${s.k0} + ${s.rDense}} = ${texNum(score, 4)} \qquad \text{(tek taraflı \#1 / \#25: } ${texNum(oneSided, 4)}\text{)}`,
+            en: R`\mathrm{RRF}(d) = \frac{1}{${s.k0} + ${s.rLex}} + \frac{1}{${s.k0} + ${s.rDense}} = ${texNum(score, 4)} \qquad \text{(one-sided \#1 / \#25: } ${texNum(oneSided, 4)}\text{)}`,
+          }),
         ),
         why(
           wins
@@ -193,6 +199,7 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
     const box = out();
     const draw = () => {
       const s1 = s.s1 / 100;
+      const clamped = s.s2 > s.s1;
       const s2 = Math.min(s.s1, s.s2) / 100;
       const tau = s.tau / 100;
       const delta = s.margin / 100;
@@ -207,7 +214,7 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
             : T({ tr: "ÇEKİMSER (marj yetersiz)", en: "ABSTAIN (margin < Δ)" });
       box.replaceChildren(
         eq(
-          R`s_1 = ${texNum(s1, 2)} ${passTau ? R`\ge` : R`<`} \tau = ${texNum(tau, 2)}, \qquad s_1 - s_2 = ${texNum(gap, 2)} ${passDelta ? R`\ge` : R`<`} \Delta = ${texNum(delta, 2)} \;\Longrightarrow\; \text{${verdict}}`,
+          R`s_1 = ${texNum(s1, 2)} ${passTau ? R`\ge` : R`<`} \tau = ${texNum(tau, 2)}, \qquad s_1 - s_2 = ${texNum(s1, 2)} - ${texNum(s2, 2)} = ${texNum(gap, 2)} ${passDelta ? R`\ge` : R`<`} \Delta = ${texNum(delta, 2)} \;\Longrightarrow\; \text{${verdict}}`,
         ),
         why(
           passTau && passDelta
@@ -216,8 +223,8 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
                 en: "The top sentence cleared both the confidence threshold and the runner-up margin; GPT answers strictly from this selected sentence.",
               })
             : T({
-                tr: "İki kapıdan en az biri kapanınca sistem uydurma riske girmeden çekimser kalır. Özellikle çelişen iki kayıt yakın puan aldığında marj kapısı (s₁ − s₂ ≥ Δ) hatalı tahmini durdurur.",
-                en: "When either gate fails, the system abstains rather than guessing. The margin gate (s₁ − s₂ ≥ Δ) specifically blocks guessing when two competing records tie closely.",
+                tr: `${clamped ? `Not: s₂ ≤ s₁ olduğundan etkin s₂ = ${nf(s2, 2)} alındı. ` : ""}İki kapıdan en az biri kapanınca sistem uydurma riske girmeden çekimser kalır. Özellikle çelişen iki kayıt yakın puan aldığında marj kapısı (s₁ − s₂ ≥ Δ) hatalı tahmini durdurur.`,
+                en: `${clamped ? `Note: because s₂ ≤ s₁, effective s₂ is clamped to ${nf(s2, 2)}. ` : ""}When either gate fails, the system abstains rather than guessing. The margin gate (s₁ − s₂ ≥ Δ) specifically blocks guessing when two competing records tie closely.`,
               }),
         ),
       );
@@ -263,7 +270,10 @@ const SECTIONS = [
         },
       },
       {
-        eq: R`\mathrm{BM25}(q, d) = \sum_{t \in q} \mathrm{IDF}(t)\,\frac{f(t, d)\,(k_1 + 1)}{f(t, d) + k_1\!\left(1 - b + b\,\dfrac{|d|}{\mathrm{avgdl}}\right)}, \qquad \mathrm{IDF}(t) = \ln\!\left(\frac{N - n_t + 0{,}5}{n_t + 0{,}5} + 1\right)`,
+        eq: {
+          tr: R`\mathrm{BM25}(q, d) = \sum_{t \in q} \mathrm{IDF}(t)\,\frac{f(t, d)\,(k_1 + 1)}{f(t, d) + k_1\!\left(1 - b + b\,\dfrac{|d|}{\mathrm{avgdl}}\right)}, \qquad \mathrm{IDF}(t) = \ln\!\left(\frac{N - n_t + 0{,}5}{n_t + 0{,}5} + 1\right)`,
+          en: R`\mathrm{BM25}(q, d) = \sum_{t \in q} \mathrm{IDF}(t)\,\frac{f(t, d)\,(k_1 + 1)}{f(t, d) + k_1\!\left(1 - b + b\,\dfrac{|d|}{\mathrm{avgdl}}\right)}, \qquad \mathrm{IDF}(t) = \ln\!\left(\frac{N - n_t + 0.5}{n_t + 0.5} + 1\right)`,
+        },
       },
       { widget: "bm25" },
       {
@@ -285,7 +295,10 @@ const SECTIONS = [
         },
       },
       {
-        eq: R`\mathrm{RRF}(d) = \sum_{r \in \{\text{BM25},\,\text{Yoğun}\}} \frac{1}{k_0 + \mathrm{rank}_r(d)} \qquad (\text{standart } k_0 = 60)`,
+        eq: {
+          tr: R`\mathrm{RRF}(d) = \sum_{r \in \{\text{BM25},\,\text{Yoğun}\}} \frac{1}{k_0 + \mathrm{rank}_r(d)} \qquad (\text{standart } k_0 = 60)`,
+          en: R`\mathrm{RRF}(d) = \sum_{r \in \{\text{BM25},\,\text{Dense}\}} \frac{1}{k_0 + \mathrm{rank}_r(d)} \qquad (\text{standard } k_0 = 60)`,
+        },
       },
       { widget: "rrf" },
       {
@@ -307,10 +320,16 @@ const SECTIONS = [
         },
       },
       {
-        eq: R`\begin{aligned}
+        eq: {
+          tr: R`\begin{aligned}
 \mathrm{Recall}@k &= \frac{|\text{ilk }k\text{ içindeki ilgili}|}{|\text{tüm ilgili}|}, \qquad \mathrm{MRR} = \frac{1}{|Q|}\sum_{q=1}^{|Q|}\frac{1}{\mathrm{rank}_q} \\
 \mathrm{DCG}@k &= \sum_{i=1}^{k}\frac{2^{\mathrm{rel}_i} - 1}{\log_2(i + 1)}, \qquad \mathrm{NDCG}@k = \frac{\mathrm{DCG}@k}{\mathrm{IDCG}@k}
 \end{aligned}`,
+          en: R`\begin{aligned}
+\mathrm{Recall}@k &= \frac{|\text{relevant in top }k|}{|\text{all relevant}|}, \qquad \mathrm{MRR} = \frac{1}{|Q|}\sum_{q=1}^{|Q|}\frac{1}{\mathrm{rank}_q} \\
+\mathrm{DCG}@k &= \sum_{i=1}^{k}\frac{2^{\mathrm{rel}_i} - 1}{\log_2(i + 1)}, \qquad \mathrm{NDCG}@k = \frac{\mathrm{DCG}@k}{\mathrm{IDCG}@k}
+\end{aligned}`,
+        },
       },
       { widget: "metrics" },
       {
@@ -380,7 +399,10 @@ const SECTIONS = [
         },
       },
       {
-        eq: R`1 + |q| + \sum_{i=1}^{m} |p_i| + R_{\text{yanıt}} \le W_{\text{bağlam}}, \qquad \mathrm{seç}(d^*) \iff \big(s_1 \ge \tau\big) \;\land\; \big(s_1 - s_2 \ge \Delta\big)`,
+        eq: {
+          tr: R`1 + |q| + \sum_{i=1}^{m} |p_i| + R_{\text{yanıt}} \le W_{\text{bağlam}}, \qquad \mathrm{seç}(d^*) \iff \big(s_1 \ge \tau\big) \;\land\; \big(s_1 - s_2 \ge \Delta\big)`,
+          en: R`1 + |q| + \sum_{i=1}^{m} |p_i| + R_{\text{reply}} \le W_{\text{ctx}}, \qquad \mathrm{select}(d^*) \iff \big(s_1 \ge \tau\big) \;\land\; \big(s_1 - s_2 \ge \Delta\big)`,
+        },
       },
       { widget: "gates" },
       {

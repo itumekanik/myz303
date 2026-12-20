@@ -37,6 +37,7 @@ class BidirectionalAttention(nn.Module):
                    for t in self.qkv(x).split(d, dim=-1))
         # GPT:  is_causal=True  → üst üçgen (j > i) -∞ ile kapalı
         # BERT: is_causal=False → tüm gerçek token'lar sol + sağ birbirini görür!
+        # pad_mask: True at [PAD] positions (so ~pad_mask keeps real tokens visible)
         attn_mask = None if pad_mask is None else (~pad_mask)[:, None, None, :]
         y = F.scaled_dot_product_attention(q, k, v, attn_mask=attn_mask, is_causal=False)
         return self.out(y.transpose(1, 2).reshape(B, T, d))`;
@@ -151,7 +152,7 @@ class MiniBert(nn.Module):
         self.tok = nn.Embedding(V, D)
         self.pos = nn.Embedding(16, D)
         enc = nn.TransformerEncoderLayer(D, nhead=2, dim_feedforward=64, activation="gelu", batch_first=True, norm_first=True)
-        self.encoder = nn.TransformerEncoder(enc, num_layers=2)
+        self.encoder = nn.TransformerEncoder(enc, num_layers=2, enable_nested_tensor=False)
         self.norm = nn.LayerNorm(D)
 
     def encode(self, ids):
@@ -426,6 +427,7 @@ const SECTIONS = [
           file: "BERT_MLM_Demo.py",
           text: STANDALONE_DEMO,
           packages: "torch",
+          inRepo: false,
           colab: {
             tr: "Colab'da PyTorch hazırdır ve CPU'da bile 200 MLM adımı 2–3 saniyede tamamlanır: sağ bağlam sınavının (`yüküne` → deprem, `suyuna` → yeraltı) ve Mean Pooling kosinüs matrisinin çıktısını anında göreceksiniz.",
             en: "PyTorch is preinstalled on Colab and 200 MLM steps finish in 2–3 seconds even on CPU — printing both the right-context probe and the Mean Pooling cosine matrix.",

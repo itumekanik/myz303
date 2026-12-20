@@ -576,7 +576,7 @@ print(f"{'flatten':10s} -> {tuple(x.shape)}")`,
       ] } },
       { callout: "info", title: { tr: "Kavramlar", en: "Concepts" }, text: {
         tr: "Çapraz entropinin neden \\(-\\ln p\\) olduğu ve SGD, Momentum ile Adam'ın farkı için: [[theory:t-softmax|Teori → Softmax ve kayıp]] ile [[theory:t-opt|Teori → Optimizasyon]]. Gradyanın türetilmesi ve Adam'ın güncelleme kuralı: [[math:m-softmax|Matematik → Softmax ve çapraz entropi]] ile [[math:m-opt|Matematik → Optimizasyon]].",
-        en: "For why cross-entropy is \\(-\\log p\\) and how SGD, Momentum and Adam differ, see [[theory:t-softmax|Theory → Softmax and loss]] and [[theory:t-opt|Theory → Optimization]]. For the derivation of the gradient and Adam's update rule: [[math:m-softmax|Math → Softmax and cross-entropy]] and [[math:m-opt|Math → Optimization]].",
+        en: "For why cross-entropy is \\(-\\ln p\\) and how SGD, Momentum and Adam differ, see [[theory:t-softmax|Theory → Softmax and loss]] and [[theory:t-opt|Theory → Optimization]]. For the derivation of the gradient and Adam's update rule: [[math:m-softmax|Math → Softmax and cross-entropy]] and [[math:m-opt|Math → Optimization]].",
       } },
     ],
   },

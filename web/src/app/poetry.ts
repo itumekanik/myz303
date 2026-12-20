@@ -98,6 +98,7 @@ const state = {
   topK: 30,
   topP: 0.92,
   maxTokens: 240,
+  targetTotal: 240,
   randomSeed: true,
   seed: 42,
   showContextWin: false,
@@ -196,8 +197,8 @@ function updateLiveDisplay(): void {
   } else if (state.generating) {
     const speed = state.charsPerSec > 0 ? ` · ${state.charsPerSec.toFixed(0)} ${L({ tr: "kar/sn", en: "ch/s" })}` : "";
     status.textContent = L({
-      tr: `Üretiliyor: ${state.generated.length}/${state.maxTokens} karakter${speed}`,
-      en: `Generating: ${state.generated.length}/${state.maxTokens} chars${speed}`,
+      tr: `Üretiliyor: ${state.generated.length}/${state.targetTotal} karakter${speed}`,
+      en: `Generating: ${state.generated.length}/${state.targetTotal} chars${speed}`,
     });
   } else if (state.generated.length > 0) {
     const speed = state.charsPerSec > 0 ? ` · ${state.charsPerSec.toFixed(0)} ${L({ tr: "kar/sn", en: "ch/s" })}` : "";
@@ -232,24 +233,24 @@ function updateLiveDisplay(): void {
   btnCopy.disabled = state.prompt.length + state.generated.length === 0;
   btnCopy.textContent = state.copied ? L({ tr: "✓ Kopyalandı", en: "✓ Copied" }) : L({ tr: "Şiiri kopyala", en: "Copy poem" });
 
-  // Live candidate probabilities (dim candidates pruned by Top-k / Top-p)
+  // Live candidate probabilities (dim candidates pruned by Top-k / Top-p or non-argmax in greedy mode)
   if (state.lastCandidates.length > 0) {
     probWrap.hidden = false;
-    let cumProb = 0;
     probGrid.replaceChildren(
-      ...state.lastCandidates.map((c, idx) => {
-        const prunedByK = state.topK > 0 && idx >= state.topK;
-        const prunedByP = idx > 0 && cumProb >= state.topP;
-        const pruned = (prunedByK || prunedByP) && c.id !== state.lastPickedId;
-        cumProb += c.prob;
+      ...state.lastCandidates.map((c) => {
+        const pruned = c.kept === false && c.id !== state.lastPickedId;
         const pct = fmtDec(c.prob * 100, 1);
         const fill = el("div", { class: "po-cand-fill" });
         fill.style.width = `${Math.max(2, Math.min(100, c.prob * 100))}%`;
+        const prunedTitle =
+          state.temperature <= 0
+            ? L({ tr: "Açgözlü mod (T = 0): yalnız en olası harf seçilir", en: "Greedy mode (T = 0): only the top character is picked" })
+            : L({ tr: "Top-k / Top-p süzgeciyle elendi", en: "Pruned by Top-k / Top-p cutoff" });
         return el(
           "div",
           {
             class: `po-cand${c.id === state.lastPickedId ? " is-chosen" : ""}${pruned ? " is-pruned" : ""}`,
-            title: pruned ? L({ tr: "Top-k / Top-p süzgeciyle elendi", en: "Pruned by Top-k / Top-p cutoff" }) : "",
+            title: pruned ? prunedTitle : "",
           },
           el(
             "div",
@@ -338,6 +339,7 @@ async function runGeneration(continueExisting: boolean): Promise<void> {
 
   const targetNew = state.maxTokens;
   const startLen = state.generated.length;
+  state.targetTotal = startLen + targetNew;
   const t0 = performance.now();
 
   let logits = session.prefill(ids);

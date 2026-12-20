@@ -76,6 +76,7 @@ export interface CandidateProb {
   char: string;
   prob: number;
   logit: number;
+  kept?: boolean;
 }
 
 export interface SampleStepResult {
@@ -449,11 +450,12 @@ export function sampleNextToken(model: PoetryGptModel, rawLogits: Float32Array, 
       sumExp += e;
     }
     const order = Array.from({ length: V }, (_, i) => i).sort((a, b) => rawLogits[b]! - rawLogits[a]!);
-    const candidates: CandidateProb[] = order.slice(0, topDisplay).map((id) => ({
+    const candidates: CandidateProb[] = order.slice(0, topDisplay).map((id, idx) => ({
       id,
       char: model.chars[id] ?? "",
       prob: probs[id]! / sumExp,
       logit: rawLogits[id]!,
+      kept: idx === 0,
     }));
     return { nextId: bestId, nextChar: model.chars[bestId] ?? "", candidates };
   }
@@ -510,16 +512,27 @@ export function sampleNextToken(model: PoetryGptModel, rawLogits: Float32Array, 
       break;
     }
   }
+  // Full-vocab T-scaled softmax purely for displaying accurate pre-cutoff probabilities & kept/pruned tags
+  const fullExps = new Float32Array(V);
+  let fullSum = 0;
+  for (let i = 0; i < V; i++) {
+    const e = Math.exp(scaled[order[i]!]! - maxL);
+    fullExps[i] = e;
+    fullSum += e;
+  }
+
   const nextId = order[pickedPos]!;
   const candidates: CandidateProb[] = [];
-  const showN = Math.min(topDisplay, finalCount);
+  const showN = Math.min(topDisplay, V);
   for (let i = 0; i < showN; i++) {
     const id = order[i]!;
+    const kept = i < finalCount;
     candidates.push({
       id,
       char: model.chars[id] ?? "",
-      prob: probs[i]!,
+      prob: kept ? probs[i]! : fullExps[i]! / fullSum,
       logit: rawLogits[id]!,
+      kept,
     });
   }
   return { nextId, nextChar: model.chars[nextId] ?? "", candidates };

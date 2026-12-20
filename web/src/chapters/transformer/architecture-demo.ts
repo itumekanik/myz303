@@ -1,5 +1,5 @@
 import { h, svg, svgText } from "../../shared/core.js";
-import { keepFocus, seg, T } from "./lab.ts";
+import { keepFocus, pct, seg, T } from "./lab.ts";
 import { doublePress } from "../../shared/ui.ts";
 
 const secondPlay = doublePress();
@@ -104,7 +104,7 @@ function crossAttention(step: number) {
         stroke: w > 0.5 ? "var(--accent)" : "var(--border)",
       }),
     );
-    alignSvg.append(svgText(x, 21, `${tok} ${Math.round(w * 100)}%`, "tick", "middle"));
+    alignSvg.append(svgText(x, 21, `${tok} ${pct(w, 0)}`, "tf-align-pill-text", "middle"));
   });
   alignSvg.append(
     svg("rect", {
@@ -118,7 +118,7 @@ function crossAttention(step: number) {
       stroke: "var(--series-1)",
     }),
   );
-  alignSvg.append(svgText(tgtX, 82, `q${step} → "${targetWord}"`, "tick", "middle"));
+  alignSvg.append(svgText(tgtX, 82, `q${step} → "${targetWord}"`, "tf-align-pill-text", "middle"));
 
   const sovNote =
     targetIdx === 2
@@ -371,8 +371,8 @@ export function familyDemo(): HTMLElement {
       h("p", {
         class: "sub rq-caption",
         text: T({
-          tr: "Şemada her kelime ve nokta bir parça sayılır. Hedefi siz görebilirsiniz, modelden ise gizlenir. Hedefler önceden yazılmış örneklerden gelir. Modelin gerçek tahminlerini Üretim sekmesinde görebilirsiniz.",
-          en: "The diagram treats each word and the full stop as one piece. You can see the target, which is hidden from the model. Targets come from prepared examples. The Generate tab shows actual model predictions.",
+          tr: "Şemada her kelime ve nokta bir parça sayılır. Hedefi siz görebilirsiniz, modelden ise gizlenir. Hedefler önceden yazılmış örneklerden gelir. Modelin gerçek tahminlerini Bölüm 9 (GPT) Üretim sekmesinde görebilirsiniz.",
+          en: "The diagram treats each word and the full stop as one piece. You can see the target, which is hidden from the model. Targets come from prepared examples. Actual model predictions are in Chapter 9 (GPT)'s Generate tab.",
         }),
       }),
     );

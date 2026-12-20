@@ -423,7 +423,7 @@ export function prelnDemo(): HTMLElement {
           "div",
           { class: "gp-preln-meter" },
           h("span", { class: "eb-bar" }, h("span", { class: "eb-bar-fill", style: `width:${Math.max(4, Math.round(ratio * 100))}%` })),
-          h("span", { class: "eb-num", text: `${nf(ratio * 100, 0)}%` }),
+          h("span", { class: "eb-num", text: pct(ratio, 0) }),
         ),
         h("p", { class: "sub", text: desc }),
       );
@@ -561,21 +561,38 @@ export function lifecycleDemo(): HTMLElement {
 
   function paint() {
     const d = LIFE_DATA[lifeState.stage];
+    const preToks = [
+      { tr: "Soru:", en: "Question:" },
+      { tr: "C30", en: "C30" },
+      { tr: "dayanımı", en: "strength" },
+      { tr: "nedir?", en: "what is it?" },
+      { tr: "30", en: "30" },
+      { tr: "MPa", en: "MPa" },
+    ];
+    const sftMaskToks = [
+      { tr: "Soru:", en: "Question:" },
+      { tr: "C30", en: "C30" },
+      { tr: "nedir?", en: "what is it?" },
+      { tr: "Cevap:", en: "Answer:" },
+    ];
+    const sftActiveToks = [
+      { tr: "f_ck = 30 MPa", en: "f_ck = 30 MPa" },
+      { tr: "[SON]", en: "[END]" },
+    ];
+    const gradActive = T({ tr: "∇ aktif", en: "∇ active" });
     const gradStrip =
       lifeState.stage === "pretrain"
         ? h(
             "div",
             { class: "rag-chunk-list" },
-            ...["Soru:", "C30", "dayanımı", "nedir?", "30", "MPa"].map((tok) =>
-              h("span", { class: "yo-qchip is-kept", text: `${tok} · ∇ aktif` }),
-            ),
+            ...preToks.map((tok) => h("span", { class: "yo-qchip is-kept", text: `${T(tok)} · ${gradActive}` })),
           )
         : lifeState.stage === "sft"
           ? h(
               "div",
               { class: "rag-chunk-list" },
-              ...["Soru:", "C30", "nedir?", "Cevap:"].map((tok) => h("span", { class: "yo-qchip is-wait", text: `${tok} · mask (−100)` })),
-              ...["f_ck = 30 MPa", "[SON]"].map((tok) => h("span", { class: "yo-qchip is-kept", text: `${tok} · ∇ aktif` })),
+              ...sftMaskToks.map((tok) => h("span", { class: "yo-qchip is-wait", text: `${T(tok)} · mask (−100)` })),
+              ...sftActiveToks.map((tok) => h("span", { class: "yo-qchip is-kept", text: `${T(tok)} · ${gradActive}` })),
             )
           : h(
               "div",
@@ -841,7 +858,7 @@ export function modernGptDemo(): HTMLElement {
         [
           "Chinchilla (2022)",
           "70B",
-          "1,4T",
+          T({ tr: "1,4T", en: "1.4T" }),
           { tr: "Hesap-optimal denge (D/N = 20) → GPT-3'ü yener", en: "Compute-optimal (D/N = 20) → beats larger models" },
         ],
         [

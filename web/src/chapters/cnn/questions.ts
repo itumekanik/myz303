@@ -404,7 +404,7 @@ export function buildPractice(lab: () => Promise<CnnLab>): PracticeSection[] {
       title: { tr: "Softmax ve kayıp", en: "Softmax and the loss" },
       intro: {
         tr: R`Softmax skorları toplamı 1 olan olasılıklara çevirir: \(p_k = e^{z_k} / \sum_j e^{z_j}\). Kayıp, doğru sınıfın olasılığının \(-\ln p\) değeridir.`,
-        en: R`Softmax turns the scores into probabilities that sum to 1: \(p_k = e^{z_k} / \sum_j e^{z_j}\). The loss is \(-\log p\) of the correct class's probability.`,
+        en: R`Softmax turns the scores into probabilities that sum to 1: \(p_k = e^{z_k} / \sum_j e^{z_j}\). The loss is \(-\ln p\) of the correct class's probability.`,
       },
       read: { tab: "theory", section: "t-softmax" },
       questions: [

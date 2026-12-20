@@ -359,8 +359,25 @@ function renderMatrixCard(opts: {
   );
 }
 
+/** Module-level playback timer so tab hides, language rebuilds and manual interactions always stop playback cleanly. */
+let toyPlayTimer: ReturnType<typeof setInterval> | null = null;
+let toyPlayOnStop: (() => void) | null = null;
+function stopToyAuto(): void {
+  if (toyPlayTimer !== null) {
+    clearInterval(toyPlayTimer);
+    toyPlayTimer = null;
+  }
+  const cb = toyPlayOnStop;
+  toyPlayOnStop = null;
+  cb?.();
+}
+document.addEventListener("tab-shown", (e: Event) => {
+  if ((e as CustomEvent).detail !== "theory") stopToyAuto();
+});
+
 /** Build the full-width transparent 2D Self-Attention Matrix Studio for Chapter 7 (#a-self). */
 export function toyAttentionBridge(): HTMLElement {
+  stopToyAuto();
   const inputWrap = h("div", { class: "at-toy-mcard" });
   const outputWrap = h("div", { class: "at-toy-mcard" });
   const svgWrap = h("div", { class: "at-toy-svgcard" });
@@ -379,6 +396,7 @@ export function toyAttentionBridge(): HTMLElement {
     toyAttnState.preset,
     T({ tr: "Örnek cümle", en: "Preset sentence" }),
     (v) => {
+      stopToyAuto();
       toyAttnState.preset = v as ToyAttnPresetId;
       rebuildInputTable();
       paintComputed();
@@ -393,12 +411,14 @@ export function toyAttentionBridge(): HTMLElement {
     toyAttnState.causal ? "causal" : "unmasked",
     T({ tr: "Dikkat maskesi (Bölüm 8–10 ön izlemesi)", en: "Attention mask (Ch. 8–10 preview)" }),
     (v) => {
+      stopToyAuto();
       toyAttnState.causal = v === "causal";
       paintComputed();
     },
   );
 
   const resetBtn = button(T({ tr: "Sıfırla", en: "Reset" }), () => {
+    stopToyAuto();
     toyAttnState.vectors[toyAttnState.preset] = clonePresetVectors(toyAttnState.preset);
     rebuildInputTable();
     paintComputed();
@@ -429,6 +449,7 @@ export function toyAttentionBridge(): HTMLElement {
           }
         });
         inp.addEventListener("input", () => {
+          stopToyAuto();
           const parsed = Number.parseFloat(inp.value);
           if (Number.isFinite(parsed)) {
             vecs[i][dim] = clampCoord(parsed);
@@ -448,6 +469,7 @@ export function toyAttentionBridge(): HTMLElement {
         text: `${i} · ${w}`,
       });
       wordBtn.addEventListener("click", () => {
+        stopToyAuto();
         toyAttnState.focusRow = i;
         paintComputed();
       });
@@ -513,11 +535,13 @@ export function toyAttentionBridge(): HTMLElement {
     }
 
     const onPickCell = (r: number, c: number) => {
+      stopToyAuto();
       toyAttnState.focusRow = r;
       toyAttnState.focusCol = c;
       paintComputed();
     };
     const onPickRow = (r: number) => {
+      stopToyAuto();
       toyAttnState.focusRow = r;
       paintComputed();
     };
@@ -685,22 +709,17 @@ export function toyAttentionBridge(): HTMLElement {
   rebuildInputTable();
   paintComputed();
 
-  let playTimer: ReturnType<typeof setInterval> | null = null;
   const playBtn = h("button", {
     type: "button",
     class: "btn small primary",
-    text: T({ tr: "▶ 5 Adımı Oynat", en: "▶ Play 5 Steps" }),
+    text: T({ tr: "▶ 5 Kelimeyi Oynat", en: "▶ Play 5 Words" }),
   }) as HTMLButtonElement;
-  const stopAuto = () => {
-    if (playTimer !== null) {
-      clearInterval(playTimer);
-      playTimer = null;
-      playBtn.textContent = T({ tr: "▶ 5 Adımı Oynat", en: "▶ Play 5 Steps" });
-    }
+  const resetPlayLabel = () => {
+    playBtn.textContent = T({ tr: "▶ 5 Kelimeyi Oynat", en: "▶ Play 5 Words" });
   };
   playBtn.addEventListener("click", () => {
-    if (playTimer !== null) {
-      stopAuto();
+    if (toyPlayTimer !== null) {
+      stopToyAuto();
       return;
     }
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
@@ -711,13 +730,14 @@ export function toyAttentionBridge(): HTMLElement {
     toyAttnState.focusRow = 0;
     paintComputed();
     playBtn.textContent = T({ tr: "❚❚ Durdur", en: "❚❚ Pause" });
-    playTimer = setInterval(() => {
+    toyPlayOnStop = resetPlayLabel;
+    toyPlayTimer = setInterval(() => {
       if (!playBtn.isConnected || playBtn.closest("[hidden]")) {
-        stopAuto();
+        stopToyAuto();
         return;
       }
       if (toyAttnState.focusRow >= 4) {
-        stopAuto();
+        stopToyAuto();
         return;
       }
       toyAttnState.focusRow++;

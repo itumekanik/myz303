@@ -568,8 +568,8 @@ const CODE = [
             {
               at: '"scale": True,',
               text: {
-                tr: "Sinüsler −1 ile 1 arasında, token vektörleri 0,02 ölçeğinde başlar: √128 ≈ 11,3 ile çarpılmasa konumlar token'ları bastırır. √d olmadan model 1,96 bit/karakterde kalıyor (Eğitim sekmesindeki tablo).",
-                en: "The sines lie between −1 and 1, the token vectors start at a scale of 0.02: without the factor √128 ≈ 11.3 the positions drown the tokens. Without √d the model stays at 1.96 bits per character (the table in the Training tab).",
+                tr: "Sinüsler −1 ile 1 arasında, token vektörleri 0,02 ölçeğinde başlar: √128 ≈ 11,3 ile çarpılmasa konumlar token'ları bastırır. √d olmadan model 1,96 bit/karakterde kalıyor (Bölüm 9 GPT Eğitim sekmesindeki tablo).",
+                en: "The sines lie between −1 and 1, the token vectors start at a scale of 0.02: without the factor √128 ≈ 11.3 the positions drown the tokens. Without √d the model stays at 1.96 bits per character (the table in Chapter 9 GPT's Training tab).",
               },
             },
             {
@@ -750,8 +750,8 @@ const CODE = [
       },
       {
         p: {
-          tr: R`İlk ağırlıklar mulberry32'den çekilir (<code>init_weights</code>): sayfa aynı tohumla aynı sayıları kurar. Bu yüzden Eğitim sekmesindeki oyuncak ve sayfanın birim testlerindeki küçük GPT'ler PyTorch'la adım adım aynı eğitilir. Bölümün modelinin parametreleri: token vektörleri 2.171 × 128 = 277.888, her blok 198.272, son normalizasyon 256; toplam 1.071.232.`,
-          en: R`The first weights are drawn from mulberry32 (<code>init_weights</code>): the page builds the same numbers from the same seed. This is why the toy of the Training tab and the small GPTs of the page's unit tests train step for step as in PyTorch. The chapter model's parameters: token vectors 2,171 × 128 = 277,888, each block 198,272, the last normalisation 256; 1,071,232 in all.`,
+          tr: R`İlk ağırlıklar mulberry32'den çekilir (<code>init_weights</code>): sayfa aynı tohumla aynı sayıları kurar. Bu yüzden Bölüm 9 (GPT) Eğitim sekmesindeki oyuncak ve sayfanın birim testlerindeki küçük GPT'ler PyTorch'la adım adım aynı eğitilir. Bölümün modelinin parametreleri: token vektörleri 2.171 × 128 = 277.888, her blok 198.272, son normalizasyon 256; toplam 1.071.232.`,
+          en: R`The first weights are drawn from mulberry32 (<code>init_weights</code>): the page builds the same numbers from the same seed. This is why the toy in Chapter 9 (GPT)'s Training tab and the small GPTs of the page's unit tests train step for step as in PyTorch. The chapter model's parameters: token vectors 2,171 × 128 = 277,888, each block 198,272, the last normalisation 256; 1,071,232 in all.`,
         },
       },
       { links: [{ tab: "theory", section: "gt-block" }, { tab: "inside" }, { tab: "math", section: "gm-ln" }] },
@@ -910,8 +910,8 @@ const CODE = [
       { term: "PowerShell", lines: [] as string[], out: "generate" },
       {
         p: {
-          tr: R`Üretim sekmesinin ilk ayarları (başlangıç “Betonarme kirişlerde”, sıcaklık 0,8, top-k 40, tohum 1) aynı 40 token'ı yazar: sayfa ve Python aynı modeli, aynı rastgele sayıları ve aynı toplama sırasını kullanır. Metin Türkçeye ve dala benziyor ama anlamsız: “sehim” üst üste dönüyor.`,
-          en: R`The Generate tab's first settings (the beginning “Betonarme kirişlerde”, temperature 0.8, top-k 40, seed 1) write the same 40 tokens: the page and Python use the same model, the same random numbers and the same order of sums. The text looks like Turkish and like the branch, but makes no sense: “sehim” (deflection) comes round again and again.`,
+          tr: R`Bölüm 9 (GPT) Üretim sekmesinin ilk ayarları (başlangıç “Betonarme kirişlerde”, sıcaklık 0,8, top-k 40, tohum 1) aynı 40 token'ı yazar: sayfa ve Python aynı modeli, aynı rastgele sayıları ve aynı toplama sırasını kullanır. Metin Türkçeye ve dala benziyor ama anlamsız: “sehim” üst üste dönüyor.`,
+          en: R`Chapter 9 (GPT)'s Generate tab uses the same initial settings (the beginning “Betonarme kirişlerde”, temperature 0.8, top-k 40, seed 1) and writes the same 40 tokens: the page and Python use the same model, the same random numbers and the same order of sums. The text looks like Turkish and like the branch, but makes no sense: “sehim” (deflection) comes round again and again.`,
         },
       },
       { term: "PowerShell", lines: [] as string[], out: "generate0" },
@@ -1001,8 +1001,8 @@ const CODE = [
       { term: "PowerShell", lines: [] as string[], out: "heads" },
       {
         p: {
-          tr: R`Katmanlar sekmesindeki tablonun aynısı. Blok 1 · kafa 4 ağırlığının %60'ını bir önceki token'a veriyor; sonraki blokların kafaları ortalama 12–24 token geriye bakıyor. “spread evenly” satırı ağırlığını eşit dağıtan bir kafa: hiçbir kafa [DOC]'a ondan belirgin biçimde fazla vermiyor. Son satır kopyalama sınavı: rastgele token'lardan bir dizi iki kez yazılınca ikinci kopyanın kaybı düşmüyor; bu model kopyalamayı öğrenmedi.`,
-          en: R`The same table as in the Layers tab. Block 1 · head 4 gives 60% of its weight to the token before; the heads of the later blocks look 12 to 24 tokens back on average. The “spread evenly” row is a head that shares its weight evenly: no head gives [DOC] clearly more. The last line is the copy test: when a run of random tokens is written twice, the loss on the second copy does not fall; this model did not learn to copy.`,
+          tr: R`Bölüm 9 (GPT) Katmanlar sekmesindeki tablonun aynısı. Blok 1 · kafa 4 ağırlığının %60'ını bir önceki token'a veriyor; sonraki blokların kafaları ortalama 12–24 token geriye bakıyor. “spread evenly” satırı ağırlığını eşit dağıtan bir kafa: hiçbir kafa [DOC]'a ondan belirgin biçimde fazla vermiyor. Son satır kopyalama sınavı: rastgele token'lardan bir dizi iki kez yazılınca ikinci kopyanın kaybı düşmüyor; bu model kopyalamayı öğrenmedi.`,
+          en: R`The same table as in Chapter 9 (GPT)'s Layers tab. Block 1 · head 4 gives 60% of its weight to the token before; the heads of the later blocks look 12 to 24 tokens back on average. The “spread evenly” row is a head that shares its weight evenly: no head gives [DOC] clearly more. The last line is the copy test: when a run of random tokens is written twice, the loss on the second copy does not fall; this model did not learn to copy.`,
         },
       },
       { links: [{ tab: "inside" }, { tab: "theory", section: "gt-block" }] },
@@ -1038,8 +1038,8 @@ const CODE = [
       { term: "PowerShell", lines: [] as string[], out: "copy1" },
       {
         p: {
-          tr: R`İki katmanlı oyuncak 900. adıma kadar %25'in pek üstüne çıkmıyor (şans %4), sonra 300 adımda %91'e sıçrıyor. Tek katmanlı model 1.500 adımda %30 dolayında kalıyor. Birinci katmanın bir kafası her konuma önceki simgeyi yazar; ikinci katmanın kafası bu bilgiyle şimdiki simgenin önceki geçişini bulur ve ondan sonrakini alır: iki adım, iki katman. Eğitim sekmesi aynı oyuncağı sayfada eğitir.`,
-          en: R`The two-layer toy hardly rises above 25% until step 900 (chance is 4%), then jumps to 91% within 300 steps. The one-layer model stays around 30% for 1,500 steps. A head of the first layer writes the symbol before into every place; with it, a head of the second layer finds the current symbol's earlier occurrence and takes what came after it: two steps, two layers. The Training tab trains the same toy on the page.`,
+          tr: R`İki katmanlı oyuncak 900. adıma kadar %25'in pek üstüne çıkmıyor (şans %4), sonra 300 adımda %91'e sıçrıyor. Tek katmanlı model 1.500 adımda %30 dolayında kalıyor. Birinci katmanın bir kafası her konuma önceki simgeyi yazar; ikinci katmanın kafası bu bilgiyle şimdiki simgenin önceki geçişini bulur ve ondan sonrakini alır: iki adım, iki katman. Bölüm 9 (GPT) Eğitim sekmesi aynı oyuncağı sayfada eğitir.`,
+          en: R`The two-layer toy hardly rises above 25% until step 900 (chance is 4%), then jumps to 91% within 300 steps. The one-layer model stays around 30% for 1,500 steps. A head of the first layer writes the symbol before into every place; with it, a head of the second layer finds the current symbol's earlier occurrence and takes what came after it: two steps, two layers. Chapter 9 (GPT)'s Training tab trains the same toy on the page.`,
         },
       },
       { links: [{ tab: "theory", section: "gt-block" }, { tab: "inside" }] },
@@ -1116,8 +1116,8 @@ const CODE = [
       },
       {
         p: {
-          tr: R`<code>web/tools/chat_curriculum.json</code> örnek soru-cevap çiftlerini ve ayrımlarını içerir. Derlenmiş model iki ayrı sınavla ölçülür. Öğrenilen bir konunun farklı soruluşunu cevaplamak ile hiç çalışılmamış bir konuyu cevaplamak iki ayrı beceridir. Sohbet sekmesinde arşiv modelini seçerek iki testi tekrarlayın. İnşaat modeli için <code>web/tools/train_civil.py</code> aynı temel ağırlıklardan başlar. <code>civil_curriculum.tsv</code> tanımlarıyla ders sorularını birlikte öğretir. <code>civil_eval.json</code> geliştirme soruları eğitim ve doğrulama dışında kalır.`,
-          en: R`<code>web/tools/chat_curriculum.json</code> contains the question-answer pairs and their splits. The packaged model is evaluated in two tests. Answering a reworded question about a taught concept and answering a question about an unseen concept are separate skills. Try both in Chat with the archive model. <code>web/tools/train_civil.py</code> starts from the same base weights for civil engineering. It combines definitions from <code>civil_curriculum.tsv</code> and course questions. Prompts in <code>civil_eval.json</code> are development probes excluded from training and validation.`,
+          tr: R`<code>web/tools/chat_curriculum.json</code> örnek soru-cevap çiftlerini ve ayrımlarını içerir. Derlenmiş model iki ayrı sınavla ölçülür. Öğrenilen bir konunun farklı soruluşunu cevaplamak ile hiç çalışılmamış bir konuyu cevaplamak iki ayrı beceridir. Bölüm 9 (GPT) Sohbet sekmesinde arşiv modelini seçerek iki testi tekrarlayın. İnşaat modeli için <code>web/tools/train_civil.py</code> aynı temel ağırlıklardan başlar. <code>civil_curriculum.tsv</code> tanımlarıyla ders sorularını birlikte öğretir. <code>civil_eval.json</code> geliştirme soruları eğitim ve doğrulama dışında kalır.`,
+          en: R`<code>web/tools/chat_curriculum.json</code> contains the question-answer pairs and their splits. The packaged model is evaluated in two tests. Answering a reworded question about a taught concept and answering a question about an unseen concept are separate skills. Try both in Chapter 9 (GPT)'s Chat tab with the archive model. <code>web/tools/train_civil.py</code> starts from the same base weights for civil engineering. It combines definitions from <code>civil_curriculum.tsv</code> and course questions. Prompts in <code>civil_eval.json</code> are development probes excluded from training and validation.`,
         },
       },
       {
@@ -1285,8 +1285,8 @@ const CODE = [
             en: "★ Score a sentence and its shuffled version with <code>score</code>. On which tokens do the bits rise most?",
           },
           {
-            tr: "★ <code>train --layers 2</code> ve <code>train --dim 64</code>: parametre sayısı ve test kaybı nasıl değişiyor? Eğitim sekmesindeki tabloyla karşılaştırın.",
-            en: "★ <code>train --layers 2</code> and <code>train --dim 64</code>: how do the parameter count and the test loss change? Compare with the table in the Training tab.",
+            tr: "★ <code>train --layers 2</code> ve <code>train --dim 64</code>: parametre sayısı ve test kaybı nasıl değişiyor? Bölüm 9 (GPT) Eğitim sekmesindeki tabloyla karşılaştırın.",
+            en: "★ <code>train --layers 2</code> and <code>train --dim 64</code>: how do the parameter count and the test loss change? Compare with the table in Chapter 9 (GPT)'s Training tab.",
           },
           {
             tr: "★★ <code>train --positions none</code>, sonra <code>heads --positions none</code>: konumsuz modelde de bir kafa bir önceki token'ı buluyor mu? Nedensel maske sıra hakkında ne söyler?",

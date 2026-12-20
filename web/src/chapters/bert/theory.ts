@@ -178,13 +178,16 @@ const S: Record<string, Section> = {
   },
 };
 
-const ORDER: [string, Section, Record<number, string>, () => HTMLElement][] = [
+const ORDER: [string, Section, Record<number, string | Text>, () => HTMLElement][] = [
   ["bt-surgery", S.surgery, {}, bertSurgeryDemo],
   [
     "bt-bidir",
     S.bidir,
     {
-      1: R`\mathrm{BiAttn}(X) = \mathrm{softmax}\!\left(\frac{Q K^{\top}}{\sqrt{d_h}}\right) V \qquad (\text{tüm }(i,j)\text{ açık})`,
+      1: {
+        tr: R`\mathrm{BiAttn}(X) = \mathrm{softmax}\!\left(\frac{Q K^{\top}}{\sqrt{d_h}}\right) V \qquad (\text{tüm }(i,j)\text{ açık})`,
+        en: R`\mathrm{BiAttn}(X) = \mathrm{softmax}\!\left(\frac{Q K^{\top}}{\sqrt{d_h}}\right) V \qquad (\text{all }(i,j)\text{ open})`,
+      },
     },
     bidirectionalDemo,
   ],
@@ -266,7 +269,8 @@ function build(): void {
     const body: (Node | null)[] = [];
     sec.p.forEach((p, i) => {
       body.push(html("p", {}, p));
-      if (formulas[i]) body.push(formula(formulas[i]));
+      const f = formulas[i];
+      if (f) body.push(formula(typeof f === "string" ? f : T(f)));
     });
     body.push(html("div", { class: "in-model" }, sec.model));
     return sectionCard(id, idx + 1, sec.h, body, demo(), MATH_LINKS[id]);

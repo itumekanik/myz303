@@ -27,7 +27,7 @@ from collections import Counter
 
 def bm25_rank(query_tokens: list[str], docs: list[list[str]], k1: float = 1.5, b: float = 0.75) -> list[int]:
     N = len(docs)
-    avgdl = sum(len(d) for d in docs) / max(1, N)
+    avgdl = max(1e-9, sum(len(d) for d in docs) / max(1, N))
     df = Counter(tok for doc in docs for tok in set(doc))
     scores = []
     for idx, doc in enumerate(docs):
@@ -79,7 +79,10 @@ def select_evidence(scored_sentences: list[tuple[str, float]], threshold: float 
 
 const VERIFY_CODE = `import re
 
-AMOUNT_RE = re.compile(r"\\b\\d+(?:[.,]\\d+)?(?:\\s*(?:mm|cm|m|MPa|kN|gün|%))?\\b", re.IGNORECASE)
+AMOUNT_RE = re.compile(
+    r"(?<![A-Za-z0-9/-])(?:%\\s*\\d+(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?(?:\\s*(?:mm|cm|m|MPa|kN|gün)\\b|\\s*%)?)(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
 
 def extract_amounts(text: str) -> set[str]:
     return {m.group(0).strip().lower().replace(",", ".") for m in AMOUNT_RE.finditer(text)}
@@ -104,8 +107,22 @@ PASSAGES = [
     ("P1.1", "K-17 numunesi ikinci okumada 18 mm yer değiştirdi."),
     ("P1.2", "K-17 numunesinde ilk okumada 12 mm kaydedildi."),
     ("P2.1", "Saha özeti: K-17 ikinci okuma gelecek hafta için planlandı."),
-    ("P3.1", "C30/37 beton silindir numunesi 28 gün kür sonunda 34 MPa verdi."),
+    ("P3.1", "C30/37 beton silindir numunesi 28 gün kür sonunda 34 MPa verdi (%12 artış)."),
 ]
+
+def chunk_words(text: str, size: int = 12, overlap: int = 4) -> list[str]:
+    assert 0 <= overlap < size
+    words = text.split()
+    step = size - overlap
+    chunks = []
+    for start in range(0, len(words), step):
+        piece = words[start : start + size]
+        if not piece:
+            break
+        chunks.append(" ".join(piece))
+        if start + size >= len(words):
+            break
+    return chunks
 
 def tokenize(text: str) -> list[str]:
     return re.findall(r"[a-zçğıöşü0-9-]+", text.casefold())
@@ -114,7 +131,7 @@ def bm25_scores(query: str, docs: list[str], k1: float = 1.5, b: float = 0.75) -
     tok_docs = [tokenize(d) for d in docs]
     q_toks = tokenize(query)
     N = len(tok_docs)
-    avgdl = sum(len(d) for d in tok_docs) / max(1, N)
+    avgdl = max(1e-9, sum(len(d) for d in tok_docs) / max(1, N))
     df = Counter(t for doc in tok_docs for t in set(doc))
     out = []
     for doc in tok_docs:
@@ -134,14 +151,47 @@ def rrf(rankings: list[list[int]], k0: int = 60) -> list[tuple[int, float]]:
             fused[idx] = fused.get(idx, 0.0) + 1.0 / (k0 + rank)
     return sorted(fused.items(), key=lambda x: x[1], reverse=True)
 
-AMOUNT_RE = re.compile(r"\\b\\d+(?:[.,]\\d+)?(?:\\s*(?:mm|cm|m|mpa|kn|gün|%))?\\b", re.IGNORECASE)
+def pack_context(question: str, passages: list[str], max_words: int = 36, reply_reserve: int = 12):
+    included, omitted = [], []
+    used = 1 + len(question.split())
+    for p in passages:
+        need = len(p.split())
+        if used + need + reply_reserve > max_words:
+            omitted.append(p)
+            break
+        included.append(p)
+        used += need
+    omitted.extend(passages[len(included) + len(omitted) :])
+    return included, omitted
+
+def select_evidence(scored: list[tuple[str, float]], threshold: float = 0.025, margin: float = 0.0005):
+    ordered = sorted(scored, key=lambda x: x[1], reverse=True)
+    if not ordered:
+        return None, "no_candidates"
+    best_id, s1 = ordered[0]
+    s2 = ordered[1][1] if len(ordered) > 1 else 0.0
+    if s1 < threshold:
+        return None, f"abstain: s1={s1:.4f} < tau={threshold:.4f}"
+    if (s1 - s2) < margin:
+        return None, f"abstain: gap={s1 - s2:.4f} < margin={margin:.4f}"
+    return best_id, "selected"
+
+AMOUNT_RE = re.compile(
+    r"(?<![A-Za-z0-9/-])(?:%\\s*\\d+(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?(?:\\s*(?:mm|cm|m|mpa|kn|gün)\\b|\\s*%)?)(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
 
 def verify(draft: str, source: str) -> tuple[bool, list[str]]:
     norm = lambda s: {m.group(0).strip().lower().replace(",", ".") for m in AMOUNT_RE.finditer(s)}
-    missing = sorted(norm(draft) - norm(source))
-    return (len(missing) == 0), missing
+    d_vals = norm(draft)
+    s_vals = norm(source)
+    missing = sorted(d_vals - s_vals)
+    return (len(missing) == 0 and len(d_vals) > 0), missing
 
 if __name__ == "__main__":
+    report = " ".join(t for _, t in PASSAGES)
+    print("Örtüşmeli parçalar (size=12, overlap=4):", len(chunk_words(report, 12, 4)))
+
     query = "K-17 ikinci okumada kaç mm yer değiştirdi?"
     texts = [t for _, t in PASSAGES]
     lex_scores = bm25_scores(query, texts)
@@ -149,11 +199,15 @@ if __name__ == "__main__":
     # Örnek yoğun (BERT Bi-Encoder) sıralaması: anlamca P1.1 birinci, P1.2 ikinci
     dense_rank = [0, 1, 2, 3]
     fused = rrf([lex_rank, dense_rank], k0=60)
-    print("Sorgu:", query)
-    print("\\nHibrit RRF sıralaması:")
+    print("\\nSorgu:", query)
+    print("Hibrit RRF sıralaması:")
     for idx, score in fused:
         pid, text = PASSAGES[idx]
         print(f"  {pid}  RRF={score:.4f}  BM25={lex_scores[idx]:.2f}  | {text}")
+
+    picked, reason = select_evidence([(PASSAGES[i][0], sc) for i, sc in fused])
+    inc, om = pack_context(query, [PASSAGES[i][1] for i, _ in fused])
+    print(f"\\nKapı kararı: {picked} ({reason}) | Bağlama sığan: {len(inc)}, dışarıda kalan: {len(om)}")
 
     best_idx = fused[0][0]
     best_id, best_text = PASSAGES[best_idx]
@@ -308,7 +362,8 @@ const SECTIONS = [
         run: {
           file: "RAG_Pipeline_Demo.py",
           text: STANDALONE_RAG,
-          packages: "numpy",
+          packages: "",
+          inRepo: false,
           colab: {
             tr: "Saf Python standart kütüphanesiyle çalışır — ek kurulum bile gerekmeden tek hücrede BM25 + RRF sıralamasını ve sayı/birim doğrulamasını test edebilirsiniz.",
             en: "Uses only the Python standard library — paste and run in one cell to watch BM25 + RRF ranking and number/unit verification live.",

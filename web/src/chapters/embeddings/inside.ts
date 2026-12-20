@@ -208,7 +208,7 @@ function pairCard(): HTMLElement {
             h(
               "tr",
               {},
-              h("th", { text: T({ tr: "Gürültü kelimesi (count^0,75 ile çekildi)", en: "Noise word (drawn by count^0.75)" }) }),
+              h("th", { text: T({ tr: "Gürültü kelimesi (sıklık^0,75 ile çekildi)", en: "Noise word (drawn by count^0.75)" }) }),
               h("th", { text: "u·v" }),
               h("th", { text: "σ(u·v)" }),
             ),

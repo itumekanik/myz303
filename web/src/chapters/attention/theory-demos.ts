@@ -939,43 +939,55 @@ export function headsDemo(): HTMLElement {
   return demo(head(T({ tr: "İki kafa, iki bakış", en: "Two heads, two ways of looking" })), heads, body, multiHeadFlowSvg(), length, cost);
 }
 
-/** Compact Split → Parallel Attend → Concat (W_O) architectural flow diagram for Multi-Head Attention. */
+/** Compact Split → Parallel Attend → Concat (Wₒ) architectural flow diagram for Multi-Head Attention. */
 function multiHeadFlowSvg(): HTMLElement {
-  const W = 480;
-  const H = 104;
+  const W = 500;
+  const H = 112;
   const root = svg("svg", {
     viewBox: `0 0 ${W} ${H}`,
     class: "tf-align-svg",
     role: "img",
     "aria-label": T({
-      tr: "Çok kafalı dikkat akışı: bölme, paralel dikkat ve W_O ile birleştirme",
-      en: "Multi-head attention flow: split, parallel attend and concat via W_O",
+      tr: "Çok kafalı dikkat akışı: W_Q, W_K, W_V ile bölme, paralel dikkat ve Wₒ ile birleştirme",
+      en: "Multi-head attention flow: project via W_Q, W_K, W_V, attend in parallel, concat via Wₒ",
     }),
   });
   const box = (x: number, y: number, w: number, hh: number, label: string, sub: string, color: string) => {
     root.append(svg("rect", { x, y, width: w, height: hh, rx: 7, fill: color, "fill-opacity": 0.14, stroke: color, "stroke-width": 1.4 }));
-    root.append(svgText(x + w / 2, y + hh / 2 - 2, label, "tick", "middle"));
-    root.append(svgText(x + w / 2, y + hh / 2 + 12, sub, "tick", "middle"));
+    const t1 = svgText(x + w / 2, y + hh / 2 - 2, label, "tick", "middle");
+    t1.setAttribute("fill", "var(--text)");
+    t1.setAttribute("font-weight", "600");
+    const t2 = svgText(x + w / 2, y + hh / 2 + 12, sub, "tick", "middle");
+    t2.setAttribute("fill", "var(--text-2)");
+    root.append(t1, t2);
   };
-  box(6, 30, 74, 44, "x (d=50)", T({ tr: "girdi", en: "input" }), "var(--muted)");
-  box(112, 10, 126, 36, T({ tr: "Kafa 0 (dₕ=25)", en: "Head 0 (dₕ=25)" }), T({ tr: "yakın komşu", en: "local span" }), "var(--series-1)");
+  box(6, 34, 72, 44, "x (d=50)", T({ tr: "girdi", en: "input" }), "var(--muted)");
   box(
-    112,
-    58,
-    126,
-    36,
+    118,
+    10,
+    136,
+    40,
+    T({ tr: "Kafa 0 (dₕ=25)", en: "Head 0 (dₕ=25)" }),
+    T({ tr: "W_Q,W_K,W_V (50→25) · yakın", en: "W_Q,W_K,W_V (50→25) · local" }),
+    "var(--series-1)",
+  );
+  box(
+    118,
+    62,
+    136,
+    40,
     T({ tr: "Kafa 1 (dₕ=25)", en: "Head 1 (dₕ=25)" }),
-    T({ tr: "geniş bağlam", en: "wide context" }),
+    T({ tr: "W_Q,W_K,W_V (50→25) · geniş", en: "W_Q,W_K,W_V (50→25) · wide" }),
     "var(--series-2)",
   );
-  box(268, 30, 92, 44, "Concat", "25 + 25 = 50", "var(--series-3)");
-  box(386, 30, 88, 44, "× W_O", T({ tr: "kafa harmanı", en: "mix heads" }), "var(--accent)");
+  box(282, 34, 96, 44, T({ tr: "Birleştir", en: "Concat" }), "25 + 25 = 50", "var(--series-3)");
+  box(404, 34, 90, 44, "× Wₒ", T({ tr: "kafa harmanı", en: "mix heads" }), "var(--accent)");
   for (const [x1, y1, x2, y2] of [
-    [80, 44, 112, 28],
-    [80, 60, 112, 76],
-    [238, 28, 268, 44],
-    [238, 76, 268, 60],
-    [360, 52, 386, 52],
+    [78, 48, 118, 30],
+    [78, 64, 118, 82],
+    [254, 30, 282, 48],
+    [254, 82, 282, 64],
+    [378, 56, 404, 56],
   ]) {
     root.append(svg("line", { x1, y1, x2, y2, stroke: "var(--muted)", "stroke-width": 1.4 }));
   }

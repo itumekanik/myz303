@@ -3,7 +3,7 @@
  * causal mask & parallel tensor shapes, Pre-LN vs Post-LN gradient flow, next-token cross-entropy
  * and logit gradient, cosine warmup + clipping + AdamW, and parameter + KV-cache scaling.
  */
-import { fmtNum, h } from "../../shared/core.js";
+import { fmtNum, fmtPct, h } from "../../shared/core.js";
 import { L } from "../../shared/i18n.js";
 import { createLesson } from "../../shared/lesson.js";
 import type { Text } from "../../shared/chapters.ts";
@@ -48,7 +48,7 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
       max: 98,
       step: 2,
       value: s.p,
-      format: (v) => `%${v}`,
+      format: (v) => fmtPct(v, 0) as string,
       onInput: (v) => {
         s.p = v;
         draw();
@@ -167,9 +167,11 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
       const DoptB = 20 * s.paramsB; // billions of tokens
       const flopsE21 = (6 * N * (DoptB * 1e9)) / 1e21; // ZettaFLOPs (10^21)
       const savePct = Math.round((1 - 1 / s.gqa) * 100);
+      const flopsStr = nf(flopsE21, flopsE21 < 1 ? 2 : 1).replace(",", "{,}");
+      const tokWord = T({ tr: "token", en: "tokens" });
       box.replaceChildren(
         eq(
-          R`N = ${s.paramsB}\text{B} \;\Rightarrow\; D_{\text{opt}} \approx 20N = ${DoptB}\text{B token}, \qquad C \approx 6ND \approx ${nf(flopsE21, 1).replace(",", "{,}")}\times 10^{21}\text{ FLOP}`,
+          R`N = ${s.paramsB}\text{B} \;\Rightarrow\; D_{\text{opt}} \approx 20N = ${DoptB}\text{B ${tokWord}}, \qquad C \approx 6ND \approx ${flopsStr}\times 10^{21}\text{ FLOP}`,
         ),
         why(
           T({
@@ -258,7 +260,10 @@ Z &= \mathrm{LN}_{\text{final}}\!\big(X^{(N)}\big)\,E^{\top} \in \mathbb{R}^{T \
               },
             },
             {
-              tex: R`\text{Girdi: } X = [x_0, x_1, \dots, x_{T-1}] \;\longrightarrow\; \text{Hedef: } Y = [x_1, x_2, \dots, x_T]`,
+              tex: {
+                tr: R`\text{Girdi: } X = [x_0, x_1, \dots, x_{T-1}] \;\longrightarrow\; \text{Hedef: } Y = [x_1, x_2, \dots, x_T]`,
+                en: R`\text{Input: } X = [x_0, x_1, \dots, x_{T-1}] \;\longrightarrow\; \text{Target: } Y = [x_1, x_2, \dots, x_T]`,
+              },
               why: {
                 tr: "Her i konumu kendi bağlamının son token'ı gibi davranır ve paralel olarak x_{i+1}'i tahmin eder.",
                 en: "Every position i acts as the end of its prefix and predicts x_{i+1} in parallel.",
@@ -349,12 +354,20 @@ Z &= \mathrm{LN}_{\text{final}}\!\big(X^{(N)}\big)\,E^{\top} \in \mathbb{R}^{T \
         },
       },
       {
-        eq: R`\begin{aligned}
+        eq: {
+          tr: R`\begin{aligned}
 C &\approx 6 N D, \qquad D_{\text{opt}} \approx 20 N \\
 \mathrm{RMSNorm}(x) &= \frac{x}{\sqrt{\frac{1}{d}\sum_{i=1}^d x_i^2 + \varepsilon}} \odot \gamma \\
 \mathrm{SwiGLU}(x) &= \big(\mathrm{SiLU}(x W_g) \odot (x W_u)\big)\,W_d \\
 \mathrm{VRAM}_{\text{KV, GQA}} &= 2 L T d \cdot \frac{H_{kv}}{H_q} \cdot \text{bayt}
 \end{aligned}`,
+          en: R`\begin{aligned}
+C &\approx 6 N D, \qquad D_{\text{opt}} \approx 20 N \\
+\mathrm{RMSNorm}(x) &= \frac{x}{\sqrt{\frac{1}{d}\sum_{i=1}^d x_i^2 + \varepsilon}} \odot \gamma \\
+\mathrm{SwiGLU}(x) &= \big(\mathrm{SiLU}(x W_g) \odot (x W_u)\big)\,W_d \\
+\mathrm{VRAM}_{\text{KV, GQA}} &= 2 L T d \cdot \frac{H_{kv}}{H_q} \cdot \text{bytes}
+\end{aligned}`,
+        },
       },
       {
         p: {

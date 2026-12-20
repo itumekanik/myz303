@@ -196,12 +196,15 @@ function controls(): HTMLElement {
   const advancedSliders = [sliders[3], sliders[5], sliders[6], sliders[7]];
   const advanced = h(
     "details",
-    { class: "rq-advanced", id: "rt-advanced" },
+    { class: "rq-advanced", id: "rt-advanced", open: advancedOpen || null },
     h("summary", {
       text: T({ tr: "İleri ayarlar (η, kırpma, BPTT penceresi, kayıt)", en: "Advanced settings (η, clipping, BPTT window, records)" }),
     }),
     h("div", { class: "rq-advanced-body" }, ...advancedSliders),
-  );
+  ) as HTMLDetailsElement;
+  advanced.addEventListener("toggle", () => {
+    advancedOpen = advanced.open;
+  });
   return h(
     "div",
     { class: "card rq-controls" },
@@ -238,6 +241,8 @@ function controls(): HTMLElement {
     h("div", { class: "rq-buttons" }, start, again),
   );
 }
+
+let advancedOpen = false;
 
 const startLabel = () =>
   running
@@ -284,8 +289,8 @@ function render(): void {
     h("p", {
       class: "sub try-cue",
       text: T({
-        tr: "Önerilen 3 deney: (1) Varsayılan 'Aktivasyonsuz RNN' ile Eğit'e basın — 5 saniyede özdeğerlerin birim çemberdeki gerçek binaya yürüyüşünü izleyin; (2) Binanın periyodunu 1,20 s yapıp yeniden eğitin; (3) 'Akan bina' + 'GRU' (pencere 200) seçerek doğrusal olmayan öğrenmeyi görün.",
-        en: "3 quick experiments: (1) click Train with the default 'Linear RNN' and watch the eigenvalues walk to the building's true ring in seconds; (2) change the period to 1.20 s and retrain; (3) switch to 'Yielding building' + 'GRU' (window 200) to see nonlinear training.",
+        tr: "Önerilen 3 deney: (1) Varsayılan 'Aktivasyonsuz RNN' ile Eğitimi başlat'a basın — 5 saniyede özdeğerlerin birim çemberdeki gerçek binaya yürüyüşünü izleyin; (2) Binanın periyodunu 1,20 s yapıp yeniden eğitin; (3) 'Akan bina' + 'GRU' (pencere 200) seçerek doğrusal olmayan öğrenmeyi görün.",
+        en: "3 quick experiments: (1) click Start training with the default 'Linear RNN' and watch the eigenvalues walk to the building's true ring in seconds; (2) change the period to 1.20 s and retrain; (3) switch to 'Yielding building' + 'GRU' (window 200) to see nonlinear training.",
       }),
     }),
     h(

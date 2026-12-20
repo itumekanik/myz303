@@ -7,15 +7,10 @@
  */
 import { h, svg, svgText } from "../../shared/core.js";
 import { stepPlayer } from "../../shared/step-player.ts";
-import { runSliced } from "../../engines/run.ts";
-import { nextScores, scoresOf, softmaxInPlace, trace } from "../../engines/transformer/gpt.ts";
-import { lens } from "../../engines/transformer/read.ts";
-import { candidates, generate } from "../../engines/transformer/sample.ts";
+import { scoresOf, softmaxInPlace, trace } from "../../engines/transformer/gpt.ts";
 import { clsAttention, vitForward } from "../../engines/transformer/vit.ts";
-import { firstWrittenNumber } from "./facts.ts";
 import {
   button,
-  EXAMPLES,
   heatCanvas,
   int,
   keepFocus,
@@ -52,27 +47,10 @@ const kept = {
   block: "noresid",
   next: 0,
   tokens: "Kolonlar düşey yükleri temele aktarır; C30 betonda fck = 30 MPa'dır.",
-  temperature: 0.8,
-  facts: 0,
-  factsRun: null as { prompt: number; samples: string[] } | null,
   vit: 0,
   vitShown: false,
   calc: { layers: 4, dim: 128, vocab: 2171, context: 128 },
 };
-
-/**
- * What the demos compute once and keep: their inputs are fixed, so a language switch, which builds the tab again,
- * does not compute them again (the GPT's passes take a few hundred milliseconds).
- */
-const memo = {
-  next: null as Float64Array | null,
-  greedy: null as string | null,
-  samples: new Map<number, string>(),
-  lens: null as { ids: number[]; rows: ReturnType<typeof lens> } | null,
-};
-
-/** The facts demo of the page as it is now: a run that ends after a language switch draws into the new demo. */
-const facts = { running: false, show: null as (() => void) | null, button: null as HTMLButtonElement | null };
 
 /** A variant of the data file by its name. */
 const variant = (l: Lab, name: string) => l.file.variants.find((v) => v.name === name)!;
@@ -156,7 +134,7 @@ export function blockDemo(): HTMLElement {
     };
     draw();
   });
-  return demo(head(T({ tr: "Bir parça eksik olunca", en: "With one part missing" })), body, sinusoidPeWidget());
+  return demo(head(T({ tr: "Bir parça eksik olunca", en: "With one part missing" })), body);
 }
 
 /** Interactive Sinusoidal PE heatmap + relative offset Δ dot-product invariance explorer. */
@@ -190,7 +168,7 @@ function sinusoidPeWidget(): HTMLElement {
     const ox = 34;
     const oy = 18;
     const W = ox + POS * cw + 10;
-    const H = oy + DIM * ch + 18;
+    const H = oy + DIM * ch + 30;
     const root = svg("svg", {
       viewBox: `0 0 ${W} ${H}`,
       class: "tf-align-svg",
@@ -203,9 +181,9 @@ function sinusoidPeWidget(): HTMLElement {
         const fill = v >= 0 ? `rgba(42, 120, 214, ${(0.12 + 0.85 * v).toFixed(2)})` : `rgba(217, 119, 6, ${(0.12 + 0.85 * -v).toFixed(2)})`;
         root.append(svg("rect", { x: ox + t * cw, y: oy + d * ch, width: cw - 1, height: ch - 1, fill }));
       }
-      if (t % 5 === 0) root.append(svgText(ox + t * cw + cw / 2, H - 4, String(t), "tick", "middle"));
+      if (t % 5 === 0) root.append(svgText(ox + t * cw + cw / 2, oy + DIM * ch + 12, String(t), "tick", "middle"));
     }
-    // Highlight the two paired columns separated by Δ
+    // Highlight the two paired columns separated by Δ: solid (tA, tB) and dashed (tC, tD)
     for (const col of [tA, tB]) {
       root.append(
         svg("rect", {
@@ -219,11 +197,42 @@ function sinusoidPeWidget(): HTMLElement {
         }),
       );
     }
+    for (const col of [tC, tD]) {
+      root.append(
+        svg("rect", {
+          x: ox + col * cw - 0.5,
+          y: oy - 1,
+          width: cw,
+          height: DIM * ch + 1,
+          fill: "none",
+          stroke: "var(--good-text)",
+          "stroke-width": 1.6,
+          "stroke-dasharray": "3 2",
+        }),
+      );
+    }
     root.append(
       svgText(ox, 12, T({ tr: "Konum t (0..19) · hızlı → yavaş frekanslar", en: "Position t (0..19) · fast → slow waves" }), "tick"),
     );
     root.append(svgText(4, oy + 10, "d=0", "tick"));
     root.append(svgText(4, oy + DIM * ch - 2, "d=15", "tick"));
+    // Compact −1 … +1 color key
+    const ly = H - 10;
+    root.append(svg("rect", { x: ox, y: ly - 7, width: 10, height: 8, fill: "rgba(217, 119, 6, 0.9)" }));
+    root.append(svgText(ox + 14, ly, "−1", "tick"));
+    root.append(svg("rect", { x: ox + 36, y: ly - 7, width: 10, height: 8, fill: "rgba(42, 120, 214, 0.9)" }));
+    root.append(svgText(ox + 50, ly, "+1", "tick"));
+    root.append(
+      svgText(
+        ox + 80,
+        ly,
+        T({
+          tr: `Düz: (${tA}, ${tB}) · Kesikli: (${tC}, ${tD})`,
+          en: `Solid: (${tA}, ${tB}) · Dashed: (${tC}, ${tD})`,
+        }),
+        "tick",
+      ),
+    );
     chart.replaceChildren(root);
     note.textContent = T({
       tr: `Göreli uzaklık Δ = ${peOffset}: cos(PE[${tA}], PE[${tB}]) = ${nf(sim1, 3)} ve cos(PE[${tC}], PE[${tD}]) = ${nf(sim2, 3)} — başlangıç konumu değişse de iç çarpım yalnızca Δ mesafesine bağlı kalır!`,
@@ -383,7 +392,7 @@ export function nextDemo(): HTMLElement {
       }),
     );
   });
-  return demo(body);
+  return demo(body, sinusoidPeWidget());
 }
 
 // ---------------------------------------------------------------------
@@ -603,254 +612,7 @@ export function tokensDemo(): HTMLElement {
 }
 
 // ---------------------------------------------------------------------
-// 5. Writing: temperature
-// ---------------------------------------------------------------------
-const WRITE_PROMPT = "Betonarme kirişlerde";
-
-export function writeDemo(): HTMLElement {
-  const body = h("div");
-  withData(body, (l) => {
-    const { tok, w } = l.gpt;
-    const prompt = tok.encode(WRITE_PROMPT);
-    const z = (memo.next ??= nextScores(w, [0, ...prompt]));
-    const greedy = (memo.greedy ??= tok.decode(generate(w, prompt, 30, { temperature: 0, topK: 0, topP: 1 }, 0)));
-    const out = h("div");
-    const draw = () => {
-      const t = kept.temperature;
-      const { order, p } = candidates(z, { temperature: t, topK: 0, topP: 1 });
-      const list = Array.from(order.subarray(0, 8), (id, i) => ({ id, p: p[i] }));
-      let entropy = 0;
-      for (const q of p) if (q > 0) entropy -= q * Math.log2(q);
-      let sample = memo.samples.get(t);
-      if (sample === undefined) {
-        sample = tok.decode(generate(w, prompt, 30, { temperature: t, topK: 0, topP: 1 }, 1));
-        memo.samples.set(t, sample);
-      }
-      out.replaceChildren(
-        bars(
-          list.map((c) => ({ name: showToken(tok.vocab[c.id]), value: c.p, text: pct(c.p, 1) })),
-          Math.max(...list.map((c) => c.p)),
-        ),
-        h(
-          "div",
-          { class: "rq-readout", "aria-live": "polite" },
-          h("p", {
-            text: T({
-              tr: `Sıcaklık ${nf(t, 1)}: dağılımın belirsizliği ${nf(entropy, 1)} bit. Bu sıcaklıkla bir örnek (tohum 1):`,
-              en: `Temperature ${nf(t, 1)}: the distribution's uncertainty is ${nf(entropy, 1)} bits. A sample at this temperature (seed 1):`,
-            }),
-          }),
-          h("p", { class: "tf-text" }, h("span", { class: "eb-muted", text: WRITE_PROMPT }), h("strong", { text: sample })),
-        ),
-      );
-    };
-    const s = slider(T({ tr: "Sıcaklık", en: "Temperature" }), {
-      min: 0.1,
-      max: 2,
-      step: 0.1,
-      value: kept.temperature,
-      format: (v) => nf(v, 1),
-      onInput: (v) => {
-        kept.temperature = v;
-        draw();
-      },
-    });
-    draw();
-    body.replaceChildren(
-      h("p", {
-        class: "eb-muted",
-        text: T({
-          tr: `“${WRITE_PROMPT}” başlangıcından sonra en olası sekiz token:`,
-          en: `The eight most likely tokens after “${WRITE_PROMPT}”:`,
-        }),
-      }),
-      s,
-      out,
-      h(
-        "div",
-        { class: "at-step" },
-        h("p", {
-          text: T({
-            tr: "Açgözlü seçim (sıcaklık 0, her zaman en olası token):",
-            en: "Greedy choice (temperature 0, always the most likely token):",
-          }),
-        }),
-        h("p", { class: "tf-text" }, h("span", { class: "eb-muted", text: WRITE_PROMPT }), h("strong", { text: greedy })),
-      ),
-    );
-  });
-  return demo(head(T({ tr: "Bir sonraki token'ın dağılımı", en: "The next token's distribution" })), body);
-}
-
-// ---------------------------------------------------------------------
-// 6. Fluent but right?
-// ---------------------------------------------------------------------
-export function factsDemo(): HTMLElement {
-  const body = h("div");
-  withData(body, (l) => {
-    const prompts = l.file.facts.slice(0, 3).map((f) => f.prompt);
-    const reference = [30, 200, 420];
-    const spellings = ["fck = 30", "Es = 200", "fyk = 420"];
-    const out = h("div");
-    const show = () => {
-      const r = kept.factsRun;
-      if (!r || r.prompt !== kept.facts) {
-        out.replaceChildren();
-        return;
-      }
-      const first = r.samples.map(firstWrittenNumber);
-      const values = first.flatMap(({ value }) => (value === null ? [] : [value]));
-      const distinct = new Set(values);
-      const hits = values.filter((value) => value === reference[r.prompt]).length;
-      const spelling = spellings[r.prompt];
-      const read = values.length;
-      const sources = l.data.parts.train.map((i) => l.docs[i]).filter((doc) => doc.text.includes(spelling));
-      out.replaceChildren(
-        h(
-          "ol",
-          { class: "tf-samples" },
-          ...r.samples.map((s, k) =>
-            h(
-              "li",
-              {},
-              h("span", { class: "eb-muted", text: prompts[r.prompt] }),
-              h("strong", { text: s }),
-              h("span", {
-                class: "eb-count",
-                text:
-                  first[k].value === null
-                    ? T({ tr: ` → ${first[k].display} (okunamadı)`, en: ` → ${first[k].display} (unreadable)` })
-                    : ` → ${first[k].display}`,
-              }),
-            ),
-          ),
-        ),
-        h("p", {
-          class: "rq-readout",
-          "aria-live": "polite",
-          text: T({
-            tr: `${r.samples.length} örnekten ${read} ilk sayı okunabildi; ${distinct.size} farklı değer var. Referans sayı ${reference[r.prompt]} ile ${hits} eşleşme. Bu, birim ve bağlam denetimi içermeyen sayısal bir karşılaştırmadır.`,
-            en: `${read} of the ${r.samples.length} first numbers could be read; there are ${distinct.size} different values. ${hits} match the reference number ${reference[r.prompt]}. This numeric comparison does not check units or context.`,
-          }),
-        }),
-        caption(
-          T({
-            tr: `Dışa aktarımda “${spelling}” yazımının eğitim metnindeki birebir sayımı: ${l.file.facts_in_corpus[spelling]}. ${sources.map((doc) => doc.title).join(" · ")}`,
-            en: `Literal count for the spelling “${spelling}” in the exported training text: ${l.file.facts_in_corpus[spelling]}. ${sources.map((doc) => doc.title).join(" · ")}`,
-          }),
-        ),
-      );
-    };
-    const run = button(
-      T({ tr: "20 kez yazdır", en: "Write 20 times" }),
-      async () => {
-        if (facts.running) return; // aria-disabled, not disabled: the button keeps the keyboard focus
-        facts.running = true;
-        facts.button?.setAttribute("aria-disabled", "true");
-        const prompt = l.gpt.tok.encode(prompts[kept.facts]);
-        const samples: string[] = [];
-        const which = kept.facts;
-        await runSliced(
-          (function* () {
-            for (let seed = 0; seed < 20; seed++) {
-              samples.push(l.gpt.tok.decode(generate(l.gpt.w, prompt, 12, { temperature: 0.8, topK: 40, topP: 1 }, seed)));
-              yield seed;
-            }
-          })(),
-        );
-        kept.factsRun = { prompt: which, samples };
-        facts.running = false;
-        facts.button?.setAttribute("aria-disabled", "false");
-        facts.show?.(); // the demo shown now, also when the language changed meanwhile
-      },
-      "btn btn-primary",
-    );
-    run.setAttribute("aria-disabled", String(facts.running));
-    facts.button = run;
-    facts.show = show;
-    const picker = seg(
-      prompts.map((p, k) => [k, p] as [number, string]),
-      kept.facts,
-      T({ tr: "Başlangıç", en: "Beginning" }),
-      (v) => {
-        kept.facts = v;
-        show();
-      },
-    );
-    show();
-    body.replaceChildren(
-      picker,
-      h("div", { class: "eb-tools" }, run),
-      out,
-      caption(
-        T({
-          tr: "Sıcaklık 0,8, top-k 40, tohumlar 0–19: Python'daki generate'in yazdıklarıyla aynı.",
-          en: "Temperature 0.8, top-k 40, seeds 0–19: the same as what Python's generate writes.",
-        }),
-      ),
-    );
-  });
-  return demo(head(T({ tr: "Biçim ve olgu", en: "Form and fact" })), body);
-}
-
-// ---------------------------------------------------------------------
-// 7. Blocks and heads: the logit lens of a sentence
-// ---------------------------------------------------------------------
-export function layersDemo(): HTMLElement {
-  const body = h("div");
-  withData(body, (l) => {
-    const { tok, w } = l.gpt;
-    memo.lens ??= (() => {
-      const ids = [0, ...tok.encode(EXAMPLES[0])].slice(0, 16);
-      return { ids, rows: lens(w, trace(w, ids)) };
-    })();
-    const { ids, rows } = memo.lens;
-    const stages = [T({ tr: "Vektörler", en: "Vectors" }), ...w.blocks.map((_, b) => T({ tr: `Blok ${b + 1}`, en: `Block ${b + 1}` }))];
-    const table = h(
-      "table",
-      { class: "yo-table tf-lens" },
-      h(
-        "thead",
-        {},
-        h(
-          "tr",
-          {},
-          ...[T({ tr: "Token", en: "Token" }), T({ tr: "Doğrusu", en: "Right" }), ...stages].map((t) => h("th", { scope: "col", text: t })),
-        ),
-      ),
-      h(
-        "tbody",
-        {},
-        ...rows
-          .slice(0, ids.length - 1)
-          .map((r, i) =>
-            h(
-              "tr",
-              {},
-              h("th", { scope: "row", text: showToken(tok.vocab[ids[i]]) }),
-              h("td", { text: showToken(tok.vocab[ids[i + 1]]) }),
-              ...r.guesses.map((g) =>
-                h("td", { class: g.id === ids[i + 1] ? "tf-right" : null, title: pct(g.p, 1), text: showToken(tok.vocab[g.id]) }),
-              ),
-            ),
-          ),
-      ),
-    );
-    body.replaceChildren(
-      h("div", { class: "yo-table-wrap" }, table),
-      caption(
-        T({
-          tr: "Her blokta modelin o noktada yazacağı token; yeşil olanlar doğru. Bütün metin için Katmanlar sekmesine bakın.",
-          en: "At every block the token the model would write there; the green ones are right. See the Layers tab for the whole text.",
-        }),
-      ),
-    );
-  });
-  return demo(head(T({ tr: "Tahmin blok blok", en: "The guess block by block" })), body);
-}
-
-// ---------------------------------------------------------------------
-// 9. Pretraining and fine-tuning
+// 5. Pretraining and fine-tuning
 // ---------------------------------------------------------------------
 export function pretrainDemo(): HTMLElement {
   const body = h("div");

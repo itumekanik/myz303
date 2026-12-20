@@ -730,7 +730,7 @@ canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; display: b
 .model-switch-host { margin-left: auto; }
 .model-switch-host .model-switch { flex: none; border-radius: 10px; }
 .model-switch-host .model-switch button { font-size: 12.5px; padding: 5px 11px; }
-.infer-model-bar { justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.infer-model-bar { position: static; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 .infer-model-bar .try-cue { margin: 0; flex: 1 1 420px; }
 .train-status-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
 .pg-btn-groups { display: grid; gap: 10px; }
@@ -2819,12 +2819,25 @@ button.tf-head { cursor: pointer; }
   flex-direction: column;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.45rem;
+  padding: 0.45rem 0.55rem;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
 }
-.rgb-tag { font-weight: 700; font-size: 0.85rem; }
+.rgb-tag { font-weight: 700; font-size: 0.82rem; }
+.rgb-ch-r { color: var(--critical-text); }
+.rgb-ch-g { color: var(--good-text); }
+.rgb-ch-b { color: var(--accent-strong); }
+.rgb-pair {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.rgb-dot {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 600;
+}
 .rgb-grid {
   display: grid;
   grid-template-columns: repeat(3, 28px);
@@ -2834,9 +2847,15 @@ button.tf-head { cursor: pointer; }
   display: grid;
   place-items: center;
   height: 22px;
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-family: var(--mono);
+  color: var(--text);
   border-radius: 3px;
+}
+.rgb-grid.is-kernel span {
+  background: var(--surface-2);
+  border: 1px dashed var(--border);
+  color: var(--text-2);
 }
 .rgb-out {
   display: flex;

@@ -226,7 +226,7 @@ const S: Record<string, Section> = {
   },
 };
 
-const ORDER: [string, Section, Record<number, string>, () => HTMLElement][] = [
+const ORDER: [string, Section, Record<number, string | Text>, () => HTMLElement][] = [
   ["gp-surgery", S.surgery, {}, architectureSurgeryDemo],
   [
     "gp-causal",
@@ -257,7 +257,10 @@ const ORDER: [string, Section, Record<number, string>, () => HTMLElement][] = [
     "gp-inference",
     S.inference,
     {
-      1: R`z_v = h_{\text{son}} \cdot E_v, \qquad p_v = \frac{\exp(z_v / T)}{\sum_u \exp(z_u / T)}`,
+      1: {
+        tr: R`z_v = h_{\text{son}} \cdot E_v, \qquad p_v = \frac{\exp(z_v / T)}{\sum_u \exp(z_u / T)}`,
+        en: R`z_v = h_{\text{last}} \cdot E_v, \qquad p_v = \frac{\exp(z_v / T)}{\sum_u \exp(z_u / T)}`,
+      },
     },
     gptInferenceVisualizer,
   ],
@@ -326,7 +329,8 @@ function build(): void {
     const body: (Node | null)[] = [];
     sec.p.forEach((p, i) => {
       body.push(html("p", {}, p));
-      if (formulas[i]) body.push(formula(formulas[i]));
+      const f = formulas[i];
+      if (f) body.push(formula(typeof f === "string" ? f : T(f)));
     });
     body.push(html("div", { class: "in-model" }, sec.model));
     const card = sectionCard(id, idx + 1, sec.h, body, demo(), MATH_LINKS[id]);

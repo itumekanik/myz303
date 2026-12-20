@@ -102,9 +102,8 @@ function chapterCard(c: (typeof CHAPTERS)[number]): HTMLElement {
               tr: ` işlendi · ${practice.correct} doğru · ${practice.review} tekrar`,
               en: ` attempted · ${practice.correct} correct · ${practice.review} to revisit`,
             })
-          : c.id === "retrieval" && hasCourseSummary()
-            ? L({ tr: " · Özet hazırlandı", en: " · Summary prepared" })
-            : null,
+          : null,
+        c.id === "retrieval" && hasCourseSummary() ? L({ tr: " · Özet hazırlandı", en: " · Summary prepared" }) : null,
       ),
     ),
     c.url ? el("span", { class: "lp-go", "aria-hidden": "true" }, "→") : null,

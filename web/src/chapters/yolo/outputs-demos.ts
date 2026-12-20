@@ -661,7 +661,11 @@ export function labelsDemo(): HTMLElement {
     let boxes: Uint8Array | null = null;
     const note = live();
     const draw = () => {
-      if (!boxes || !canvas.isConnected) return;
+      if (!canvas.isConnected) {
+        document.removeEventListener("theme-change", draw);
+        return;
+      }
+      if (!boxes) return;
       const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
       const style = getComputedStyle(canvas);
       const W = canvas.width;

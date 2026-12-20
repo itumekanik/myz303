@@ -32,7 +32,10 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
       const extra = full - causal;
       box.replaceChildren(
         eq(
-          R`\text{BERT (tam): } T^2 = ${n}^2 = ${full} \qquad \text{GPT (nedensel): } \frac{T(T+1)}{2} = ${causal} \qquad \Delta = +${extra}\text{ sağ bağlantı}`,
+          T({
+            tr: R`\text{BERT (tam): } T^2 = ${n}^2 = ${full} \qquad \text{GPT (nedensel): } \frac{T(T+1)}{2} = ${causal} \qquad \Delta = +${extra}\text{ sağ bağlantı}`,
+            en: R`\text{BERT (full): } T^2 = ${n}^2 = ${full} \qquad \text{GPT (causal): } \frac{T(T+1)}{2} = ${causal} \qquad \Delta = +${extra}\text{ right links}`,
+          }),
         ),
         why(
           T({
@@ -69,7 +72,10 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
       const unmasked = s.len - m;
       box.replaceChildren(
         eq(
-          R`|\mathcal{M}| \approx 0{,}15 \cdot ${s.len} = ${m} \;\Rightarrow\; \underbrace{${mask}}_{\text{[MASK]}} + \underbrace{${rand}}_{\text{rastgele}} + \underbrace{${keep}}_{\text{aynı}}, \quad \underbrace{${unmasked}}_{\text{kayıp}=0}`,
+          T({
+            tr: R`|\mathcal{M}| \approx 0{,}15 \cdot ${s.len} = ${m} \;\Rightarrow\; \underbrace{${mask}}_{\text{[MASK]}} + \underbrace{${rand}}_{\text{rastgele}} + \underbrace{${keep}}_{\text{aynı}}, \quad \underbrace{${unmasked}}_{\text{kayıp}=0}`,
+            en: R`|\mathcal{M}| \approx 0.15 \cdot ${s.len} = ${m} \;\Rightarrow\; \underbrace{${mask}}_{\text{[MASK]}} + \underbrace{${rand}}_{\text{random}} + \underbrace{${keep}}_{\text{same}}, \quad \underbrace{${unmasked}}_{\text{loss}=0}`,
+          }),
         ),
         why(
           T({
@@ -106,8 +112,8 @@ const WIDGETS: Record<string, (state: State) => HTMLElement> = {
         ),
         why(
           T({
-            tr: `BERT-Base (L=12, d=768, V=30.522, T=512) yaklaşık 109,5 M parametre tutar; BERT-Large (L=24, d=1024) yaklaşık 335 M.`,
-            en: `BERT-Base (L=12, d=768, V=30,522, T=512) totals ~109.5M parameters; BERT-Large (L=24, d=1024) ~335M.`,
+            tr: `BERT-Base (L=12, d=768, V=30.522, T=512) çekirdek katmanlarla ≈ 108,9 M (+ ~0,6 M [CLS] pooler ve gömme LN → 109,5 M) parametre tutar; BERT-Large (L=24, d=1024) yaklaşık 335 M.`,
+            en: `BERT-Base (L=12, d=768, V=30,522, T=512) has ≈ 108.9M core weights (+ ~0.6M [CLS] pooler & embedding LN → 109.5M total); BERT-Large (L=24, d=1024) totals ~335M.`,
           }),
         ),
       );
@@ -218,11 +224,18 @@ X^{(l)} &= \mathrm{LN}_2\!\big(\tilde X^{(l)} + \mathrm{FFN}_{\text{GELU}}(\tild
         },
       },
       {
-        eq: R`\begin{aligned}
+        eq: {
+          tr: R`\begin{aligned}
 \text{Sınıflandırma: } & p = \mathrm{softmax}\!\big(W_{\text{cls}}\, X^{(N)}_{0} + b\big) \\
 \text{Çıkarıcı QA: } & p_{\text{start}}(t) = \mathrm{softmax}_t\!\big(w_s \cdot X^{(N)}_t\big), \quad p_{\text{end}}(t) = \mathrm{softmax}_t\!\big(w_e \cdot X^{(N)}_t\big) \\
 \text{RAG Arama Vektörü: } & u = \frac{1}{T}\sum_{t=0}^{T-1} X^{(N)}_t, \quad \mathrm{sim}(q, d) = \frac{u_q \cdot u_d}{\|u_q\|\,\|u_d\|}
 \end{aligned}`,
+          en: R`\begin{aligned}
+\text{Classification: } & p = \mathrm{softmax}\!\big(W_{\text{cls}}\, X^{(N)}_{0} + b\big) \\
+\text{Extractive QA: } & p_{\text{start}}(t) = \mathrm{softmax}_t\!\big(w_s \cdot X^{(N)}_t\big), \quad p_{\text{end}}(t) = \mathrm{softmax}_t\!\big(w_e \cdot X^{(N)}_t\big) \\
+\text{RAG Dense Vector: } & u = \frac{1}{T}\sum_{t=0}^{T-1} X^{(N)}_t, \quad \mathrm{sim}(q, d) = \frac{u_q \cdot u_d}{\|u_q\|\,\|u_d\|}
+\end{aligned}`,
+        },
       },
     ],
   },

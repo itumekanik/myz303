@@ -396,6 +396,9 @@ export function tasksDemo(): HTMLElement {
 // 2. Boxes and IoU: drag the prediction over the true box
 // ---------------------------------------------------------------------
 
+// Persist the dragged IoU prediction across language rebuilds.
+let savedIouPred: Box | null = null;
+
 export function iouDemo(): HTMLElement {
   const view = new TileView(T({ tr: "Doğru kutu ve sürüklenebilir tahmin kutusu", en: "The true box and a prediction box you can drag" }));
   view.canvas.classList.add("yo-drag");
@@ -461,20 +464,23 @@ export function iouDemo(): HTMLElement {
     readout.replaceChildren(
       h("div", {
         class: "formula small",
-        text: `\\(\\mathrm{IoU} = \\dfrac{\\text{${T({ tr: "kesişim", en: "intersection" })}}}{\\text{${T({ tr: "birleşim", en: "union" })}}} = \\dfrac{${texNumber(w * hh * m2, 0)}\\ \\mathrm{m^2}}{${texNumber(union * m2, 0)}\\ \\mathrm{m^2}} = ${texNumber(iou, 2)}, \\quad \\mathrm{CIoU} = ${texNumber(ciou, 2)}\\)`,
+        text: `\\(\\mathrm{IoU} = \\dfrac{\\text{${T({ tr: "kesişim", en: "intersection" })}}}{\\text{${T({ tr: "birleşim", en: "union" })}}} = \\dfrac{${texNumber(w * hh * m2, 0)}\\ \\mathrm{m^2}}{${texNumber(union * m2, 0)}\\ \\mathrm{m^2}} = ${texNumber(iou, 2)}\\)`,
       }),
       h("p", {
         class: `pc-msg ${good ? "good" : "bad"}`,
         text: good
-          ? T({ tr: "IoU ≥ 0,5: bu tahmin doğru tespit sayılır.", en: "IoU ≥ 0.5: this prediction counts as a correct detection." })
+          ? T({
+              tr: `IoU ≥ 0,5: bu tahmin doğru tespit sayılır (eğitimdeki CIoU: ${nf(ciou, 2)}).`,
+              en: `IoU ≥ 0.5: this prediction counts as a correct detection (training CIoU: ${nf(ciou, 2)}).`,
+            })
           : iou === 0
             ? T({
                 tr: `IoU = 0: kutular hiç örtüşmüyor! Düz IoU kaybı burada kördür, oysa CIoU (${nf(ciou, 2)}) merkez uzaklığı cezasıyla kutuyu doğru hedefe çekmeye devam eder.`,
                 en: `IoU = 0: the boxes do not overlap! Plain IoU loss is flat here, whereas CIoU (${nf(ciou, 2)}) keeps pulling the box toward the true centre.`,
               })
             : T({
-                tr: "IoU < 0,5: bu tahmin yanlış tespit sayılır ve gerçek nesne kaçırılmış olur.",
-                en: "IoU < 0.5: this prediction counts as wrong, and the true object as missed.",
+                tr: `IoU < 0,5: bu tahmin yanlış tespit sayılır ve gerçek nesne kaçırılmış olur (CIoU: ${nf(ciou, 2)}).`,
+                en: `IoU < 0.5: this prediction counts as wrong, and the true object as missed (CIoU: ${nf(ciou, 2)}).`,
               }),
       }),
       h(
@@ -494,6 +500,7 @@ export function iouDemo(): HTMLElement {
   };
   const setFrom = (cx: number, cy: number, w: number, hh: number) => {
     pred = [cx - w / 2, cy - hh / 2, cx + w / 2, cy + hh / 2];
+    savedIouPred = [...pred] as Box;
     draw();
   };
   const current = () => [(pred[0] + pred[2]) / 2, (pred[1] + pred[3]) / 2, pred[2] - pred[0], pred[3] - pred[1]];
@@ -524,6 +531,7 @@ export function iouDemo(): HTMLElement {
       drag.mode === "move"
         ? [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy]
         : [b[0], b[1], Math.max(b[0] + 8, b[2] + dx), Math.max(b[1] + 8, b[3] + dy)];
+    savedIouPred = [...pred] as Box;
     sync();
     draw();
   });
@@ -537,7 +545,9 @@ export function iouDemo(): HTMLElement {
     truth = fields.sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1]))[0] ?? [200, 200, 400, 400];
     const tw = truth[2] - truth[0];
     const th = truth[3] - truth[1];
-    pred = [truth[0] + 0.25 * tw, truth[1] + 0.15 * th, truth[2] + 0.25 * tw, truth[3] + 0.15 * th];
+    pred = savedIouPred
+      ? ([...savedIouPred] as Box)
+      : [truth[0] + 0.25 * tw, truth[1] + 0.15 * th, truth[2] + 0.25 * tw, truth[3] + 0.15 * th];
     labels.forEach((label, k) => {
       const max = k < 2 ? (k ? s.height : s.width) : Math.max(s.width, s.height);
       const slider = range(
@@ -838,25 +848,53 @@ export function nmsDemo(): HTMLElement {
     const keptSet = new Set(kept);
     const removedSet = new Set(removed);
     const stepRemovedSet = new Set(last ? last.removed : []);
-    queueBox.replaceChildren(
-      ...above.slice(0, 8).map((c, idx) => {
-        const cls =
-          c === last?.kept
-            ? "is-now"
-            : stepRemovedSet.has(c)
-              ? "is-drop-now"
-              : keptSet.has(c)
-                ? "is-kept"
-                : removedSet.has(c)
-                  ? "is-dropped"
-                  : "is-wait";
-        const tag = c === last?.kept ? "★" : stepRemovedSet.has(c) || removedSet.has(c) ? "✕" : keptSet.has(c) ? "✓" : "…";
-        return h("span", {
-          class: `yo-qchip ${cls}`,
-          text: `${tag} #${idx + 1} ${nf(c.score, 2)}`,
-        });
-      }),
-    );
+    const rankOf = new Map(above.map((c, idx) => [c, idx + 1]));
+    const shown: Candidate[] = [];
+    const seen = new Set<Candidate>();
+    const addCand = (c: Candidate) => {
+      if (!seen.has(c) && shown.length < 8) {
+        seen.add(c);
+        shown.push(c);
+      }
+    };
+    if (last) {
+      addCand(last.kept);
+      for (const r of last.removed.slice(0, 3)) addCand(r);
+      for (const w of waitingBoxes) addCand(w);
+      for (const k of kept.slice(-3)) addCand(k);
+    } else {
+      for (const c of above.slice(0, 8)) addCand(c);
+    }
+    shown.sort((a, b) => (rankOf.get(a) ?? 0) - (rankOf.get(b) ?? 0));
+    const clsShort = (cls: number) => (cls === 0 ? "B" : T({ tr: "S", en: "F" }));
+    const chips = shown.map((c) => {
+      const rank = rankOf.get(c) ?? 0;
+      const cls =
+        c === last?.kept
+          ? "is-now"
+          : stepRemovedSet.has(c)
+            ? "is-drop-now"
+            : keptSet.has(c)
+              ? "is-kept"
+              : removedSet.has(c)
+                ? "is-dropped"
+                : "is-wait";
+      const tag = c === last?.kept ? "★" : stepRemovedSet.has(c) || removedSet.has(c) ? "✕" : keptSet.has(c) ? "✓" : "…";
+      return h("span", {
+        class: `yo-qchip ${cls}`,
+        title: `${T(SEG_CLASSES[c.cls])} · ${nf(c.score, 3)}`,
+        text: `${tag} #${rank} ${clsShort(c.cls)} ${nf(c.score, 2)}`,
+      });
+    });
+    if (above.length > shown.length) {
+      chips.push(
+        h("span", {
+          class: "yo-qchip is-more",
+          text: T({ tr: `+${above.length - shown.length} aday`, en: `+${above.length - shown.length} more` }),
+        }),
+      );
+    }
+    queueBox.replaceChildren(...chips);
     if (!last) {
       status.textContent = T({
         tr: `${above.length} aday ${nf(conf, 2)} güven eşiğini geçti. NMS sonunda ${steps.length} nesne kalacak.`,
@@ -927,14 +965,14 @@ export function nmsDemo(): HTMLElement {
       h(
         "span",
         { class: "yo-key" },
-        h("i", { style: "border: 2px solid rgb(200, 200, 200)" }),
+        h("i", { style: "background: #27272a; border: 2px solid #d4d4d8" }),
         T({ tr: "sırada bekleyen", en: "waiting" }),
       ),
       h("span", { class: "yo-key" }, h("i", { style: `background: ${css(MATCH_RGB.hit)}` }), T({ tr: "tutulan", en: "kept" })),
       h(
         "span",
         { class: "yo-key" },
-        h("i", { style: "border: 2px solid #00e5ff" }),
+        h("i", { style: "background: #083344; border: 2px solid #00e5ff" }),
         T({ tr: "bu adımda tutulan", en: "kept in this step" }),
       ),
       h(

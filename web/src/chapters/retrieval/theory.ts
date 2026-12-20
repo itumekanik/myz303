@@ -373,8 +373,9 @@ function ladderDemo(): HTMLElement {
         }),
       );
       root.append(svgText(x + bw / 2, 38, T(lbl), "tick", "middle"));
-      if (broken) root.append(svgText(x + bw / 2, 65, "✕ HATA", "tick", "middle"));
-      else if (st.failIdx === -1 && i === nodes.length - 1) root.append(svgText(x + bw / 2, 65, "✓ OK", "tick", "middle"));
+      if (broken) root.append(svgText(x + bw / 2, 65, T({ tr: "✕ HATA", en: "✕ FAULT" }), "tick", "middle"));
+      else if (st.failIdx === -1 && i === nodes.length - 1)
+        root.append(svgText(x + bw / 2, 65, T({ tr: "✓ TAMAM", en: "✓ OK" }), "tick", "middle"));
       if (i < nodes.length - 1) {
         root.append(
           svg("line", {

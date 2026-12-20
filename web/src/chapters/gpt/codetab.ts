@@ -35,17 +35,21 @@ class CachedCausalAttention(nn.Module):
 
 @torch.inference_mode()
 def generate_cached(model, prompt_ids, max_new=32, temperature=0.8, top_p=0.9):
-    ids = torch.tensor([prompt_ids], dtype=torch.long)
+    device = next(model.parameters()).device
+    ids = torch.tensor([prompt_ids], dtype=torch.long, device=device)
     logits, cache = model(ids, past_kvs=None)           # 1) Prefill: tüm istem tek geçişte
     out = list(prompt_ids)
     for _ in range(max_new):
-        scores = logits[:, -1, :] / max(temperature, 1e-6)
-        probs = scores.softmax(dim=-1)
-        sorted_p, sorted_idx = probs.sort(descending=True)
-        keep = sorted_p.cumsum(dim=-1) - sorted_p < top_p
-        sorted_p = sorted_p.masked_fill(~keep, 0.0)
-        sorted_p /= sorted_p.sum(dim=-1, keepdim=True)
-        next_tok = sorted_idx.gather(-1, torch.multinomial(sorted_p, 1))
+        if temperature <= 0:
+            next_tok = logits[:, -1, :].argmax(dim=-1, keepdim=True)
+        else:
+            scores = logits[:, -1, :] / temperature
+            probs = scores.softmax(dim=-1)
+            sorted_p, sorted_idx = probs.sort(descending=True)
+            keep = sorted_p.cumsum(dim=-1) - sorted_p < top_p
+            sorted_p = sorted_p.masked_fill(~keep, 0.0)
+            sorted_p /= sorted_p.sum(dim=-1, keepdim=True)
+            next_tok = sorted_idx.gather(-1, torch.multinomial(sorted_p, 1))
         out.append(int(next_tok))
         logits, cache = model(next_tok, past_kvs=cache)  # 2) Decode: yalnız 1 yeni token!
     return out`;

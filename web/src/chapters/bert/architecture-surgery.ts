@@ -212,7 +212,9 @@ function buildBertSurgerySvg(stage: number): SVGElement {
       376,
       212,
       36,
-      stage < 3 ? T({ tr: "Kaynak Metin", en: "Source Text" }) : "[CLS] yapı [MASK] suyuna [SEP]",
+      stage < 3
+        ? T({ tr: "Kaynak Metin", en: "Source Text" })
+        : T({ tr: "[CLS] yapı [MASK] suyuna [SEP]", en: "[CLS] beam [MASK] water [SEP]" }),
       stage < 3
         ? T({ tr: "Kolon yükü taşır.", en: "Column carries load." })
         : T({ tr: "tek cümle veya A + [SEP] + B", en: "single sentence or A + [SEP] + B" }),

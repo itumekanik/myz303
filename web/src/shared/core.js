@@ -611,6 +611,11 @@ export function scrollWhenReady({ y = null, section = null, smooth = false, flas
     const waited = performance.now() - started;
     if (section) {
       const target = document.getElementById(section);
+      if (target && !target.closest("[hidden]")) {
+        for (let d = target.closest("details[data-expand-on-jump]"); d; d = d.parentElement?.closest("details[data-expand-on-jump]")) {
+          d.open = true;
+        }
+      }
       if (target && target.getClientRects().length) {
         finish();
         if (startY !== null && Math.abs(window.scrollY - startY) > 40) return;   // the reader went on meanwhile
@@ -902,6 +907,20 @@ export const PLACE_TITLES = {
   "rr-position-lab": { tr: "Konum duyarlılığı laboratuvarı", en: "Position bias lab" },
   "rr-civil-claim": { tr: "İnşaat derlemi ve iddia sınama", en: "Civil corpus & claim check" },
   "rr-benchmarks": { tr: "Kontrollü RAG kanıt kayıtları", en: "Controlled RAG evidence records" },
+  "rr-source-contrast": { tr: "Tek kelime farkı laboratuvarı", en: "One-word shift lab" },
+  "rr-source-conflict": { tr: "Çelişen kayıtlar laboratuvarı", en: "Conflicting records lab" },
+  "rr-course-finish": { tr: "Bitirme deneyi", en: "Final experiment" },
+  "gm2-arch": { tr: "Kodlayıcı-Kod Çözücü'den GPT'ye denklem farkı", en: "From Encoder-Decoder to GPT in equations" },
+  "gm2-causal": { tr: "Nedensel maske ve paralel tensör boyutları", en: "Causal mask and parallel tensor shapes" },
+  "gm2-preln": { tr: "Post-LN ve Pre-LN gradyan akışı", en: "Post-LN vs Pre-LN gradient flow" },
+  "gm2-loss": { tr: "Sonraki-token kaybı ve logit gradyanı", en: "Next-token loss and the logit gradient" },
+  "gm2-opt": { tr: "Isınma, kosinüs takvimi, kırpma ve AdamW", en: "Warmup, cosine schedule, clipping & AdamW" },
+  "gm2-scale": { tr: "12 L d² parametre hesabı ve KV-Cache belleği", en: "12 L d² parameter count and KV-Cache memory" },
+  "bm-arch": { tr: "Kodlayıcı-Kod Çözücü'den BERT'e denklem farkı", en: "From Encoder-Decoder to BERT in equations" },
+  "bm-bidir": { tr: "Tam T × T çift yönlü dikkat vs. nedensel maske", en: "Full T × T bidirectional attention vs. causal mask" },
+  "bm-mlm": { tr: "Maskeli Dil Modelleme (MLM) kaybı ve 80/10/10", en: "Masked Language Modeling (MLM) loss & 80/10/10" },
+  "bm-emb": { tr: "3 parçalı gömme: Token + Segment + Konum", en: "3-part embeddings: Token + Segment + Position" },
+  "bm-heads": { tr: "İnce ayar başlıkları: [CLS], QA Kesiti ve RAG Havuzlama", en: "Fine-tuning heads: [CLS], Extractive QA & RAG Pooling" },
   "rrm-bm25": { tr: "TF-IDF'ten BM25'e: doygunluk ve uzunluk normalizasyonu", en: "From TF-IDF to BM25" },
   "rrm-rrf": { tr: "Hibrit arama ve RRF (Reciprocal Rank Fusion)", en: "Hybrid search & RRF" },
   "rrm-metrics": { tr: "Arama metrikleri: Recall@k, Precision@k, MRR ve NDCG@k", en: "Retrieval metrics" },

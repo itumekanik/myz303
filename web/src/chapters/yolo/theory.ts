@@ -108,8 +108,8 @@ const S: Record<string, Section> = {
         en: R`How right is a predicted box? The measure is [[iou|IoU]] (intersection over union): the area the two boxes share, divided by the area they cover together. It is 1 when they match exactly, 0 when they do not overlap at all. A helpful intuition check: when two equal squares overlap by half their width, the intersection is 0.5 and the union is 1.5, so IoU is not 0.5 but only \(0.5/1.5 = 1/3 \approx 0.33\) — a 0.50 threshold is stricter than it sounds.`,
       },
       {
-        tr: R`Neden merkezler arasındaki mesafe değil? Mesafe boyutu görmez: 5 m kayma küçük bir ev için büyük bir hatadır, büyük bir depo için önemsizdir. IoU orana baktığı için nesnenin büyüklüğünden bağımsızdır. Bir tahmin genellikle IoU ≥ 0,5 ise doğru sayılır; 7. kısımdaki ölçümler bu eşiğe dayanır. Segmentasyonda aynı formül kutular yerine maskelerle hesaplanır: <b>maske IoU</b>. <b>Deneyin:</b> Sağdaki tahmin kutusunu sürükleyip köşesinden boyutlandırın; IoU'nun tam 0,50 sınırını geçtiği an kutunun nasıl göründüğüne dikkat edin.`,
-        en: R`Why not the distance between the centres? Distance does not see size: a 5 m shift is a big mistake for a small house and nothing for a large warehouse. IoU looks at a ratio, so it does not depend on the size of the object. A prediction usually counts as correct when IoU ≥ 0.5; the scores of section 7 rest on this threshold. In segmentation the same formula is computed with masks instead of boxes: <b>mask IoU</b>. <b>Try it:</b> drag and resize the predicted box on the right and notice how closely it has to fit just to cross IoU = 0.50.`,
+        tr: R`Neden merkezler arasındaki mesafe değil? Mesafe boyutu görmez: 5 m kayma küçük bir ev için büyük bir hatadır, büyük bir depo için önemsizdir. IoU orana baktığı için nesnenin büyüklüğünden bağımsızdır. Bir tahmin genellikle IoU ≥ 0,5 ise doğru sayılır; 7. kısımdaki ölçümler bu eşiğe dayanır. Kutu hiç örtüşmediğinde IoU 0'a kilitlendiği için eğitimde merkez uzaklığını ve en-boy oranını da katan <b>CIoU</b> kullanılır (Kısım 6 ve <a href="#matematik/ym-iou" data-go="math:ym-iou">Matematik → IoU</a>). Segmentasyonda aynı formül kutular yerine maskelerle hesaplanır: <b>maske IoU</b>. <b>Deneyin:</b> Sağdaki tahmin kutusunu sürükleyip köşesinden boyutlandırın; IoU'nun tam 0,50 sınırını geçtiği an kutunun nasıl göründüğüne ve kutuları ayırdığınızda CIoU'nun nasıl tepki verdiğine dikkat edin.`,
+        en: R`Why not the distance between the centres? Distance does not see size: a 5 m shift is a big mistake for a small house and nothing for a large warehouse. IoU looks at a ratio, so it does not depend on the size of the object. A prediction usually counts as correct when IoU ≥ 0.5; the scores of section 7 rest on this threshold. Because plain IoU stays flat at 0 when boxes do not touch, training uses <b>CIoU</b>, which adds centre distance and aspect ratio (section 6 and <a href="#math/ym-iou" data-go="math:ym-iou">Math → IoU</a>). In segmentation the same formula is computed with masks instead of boxes: <b>mask IoU</b>. <b>Try it:</b> drag and resize the predicted box on the right, watch how tightly it must fit to cross IoU = 0.50, and pull the boxes apart to see how CIoU still responds.`,
       },
     ],
     model: {
@@ -363,32 +363,32 @@ function build(): void {
         paragraphs.push(
           h(
             "div",
-            { class: "rag-flow", "aria-label": T({ tr: "YOLO veri akışı", en: "YOLO data flow" }) },
+            { class: "rag-theory-flow", role: "group", "aria-label": T({ tr: "YOLO veri akışı", en: "YOLO data flow" }) },
             h(
               "span",
               { class: "rag-flow-step" },
-              h("b", { text: "640×640" }),
+              h("strong", { text: "640×640" }),
               h("small", { text: T({ tr: "Letterbox giriş", en: "Letterbox input" }) }),
             ),
             h("span", { class: "rag-flow-arrow", "aria-hidden": "true", text: "→" }),
             h(
               "span",
               { class: "rag-flow-step" },
-              h("b", { text: T({ tr: "Gövde (CNN)", en: "Backbone (CNN)" }) }),
+              h("strong", { text: T({ tr: "Gövde (CNN)", en: "Backbone (CNN)" }) }),
               h("small", { text: "80², 40², 20²" }),
             ),
             h("span", { class: "rag-flow-arrow", "aria-hidden": "true", text: "→" }),
             h(
               "span",
               { class: "rag-flow-step" },
-              h("b", { text: T({ tr: "Boyun (Neck)", en: "Neck" }) }),
+              h("strong", { text: T({ tr: "Boyun (Neck)", en: "Neck" }) }),
               h("small", { text: T({ tr: "3 ölçeği karıştırır", en: "mixes 3 scales" }) }),
             ),
             h("span", { class: "rag-flow-arrow", "aria-hidden": "true", text: "→" }),
             h(
               "span",
               { class: "rag-flow-step" },
-              h("b", { text: T({ tr: "Baş (Head)", en: "Head" }) }),
+              h("strong", { text: T({ tr: "Baş (Head)", en: "Head" }) }),
               h("small", { text: T({ tr: "8400×38 + 32 prototip", en: "8400×38 + 32 protos" }) }),
             ),
           ),

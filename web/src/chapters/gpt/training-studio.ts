@@ -919,9 +919,9 @@ function build(): void {
 
   const lrSeg = seg<string>(
     [
-      ["0.015", "η = 0,015"],
-      ["0.035", "η = 0,035"],
-      ["0.06", "η = 0,060"],
+      ["0.015", `η = ${nf(0.015, 3)}`],
+      ["0.035", `η = ${nf(0.035, 3)}`],
+      ["0.06", `η = ${nf(0.06, 3)}`],
     ],
     String(uiState.lr),
     T({ tr: "Öğrenme oranı", en: "Learning rate" }),
